@@ -376,19 +376,51 @@
           <div style="margin-top:28px; padding-top:20px; border-top:2px dashed var(--border);">
             <div class="set-section-title" style="font-size:15px; margin-bottom:6px;">🔒 رمز أمان تعديل خياط الفاتورة (PIN)</div>
             <div style="font-size:12px; color:var(--text-muted); margin-bottom:16px; line-height:1.6;">
-              هذا الرمز السري (مكون من 6 أرقام) يُطلب إلزامياً في صفحة التقارير عند تغيير الخياط المسندة إليه أي فاتورة، لضمان عدم التلاعب بحسابات الخياطين أو ترحيل عمولاتهم ومرتباتهم بدون إذن الإدارة.
+              هذا الرمز السري (مكون من 6 أرقام) يُطلب إلزامياً في صفحة التقارير عند تغيير الخياط المسندة إليه أي فاتورة، لضمان عدم التلاعب بحسابات الخياطين أو ترحيل عمولاتهم ومرتباتهم بدون إذن الإدارة. لتغيير الرمز، يجب إدخال الرمز الحالي أولاً.
             </div>
-            
-            <div style="display:flex; gap:12px; align-items:center; flex-wrap:wrap; max-width:480px;">
-              <div style="position:relative; flex:1; min-width:180px;">
-                <input type="password" id="tailorChangePin" class="form-control" maxlength="6" pattern="\\d{6}" placeholder="123456" style="letter-spacing:6px; font-size:18px; text-align:center; font-family:monospace; font-weight:700; height:44px;" />
-                <button type="button" onclick="togglePinVisibility()" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:16px;" title="إظهار / إخفاء الرمز">👁️</button>
+
+            <div style="background:#F8FAFC; border:1px solid var(--border); border-radius:10px; padding:16px; max-width:540px;">
+              <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;">
+                <div style="grid-column: span 2;">
+                  <label style="display:block; font-weight:700; font-size:12px; margin-bottom:5px; color:var(--text-primary);">
+                    الرمز السري الحالي (القديم) *
+                  </label>
+                  <div style="position:relative;">
+                    <input type="password" id="oldTailorPin" class="form-control" maxlength="6" pattern="\d{6}" placeholder="أدخل الرمز الحالي" style="letter-spacing:4px; font-size:16px; text-align:center; font-family:monospace; font-weight:700; height:40px;" autocomplete="off" />
+                    <button type="button" onclick="togglePinVisibility('oldTailorPin')" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" title="إظهار / إخفاء الرمز">👁️</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label style="display:block; font-weight:700; font-size:12px; margin-bottom:5px; color:var(--text-primary);">
+                    الرمز الجديد (6 أرقام) *
+                  </label>
+                  <div style="position:relative;">
+                    <input type="password" id="newTailorPin" class="form-control" maxlength="6" pattern="\d{6}" placeholder="الرمز الجديد" style="letter-spacing:4px; font-size:16px; text-align:center; font-family:monospace; font-weight:700; height:40px;" autocomplete="off" />
+                    <button type="button" onclick="togglePinVisibility('newTailorPin')" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" title="إظهار / إخفاء الرمز">👁️</button>
+                  </div>
+                </div>
+
+                <div>
+                  <label style="display:block; font-weight:700; font-size:12px; margin-bottom:5px; color:var(--text-primary);">
+                    تأكيد الرمز الجديد *
+                  </label>
+                  <div style="position:relative;">
+                    <input type="password" id="confirmNewTailorPin" class="form-control" maxlength="6" pattern="\d{6}" placeholder="أعد إدخال الجديد" style="letter-spacing:4px; font-size:16px; text-align:center; font-family:monospace; font-weight:700; height:40px;" autocomplete="off" />
+                    <button type="button" onclick="togglePinVisibility('confirmNewTailorPin')" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" title="إظهار / إخفاء الرمز">👁️</button>
+                  </div>
+                </div>
               </div>
-              <button class="btn btn-primary" type="button" onclick="saveTailorChangePinDirect()" style="height:44px; padding:0 20px;">
-                💾 حفظ الرمز
-              </button>
+
+              <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;">
+                <div style="font-size:11px; color:var(--text-muted);">
+                  الرمز الافتراضي للنظام هو: <strong>123456</strong>
+                </div>
+                <button class="btn btn-primary" type="button" onclick="changeTailorPinDirect()" style="padding:8px 20px; font-weight:700;">
+                  🔒 تغيير رمز الأمان
+                </button>
+              </div>
             </div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:6px;">الرمز الافتراضي للنظام هو: <strong>123456</strong> (أرقام فقط 0-9)</div>
           </div>
           
           <div style="margin-top:24px;text-align:left;">

@@ -567,6 +567,7 @@ class CloudAPIProvider extends BaseWhatsAppProvider {
         method:   'GET',
         headers:  { 'Content-Type': 'application/json' },
       }, (res) => {
+        res.setEncoding('utf8');
         let data = '';
         res.on('data', chunk => { data += chunk; });
         res.on('end', () => {
@@ -615,6 +616,7 @@ class CloudAPIProvider extends BaseWhatsAppProvider {
         method: 'GET',
         headers: { 'Content-Type': 'application/json' },
       }, (res) => {
+        res.setEncoding('utf8');
         let data = '';
         res.on('data', chunk => { data += chunk; });
         res.on('end', () => {
@@ -659,10 +661,11 @@ class CloudAPIProvider extends BaseWhatsAppProvider {
         method: 'POST',
         headers: {
           'Authorization': `Bearer ${this.config.accessToken}`,
-          'Content-Type':  'application/json',
-          'Content-Length': Buffer.byteLength(jsonBody),
+          'Content-Type':  'application/json; charset=utf-8',
+          'Content-Length': Buffer.byteLength(jsonBody, 'utf8'),
         },
       }, (res) => {
+        res.setEncoding('utf8');
         let data = '';
         res.on('data', chunk => { data += chunk; });
         res.on('end', () => {

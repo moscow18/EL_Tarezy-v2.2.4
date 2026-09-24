@@ -57,7 +57,7 @@ async function loadDailyReport() {
     currentReportData = res.data;
     const {
       summary, treasuryBalances, invoices, expenses, advances, salaries,
-      attendance, returns, revenues, todayPaymentsOnOldInvoices
+      attendance, returns, revenues, todayPaymentsOnOldInvoices, advanceRefunds
     } = res.data;
 
     // ── 1. Summary ─────────────────────────────────────────────────────────────
@@ -88,7 +88,7 @@ async function loadDailyReport() {
     renderExpenses(expenses, returns);
 
     // ── 6. Advances & Salaries ─────────────────────────────────────────────────
-    renderAdvances(advances, salaries);
+    renderAdvances(advances, salaries, advanceRefunds);
 
     // ── 7. Attendance ──────────────────────────────────────────────────────────
     renderAttendance(attendance);
@@ -192,19 +192,41 @@ function renderExpenses(expenses, returns) {
   document.getElementById('expensesList').innerHTML = h;
 }
 
-function renderAdvances(advances, salaries) {
-  if ((!advances || !advances.length) && (!salaries || !salaries.length)) {
-    document.getElementById('advancesList').innerHTML = '<div class="empty-msg">لا توجد سلف أو رواتب في هذا اليوم</div>';
+function renderAdvances(advances, salaries, advanceRefunds) {
+  if ((!advances || !advances.length) && (!salaries || !salaries.length) && (!advanceRefunds || !advanceRefunds.length)) {
+    document.getElementById('advancesList').innerHTML = '<div class="empty-msg">لا توجد سلف أو رواتب أو استردادات في هذا اليوم</div>';
     return;
   }
   let h = `<table class="rpt-table">
-    <thead><tr><th>#</th><th>النوع</th><th>الموظف</th><th>المبلغ</th><th>ملاحظات</th></tr></thead><tbody>`;
+    <thead><tr><th>#</th><th>النوع</th><th>الموظف / البيان</th><th>المبلغ</th><th>ملاحظات / بواسطة</th></tr></thead><tbody>`;
   let idx = 1;
   (advances || []).forEach(a => {
-    h += `<tr><td>${idx++}</td><td><span class="badge badge-y">سلفة</span></td><td>${a.emp_name||'—'}</td><td class="c-red">${fmt(a.amount)} ج</td><td>${a.reason||'—'}</td></tr>`;
+    h += `<tr>
+      <td>${idx++}</td>
+      <td><span class="badge badge-y">سلفة</span></td>
+      <td><strong>${a.emp_name||'—'}</strong></td>
+      <td class="c-red">-${fmt(a.amount)} ج</td>
+      <td>${a.notes || a.reason || '—'}</td>
+    </tr>`;
   });
   (salaries || []).forEach(s => {
-    h += `<tr><td>${idx++}</td><td><span class="badge badge-r">راتب</span></td><td>${s.emp_name||'—'}</td><td class="c-red">${fmt(s.net_salary)} ج</td><td>${s.month||'—'}</td></tr>`;
+    h += `<tr>
+      <td>${idx++}</td>
+      <td><span class="badge badge-r">راتب</span></td>
+      <td><strong>${s.emp_name||'—'}</strong></td>
+      <td class="c-red">-${fmt(s.net_salary)} ج</td>
+      <td>راتب شهر: ${s.month||'—'}</td>
+    </tr>`;
+  });
+  (advanceRefunds || []).forEach(r => {
+    const actor = r.shift_emp_name || r.shift_username ? `(بواسطة: ${r.shift_emp_name || r.shift_username})` : '';
+    h += `<tr style="background:rgba(46, 204, 113, 0.08);">
+      <td>${idx++}</td>
+      <td><span class="badge badge-g">استرداد سلفة</span></td>
+      <td><strong style="color:var(--success);">${r.description || 'استرداد سلفة محذوفة'}</strong></td>
+      <td class="c-green"><strong>+${fmt(r.amount)} ج</strong></td>
+      <td>${actor} ${r.time ? '— ' + r.time : ''}</td>
+    </tr>`;
   });
   h += `</tbody></table>`;
   document.getElementById('advancesList').innerHTML = h;
@@ -458,14 +480,17 @@ function printThermalReport() {
 
   // ── Advances section ──
   let advSection = '';
-  if (d.advances && d.advances.length) {
-    advSection = dRow() + `<div class="sec-title">👤 السلف (${d.advances.length})</div>` + dRow();
+  if ((d.advances && d.advances.length) || (d.advanceRefunds && d.advanceRefunds.length)) {
+    advSection = dRow() + `<div class="sec-title">👤 السلف والرواتب</div>` + dRow();
     let advTot = 0;
-    d.advances.forEach((a,i) => {
+    (d.advances || []).forEach((a,i) => {
       advTot += Number(a.amount||0);
-      advSection += `<div class="row"><span>${i+1}. ${a.emp_name||'—'}</span><span class="bold">${fmt2(a.amount)} ج</span></div>`;
+      advSection += `<div class="row"><span>${i+1}. سلفة: ${a.emp_name||'—'}</span><span class="bold">${fmt2(a.amount)} ج</span></div>`;
     });
-    advSection += dRow() + `<div class="total">إجمالي: ${fmt2(advTot)} ج</div>`;
+    (d.advanceRefunds || []).forEach((r,i) => {
+      advSection += `<div class="row"><span>🔄 ${r.description||'استرداد سلفة'}</span><span class="bold" style="color:green;">+${fmt2(r.amount)} ج</span></div>`;
+    });
+    advSection += dRow() + `<div class="total">إجمالي السلف: ${fmt2(advTot)} ج</div>`;
   }
 
   // ── Summary row ──

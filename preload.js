@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('db', {
   updateInvoiceStatus: (invoiceId, status) => ipcRenderer.invoke('db:updateInvoiceStatus', invoiceId, status),
   updateInvoiceTailor: (data) => ipcRenderer.invoke('db:updateInvoiceTailor', data),
   saveTailorChangePin: (pin) => ipcRenderer.invoke('db:saveTailorChangePin', pin),
+  changeTailorPin: (data) => ipcRenderer.invoke('db:changeTailorPin', data),
   payInvoiceRemaining: (invoiceId, amount, safeType) => ipcRenderer.invoke('db:payInvoiceRemaining', invoiceId, amount, safeType),
   reversePayment: (invoiceId, amount) => ipcRenderer.invoke('db:reversePayment', invoiceId, amount),
 

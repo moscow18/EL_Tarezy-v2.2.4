@@ -102,7 +102,7 @@ function createWindow() {
     frame: true,
     titleBarStyle: 'default',
     backgroundColor: '#F0F2F7',  // Ø§Ù„Ù…Ø·Ø§Ø¨Ù‚Ø© Ø§Ù„ØªØ§Ù…Ø© Ù„Ù„ÙˆÙ† Ø®Ù„ÙÙŠØ© Ø§Ù„ØªØ·Ø¨ÙŠÙ‚ Ù„Ù…Ø­Ùˆ Ø£ÙŠ ÙˆÙ…ÙŠØ¶
-    title: 'TailorPro — نظام إدارة محل الترزي',
+    title: 'الترزي — نظام إدارة محل الترزي',
     ...(fs.existsSync(path.join(__dirname, 'assets', 'icon.png')) ? { icon: path.join(__dirname, 'assets', 'icon.png') } : {}),
     show: false  // Ù†Ø®ÙÙŠÙ‡Ø§ Ø­ØªÙ‰ ØªÙƒØªÙ…Ù„ Ù„Ù…Ù†Ø¹ Ø§Ù„ÙˆÙ…ÙŠØ¶
   });
@@ -164,7 +164,7 @@ function createWindow() {
 // Ø¥Ø¹Ø§Ø¯Ø© ØªÙØ¹ÙŠÙ„ disableHardwareAcceleration Ù„Ù…Ù†Ø¹ Ø¸Ù‡ÙˆØ± ÙˆÙ…ÙŠØ¶ Ø§Ù„Ø¯ÙŠØ³ÙƒØªÙˆØ¨ Ø¹Ù†Ø¯ Ø§Ù„ØªÙ†Ù‚Ù„ ÙÙŠ ÙˆÙŠÙ†Ø¯ÙˆØ²
 app.disableHardwareAcceleration();
 
-// â”€â”€â”€ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ø£Ø¯Ø§Ø¡ + Windows 10 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â”€â”€â”€ إعدادات الأداء + Windows 10 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 app.commandLine.appendSwitch('no-sandbox');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
@@ -191,7 +191,7 @@ app.on('window-all-closed', () => {
 // â”€â”€â”€ Quit flow IPC handlers â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 ipcMain.on('quit-with-backup', async () => {
   try {
-    await createBackup('ØªÙ„Ù‚Ø§Ø¦ÙŠ Ø¹Ù†Ø¯ Ø§Ù„Ø®Ø±ÙˆØ¬');
+    await createBackup('تلقائي عند الخروج');
   } catch (e) {
     logError('Backup before quit failed: ' + e.message);
   }
@@ -306,9 +306,9 @@ ipcMain.handle('app:generateAndSendReport', async (_, { date, savePath, phone })
       const reportUrl = path.join(__dirname, 'renderer', 'daily-report.html');
       reportWin.loadFile(reportUrl);
 
-      // Ø§Ù†ØªØ¸Ø± Ø§ÙƒØªÙ…Ø§Ù„ Ø§Ù„ØªØ­Ù…ÙŠÙ„ ÙˆØªØ­Ø¯ÙŠØ¯ Ø§Ù„ØªØ§Ø±ÙŠØ®
+      // انتظر اكتمال التحميل وتحديد التاريخ
       reportWin.webContents.on('did-finish-load', () => {
-        // Ø£Ø±Ø³Ù„ Ù„Ù„Ù€ renderer Ø§Ù„ØªØ§Ø±ÙŠØ® Ø§Ù„Ù…Ø·Ù„ÙˆØ¨ Ø«Ù… Ø§Ù†ØªØ¸Ø± Ø¹Ù„Ø§Ù…Ø© "Ø¬Ø§Ù‡Ø² Ù„Ù„Ù€ PDF"
+        // أرسل للـ renderer التاريخ المطلوب ثم انتظر علامة "جاهز للـ PDF"
         reportWin.webContents.executeJavaScript(`
           (async () => {
             try {
@@ -352,11 +352,11 @@ ipcMain.handle('app:generateAndSendReport', async (_, { date, savePath, phone })
         resolve({ success: false, error: 'ÙØ´Ù„ ØªØ­Ù…ÙŠÙ„ ØµÙØ­Ø© Ø§Ù„ØªÙ‚Ø±ÙŠØ±: ' + desc });
       });
 
-      // Ø­Ø¯ Ø£Ù‚ØµÙ‰ 30 Ø«Ø§Ù†ÙŠØ©
+      // حد أقصى 30 ثانية
       setTimeout(() => {
         if (!reportWin.isDestroyed()) {
           reportWin.destroy();
-          resolve({ success: false, error: 'Ø§Ù†ØªÙ‡Øª Ù…Ù‡Ù„Ø© ØªÙˆÙ„ÙŠØ¯ Ø§Ù„ØªÙ‚Ø±ÙŠØ±' });
+          resolve({ success: false, error: 'انتهت مهلة توليد التقرير' });
         }
       }, 30000);
 
@@ -386,7 +386,7 @@ ipcMain.handle('app:getLogoPath', (_, logoDbPath) => {
   return null;
 });
 
-// â”€â”€â”€ Helper: Ø¬Ù„Ø¨ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ù…Ø­Ù„ Ù…Ù† Ù‚Ø§Ø¹Ø¯Ø© Ø§Ù„Ø¨ÙŠØ§Ù†Ø§Øª â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â”€â”€â”€ Helper: جلب إعدادات المحل من قاعدة البيانات â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 function getShopSettings() {
   try {
     const { getDb } = require('./database/db');
@@ -405,11 +405,11 @@ function getAppDb() {
 
 // â”€â”€â”€ WhatsApp IPC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-// Ø­Ø§Ù„Ø© Ø§Ù„Ù…Ø²ÙˆÙ‘Ø¯ Ø§Ù„Ù†Ø´Ø·
+// حالة المزوّد النشط
 ipcMain.handle('whatsapp:getStatus', async () => {
   try {
     const provider = getActiveProviderSafe();
-    if (!provider) return { ready: false, statusType: 'disconnected', label: 'ØºÙŠØ± Ù…Ù‡ÙŠØ£', hasQR: false };
+    if (!provider) return { ready: false, statusType: 'disconnected', label: 'غير مهيأ', hasQR: false };
     const status = await provider.getStatus();
     return { ...status, hasQR: status.needsQR || false };
   } catch (e) {
@@ -445,7 +445,7 @@ ipcMain.handle('whatsapp:sendFile', async (_, phone, caption, filePath, extraDat
 
 // ØªØ£ÙƒÙŠØ¯ Ø§Ù„ÙØ§ØªÙˆØ±Ø© Ø¹Ù†Ø¯ Ø§Ù„Ø­ÙØ¸
 ipcMain.handle('whatsapp:sendInvoiceConfirm', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'invoice_confirm', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -453,9 +453,9 @@ ipcMain.handle('whatsapp:sendInvoiceConfirm', async (_, data) => {
   } catch (e) { return { success: false, error: e.message }; }
 });
 
-// Ø§Ù„Ø·Ù„Ø¨ Ø¬Ø§Ù‡Ø² Ù„Ù„Ø§Ø³ØªÙ„Ø§Ù…
+// الطلب جاهز للاستلام
 ipcMain.handle('whatsapp:sendOrderReady', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'order_ready', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -463,9 +463,9 @@ ipcMain.handle('whatsapp:sendOrderReady', async (_, data) => {
   } catch (e) { return { success: false, error: e.message }; }
 });
 
-// ØªÙ… Ø§Ù„ØªØ³Ù„ÙŠÙ…
+// تم التسليم
 ipcMain.handle('whatsapp:sendDelivered', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'order_delivered', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -473,9 +473,9 @@ ipcMain.handle('whatsapp:sendDelivered', async (_, data) => {
   } catch (e) { return { success: false, error: e.message }; }
 });
 
-// ØªØ³Ø¯ÙŠØ¯ ÙƒØ§Ù…Ù„ + ØªØ³Ù„ÙŠÙ…
+// تسديد كامل + تسليم
 ipcMain.handle('whatsapp:sendDeliveredWithFullPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -485,7 +485,7 @@ ipcMain.handle('whatsapp:sendDeliveredWithFullPayment', async (_, data) => {
 
 // Ø¯ÙØ¹Ø© Ø¬Ø²Ø¦ÙŠØ©
 ipcMain.handle('whatsapp:sendPartialPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'partial_payment', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -495,7 +495,7 @@ ipcMain.handle('whatsapp:sendPartialPayment', async (_, data) => {
 
 // Ø³Ø¯Ø§Ø¯ ÙƒØ§Ù…Ù„ Ø¨Ø¯ÙˆÙ† ØªØ³Ù„ÙŠÙ… (Ù†ÙØ³ Ù†ÙˆØ¹ full_payment)
 ipcMain.handle('whatsapp:sendFullPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ø±Ù‚Ù… Ù‡Ø§ØªÙ Ù„Ù„Ø¹Ù…ÙŠÙ„' };
+  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
     return await getActiveProvider().sendMessage({
       type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
@@ -507,7 +507,7 @@ ipcMain.handle('whatsapp:sendFullPayment', async (_, data) => {
 ipcMain.handle('whatsapp:disconnect', async () => {
   try {
     const provider = getActiveProviderSafe();
-    if (!provider) return { success: false, error: 'Ù„Ø§ ÙŠÙˆØ¬Ø¯ Ù…Ø²ÙˆÙ‘Ø¯ Ù†Ø´Ø·' };
+    if (!provider) return { success: false, error: 'لا يوجد مزوّد نشط' };
     await provider.destroy();
     return { success: true };
   } catch (e) {
@@ -515,9 +515,9 @@ ipcMain.handle('whatsapp:disconnect', async () => {
   }
 });
 
-// â”€â”€â”€ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„ÙˆØ§ØªØ³Ø§Ø¨ (Multi-Provider) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â”€â”€â”€ إعدادات الواتساب (Multi-Provider) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-// Ø¬Ù„Ø¨ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ù…Ø²ÙˆÙ‘Ø¯ Ø§Ù„Ø­Ø§Ù„ÙŠØ©
+// جلب إعدادات المزوّد الحالية
 ipcMain.handle('whatsapp:getSettings', () => {
   try {
     const db = getAppDb();
@@ -566,7 +566,7 @@ ipcMain.handle('whatsapp:testConnection', async (_, cfg) => {
   }
 });
 
-// Ø¬Ù„Ø¨ Ø®Ø±ÙŠØ·Ø© Ø§Ù„Ù‚ÙˆØ§Ù„Ø¨
+// جلب خريطة القوالب
 ipcMain.handle('whatsapp:getTemplates', () => {
   try {
     const db = getAppDb();
@@ -582,7 +582,7 @@ ipcMain.handle('whatsapp:saveTemplates', (_, templateMap) => {
   try {
     const db = getAppDb();
     saveTemplateMap(db, templateMap);
-    // ØªØ­Ø¯ÙŠØ« Ø§Ù„Ù€ provider Ø§Ù„Ù†Ø´Ø· Ø¨Ø®Ø±ÙŠØ·Ø© Ø§Ù„Ù‚ÙˆØ§Ù„Ø¨ Ø§Ù„Ø¬Ø¯ÙŠØ¯Ø©
+    // تحديث الـ provider النشط بخريطة القوالب الجديدة
     const provider = getActiveProviderSafe();
     if (provider && typeof provider.updateTemplateMap === 'function') {
       provider.updateTemplateMap(getTemplateMap(db));
@@ -619,7 +619,7 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
       accessToken, businessAccountId, phoneNumberId, apiVersion,
     });
 
-    // Ø¨Ù†Ø§Ø¡ Ø®Ø±ÙŠØ·Ø© Ù„Ù„Ø¨Ø­Ø« Ø§Ù„Ø³Ø±ÙŠØ¹: { "template_name_ar": ["ar_EG", ...] }
+    // بناء خريطة للبحث السريع: { "template_name_ar": ["ar_EG", ...] }
     const metaMap = {};
     for (const tpl of metaTemplates) {
       const name = tpl.name.toLowerCase();
@@ -627,13 +627,13 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
       metaMap[name].push({ language: tpl.language, status: tpl.status });
     }
 
-    // Ù…Ù‚Ø§Ø±Ù†Ø© Ù…Ø¹ Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„Ù…Ø­Ù„ÙŠØ©
+    // مقارنة مع الإعدادات المحلية
     const localTemplates = getTemplateMap(db);
     const results = [];
 
     for (const [logicalKey, localInfo] of Object.entries(localTemplates)) {
       if (!localInfo.actual_template_name) {
-        results.push({ logicalKey, status: 'empty', message: 'Ù„Ù… ÙŠØªÙ… Ø±Ø¨Ø· Ù‡Ø°Ø§ Ø§Ù„Ù‚Ø§Ù„Ø¨ Ø¨Ø¹Ø¯' });
+        results.push({ logicalKey, status: 'empty', message: 'لم يتم ربط هذا القالب بعد' });
         continue;
       }
 
@@ -648,10 +648,10 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
           actual_template_name: localInfo.actual_template_name,
           language_code: localInfo.language_code,
           status: 'name_not_found',
-          message: `âŒ Ø§Ø³Ù… Ø§Ù„Ù‚Ø§Ù„Ø¨ "${localInfo.actual_template_name}" ØºÙŠØ± Ù…ÙˆØ¬ÙˆØ¯ Ø¹Ù„Ù‰ Ø­Ø³Ø§Ø¨ Meta`,
+          message: '❌ اسم القالب "' + localInfo.actual_template_name + '" غير موجود على حساب Meta',
         });
       } else {
-        // Ø§Ù„Ø§Ø³Ù… Ù…ÙˆØ¬ÙˆØ¯ â€” Ù†ØªØ­Ù‚Ù‚ Ù…Ù† Ø§Ù„Ù„ØºØ©
+        // الاسم موجود — نتحقق من اللغة
         const langMatch = metaVersions.find(v => v.language.toLowerCase() === localLang);
         if (!langMatch) {
           const availableLangs = metaVersions.map(v => v.language).join(', ');
@@ -660,7 +660,7 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
             actual_template_name: localInfo.actual_template_name,
             language_code: localInfo.language_code,
             status: 'lang_mismatch',
-            message: `âš ï¸ Ø§Ø³Ù… Ø§Ù„Ù‚Ø§Ù„Ø¨ "${localInfo.actual_template_name}" Ù…ÙˆØ¬ÙˆØ¯ Ù„ÙƒÙ† ÙƒÙˆØ¯ Ø§Ù„Ù„ØºØ© Ø§Ù„Ù…ÙØ¯Ø®ÙŽÙ„ "${localInfo.language_code}" ØºÙŠØ± ØµØ­ÙŠØ­ â€” Ø§Ù„Ø£ÙƒÙˆØ§Ø¯ Ø§Ù„Ù…ØªØ§Ø­Ø© Ø¹Ù„Ù‰ Meta: ${availableLangs}`,
+            message: '⚠️ اسم القالب "' + localInfo.actual_template_name + '" موجود لكن كود اللغة المُدخَل "' + localInfo.language_code + '" غير صحيح — الأكواد المتاحة على Meta: ' + availableLangs,
             availableLangs,
           });
         } else {
@@ -670,8 +670,8 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
             language_code: localInfo.language_code,
             status: langMatch.status === 'APPROVED' ? 'ok' : 'not_approved',
             message: langMatch.status === 'APPROVED'
-              ? `âœ… Ø§Ù„Ù‚Ø§Ù„Ø¨ "${localInfo.actual_template_name}" Ù…Ø·Ø§Ø¨Ù‚ ÙˆÙ…Ø¹ØªÙ…Ø¯`
-              : `âš ï¸ Ø§Ù„Ù‚Ø§Ù„Ø¨ "${localInfo.actual_template_name}" Ù…ÙˆØ¬ÙˆØ¯ Ù„ÙƒÙ† Ø­Ø§Ù„ØªÙ‡ "${langMatch.status}" (ØºÙŠØ± Ù…Ø¹ØªÙ…Ø¯ Ø¨Ø¹Ø¯)`,
+              ? '✅ القالب "' + localInfo.actual_template_name + '" مطابق ومعتمد'
+              : '⚠️ القالب "' + localInfo.actual_template_name + '" موجود لكن حالته "' + langMatch.status + '" (غير معتمد بعد)',
           });
         }
       }
@@ -689,9 +689,9 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
   }
 });
 
-// â”€â”€â”€ Ø¥Ø±Ø³Ø§Ù„ ÙˆØ§Ø³ØªÙ‚Ø¨Ø§Ù„ Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„Ø´Ø§Øª ÙˆØ§Ù„Ù€ Webhook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+// â”€â”€â”€ إرسال واستقبال رسائل الشات والـ Webhook â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 
-// Ø¥Ø±Ø³Ø§Ù„ Ø±Ø³Ø§Ù„Ø© Ù†ØµÙŠØ© Ø­Ø±Ø© Ù„Ø´Ø§Øª Ø§Ù„Ø¹Ù…ÙŠÙ„
+// إرسال رسالة نصية حرة لشات العميل
 ipcMain.handle('whatsapp:sendChatMessage', async (_, phone, text) => {
   try {
     return await sendTextMessage(phone, text);
@@ -783,7 +783,7 @@ ipcMain.handle('whatsapp:deleteMessage', async (_, id) => {
   return deleteWhatsAppMessage(id);
 });
 
-// Ø§Ø®ØªØ¨Ø§Ø± Ø§Ø³ØªÙ‚Ø¨Ø§Ù„ Ø±Ø³Ø§Ù„Ø© ØªØ¬Ø±ÙŠØ¨ÙŠØ© (Ping Test)
+// اختبار استقبال رسالة تجريبية (Ping Test)
 ipcMain.handle('whatsapp:testWebhookPing', (_, testPhone) => {
   try {
     const phone = testPhone || '201000000000';
@@ -794,12 +794,12 @@ ipcMain.handle('whatsapp:testWebhookPing', (_, testPhone) => {
           field: 'messages',
           value: {
             messaging_product: 'whatsapp',
-            contacts: [{ profile: { name: 'Ø¹Ù…ÙŠÙ„ ØªØ¬Ø±ÙŠØ¨ÙŠ' }, wa_id: phone }],
+            contacts: [{ profile: { name: 'عميل تجريبي' }, wa_id: phone }],
             messages: [{
               from: phone,
               id: 'test_' + Date.now(),
               type: 'text',
-              text: { body: 'Ù…Ø±Ø­Ø¨Ø§Ù‹! Ù‡Ø°Ø§ Ø§Ø®ØªØ¨Ø§Ø± ÙÙˆØ±ÙŠ Ù„Ø§Ø³ØªÙ‚Ø¨Ø§Ù„ Ø±Ø³Ø§Ø¦Ù„ Ø§Ù„ÙˆØ§ØªØ³Ø§Ø¨ Ø¨Ù†Ø¬Ø§Ø­ ðŸš€' }
+              text: { body: 'مرحباً! هذا اختبار فوري لاستقبال رسائل الواتساب بنجاح 🚀' }
             }]
           }
         }]

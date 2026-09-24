@@ -666,8 +666,14 @@ async function saveAdvance(){
   const treasury=document.getElementById('adv_treasury').value || 'الخزينة';
   if(!empId||!amt||amt<=0){showToast('يرجى تعبئة البيانات','error');return;}
   const notes=document.getElementById('adv_notes').value.trim();
+  const empSelect = document.getElementById('adv_emp');
+  const empName = empSelect.options[empSelect.selectedIndex]?.text?.trim() || '';
+  const currentUserName = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || '';
+  const byUser = currentUserName ? ` (بواسطة: ${currentUserName})` : '';
+  const desc = `سلفة موظف: ${empName}${notes ? ' - ' + notes : ''}${byUser}`;
+
   await window.db.run('INSERT INTO advances (employee_id,amount,notes) VALUES (?,?,?)',[empId,amt,notes]);
-  await window.db.addTreasuryEntry('مصروف','سلفة موظف',amt,treasury);
+  await window.db.addTreasuryEntry('مصروف', desc, amt, treasury);
   showToast('تم تسجيل السلفة ','success');
   document.getElementById('adv_amount').value='';document.getElementById('adv_notes').value='';
   loadAdvances();
@@ -702,10 +708,11 @@ async function loadAdvances(){
   
   tbody.innerHTML = res.data.map(r => {
     total += r.amount || 0;
+    const empSafe = (r.emp_name || '').replace(/'/g, "\\'");
     return `<tr class="${r.paid_back?'salary-row-highlight':''}">
       <td>${r.emp_name}</td><td style="color:var(--accent);font-weight:700;">${fmt(r.amount)} جنيه</td>
       <td>${r.date}</td><td>${r.notes||'—'}</td>
-      <td><button class="btn btn-sm btn-danger" onclick="deleteAdv(${r.id}, ${r.amount})">حذف</button></td>
+      <td><button class="btn btn-sm btn-danger" onclick="deleteAdv(${r.id}, ${r.amount}, '${empSafe}')">حذف</button></td>
     </tr>`;
   }).join('');
   
@@ -717,10 +724,18 @@ async function loadAdvances(){
 
 async function payAdvance(id){await window.db.run('UPDATE advances SET paid_back=1 WHERE id=?',[id]);loadAdvances();}
 
-async function deleteAdv(id, amount){
+async function deleteAdv(id, amount, empName){
+  let employeeName = empName || '';
+  if (!employeeName) {
+    const advRow = await window.db.queryOne('SELECT a.*, e.name as emp_name FROM advances a LEFT JOIN employees e ON a.employee_id=e.id WHERE a.id=?', [id]);
+    if (advRow.success && advRow.data) {
+      employeeName = advRow.data.emp_name || '';
+    }
+  }
+
   const confirmDel = await Swal.fire({
     title: 'تأكيد الحذف؟',
-    text: 'هل أنت متأكد من حذف هذه السلفة؟ سيتم إرجاع المبلغ إلى الخزينة تلقائياً.',
+    text: `هل أنت متأكد من حذف سلفة ${employeeName ? `الموظف (${employeeName})` : ''} بمبلغ ${amount} جنيه؟ سيتم إرجاع المبلغ إلى الخزينة تلقائياً.`,
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#d33',
@@ -732,8 +747,12 @@ async function deleteAdv(id, amount){
   
   await window.db.run('DELETE FROM advances WHERE id=?',[id]);
   
-  // Restore money to treasury
-  await window.db.addTreasuryEntry('إيراد', 'استرداد سلفة محذوفة', amount, 'الخزينة');
+  // Restore money to treasury with employee name and author
+  const currentUserName = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || '';
+  const byUser = currentUserName ? ` (بواسطة: ${currentUserName})` : '';
+  const desc = `استرداد سلفة محذوفة: ${employeeName || 'موظف'}${byUser}`;
+
+  await window.db.addTreasuryEntry('إيراد', desc, amount, 'الخزينة');
   
   showToast('تم حذف السلفة وإرجاع المبلغ للخزينة', 'success');
   loadAdvances();

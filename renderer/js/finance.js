@@ -415,13 +415,19 @@ async function loadTreasury(type='الخزينة'){
     if(incEl) incEl.textContent=Number(inc).toLocaleString('en-US')+' جنيه';
     if(expEl) expEl.textContent=Number(exp).toLocaleString('en-US')+' جنيه';
   }
-  tbody.innerHTML=res.data.map(r=>`<tr>
-    <td><span class="badge ${r.type==='إيراد'?'badge-success':'badge-danger'}">${r.type}</span></td>
-    <td>${r.description||'—'}</td>
-    <td style="font-weight:700;color:${r.type==='إيراد'?'var(--success)':'var(--danger)'};">${fmt(r.amount)}</td>
-    <td style="color:var(--primary);font-weight:600;">${fmt(r.balance_after)}</td>
-    <td>${r.date}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
-  </tr>`).join('');
+  tbody.innerHTML=res.data.map(r=>{
+    let descHtml = r.description || '—';
+    if (descHtml.includes('(بواسطة:')) {
+      descHtml = descHtml.replace(/\(بواسطة:\s*([^)]+)\)/, '<span style="display:inline-block;margin-right:6px;font-size:11px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,0.06);color:var(--text-muted);font-weight:600;">بواسطة: $1</span>');
+    }
+    return `<tr>
+      <td><span class="badge ${r.type==='إيراد'?'badge-success':'badge-danger'}">${r.type}</span></td>
+      <td>${descHtml}</td>
+      <td style="font-weight:700;color:${r.type==='إيراد'?'var(--success)':'var(--danger)'};">${fmt(r.amount)}</td>
+      <td style="color:var(--primary);font-weight:600;">${fmt(r.balance_after)}</td>
+      <td>${r.date}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
+    </tr>`;
+  }).join('');
 }
 
 // ─── Customer Accounts ────────────────────────────────────────────────────────

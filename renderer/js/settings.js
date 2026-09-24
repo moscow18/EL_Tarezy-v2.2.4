@@ -64,9 +64,9 @@ async function loadSettings() {
   document.getElementById('cashierHideFinance').checked   = Number(s.cashier_hide_finance) === 1;
   document.getElementById('cashierPreventDiscount').checked= Number(s.cashier_prevent_discount) === 1;
   document.getElementById('cashierPreventSettings').checked= Number(s.cashier_prevent_settings) === 1;
-  if (document.getElementById('tailorChangePin')) {
-    document.getElementById('tailorChangePin').value = s.tailor_change_pin || '123456';
-  }
+  if (document.getElementById('oldTailorPin')) document.getElementById('oldTailorPin').value = '';
+  if (document.getElementById('newTailorPin')) document.getElementById('newTailorPin').value = '';
+  if (document.getElementById('confirmNewTailorPin')) document.getElementById('confirmNewTailorPin').value = '';
 
   // WhatsApp phones
   if (document.getElementById('waPhone1')) document.getElementById('waPhone1').value = s.wa_phone1 || '';

@@ -472,9 +472,33 @@ function addTreasuryEntry(type, description, amount, treasuryType = 'الخزي�
 
   const activeShiftId = shiftId || currentSession.shiftId || null;
 
+  let finalDesc = description || '';
+  if (!finalDesc.includes('(بواسطة:')) {
+    let authorName = '';
+    if (currentSession && currentSession.employeeId) {
+      try {
+        const emp = db.prepare('SELECT name FROM employees WHERE id = ?').get(currentSession.employeeId);
+        if (emp && emp.name) authorName = emp.name;
+      } catch(e) {}
+    }
+    if (!authorName && currentSession && currentSession.username) {
+      authorName = currentSession.username;
+    }
+    if (!authorName && activeShiftId) {
+      try {
+        const s = db.prepare('SELECT e.name, u.username FROM shifts s LEFT JOIN employees e ON s.employee_id = e.id LEFT JOIN users u ON s.user_id = u.id WHERE s.id = ?').get(activeShiftId);
+        if (s && s.name) authorName = s.name;
+        else if (s && s.username) authorName = s.username;
+      } catch(e) {}
+    }
+    if (authorName && (finalDesc.includes('سلفة') || finalDesc.includes('استرداد'))) {
+      finalDesc += ` (بواسطة: ${authorName})`;
+    }
+  }
+
   db.prepare(
     `INSERT INTO treasury (type, description, amount, balance_after, treasury_type, date, time, shift_id) VALUES (?, ?, ?, ?, ?, ?, ?, ?)`
-  ).run(type, description, amount, newBalance, treasuryType, localDate, localTime, activeShiftId);
+  ).run(type, finalDesc, amount, newBalance, treasuryType, localDate, localTime, activeShiftId);
   
   return newBalance;
 }
@@ -1051,9 +1075,19 @@ function getDailyReport(date) {
       return { treasury_type: t, balance: row ? row.net : 0 };
     });
 
+    const advanceRefunds = db.prepare(`
+      SELECT t.*, s.employee_id as shift_emp_id, u.username as shift_username, eu.name as shift_emp_name
+      FROM treasury t
+      LEFT JOIN shifts s ON t.shift_id = s.id
+      LEFT JOIN users u ON s.user_id = u.id
+      LEFT JOIN employees eu ON u.employee_id = eu.id
+      WHERE t.date LIKE ? AND t.type = 'إيراد' AND (t.description LIKE '%استرداد سلفة%' OR t.description LIKE '%سلفة محذوفة%')
+      ORDER BY t.time ASC
+    `).all(dateLike);
+
     return {
       success: true,
-      data: { summary, treasuryBalances, invoices, expenses, advances, attendance, returns, treasury, salaries, revenues, todayPaymentsOnOldInvoices }
+      data: { summary, treasuryBalances, invoices, expenses, advances, attendance, returns, treasury, salaries, revenues, todayPaymentsOnOldInvoices, advanceRefunds }
     };
   } catch (err) {
     return { success: false, error: err.message };
@@ -1647,6 +1681,9 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('db:getSettings', () => {
     try {
       const settings = db.prepare('SELECT * FROM company_settings WHERE id = 1').get();
+      if (settings) {
+        delete settings.tailor_change_pin;
+      }
       return { success: true, data: settings };
     } catch (err) {
       return { success: false, error: err.message };
@@ -1703,7 +1740,41 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
-  // حفظ رمز مرور تغيير الخياط بشكل منفصل ومباشر
+  // تغيير رمز أمان تعديل الخياط مع التحقق من الرمز القديم
+  ipcMain.handle('db:changeTailorPin', (_, { oldPin, newPin }) => {
+    try {
+      requireAdmin();
+      const current = db.prepare('SELECT tailor_change_pin FROM company_settings WHERE id = 1').get();
+      const actualPin = (current && current.tailor_change_pin) ? String(current.tailor_change_pin).trim() : '123456';
+
+      const cleanOld = String(oldPin || '').trim();
+      const cleanNew = String(newPin || '').trim();
+
+      if (!cleanOld) {
+        return { success: false, error: 'يرجى إدخال الرمز السري الحالي (القديم)' };
+      }
+
+      if (cleanOld !== actualPin) {
+        return { success: false, error: 'الرمز السري الحالي (القديم) غير صحيح!' };
+      }
+
+      if (!cleanNew || cleanNew.length !== 6 || !/^\d{6}$/.test(cleanNew)) {
+        return { success: false, error: 'يجب أن يتكون الرمز الجديد من 6 أرقام بالضبط (0-9)' };
+      }
+
+      if (cleanOld === cleanNew) {
+        return { success: false, error: 'الرمز الجديد مطابق للرمز الحالي، يرجى اختيار رمز جديد مختلف' };
+      }
+
+      db.prepare('UPDATE company_settings SET tailor_change_pin = ? WHERE id = 1').run(cleanNew);
+      logAudit('update_tailor_change_pin', 'company_settings', 1, null, { tailor_change_pin: '******' });
+      return { success: true, message: 'تم تغيير رمز الأمان بنجاح' };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  // حفظ رمز مرور تغيير الخياط بشكل منفصل ومباشر (توافق خلفي)
   ipcMain.handle('db:saveTailorChangePin', (_, pin) => {
     try {
       requireAdmin();

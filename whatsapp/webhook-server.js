@@ -124,9 +124,10 @@ function handleRequest(req, res) {
 
   // 3. استقبال إشعارات الرسائل من Meta (POST /webhook)
   if (pathname === '/webhook' && req.method === 'POST') {
+    req.setEncoding('utf8');
     let body = '';
     req.on('data', chunk => {
-      body += chunk.toString();
+      body += chunk;
     });
 
     req.on('end', () => {
@@ -194,6 +195,15 @@ function processIncomingWebhook(payload) {
           messageText = msg.button?.text || '🔘 [زر]';
         } else if (msg.type === 'interactive') {
           messageText = msg.interactive?.button_reply?.title || msg.interactive?.list_reply?.title || '🔘 [رد تفاعلي]';
+        } else if (msg.type === 'sticker') {
+          messageText = '🏷️ [ملصق / Sticker]';
+          mediaId = msg.sticker?.id || null;
+        } else if (msg.type === 'reaction') {
+          messageText = (msg.reaction?.emoji || '👍') + ' [تفاعل / Reaction]';
+        } else if (msg.type === 'contacts') {
+          messageText = '👤 [جهة اتصال: ' + (msg.contacts?.[0]?.name?.formatted_name || 'جهة اتصال') + ']';
+        } else if (msg.type === 'unsupported') {
+          messageText = '⚠️ [محتوى غير مدعوم: قد يكون تفاعل، ملصق، مكالمة، أو صورة لمرة واحدة]';
         } else {
           messageText = '[رسالة: ' + msg.type + ']';
         }

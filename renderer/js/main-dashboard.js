@@ -512,11 +512,18 @@ async function saveAdvance() {
   const notes = document.getElementById('advNotes').value.trim();
   const treasury = document.getElementById('advTreasury').value || 'الخزينة';
   if (!empId || !amount || amount <= 0) { showToast('يرجى اختيار الموظف وإدخال المبلغ', 'error'); return; }
+  
+  const empSelect = document.getElementById('advEmpId');
+  const empName = empSelect.options[empSelect.selectedIndex]?.text?.trim() || '';
+  const currentUserName = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || '';
+  const byUser = currentUserName ? ` (بواسطة: ${currentUserName})` : '';
+  const desc = `سلفة موظف: ${empName}${notes ? ' - ' + notes : ''}${byUser}`;
+
   const res = await window.db.run(
     `INSERT INTO advances (employee_id, amount, notes) VALUES (?,?,?)`, [empId, amount, notes]
   );
   if (res.success) {
-    await window.db.addTreasuryEntry('مصروف', `سلفة موظف`, amount, treasury);
+    await window.db.addTreasuryEntry('مصروف', desc, amount, treasury);
     showToast('تم تسجيل السلفة بنجاح ', 'success');
     closeModal('advanceModal');
     document.getElementById('advAmount').value = '';

@@ -116,8 +116,11 @@ dist/
 dist-win7/
 release/
 out/
-build/
 *.asar
+
+# Executable setups (prevent pushing >100MB files to GitHub)
+*.exe
+!bin/*.exe
 
 # Local DB & App Cache / IDs
 *.db

@@ -1,6 +1,6 @@
 {
   "appId": "com.deltatech.eltarzy",
-  "productName": "El-Tarzy",
+  "productName": "TailorPro",
   "electronVersion": "22.3.27",
   "asar": true,
   "compression": "maximum",
@@ -21,6 +21,7 @@
     "!electron-builder.win7.json"
   ],
   "win": {
+    "icon": "build/icon.ico",
     "target": [
       {
         "target": "nsis",
@@ -36,7 +37,7 @@
     "allowToChangeInstallationDirectory": true,
     "createDesktopShortcut": true,
     "createStartMenuShortcut": true,
-    "shortcutName": "El-Tarzy"
+    "shortcutName": "TailorPro"
   },
   "directories": {
     "output": "dist-win7"

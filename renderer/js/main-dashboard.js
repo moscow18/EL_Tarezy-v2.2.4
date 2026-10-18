@@ -127,6 +127,7 @@ async function loadCurrentUser() {
     sessionStorage.setItem('elTarzy_userId', s.userId);
     sessionStorage.setItem('elTarzy_employeeId', s.employeeId);
     sessionStorage.setItem('elTarzy_employeeName', s.employeeName);
+    sessionStorage.setItem('elTarzy_username', s.username || '');
     sessionStorage.setItem('elTarzy_role', s.role);
     sessionStorage.setItem('elTarzy_shiftId', s.shiftId || '');
 
@@ -170,50 +171,81 @@ async function applyRoleVisibility(role) {
 
     // Fetch granular settings
     const res = await window.db.getSettings();
-    if (res.success && res.data) {
-      const s = res.data;
-      
-      // Sidebar items
-      const sidebarItems = document.querySelectorAll('.sidebar-nav-item');
-      sidebarItems.forEach(item => {
-        const text = item.textContent.trim();
-        if (s.cashier_hide_reports && text.includes('التقارير')) item.style.display = 'none';
-        if (s.cashier_hide_hr && text.includes('شئون الموظفين')) item.style.display = 'none';
-        if (s.cashier_prevent_returns && text.includes('المرتجعات')) item.style.display = 'none';
-        if (s.cashier_hide_finance && text.includes('الحسابات')) item.style.display = 'none';
-        if (s.cashier_prevent_settings && text.includes('الإعدادات')) item.style.display = 'none';
-      });
+    const s = (res && res.success && res.data) ? res.data : {};
 
-      // Quick action buttons
-      document.querySelectorAll('.action-btn').forEach(btn => {
-        const label = btn.querySelector('.action-btn-label');
-        if (!label) return;
-        const text = label.textContent.trim();
-        
-        // Base allowed for cashier
-        let allowed = ['حضور', 'فاتورة بيع', 'انصراف', 'نهاية الشيفت', 'عميل جديد'];
-        
-        // Add conditionally based on permissions
-        if (!s.cashier_prevent_returns) allowed.push('مرتجع بيع');
-        if (!s.cashier_hide_finance) allowed.push('الحسابات');
-        if (!s.cashier_hide_reports) allowed.push('التقارير');
-        
-        if (!allowed.includes(text)) {
-          btn.style.display = 'none';
-        }
-      });
-    } else {
-      // Fallback if DB fetch fails
-      document.querySelectorAll('.action-btn').forEach(btn => {
-        const label = btn.querySelector('.action-btn-label');
-        if (!label) return;
-        const text = label.textContent.trim();
-        const cashierAllowed = ['حضور', 'فاتورة بيع', 'مرتجع بيع', 'انصراف', 'نهاية الشيفت', 'عميل جديد'];
-        if (!cashierAllowed.includes(text)) {
-          btn.style.display = 'none';
-        }
-      });
+    const userCheckName = (
+      sessionStorage.getItem('elTarzy_username') ||
+      sessionStorage.getItem('elTarzy_employeeName') ||
+      (typeof currentUser !== 'undefined' && currentUser ? (currentUser.username || currentUser.name) : '') ||
+      document.getElementById('currentUserName')?.textContent ||
+      ''
+    ).toLowerCase();
+
+    const isMoscow = userCheckName.includes('moscow') || userCheckName.includes('موسكو');
+
+    // Control Sidebar sections
+    const secHr = document.getElementById('sidebarSectionHr');
+    if (secHr) secHr.style.display = s.cashier_hide_hr ? 'none' : '';
+
+    const secFinance = document.getElementById('sidebarSectionFinance');
+    if (secFinance) secFinance.style.display = s.cashier_hide_finance ? 'none' : '';
+
+    // Sidebar items
+    const sidebarItems = document.querySelectorAll('.sidebar-nav-item');
+    sidebarItems.forEach(item => {
+      const text = item.textContent.trim();
+      if (s.cashier_hide_reports && text.includes('التقارير')) item.style.display = 'none';
+      if (s.cashier_hide_hr && text.includes('شئون الموظفين')) item.style.display = 'none';
+      if (s.cashier_prevent_returns && text.includes('المرتجعات')) item.style.display = 'none';
+      if (s.cashier_hide_finance && (text.includes('الحسابات') || text.includes('الخدمات'))) item.style.display = 'none';
+      if (!isMoscow && s.cashier_prevent_settings && text.includes('الإعدادات')) item.style.display = 'none';
+    });
+
+    // إظهار زر الإعدادات ديناميكياً حسب إعدادات الأدمن أو لموسكو
+    const sidebarSettings = document.getElementById('sidebarNavSettings');
+    if (sidebarSettings) {
+      if (isMoscow || !s.cashier_prevent_settings) {
+        sidebarSettings.style.display = 'flex';
+      } else {
+        sidebarSettings.style.display = 'none';
+      }
     }
+    document.querySelectorAll('[onclick*="settings.html"]').forEach(el => {
+      if (isMoscow || !s.cashier_prevent_settings) {
+        el.style.display = 'flex';
+      } else {
+        el.style.display = 'none';
+      }
+    });
+
+    // Quick action buttons
+    document.querySelectorAll('.action-btn').forEach(btn => {
+      const label = btn.querySelector('.action-btn-label');
+      if (!label) return;
+      const text = label.textContent.trim();
+      
+      // Base allowed for cashier
+      let allowed = ['حضور', 'فاتورة بيع', 'انصراف', 'نهاية الشيفت', 'عميل جديد', 'فتح الدرج'];
+      
+      if (isMoscow || !s.cashier_prevent_settings) allowed.push('الإعدادات');
+      if (!s.cashier_prevent_returns) allowed.push('مرتجع بيع');
+      if (!s.cashier_hide_finance) {
+        allowed.push('الحسابات');
+        allowed.push('الخدمات');
+      }
+      if (!s.cashier_hide_hr) allowed.push('شئون الموظفين');
+      if (!s.cashier_hide_reports) allowed.push('التقارير');
+      
+      if (!allowed.includes(text)) {
+        btn.style.display = 'none';
+      } else {
+        btn.style.display = 'flex';
+      }
+    });
+  } else {
+    // Admin role
+    const sidebarSettings = document.getElementById('sidebarNavSettings');
+    if (sidebarSettings) sidebarSettings.style.display = 'flex';
   }
 }
 
@@ -235,6 +267,59 @@ async function handleLogout() {
   sessionStorage.clear();
   window.electron.navigate('login.html');
 }
+
+// ─── Open Cash Drawer ─────────────────────────────────────────────────────────
+let isOpeningDrawerDashboard = false;
+async function handleOpenCashDrawer() {
+  if (isOpeningDrawerDashboard) return;
+  isOpeningDrawerDashboard = true;
+
+  const btn = document.getElementById('btnOpenDrawer');
+  if (btn) btn.disabled = true;
+  try {
+    if (window.electron && typeof window.electron.openCashDrawer === 'function') {
+      const res = await window.electron.openCashDrawer();
+      if (res && res.success) {
+        if (typeof showToast === 'function') {
+          showToast('🟢 تم فتح درج النقدية بنجاح', 'success');
+        }
+      } else {
+        const errMsg = res?.error || 'تأكد من توصيل الطابعة وتشغيلها';
+        if (typeof showToast === 'function') {
+          showToast('⚠️ تعذر فتح الدرج: ' + errMsg, 'error');
+        }
+      }
+    } else {
+      if (typeof showToast === 'function') {
+        showToast('⚠️ خاصية فتح الدرج غير متاحة في النظام', 'warning');
+      }
+    }
+  } catch (e) {
+    console.error('Drawer kick error:', e);
+    if (typeof showToast === 'function') {
+      showToast('⚠️ خطأ في فتح الدرج: ' + e.message, 'error');
+    }
+  } finally {
+    setTimeout(() => {
+      if (btn) btn.disabled = false;
+      isOpeningDrawerDashboard = false;
+    }, 1500);
+  }
+}
+
+// Keyboard shortcut: Tab to open cash drawer
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab') {
+    if (e.repeat) return;
+    const activeEl = document.activeElement;
+    const isInsideInputModal = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT') && activeEl.closest('.modal-overlay.open, .modal.open, .swal2-container');
+    if (isInsideInputModal) {
+      return;
+    }
+    e.preventDefault();
+    handleOpenCashDrawer();
+  }
+});
 
 // ─── Attendance Modal Logic ───────────────────────────────────────────────────
 async function handleAttendance(type) { // type = 'in' or 'out'

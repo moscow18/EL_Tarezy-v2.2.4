@@ -1,4 +1,8 @@
 'use strict';
+const dns = require('dns');
+if (typeof dns.setDefaultResultOrder === 'function') {
+  dns.setDefaultResultOrder('ipv4first');
+}
 const fs = require('fs');
 const os = require('os');
 const logPath = require('path').join(os.homedir(), 'Desktop', 'eltarzy-error.txt');
@@ -229,6 +233,148 @@ ipcMain.handle('window:requestFocus', () => {
 });
 
 // â”€â”€â”€ Print IPC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
+
+// ─── Open Cash Drawer Helper & IPC ──────────────────────────────────────────
+let lastDrawerKickTime = 0;
+async function openCashDrawer() {
+  const now = Date.now();
+  if (now - lastDrawerKickTime < 1500) {
+    return { success: true, message: 'تم فتح الدرج' };
+  }
+  lastDrawerKickTime = now;
+
+  const fs = require('fs');
+  const path = require('path');
+  const { exec } = require('child_process');
+
+  const psScriptContent = `# Open Cash Drawer via Windows Spooler API (RAW mode)
+$ErrorActionPreference = "Stop"
+
+$p = (Get-CimInstance Win32_Printer | Where-Object { $_.Default -eq $true }).Name
+if (-not $p) {
+    $p = (Get-CimInstance Win32_Printer | Select-Object -First 1).Name
+}
+
+if (-not $p) {
+    Write-Error "No printer found on system."
+    exit 1
+}
+
+$csharpSource = @'
+using System;
+using System.Runtime.InteropServices;
+
+public class RawPrinterHelper {
+    [StructLayout(LayoutKind.Sequential, CharSet = CharSet.Ansi)]
+    public class DOCINFOA {
+        [MarshalAs(UnmanagedType.LPStr)] public string pDocName;
+        [MarshalAs(UnmanagedType.LPStr)] public string pOutputFile;
+        [MarshalAs(UnmanagedType.LPStr)] public string pDataType;
+    }
+
+    [DllImport("winspool.Drv", EntryPoint = "OpenPrinterA", SetLastError = true, CharSet = CharSet.Ansi, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool OpenPrinter([MarshalAs(UnmanagedType.LPStr)] string szPrinter, out IntPtr hPrinter, IntPtr pd);
+
+    [DllImport("winspool.Drv", EntryPoint = "ClosePrinter", SetLastError = true, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool ClosePrinter(IntPtr hPrinter);
+
+    [DllImport("winspool.Drv", EntryPoint = "StartDocPrinterA", SetLastError = true, CharSet = CharSet.Ansi, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool StartDocPrinter(IntPtr hPrinter, Int32 level, [In, MarshalAs(UnmanagedType.LPStruct)] DOCINFOA di);
+
+    [DllImport("winspool.Drv", EntryPoint = "EndDocPrinter", SetLastError = true, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool EndDocPrinter(IntPtr hPrinter);
+
+    [DllImport("winspool.Drv", EntryPoint = "StartPagePrinter", SetLastError = true, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool StartPagePrinter(IntPtr hPrinter);
+
+    [DllImport("winspool.Drv", EntryPoint = "EndPagePrinter", SetLastError = true, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool EndPagePrinter(IntPtr hPrinter);
+
+    [DllImport("winspool.Drv", EntryPoint = "WritePrinter", SetLastError = true, ExactSpelling = true, CallingConvention = CallingConvention.StdCall)]
+    public static extern bool WritePrinter(IntPtr hPrinter, IntPtr pBytes, Int32 dwCount, out Int32 dwWritten);
+
+    public static bool SendBytes(string printerName, byte[] bytes) {
+        IntPtr hPrinter = IntPtr.Zero;
+        DOCINFOA di = new DOCINFOA { pDocName = "Open Drawer", pDataType = "RAW" };
+        if (!OpenPrinter(printerName, out hPrinter, IntPtr.Zero)) return false;
+        if (!StartDocPrinter(hPrinter, 1, di)) { ClosePrinter(hPrinter); return false; }
+        if (!StartPagePrinter(hPrinter)) { EndDocPrinter(hPrinter); ClosePrinter(hPrinter); return false; }
+        IntPtr pUnmanagedBytes = Marshal.AllocCoTaskMem(bytes.Length);
+        Marshal.Copy(bytes, 0, pUnmanagedBytes, bytes.Length);
+        int dwWritten = 0;
+        bool success = WritePrinter(hPrinter, pUnmanagedBytes, bytes.Length, out dwWritten);
+        Marshal.FreeCoTaskMem(pUnmanagedBytes);
+        EndPagePrinter(hPrinter);
+        EndDocPrinter(hPrinter);
+        ClosePrinter(hPrinter);
+        return success;
+    }
+}
+'@
+
+if (-not ([System.Management.Automation.PSTypeName]'RawPrinterHelper').Type) {
+    Add-Type -TypeDefinition $csharpSource
+}
+
+# Single standard ESC/POS pulse (Pin 2: 50ms)
+$drawerKickBytes = [byte[]]@(
+    0x1B, 0x70, 0x00, 0x19, 0xFA
+)
+
+$res = [RawPrinterHelper]::SendBytes($p, $drawerKickBytes)
+if ($res) {
+    Write-Output "SUCCESS: $p"
+} else {
+    Write-Error "FAILED: $p"
+    exit 1
+}
+`;
+
+  try {
+    const userDataPath = app.getPath('userData');
+    const psScriptFile = path.join(userDataPath, 'open-drawer.ps1');
+    fs.writeFileSync(psScriptFile, psScriptContent, 'utf8');
+
+    return new Promise((resolve) => {
+      const cmd = `powershell.exe -NoProfile -ExecutionPolicy Bypass -File "${psScriptFile}"`;
+      exec(cmd, { timeout: 6000 }, (error, stdout, stderr) => {
+        if (!error && stdout && stdout.includes('SUCCESS')) {
+          console.log('[Drawer] ✅ تم إرسال نبضة فتح الدرج بنجاح عبر RAW Spooler:', stdout.trim());
+          resolve({ success: true, message: 'تم فتح الدرج بنجاح', method: 'raw' });
+        } else {
+          console.warn('[Drawer] ⚠️ جاري تجربة فتح الدرج عبر الطباعة الصامتة...', error || stderr);
+          if (mainWindow && !mainWindow.isDestroyed()) {
+            try {
+              mainWindow.webContents.print({
+                silent: true,
+                printBackground: false,
+                color: false,
+                margins: { marginType: 'none' }
+              }, (printSuccess) => {
+                if (printSuccess) {
+                  resolve({ success: true, message: 'تم إرسال أمر فتح الدرج', method: 'print_fallback' });
+                } else {
+                  resolve({ success: false, error: 'تعذر إرسال أمر فتح الدرج للطابعة' });
+                }
+              });
+            } catch (err) {
+              resolve({ success: false, error: err.message });
+            }
+          } else {
+            resolve({ success: false, error: error ? error.message : 'فشل الاتصال بالطابعة' });
+          }
+        }
+      });
+    });
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+}
+
+ipcMain.handle('app:openCashDrawer', async () => {
+  return await openCashDrawer();
+});
+
 ipcMain.handle('print', async (_, options) => {
   if (!mainWindow) return false;
   
@@ -522,9 +668,14 @@ ipcMain.handle('whatsapp:getSettings', () => {
   try {
     const db = getAppDb();
     const settings = getWhatsAppSettings(db);
-    // Ù„Ø§ Ù†ÙØ±Ø¬Ø¹ Ø§Ù„Ù€ Token Ø§Ù„Ù…ÙÙƒÙˆÙƒ Ù„Ù„Ù€ renderer (Ø£Ù…Ø§Ù†)
-    const { wa_access_token_plain, wa_access_token, ...safeSettings } = settings;
-    return { success: true, data: safeSettings };
+    return {
+      success: true,
+      data: {
+        ...settings,
+        has_token: !!(settings.wa_access_token || settings.wa_access_token_plain),
+        wa_access_token_plain: settings.wa_access_token_plain || null
+      }
+    };
   } catch (e) {
     return { success: false, error: e.message };
   }
@@ -535,6 +686,13 @@ ipcMain.handle('whatsapp:saveSettings', async (_, newSettings) => {
   try {
     const db = getAppDb();
     // Ø­ÙØ¸ Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª ÙÙŠ DB Ø£ÙˆÙ„Ø§Ù‹
+    const oldSettings = getWhatsAppSettings(db);
+    if (!newSettings.wa_access_token_plain && oldSettings.wa_access_token_plain) {
+      newSettings.wa_access_token_plain = oldSettings.wa_access_token_plain;
+    }
+    if (!newSettings.wa_phone_number_id && oldSettings.wa_phone_number_id) {
+      newSettings.wa_phone_number_id = oldSettings.wa_phone_number_id;
+    }
     saveWhatsAppSettings(db, newSettings);
     // Ø§Ù„ØªØ¨Ø¯ÙŠÙ„ Ù„Ù„Ù…Ø²ÙˆÙ‘Ø¯ Ø§Ù„Ø¬Ø¯ÙŠØ¯ Ù…Ø¹ Rollback ØªÙ„Ù‚Ø§Ø¦ÙŠ Ø¹Ù†Ø¯ Ø§Ù„ÙØ´Ù„
     const result = await switchProvider(newSettings.provider, newSettings, db, app);
@@ -556,10 +714,14 @@ ipcMain.handle('whatsapp:testConnection', async (_, cfg) => {
   try {
     const CloudAPIProvider = require('./whatsapp/providers/cloud-api-provider');
     const tempProvider = new CloudAPIProvider();
+    const db = getAppDb();
+    const saved = getWhatsAppSettings(db);
+    const token = cfg.wa_access_token_plain || saved?.wa_access_token_plain;
+    const phoneId = cfg.wa_phone_number_id || saved?.wa_phone_number_id;
     return await tempProvider.testConnection({
-      phoneNumberId: cfg.wa_phone_number_id,
-      accessToken:   cfg.wa_access_token_plain,
-      apiVersion:    cfg.wa_api_version || 'v20.0',
+      phoneNumberId: phoneId,
+      accessToken:   token,
+      apiVersion:    cfg.wa_api_version || saved?.wa_api_version || 'v20.0',
     });
   } catch (e) {
     return { success: false, error: e.message };
@@ -608,10 +770,10 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
     const apiVersion = cfg?.wa_api_version || saved?.wa_api_version || 'v20.0';
 
     if (!accessToken) {
-      return { success: false, error: 'ÙŠØ±Ø¬Ù‰ Ø­ÙØ¸ Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ø§Ù„ÙˆØ§ØªØ³Ø§Ø¨ Ø£ÙˆÙ„Ø§Ù‹ (Access Token Ù…Ø·Ù„ÙˆØ¨)' };
+      return { success: false, error: 'يرجى إدخال Access Token وحفظ الإعدادات أولاً' };
     }
     if (!businessAccountId) {
-      return { success: false, error: 'ÙŠØ±Ø¬Ù‰ Ø¥Ø¯Ø®Ø§Ù„ WhatsApp Business Account ID ÙÙŠ Ø§Ù„Ø¥Ø¹Ø¯Ø§Ø¯Ø§Øª Ù„Ø§Ø³ØªØ®Ø¯Ø§Ù… Ù‡Ø°Ù‡ Ø§Ù„Ù…ÙŠØ²Ø©' };
+      return { success: false, error: 'يرجى إدخال WhatsApp Business Account ID في الإعدادات لاستخدام ميزة جلب القوالب' };
     }
 
     // Ø¬Ù„Ø¨ Ø§Ù„Ù‚ÙˆØ§Ù„Ø¨ Ø§Ù„ÙØ¹Ù„ÙŠØ© Ù…Ù† Meta
@@ -817,6 +979,75 @@ ipcMain.handle('whatsapp:fetchAudio', async (_, mediaId) => {
   try {
     const { fetchAudioAsBase64 } = require('./whatsapp/whatsapp-manager');
     return await fetchAudioAsBase64(mediaId);
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+// جلب أي ميديا (صور، تسجيلات، مستندات) كـ base64 مع كاش محلي
+ipcMain.handle('whatsapp:fetchMedia', async (_, mediaId) => {
+  try {
+    const { fetchMediaAsBase64 } = require('./whatsapp/whatsapp-manager');
+    return await fetchMediaAsBase64(mediaId);
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+// فتح ملف الميديا في المشغل الافتراضي للويندوز (Photos, Media Player, VLC)
+ipcMain.handle('whatsapp:openMediaFile', async (_, mediaIdOrPath) => {
+  try {
+    const fs = require('fs');
+    let filePath = mediaIdOrPath;
+    if (!fs.existsSync(filePath)) {
+      const { getMediaFilePath } = require('./whatsapp/whatsapp-manager');
+      filePath = getMediaFilePath(mediaIdOrPath);
+    }
+    if (!filePath || !fs.existsSync(filePath)) {
+      const { fetchMediaAsBase64 } = require('./whatsapp/whatsapp-manager');
+      const fetchRes = await fetchMediaAsBase64(mediaIdOrPath);
+      if (fetchRes.success && fetchRes.filePath && fs.existsSync(fetchRes.filePath)) {
+        filePath = fetchRes.filePath;
+      } else {
+        return { success: false, error: 'الملف غير متوفر على جهازك بعد' };
+      }
+    }
+    const openErr = await shell.openPath(filePath);
+    if (openErr) {
+      return { success: false, error: openErr };
+    }
+    return { success: true, filePath };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
+});
+
+// حفظ الملف على الجهاز في مجلد يختاره المستخدم
+ipcMain.handle('whatsapp:saveMediaFileAs', async (_, { mediaId, defaultName }) => {
+  try {
+    const fs = require('fs');
+    const path = require('path');
+    const { getMediaFilePath, fetchMediaAsBase64 } = require('./whatsapp/whatsapp-manager');
+    let srcPath = getMediaFilePath(mediaId);
+    if (!srcPath || !fs.existsSync(srcPath)) {
+      const fetchRes = await fetchMediaAsBase64(mediaId);
+      if (fetchRes.success && fetchRes.filePath && fs.existsSync(fetchRes.filePath)) {
+        srcPath = fetchRes.filePath;
+      } else {
+        return { success: false, error: 'تعذر العثور على الملف لحفظه' };
+      }
+    }
+    const ext = path.extname(srcPath);
+    const saveName = defaultName ? (defaultName.includes('.') ? defaultName : defaultName + ext) : ('whatsapp_' + mediaId + ext);
+    const result = await dialog.showSaveDialog(mainWindow, {
+      title: 'حفظ الملف',
+      defaultPath: saveName,
+    });
+    if (result.canceled || !result.filePath) {
+      return { success: false, canceled: true };
+    }
+    fs.copyFileSync(srcPath, result.filePath);
+    return { success: true, savedPath: result.filePath };
   } catch (e) {
     return { success: false, error: e.message };
   }

@@ -128,11 +128,16 @@ async function switchProvider(newProviderType, newConfig, db, app) {
     if (newProviderType === 'cloud_api') {
       newProvider = new CloudAPIProvider();
       const templateMap = getTemplateMap(db);
+      const token = newConfig.wa_access_token_plain || oldSettings.wa_access_token_plain;
+      const phoneId = newConfig.wa_phone_number_id || oldSettings.wa_phone_number_id;
+      if (!phoneId || !token) {
+        throw new Error('Meta Cloud API يتطلب Phone Number ID و Access Token');
+      }
       await newProvider.initialize({
-        phoneNumberId:     newConfig.wa_phone_number_id,
-        accessToken:       newConfig.wa_access_token_plain,
-        businessAccountId: newConfig.wa_business_account_id,
-        apiVersion:        newConfig.wa_api_version || 'v20.0',
+        phoneNumberId:     phoneId,
+        accessToken:       token,
+        businessAccountId: newConfig.wa_business_account_id || oldSettings.wa_business_account_id,
+        apiVersion:        newConfig.wa_api_version || oldSettings.wa_api_version || 'v20.0',
         templateMap,
       });
 
@@ -244,6 +249,22 @@ function getActiveProvider() {
 }
 
 function getActiveProviderSafe() {
+  if (!activeProvider && dbRef) {
+    try {
+      const settings = getWhatsAppSettings(dbRef);
+      if (settings.provider === 'cloud_api' && settings.wa_phone_number_id && settings.wa_access_token_plain) {
+        const p = new CloudAPIProvider();
+        p.initialize({
+          phoneNumberId:     settings.wa_phone_number_id,
+          accessToken:       settings.wa_access_token_plain,
+          businessAccountId: settings.wa_business_account_id,
+          apiVersion:        settings.wa_api_version || 'v20.0',
+          templateMap:       getTemplateMap(dbRef),
+        }).catch(err => console.warn('[Manager] Lazy init warning:', err.message));
+        activeProvider = p;
+      }
+    } catch (e) {}
+  }
   return activeProvider; // بدون رمي خطأ
 }
 
@@ -261,17 +282,35 @@ function getWhatsAppSettings(db) {
       return { provider: 'web_js', web_session_client_id: 'el-tarzy-whatsapp' };
     }
 
-    // فكّ تشفير الـ Access Token إن كان موجوداً
+    // فكّ تشفير الـ Access Token مع معالجة كافة الحالات لضمان عدم ضياعه
     let accessTokenPlain = null;
     if (row.wa_access_token) {
-      try {
-        const { safeStorage } = require('electron');
-        if (safeStorage.isEncryptionAvailable()) {
-          const buffer = Buffer.from(row.wa_access_token, 'base64');
-          accessTokenPlain = safeStorage.decryptString(buffer);
+      if (typeof row.wa_access_token === 'string' && row.wa_access_token.startsWith('EAA')) {
+        accessTokenPlain = row.wa_access_token;
+      } else {
+        try {
+          const { safeStorage } = require('electron');
+          if (safeStorage && typeof safeStorage.isEncryptionAvailable === 'function' && safeStorage.isEncryptionAvailable()) {
+            const buffer = Buffer.from(row.wa_access_token, 'base64');
+            accessTokenPlain = safeStorage.decryptString(buffer);
+          }
+        } catch (e) {
+          // لم يتم فك التشفير عبر safeStorage
         }
-      } catch (e) {
-        console.warn('[Manager] فشل فكّ تشفير Access Token:', e.message);
+
+        // Fallback: فك base64 المباشر
+        if (!accessTokenPlain) {
+          try {
+            const decoded = Buffer.from(row.wa_access_token, 'base64').toString('utf8');
+            if (decoded && (decoded.startsWith('EAA') || decoded.length > 30)) {
+              accessTokenPlain = decoded;
+            }
+          } catch (e) {}
+        }
+
+        if (!accessTokenPlain && row.wa_access_token && row.wa_access_token.startsWith('EAA')) {
+          accessTokenPlain = row.wa_access_token;
+        }
       }
     }
 
@@ -283,30 +322,29 @@ function getWhatsAppSettings(db) {
 }
 
 function saveWhatsAppSettings(db, settings) {
-  // تشفير الـ Access Token إن كان موجوداً
-  let encryptedToken = null;
+  const existing = db.prepare('SELECT id, wa_access_token, wa_phone_number_id, wa_business_account_id FROM whatsapp_settings WHERE id = 1').get();
+
+  // تشفير الـ Access Token إن كان موجوداً، أو الحفاظ على المشفر المخزن مسبقاً
+  let encryptedToken = existing ? existing.wa_access_token : null;
   if (settings.wa_access_token_plain) {
     try {
       const { safeStorage } = require('electron');
-      if (safeStorage.isEncryptionAvailable()) {
+      if (safeStorage && typeof safeStorage.isEncryptionAvailable === 'function' && safeStorage.isEncryptionAvailable()) {
         encryptedToken = safeStorage.encryptString(settings.wa_access_token_plain).toString('base64');
       } else {
-        // fallback: تخزين بدون تشفير مع تحذير
-        console.warn('[Manager] safeStorage غير متاح — الـ Token سيُخزَّن بدون تشفير');
         encryptedToken = Buffer.from(settings.wa_access_token_plain).toString('base64');
       }
     } catch (e) {
-      console.error('[Manager] فشل تشفير Access Token:', e.message);
+      console.warn('[Manager] safeStorage encrypt failed, falling back to base64:', e.message);
+      encryptedToken = Buffer.from(settings.wa_access_token_plain).toString('base64');
     }
   }
 
-  const existing = db.prepare('SELECT id FROM whatsapp_settings WHERE id = 1').get();
-
   const data = {
     provider:               settings.provider || 'web_js',
-    wa_phone_number_id:     settings.wa_phone_number_id || null,
+    wa_phone_number_id:     settings.wa_phone_number_id !== undefined && settings.wa_phone_number_id !== '' ? settings.wa_phone_number_id : (existing ? existing.wa_phone_number_id : null),
     wa_access_token:        encryptedToken,
-    wa_business_account_id: settings.wa_business_account_id || null,
+    wa_business_account_id: settings.wa_business_account_id !== undefined && settings.wa_business_account_id !== '' ? settings.wa_business_account_id : (existing ? existing.wa_business_account_id : null),
     wa_api_version:         settings.wa_api_version || 'v20.0',
     web_session_client_id:  settings.web_session_client_id || 'el-tarzy-whatsapp',
     web_session_path:       settings.web_session_path || null,
@@ -476,10 +514,181 @@ async function syncTunnelUrlWithMeta(webhookUrl) {
 
 
 // ──────────────────────────────────────────────────────────────────────────────
-// جلب التسجيل الصوتي من Meta Graph API وتحويله لـ base64 للتشغيل مباشرةً
+// مجلد تخزين وكاش ملفات وسائط الواتساب محلياً
 // ──────────────────────────────────────────────────────────────────────────────
-async function fetchAudioAsBase64(mediaId) {
-  // نجيب الـ access token من الإعدادات المحفوظة
+function getMediaCacheDir() {
+  const fs = require('fs');
+  const path = require('path');
+  let baseDir = process.env.APPDATA ? path.join(process.env.APPDATA, 'el-tarzy') : process.cwd();
+  try {
+    const { app } = require('electron');
+    if (app && typeof app.getPath === 'function') {
+      baseDir = app.getPath('userData');
+    }
+  } catch (e) {}
+  const mediaDir = path.join(baseDir, 'whatsapp_media');
+  if (!fs.existsSync(mediaDir)) {
+    try {
+      fs.mkdirSync(mediaDir, { recursive: true });
+    } catch (e) {
+      console.warn('[Manager] تعذر إنشاء مجلد وسائط الواتساب:', e.message);
+    }
+  }
+  return mediaDir;
+}
+
+function getExtensionFromMime(mimeType) {
+  if (!mimeType) return '.bin';
+  const clean = mimeType.toLowerCase().split(';')[0].trim();
+  const map = {
+    'image/jpeg':       '.jpg',
+    'image/jpg':        '.jpg',
+    'image/png':        '.png',
+    'image/webp':       '.webp',
+    'image/gif':        '.gif',
+    'audio/ogg':        '.ogg',
+    'audio/opus':       '.ogg',
+    'audio/mp4':        '.m4a',
+    'audio/aac':        '.aac',
+    'audio/mpeg':       '.mp3',
+    'audio/mp3':        '.mp3',
+    'audio/amr':        '.amr',
+    'video/mp4':        '.mp4',
+    'application/pdf':  '.pdf',
+  };
+  return map[clean] || '.bin';
+}
+
+function getMediaFilePath(mediaId) {
+  if (!mediaId) return null;
+  const fs = require('fs');
+  const path = require('path');
+  const cacheDir = getMediaCacheDir();
+  try {
+    if (!fs.existsSync(cacheDir)) return null;
+    const files = fs.readdirSync(cacheDir);
+    const found = files.find(f => f.startsWith(mediaId + '.') && !f.endsWith('.meta.json'));
+    return found ? path.join(cacheDir, found) : null;
+  } catch (e) {
+    return null;
+  }
+}
+
+/**
+ * تحميل بافر الملف مع تتبع مسارات إعادة التوجيه (301, 302, 307, 308) من CDN
+ */
+function downloadBufferWithRedirects(initialUrl, headers, maxRedirects = 5) {
+  return new Promise((resolve, reject) => {
+    function get(currentUrl, currentHeaders, redirectsLeft) {
+      if (redirectsLeft <= 0) {
+        return reject(new Error('تجاوز الحد الأقصى لإعادة التوجيه من خوادم Meta'));
+      }
+
+      let parsed;
+      try {
+        parsed = new URL(currentUrl);
+      } catch (e) {
+        return reject(new Error('رابط تحميل غير صالح: ' + e.message));
+      }
+
+      const client = parsed.protocol === 'http:' ? require('http') : require('https');
+      const req = client.request(currentUrl, {
+        method: 'GET',
+        headers: currentHeaders || {},
+        timeout: 35000
+      }, (res) => {
+        // فحص إعادة التوجيه
+        if (res.statusCode >= 300 && res.statusCode < 400 && res.headers.location) {
+          let nextUrl = res.headers.location;
+          if (!nextUrl.startsWith('http')) {
+            nextUrl = new URL(nextUrl, currentUrl).toString();
+          }
+          const nextHeaders = { ...currentHeaders };
+          try {
+            const nextParsed = new URL(nextUrl);
+            // عند الانتقال لـ CDN خارجي (S3 أو Facebook CDN)، نسقط الـ Authorization header لتجنب رفض الطلب
+            if (nextParsed.hostname !== parsed.hostname) {
+              delete nextHeaders['Authorization'];
+              delete nextHeaders['authorization'];
+            }
+          } catch(e) {}
+          res.resume();
+          return get(nextUrl, nextHeaders, redirectsLeft - 1);
+        }
+
+        if (res.statusCode < 200 || res.statusCode >= 300) {
+          res.resume();
+          return reject(new Error(`فشل التحميل من خادم Meta (HTTP ${res.statusCode})`));
+        }
+
+        const chunks = [];
+        res.on('data', chunk => chunks.push(chunk));
+        res.on('end', () => resolve(Buffer.concat(chunks)));
+        res.on('error', reject);
+      });
+
+      req.on('error', reject);
+      req.on('timeout', () => {
+        req.destroy();
+        reject(new Error('انتهت مهلة تحميل الملف من خوادم Meta (Timeout)'));
+      });
+      req.end();
+    }
+
+    get(initialUrl, headers, maxRedirects);
+  });
+}
+
+// ──────────────────────────────────────────────────────────────────────────────
+// جلب أي وسائط (صور، تسجيلات صوتية، مستندات) من Meta أو من الكاش المحلي
+// ──────────────────────────────────────────────────────────────────────────────
+async function fetchMediaAsBase64(mediaId) {
+  if (!mediaId || String(mediaId).trim() === '') {
+    return { success: false, error: 'معرّف الميديا مفقود' };
+  }
+
+  const fs = require('fs');
+  const path = require('path');
+  const cacheDir = getMediaCacheDir();
+
+  // 1. فحص الكاش المحلي أولاً (لأقصى سرعة وتوفير الإنترنت ومنع انتهاء صلاحية الروابط)
+  try {
+    if (fs.existsSync(cacheDir)) {
+      const files = fs.readdirSync(cacheDir);
+      const existingFile = files.find(f => f.startsWith(mediaId + '.') && !f.endsWith('.meta.json'));
+      if (existingFile) {
+        const fullPath = path.join(cacheDir, existingFile);
+        const metaPath = path.join(cacheDir, `${mediaId}.meta.json`);
+        let mimeType = 'application/octet-stream';
+        if (fs.existsSync(metaPath)) {
+          try {
+            const meta = JSON.parse(fs.readFileSync(metaPath, 'utf8'));
+            mimeType = meta.mimeType || mimeType;
+          } catch(e) {}
+        } else {
+          const ext = path.extname(existingFile).toLowerCase();
+          if (['.jpg', '.jpeg'].includes(ext)) mimeType = 'image/jpeg';
+          else if (ext === '.png') mimeType = 'image/png';
+          else if (ext === '.webp') mimeType = 'image/webp';
+          else if (ext === '.ogg') mimeType = 'audio/ogg';
+          else if (ext === '.mp3') mimeType = 'audio/mpeg';
+          else if (ext === '.m4a') mimeType = 'audio/mp4';
+        }
+        const buffer = fs.readFileSync(fullPath);
+        return {
+          success: true,
+          base64: buffer.toString('base64'),
+          mimeType,
+          filePath: fullPath,
+          cached: true
+        };
+      }
+    }
+  } catch (e) {
+    console.warn('[Manager] تعذر قراءة الكاش المحلي:', e.message);
+  }
+
+  // 2. إذا لم يكن محفوظاً محلياً، نجلبه من Meta Cloud API
   let settings;
   try {
     if (!dbRef) {
@@ -499,54 +708,78 @@ async function fetchAudioAsBase64(mediaId) {
     return { success: false, error: 'لم يتم ضبط Access Token في إعدادات Meta' };
   }
 
-  // الخطوة 1: جلب رابط الميديا من Meta
-  let mediaUrl, mimeType;
+  // الخطوة أ: جلب رابط الميديا ونوع الملف من Meta Graph API
+  let mediaDownloadUrl, mimeType;
   try {
     const metaInfoRaw = await new Promise((resolve, reject) => {
       const req = https.request({
         hostname: 'graph.facebook.com',
         path: `/${apiVersion}/${mediaId}`,
         method: 'GET',
-        headers: { Authorization: `Bearer ${accessToken}` },
+        headers: {
+          'Authorization': `Bearer ${accessToken}`,
+          'User-Agent': 'EL-Tarzy-App/2.2'
+        },
+        timeout: 15000
       }, (res) => {
         let data = '';
         res.on('data', chunk => { data += chunk; });
         res.on('end', () => resolve(data));
       });
       req.on('error', reject);
+      req.on('timeout', () => { req.destroy(); reject(new Error('انتهت مهلة جلب بيانات الميديا من Meta')); });
       req.end();
     });
+
     const info = JSON.parse(metaInfoRaw);
-    if (info.error) return { success: false, error: `Meta API: ${info.error.message}` };
-    mediaUrl = info.url;
-    mimeType = info.mime_type || 'audio/ogg';
+    if (info.error) {
+      return { success: false, error: `Meta API: ${info.error.message || 'خطأ في جلب بيانات الملف'}` };
+    }
+    mediaDownloadUrl = info.url;
+    mimeType = info.mime_type || 'application/octet-stream';
   } catch (e) {
-    return { success: false, error: 'فشل جلب رابط الصوت من Meta: ' + e.message };
+    return { success: false, error: 'فشل جلب رابط الملف من Meta: ' + e.message };
   }
 
-  // الخطوة 2: تحميل الملف الصوتي
+  // الخطوة ب: تحميل البافر مع تتبع التحويلات لـ CDN
   try {
-    const audioBuffer = await new Promise((resolve, reject) => {
-      const parsedUrl = new URL(mediaUrl);
-      const reqOpts = {
-        hostname: parsedUrl.hostname,
-        path: parsedUrl.pathname + parsedUrl.search,
-        method: 'GET',
-        headers: { Authorization: `Bearer ${accessToken}` },
-      };
-      const req = https.request(reqOpts, (res) => {
-        const chunks = [];
-        res.on('data', chunk => chunks.push(chunk));
-        res.on('end', () => resolve(Buffer.concat(chunks)));
-      });
-      req.on('error', reject);
-      req.end();
+    const fileBuffer = await downloadBufferWithRedirects(mediaDownloadUrl, {
+      'Authorization': `Bearer ${accessToken}`,
+      'User-Agent': 'EL-Tarzy-App/2.2'
     });
-    const base64Audio = audioBuffer.toString('base64');
-    return { success: true, base64: base64Audio, mimeType };
+
+    // الخطوة ج: الحفظ في الكاش المحلي لضمان عدم الحاجة للتحميل مرة أخرى
+    const ext = getExtensionFromMime(mimeType);
+    const saveFilePath = path.join(cacheDir, `${mediaId}${ext}`);
+    const metaFilePath = path.join(cacheDir, `${mediaId}.meta.json`);
+
+    try {
+      fs.writeFileSync(saveFilePath, fileBuffer);
+      fs.writeFileSync(metaFilePath, JSON.stringify({
+        mediaId,
+        mimeType,
+        cachedAt: new Date().toISOString()
+      }, null, 2), 'utf8');
+      console.log(`[Manager] ✅ تم حفظ الملف في الكاش المحلي بنجاح: ${saveFilePath}`);
+    } catch (saveErr) {
+      console.warn('[Manager] تعذر كتابة الملف في الكاش المحلي:', saveErr.message);
+    }
+
+    return {
+      success: true,
+      base64: fileBuffer.toString('base64'),
+      mimeType,
+      filePath: saveFilePath,
+      cached: false
+    };
   } catch (e) {
-    return { success: false, error: 'فشل تحميل الملف الصوتي: ' + e.message };
+    return { success: false, error: 'فشل تحميل الملف: ' + e.message };
   }
+}
+
+// دالة التوافق الخلفي للتسجيلات الصوتية
+async function fetchAudioAsBase64(mediaId) {
+  return await fetchMediaAsBase64(mediaId);
 }
 
 module.exports = {
@@ -564,4 +797,7 @@ module.exports = {
   saveTemplateMap,
   syncTunnelUrlWithMeta,
   fetchAudioAsBase64,
+  fetchMediaAsBase64,
+  getMediaFilePath,
+  getMediaCacheDir,
 };

@@ -335,38 +335,84 @@ async function loadMessagesForActiveChat() {
     const time = formatTime(m.created_at);
     const msgType = (m.message_type || 'text').toLowerCase();
 
-    // ─── عرض التسجيل الصوتي ─────────────────────────────────────────────────
     let bodyHtml;
+
+    // ─── عرض التسجيل الصوتي ─────────────────────────────────────────────────
     if (msgType === 'audio' || msgType === 'voice') {
       const hasMedia = m.media_url && m.media_url.trim() !== '';
-      const mediaId  = hasMedia ? escapeHtml(m.media_url) : '';
+      const mediaId  = hasMedia ? escapeHtml(m.media_url.trim()) : '';
       const playerId = 'audio-player-' + m.id;
 
       if (hasMedia) {
-        // زر تشغيل يجيب الصوت من Meta عند الضغط
         bodyHtml =
-          '<div style="display:flex; align-items:center; gap:10px; padding:4px 2px; min-width:220px;">' +
-            '<button id="playBtn-' + m.id + '" ' +
-              'onclick="playAudioMessage(\'' + mediaId + '\', ' + m.id + ')" ' +
-              'style="width:42px; height:42px; border-radius:50%; background:var(--wa-green); border:none; cursor:pointer; display:flex; align-items:center; justify-content:center; flex-shrink:0; transition:background 0.15s;" ' +
-              'title="تشغيل التسجيل">' +
-              '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>' +
-            '</button>' +
-            '<div style="flex:1;">' +
-              '<div id="' + playerId + '">' +
-                '<div style="font-weight:700; font-size:13px; color:var(--text-primary);">🎤 تسجيل صوتي</div>' +
-                '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">اضغط ▶ للاستماع</div>' +
+          '<div class="chat-audio-card" id="audio-card-' + m.id + '">' +
+            '<div style="display:flex; align-items:center; gap:12px; padding:4px 2px; min-width:230px;">' +
+              '<button id="playBtn-' + m.id + '" class="audio-play-round-btn" ' +
+                'onclick="playAudioMessage(\'' + mediaId + '\', ' + m.id + ')" ' +
+                'title="تشغيل التسجيل">' +
+                '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><polygon points="5,3 19,12 5,21"/></svg>' +
+              '</button>' +
+              '<div style="flex:1;">' +
+                '<div id="' + playerId + '">' +
+                  '<div style="font-weight:700; font-size:13px; color:var(--text-primary); display:flex; align-items:center; gap:4px;">🎤 تسجيل صوتي</div>' +
+                  '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">اضغط ▶ للاستماع</div>' +
+                '</div>' +
               '</div>' +
+            '</div>' +
+            '<div class="chat-media-actions" style="margin-top:6px;">' +
+              '<button type="button" class="chat-media-btn" onclick="openMediaInDefaultApp(\'' + mediaId + '\', event)" title="تشغيل التسجيل في مشغل ويندوز (Media Player / VLC)">' +
+                '🎧 مشغل ويندوز' +
+              '</button>' +
+              '<button type="button" class="chat-media-btn" onclick="saveMediaToDisk(\'' + mediaId + '\', \'voice_recording.ogg\', event)" title="حفظ التسجيل الصوتي على جهازك">' +
+                '💾 حفظ' +
+              '</button>' +
             '</div>' +
           '</div>';
       } else {
-        // لا يوجد media_id مخزون (رسائل قديمة)
         bodyHtml =
           '<div style="display:flex; align-items:center; gap:10px; padding:4px 2px;">' +
-            '<span style="font-size:22px;">🎤</span>' +
+            '<span style="font-size:24px;">🎤</span>' +
             '<div>' +
               '<div style="font-weight:700; font-size:13px; color:var(--text-primary);">تسجيل صوتي</div>' +
-              '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">لا يمكن التشغيل — الملف غير محفوظ</div>' +
+              '<div style="font-size:11px; color:var(--text-muted); margin-top:2px;">الملف غير متوفر</div>' +
+            '</div>' +
+          '</div>';
+      }
+
+    // ─── عرض الصور ──────────────────────────────────────────────────────────
+    } else if (msgType === 'image') {
+      const hasMedia = m.media_url && m.media_url.trim() !== '';
+      const mediaId  = hasMedia ? escapeHtml(m.media_url.trim()) : '';
+      const captionText = (m.message_body && m.message_body !== '📷 [صورة]') ? m.message_body : '';
+
+      if (hasMedia) {
+        bodyHtml =
+          '<div class="chat-media-card" id="img-card-' + m.id + '">' +
+            '<div class="chat-img-box" id="img-box-' + m.id + '" onclick="viewFullImageById(\'' + mediaId + '\', ' + m.id + ')">' +
+              '<div id="img-loading-' + m.id + '" style="display:flex; flex-direction:column; align-items:center; gap:8px; padding:24px 16px; color:var(--text-muted);">' +
+                '<span style="font-size:32px;">🖼️</span>' +
+                '<span style="font-size:12px;">جاري تحميل الصورة...</span>' +
+              '</div>' +
+              '<img id="img-el-' + m.id + '" style="display:none;" alt="صورة" />' +
+              '<div class="chat-img-overlay-hint" id="img-hint-' + m.id + '" style="display:none;">🔍 اضغط للتكبير</div>' +
+            '</div>' +
+            (captionText ? '<div class="chat-img-caption">' + escapeHtml(captionText) + '</div>' : '') +
+            '<div class="chat-media-actions">' +
+              '<button type="button" class="chat-media-btn" onclick="openMediaInDefaultApp(\'' + mediaId + '\', event)" title="فتح في عارض الصور للكمبيوتر">' +
+                '🖼️ عارض ويندوز' +
+              '</button>' +
+              '<button type="button" class="chat-media-btn" onclick="saveMediaToDisk(\'' + mediaId + '\', \'photo.jpg\', event)" title="حفظ الصورة على جهازك">' +
+                '💾 حفظ' +
+              '</button>' +
+            '</div>' +
+          '</div>';
+      } else {
+        bodyHtml =
+          '<div style="display:flex; align-items:center; gap:10px; padding:4px 2px;">' +
+            '<span style="font-size:24px;">📷</span>' +
+            '<div>' +
+              '<div style="font-weight:700; font-size:13px; color:var(--text-primary);">صورة</div>' +
+              (captionText ? '<div style="font-size:12px; margin-top:2px;">' + escapeHtml(captionText) + '</div>' : '<div style="font-size:11px; color:var(--text-muted);">الملف غير متوفر</div>') +
             '</div>' +
           '</div>';
       }
@@ -398,6 +444,61 @@ async function loadMessagesForActiveChat() {
   }).join('');
 
   messagesArea.scrollTo({ top: messagesArea.scrollHeight, behavior: 'smooth' });
+
+  // تحميل صور الرسائل تلقائياً بعد بناء الـ DOM
+  messages.forEach(m => {
+    const t = (m.message_type || '').toLowerCase();
+    if (t === 'image' && m.media_url && m.media_url.trim() !== '') {
+      loadMediaImage(m.media_url.trim(), m.id);
+    }
+  });
+}
+
+// ─── ذاكرة تخزين مؤقتة للوسائط داخل الصفحة ────────────────────────────────────
+const mediaCacheMap = {}; // mediaId -> { src, mimeType, filePath }
+
+// ─── تحميل وعرض الصورة تلقائياً ───────────────────────────────────────────────
+async function loadMediaImage(mediaId, msgId) {
+  const imgEl = document.getElementById('img-el-' + msgId);
+  const loadingEl = document.getElementById('img-loading-' + msgId);
+  const hintEl = document.getElementById('img-hint-' + msgId);
+  if (!imgEl) return;
+
+  // فحص الكاش في الذاكرة
+  if (mediaCacheMap[mediaId]) {
+    imgEl.src = mediaCacheMap[mediaId].src;
+    imgEl.style.display = 'block';
+    if (loadingEl) loadingEl.style.display = 'none';
+    if (hintEl) hintEl.style.display = 'flex';
+    return;
+  }
+
+  try {
+    const res = await window.whatsapp.fetchMedia(mediaId);
+    if (res && res.success && res.base64) {
+      const mime = res.mimeType || 'image/jpeg';
+      const imgSrc = 'data:' + mime + ';base64,' + res.base64;
+      mediaCacheMap[mediaId] = { src: imgSrc, mimeType: mime, filePath: res.filePath };
+
+      imgEl.src = imgSrc;
+      imgEl.style.display = 'block';
+      if (loadingEl) loadingEl.style.display = 'none';
+      if (hintEl) hintEl.style.display = 'flex';
+    } else {
+      if (loadingEl) {
+        loadingEl.innerHTML =
+          '<span style="font-size:24px;">⚠️</span>' +
+          '<span style="font-size:11px; color:#DC2626;">تعذر تحميل الصورة (' + escapeHtml(res?.error || 'خطأ') + ')</span>' +
+          '<button type="button" class="chat-media-btn" onclick="loadMediaImage(\'' + mediaId + '\', ' + msgId + ')" style="margin-top:4px;">إعادة المحاولة 🔄</button>';
+      }
+    }
+  } catch (err) {
+    if (loadingEl) {
+      loadingEl.innerHTML =
+        '<span style="font-size:24px;">⚠️</span>' +
+        '<span style="font-size:11px; color:#DC2626;">' + escapeHtml(err.message) + '</span>';
+    }
+  }
 }
 
 // ─── تشغيل التسجيل الصوتي من Meta ────────────────────────────────────────────
@@ -412,18 +513,21 @@ async function playAudioMessage(mediaId, msgId) {
   playBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><circle cx="12" cy="12" r="9" stroke="white" stroke-width="2" fill="none" stroke-dasharray="28" stroke-dashoffset="28"><animate attributeName="stroke-dashoffset" from="28" to="0" dur="0.8s" repeatCount="indefinite"/></circle></svg>';
 
   try {
-    const res = await window.whatsapp.fetchAudio(mediaId);
+    const res = await window.whatsapp.fetchMedia(mediaId);
 
     if (!res.success) {
       playBtn.style.background = '#DC2626';
       playBtn.innerHTML = '<svg width="18" height="18" viewBox="0 0 24 24" fill="white"><line x1="18" y1="6" x2="6" y2="18" stroke="white" stroke-width="2"/><line x1="6" y1="6" x2="18" y2="18" stroke="white" stroke-width="2"/></svg>';
-      playerDiv.innerHTML = '<div style="font-size:11px; color:#DC2626; margin-top:2px;">⚠️ ' + escapeHtml(res.error || 'تعذر تحميل الصوت') + '</div>';
+      playerDiv.innerHTML =
+        '<div style="font-size:11px; color:#DC2626; margin-top:2px;">⚠️ ' + escapeHtml(res.error || 'تعذر تحميل الصوت') + '</div>' +
+        '<div style="margin-top:4px;"><button type="button" class="chat-media-btn" onclick="openMediaInDefaultApp(\'' + mediaId + '\', event)">🎧 جرب فتحه في مشغل ويندوز</button></div>';
       return;
     }
 
     // إنشاء audio player مع الـ base64
     const mimeType = res.mimeType || 'audio/ogg';
     const audioSrc = 'data:' + mimeType + ';base64,' + res.base64;
+    mediaCacheMap[mediaId] = { src: audioSrc, mimeType, filePath: res.filePath };
 
     playerDiv.innerHTML =
       '<audio controls style="width:100%; max-width:260px; border-radius:8px; height:36px; margin-top:2px;" src="' + audioSrc + '" autoplay>' +
@@ -441,6 +545,231 @@ async function playAudioMessage(mediaId, msgId) {
   }
 }
 
+// ─── إجراءات فتح وحفظ الوسائط ────────────────────────────────────────────────
+async function openMediaInDefaultApp(mediaId, event) {
+  if (event) event.stopPropagation();
+  try {
+    const res = await window.whatsapp.openMediaFile(mediaId);
+    if (!res.success && res.error) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'warning',
+          title: 'تنبيه',
+          text: 'تعذر فتح الملف في ويندوز: ' + res.error,
+          timer: 3500
+        });
+      }
+    }
+  } catch (err) {
+    console.error('Failed to open media file:', err);
+  }
+}
+
+async function saveMediaToDisk(mediaId, defaultName, event) {
+  if (event) event.stopPropagation();
+  try {
+    const res = await window.whatsapp.saveMediaFileAs({ mediaId, defaultName });
+    if (res && res.success) {
+      if (typeof Swal !== 'undefined') {
+        Swal.fire({
+          icon: 'success',
+          title: 'تم الحفظ',
+          text: 'تم حفظ الملف بنجاح على جهازك',
+          timer: 2000,
+          showConfirmButton: false
+        });
+      }
+    }
+  } catch (err) {
+    console.error('Failed to save media file:', err);
+  }
+}
+
+// ─── نافذة تكبير وعرض الصور (Lightbox) ─────────────────────────────────────────
+let currentLightboxMediaId = null;
+let currentLightboxZoom = 1;
+
+function viewFullImageById(mediaId, msgId) {
+  const cached = mediaCacheMap[mediaId];
+  const imgEl = document.getElementById('img-el-' + msgId);
+  const src = (cached && cached.src) ? cached.src : (imgEl ? imgEl.src : '');
+  if (!src) return;
+
+  currentLightboxMediaId = mediaId;
+  currentLightboxZoom = 1;
+
+  const modal = document.getElementById('imageLightboxModal');
+  const fullImg = document.getElementById('lightboxImg');
+  if (!modal || !fullImg) return;
+
+  fullImg.src = src;
+  fullImg.style.transform = 'scale(1)';
+  modal.style.display = 'flex';
+}
+
+function closeImageViewer() {
+  const modal = document.getElementById('imageLightboxModal');
+  if (modal) modal.style.display = 'none';
+  currentLightboxMediaId = null;
+  currentLightboxZoom = 1;
+}
+
+function handleLightboxBackdropClick(event) {
+  if (event.target && event.target.id === 'imageLightboxModal') {
+    closeImageViewer();
+  }
+}
+
+function zoomInImage() {
+  if (currentLightboxZoom < 3) {
+    currentLightboxZoom += 0.25;
+    applyImageZoom();
+  }
+}
+
+function zoomOutImage() {
+  if (currentLightboxZoom > 0.5) {
+    currentLightboxZoom -= 0.25;
+    applyImageZoom();
+  }
+}
+
+function resetImageZoom() {
+  currentLightboxZoom = 1;
+  applyImageZoom();
+}
+
+function applyImageZoom() {
+  const fullImg = document.getElementById('lightboxImg');
+  if (fullImg) fullImg.style.transform = 'scale(' + currentLightboxZoom + ')';
+}
+
+function openActiveImageInApp() {
+  if (currentLightboxMediaId) {
+    openMediaInDefaultApp(currentLightboxMediaId);
+  }
+}
+
+function saveActiveImageToDisk() {
+  if (currentLightboxMediaId) {
+    saveMediaToDisk(currentLightboxMediaId, 'image.jpg');
+  }
+}
+
+// ─── لوحة إرسال الإيموجي (Emoji Picker) ───────────────────────────────────────
+const EMOJI_CATEGORIES = {
+  smileys: [
+    '😀','😃','😄','😁','😆','😅','🤣','😂','🙂','🙃','😉','😊','😇','🥰','😍','🤩','😘','😗','😚','😙',
+    '😋','😛','😜','🤪','😝','🤑','🤗','🤭','🤫','🤔','🤐','🤨','😐','😑','😶','😏','😒','🙄','😬','🤥',
+    '😌','😔','😪','🤤','😴','😷','🤒','🤕','🤢','🤮','🤧','🥵','🥶','🥴','😵','🤯','🤠','🥳','😎','🤓'
+  ],
+  gestures: [
+    '👍','👎','👌','🤌','🤏','✌️','🤞','🤟','🤘','🤙','👈','👉','👆','👇','☝️','✋','🤚','🖐️','🖖','👋',
+    '🤙','🤝','🙏','👏','🙌','👐','🤲','✊','👊','🤛','🤜','💅','🤳','💪','❤️'
+  ],
+  hearts: [
+    '❤️','🧡','💛','💚','💙','💜','🖤','🤍','🤎','💔','❣️','💕','💞','💓','💗','💖','💘','💝','💟','💯',
+    '🔥','✨','🌟','⭐','💥','🎉','🎊','🎈','🎁','🌹','🌺','🌸','🌼','🌻','💐'
+  ],
+  tailoring: [
+    '🧵','🪡','✂️','👔','👕','👖','👗','👘','🧥','🥼','🦺','👚','🩱','🩲','🩳','👠','👟','👞','🥿','🧣',
+    '🧤','🧢','🎩','👑','📦','🏷️','🧾','💵','💰','💳','📍','📞','⏰','⏳','⏱️','📅','📏','📐','💼','🏪'
+  ],
+  objects: [
+    '📦','🏷️','🧾','💵','💰','💳','🛍️','🎁','📬','✉️','📱','💻','⌚','🏠','🏢','🚗','🚚','🛵','🚲','🚀'
+  ],
+  symbols: [
+    '✅','❌','⚠️','ℹ️','🔔','📢','💬','💭','❓','❗','🆗','🆕','🆙','🔝','⏳','🔄','➕','➖','➗','✖️',
+    '🟢','🔴','🟡','🔵','🟣','⚪','⚫','⭐','🌟','⚡','☀️','🌙'
+  ]
+};
+
+let currentEmojiCategory = 'smileys';
+
+function initEmojiPicker() {
+  renderEmojiGrid(EMOJI_CATEGORIES[currentEmojiCategory] || []);
+}
+
+function switchEmojiCategory(catKey) {
+  currentEmojiCategory = catKey;
+  const tabs = document.querySelectorAll('.emoji-tab-item');
+  tabs.forEach(t => t.classList.remove('active'));
+  if (window.event && window.event.currentTarget) {
+    window.event.currentTarget.classList.add('active');
+  }
+
+  const searchInput = document.getElementById('emojiSearchInput');
+  if (searchInput) searchInput.value = '';
+
+  renderEmojiGrid(EMOJI_CATEGORIES[catKey] || []);
+}
+
+function renderEmojiGrid(emojis) {
+  const grid = document.getElementById('emojiGridBody');
+  if (!grid) return;
+  grid.innerHTML = emojis.map(em =>
+    '<button type="button" class="emoji-btn-cell" onclick="insertEmoji(\'' + em + '\')">' + em + '</button>'
+  ).join('');
+}
+
+function handleEmojiSearch(query) {
+  const q = (query || '').trim();
+  if (!q) {
+    renderEmojiGrid(EMOJI_CATEGORIES[currentEmojiCategory] || []);
+    return;
+  }
+  const all = Object.values(EMOJI_CATEGORIES).flat();
+  const filtered = all.filter(e => e.includes(q));
+  renderEmojiGrid(filtered.length > 0 ? filtered : all.slice(0, 48));
+}
+
+function toggleEmojiPicker(event) {
+  if (event) event.stopPropagation();
+  const popover = document.getElementById('emojiPickerPopover');
+  if (!popover) return;
+  const isHidden = popover.style.display === 'none' || popover.style.display === '';
+  if (isHidden) {
+    initEmojiPicker();
+    popover.style.display = 'flex';
+  } else {
+    popover.style.display = 'none';
+  }
+}
+
+function closeEmojiPicker() {
+  const popover = document.getElementById('emojiPickerPopover');
+  if (popover) popover.style.display = 'none';
+}
+
+function insertEmoji(emoji) {
+  const input = document.getElementById('chatInput');
+  if (!input) return;
+  const start = input.selectionStart !== undefined ? input.selectionStart : input.value.length;
+  const end = input.selectionEnd !== undefined ? input.selectionEnd : input.value.length;
+  const text = input.value;
+  input.value = text.substring(0, start) + emoji + text.substring(end);
+  input.focus();
+  const nextPos = start + emoji.length;
+  input.selectionStart = input.selectionEnd = nextPos;
+}
+
+// إغلاق لوحة الإيموجي أو نافذة العرض عند الضغط بالخارج أو على Esc
+document.addEventListener('click', (e) => {
+  const popover = document.getElementById('emojiPickerPopover');
+  const emojiBtn = document.getElementById('emojiBtn');
+  if (popover && popover.style.display !== 'none') {
+    if (!popover.contains(e.target) && e.target !== emojiBtn && (!emojiBtn || !emojiBtn.contains(e.target))) {
+      popover.style.display = 'none';
+    }
+  }
+});
+
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Escape') {
+    closeImageViewer();
+    closeEmojiPicker();
+  }
+});
 
 function refreshCurrentChat() {
   if (activePhone) {
@@ -449,7 +778,6 @@ function refreshCurrentChat() {
   }
 }
 
-// ─── Sending Message ──────────────────────────────────────────────────────────
 async function sendMessage() {
   if (!activePhone) return;
   const input = document.getElementById('chatInput');

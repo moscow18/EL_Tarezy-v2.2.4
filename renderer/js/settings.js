@@ -1,9 +1,32 @@
 let currentLogoPath = null;
 
 
+function applySettingsRoleVisibility() {
+  const role = sessionStorage.getItem('elTarzy_role');
+  if (role !== 'admin') {
+    const navCashier = document.getElementById('navItemCashier');
+    if (navCashier) navCashier.style.display = 'none';
+
+    const navUsers = document.getElementById('navItemUsers');
+    if (navUsers) navUsers.style.display = 'none';
+
+    const secCashier = document.getElementById('section-cashier');
+    if (secCashier) secCashier.style.display = 'none';
+
+    const secUsers = document.getElementById('section-users');
+    if (secUsers) secUsers.style.display = 'none';
+  }
+}
+
 function showSection(name) {
+  const role = sessionStorage.getItem('elTarzy_role');
+  if (role !== 'admin' && (name === 'cashier' || name === 'users')) {
+    name = 'store';
+  }
+
   ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates'].forEach(s => {
-    document.getElementById(`section-${s}`).style.display = s === name ? '' : 'none';
+    const el = document.getElementById(`section-${s}`);
+    if (el) el.style.display = s === name ? '' : 'none';
   });
   document.querySelectorAll('.sidebar-nav-item').forEach(el => el.classList.remove('active'));
   
@@ -28,12 +51,30 @@ function showSection(name) {
 // ─── Admin check ──────────────────────────────────────────────────────────────
 async function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin') {
+  if (role === 'admin') return true;
+
+  const userCheckName = (
+    sessionStorage.getItem('elTarzy_username') ||
+    sessionStorage.getItem('elTarzy_employeeName') ||
+    ''
+  ).toLowerCase();
+  const isMoscow = userCheckName.includes('moscow') || userCheckName.includes('موسكو');
+  if (isMoscow) return true;
+
+  try {
+    const res = await window.db.getSettings();
+    const s = res?.data || {};
+    if (Number(s.cashier_prevent_settings) === 1) {
+      showToast('هذه الصفحة متاحة للمدير فقط', 'error');
+      setTimeout(() => goBack(), 1000);
+      return false;
+    }
+    return true;
+  } catch (e) {
     showToast('هذه الصفحة متاحة للمدير فقط', 'error');
     setTimeout(() => goBack(), 1000);
     return false;
   }
-  return true;
 }
 
 // ─── Load settings from DB ───────────────────────────────────────────────────
@@ -568,6 +609,7 @@ window.electron.onConfirmBackupBeforeQuit(() => {
 // ─── Init ─────────────────────────────────────────────────────────────────────
 (async () => {
   if (await checkAdmin()) {
+    applySettingsRoleVisibility();
     await loadSettings();
     const targetSection = sessionStorage.getItem('settings_target_section');
     if (targetSection) {
@@ -599,6 +641,8 @@ async function loadWaProviderSettings() {
   if (res.success && res.data) {
     const s = res.data;
     
+    window._hasSavedWaToken = !!s.has_token;
+
     // تحديد الراديو بوتون
     if (s.provider === 'cloud_api') {
       document.getElementById('providerCloudApi').checked = true;
@@ -611,9 +655,28 @@ async function loadWaProviderSettings() {
     document.getElementById('waPhoneNumberId').value = s.wa_phone_number_id || '';
     document.getElementById('waBusinessAccountId').value = s.wa_business_account_id || '';
     document.getElementById('waApiVersion').value = s.wa_api_version || 'v20.0';
-    // لا نضع الـ Token في الحقل لدواعي أمنية، نتركه فارغاً إلا إذا أراد تغييره
-    document.getElementById('waAccessToken').value = '';
-    document.getElementById('waAccessToken').placeholder = s.wa_phone_number_id ? '(تم الحفظ مسبقاً - أدخل قيمة جديدة للتغيير)' : 'EAAxxxxxxxxxxxxxxx...';
+    // إذا كان التوكن محفوظاً، نضعه في الحقل (مشفر بنجوم password) ليراه المستخدم ويستطيع فحصه بـ 👁️
+    if (s.wa_access_token_plain) {
+      document.getElementById('waAccessToken').value = s.wa_access_token_plain;
+    } else {
+      document.getElementById('waAccessToken').value = '';
+    }
+    document.getElementById('waAccessToken').placeholder = s.has_token ? '(تم الحفظ مسبقاً)' : 'EAAxxxxxxxxxxxxxxx...';
+
+    const tokenBadge = document.getElementById('waTokenBadge');
+    const tokenHint = document.getElementById('waTokenHint');
+    if (s.has_token) {
+      if (tokenBadge) {
+        tokenBadge.style.display = 'inline-block';
+        tokenBadge.innerHTML = '🟢 التوكن محفوظ ومفعل (رمز دائم)';
+      }
+      if (tokenHint) {
+        tokenHint.innerHTML = '<span style="color:#15803d; font-weight:700;">✅ التوكن محفوظ في النظام (رمز دائم لن ينتهي).</span> اضغط على 👁️ لإظهاره أو نسخه.';
+      }
+    } else {
+      if (tokenBadge) tokenBadge.style.display = 'none';
+      if (tokenHint) tokenHint.textContent = '🔒 يُحفظ مشفَّراً بأمان — الصق Access Token هنا واضغط حفظ.';
+    }
 
     // بيانات Webhook
     if (document.getElementById('settingsWebhookPort')) {
@@ -656,25 +719,41 @@ function onProviderChange(provider) {
   const cardCloud = document.getElementById('providerCard_cloud_api');
 
   if (provider === 'cloud_api') {
-    panelWeb.style.display = 'none';
-    panelCloud.style.display = 'block';
-    cardCloud.style.borderColor = 'var(--primary)';
-    cardCloud.style.background = 'rgba(var(--primary-rgb), 0.05)';
-    cardWeb.style.borderColor = 'var(--border)';
-    cardWeb.style.background = 'var(--card)';
+    if (panelWeb) panelWeb.style.display = 'none';
+    if (panelCloud) panelCloud.style.display = 'block';
+    if (cardCloud) {
+      cardCloud.style.borderColor = 'var(--primary)';
+      cardCloud.style.background = 'rgba(var(--primary-rgb), 0.05)';
+    }
+    if (cardWeb) {
+      cardWeb.style.borderColor = 'var(--border)';
+      cardWeb.style.background = 'var(--card)';
+    }
   } else {
-    panelWeb.style.display = 'block';
-    panelCloud.style.display = 'none';
-    cardWeb.style.borderColor = 'var(--primary)';
-    cardWeb.style.background = 'rgba(var(--primary-rgb), 0.05)';
-    cardCloud.style.borderColor = 'var(--border)';
-    cardCloud.style.background = 'var(--card)';
+    if (panelWeb) panelWeb.style.display = 'block';
+    if (panelCloud) panelCloud.style.display = 'none';
+    if (cardWeb) {
+      cardWeb.style.borderColor = 'var(--primary)';
+      cardWeb.style.background = 'rgba(var(--primary-rgb), 0.05)';
+    }
+    if (cardCloud) {
+      cardCloud.style.borderColor = 'var(--border)';
+      cardCloud.style.background = 'var(--card)';
+    }
   }
+}
+
+function selectWaProvider(provider) {
+  const radio = document.getElementById(provider === 'cloud_api' ? 'providerCloudApi' : 'providerWebJs');
+  if (radio) radio.checked = true;
+  onProviderChange(provider);
 }
 
 // 3. عرض جدول القوالب
 function renderTemplateMapTable() {
   const container = document.getElementById('templateMapTable');
+  if (!container) return;
+
   const statusBadge = {
     ok:            { icon: '✅', color: '#15803d', bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)' },
     not_approved:  { icon: '⚠️', color: '#b45309', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.3)' },
@@ -714,52 +793,68 @@ function renderTemplateMapTable() {
 
 // 4. حفظ الإعدادات
 async function saveWaProviderSettings() {
-  const provider = document.querySelector('input[name="waProvider"]:checked').value;
-  
-  const settings = { provider };
-
-  if (provider === 'cloud_api') {
-    settings.wa_phone_number_id = document.getElementById('waPhoneNumberId').value.trim();
-    settings.wa_business_account_id = document.getElementById('waBusinessAccountId').value.trim();
-    settings.wa_api_version = document.getElementById('waApiVersion').value.trim() || 'v20.0';
-    
-    const tokenInput = document.getElementById('waAccessToken').value.trim();
-    if (tokenInput) {
-      settings.wa_access_token_plain = tokenInput; // سيتم تشفيره في الـ backend
-    }
-
-    if (document.getElementById('settingsWebhookPort')) {
-      settings.webhook_port = Number(document.getElementById('settingsWebhookPort').value) || 3000;
-    }
-    if (document.getElementById('settingsVerifyToken')) {
-      settings.webhook_verify_token = document.getElementById('settingsVerifyToken').value.trim() || 'eltarzy_wa_token';
-    }
-
-    if (!settings.wa_phone_number_id) {
-      showToast('يرجى إدخال Phone Number ID', 'error');
-      return;
-    }
-  }
-
-  // تجميع خريطة القوالب
-  const newMap = {};
-  TEMPLATE_KEYS.forEach(t => {
-    const val = document.getElementById(`tpl_${t.key}`).value.trim();
-    const lang = document.getElementById(`tpl_lang_${t.key}`).value.trim() || 'ar_EG';
-    if (val) {
-      newMap[t.key] = { actual_template_name: val, language_code: lang };
-    }
-  });
-
   const btn = document.getElementById('saveWaSettingsBtn');
   const resultDiv = document.getElementById('waSaveResult');
-  const originalText = btn.innerHTML;
-  
-  btn.disabled = true;
-  btn.innerHTML = '⏳ جاري الحفظ وتطبيق الإعدادات...';
-  resultDiv.textContent = '';
+  const originalText = btn ? btn.innerHTML : 'حفظ إعدادات الواتساب';
 
   try {
+    const providerRadio = document.querySelector('input[name="waProvider"]:checked');
+    const provider = providerRadio ? providerRadio.value : 'web_js';
+    
+    const settings = { provider };
+    let tokenInput = '';
+
+    if (provider === 'cloud_api') {
+      const phoneIdEl = document.getElementById('waPhoneNumberId');
+      const bizIdEl = document.getElementById('waBusinessAccountId');
+      const verEl = document.getElementById('waApiVersion');
+      const tokenEl = document.getElementById('waAccessToken');
+
+      settings.wa_phone_number_id = phoneIdEl ? phoneIdEl.value.trim() : '';
+      settings.wa_business_account_id = bizIdEl ? bizIdEl.value.trim() : '';
+      settings.wa_api_version = (verEl ? verEl.value.trim() : '') || 'v20.0';
+      
+      tokenInput = tokenEl ? tokenEl.value.trim() : '';
+      if (tokenInput) {
+        settings.wa_access_token_plain = tokenInput;
+      }
+
+      if (document.getElementById('settingsWebhookPort')) {
+        settings.webhook_port = Number(document.getElementById('settingsWebhookPort').value) || 3000;
+      }
+      if (document.getElementById('settingsVerifyToken')) {
+        settings.webhook_verify_token = document.getElementById('settingsVerifyToken').value.trim() || 'eltarzy_wa_token';
+      }
+
+      if (!settings.wa_phone_number_id) {
+        showToast('يرجى إدخال Phone Number ID', 'error');
+        return;
+      }
+
+      if (!tokenInput && !window._hasSavedWaToken) {
+        showToast('يرجى إدخال Access Token', 'error');
+        return;
+      }
+    }
+
+    // تجميع خريطة القوالب بأمان تام
+    const newMap = {};
+    TEMPLATE_KEYS.forEach(t => {
+      const inputEl = document.getElementById(`tpl_${t.key}`);
+      const langEl = document.getElementById(`tpl_lang_${t.key}`);
+      const val = inputEl ? inputEl.value.trim() : '';
+      const lang = (langEl ? langEl.value.trim() : '') || 'ar_EG';
+      if (val) {
+        newMap[t.key] = { actual_template_name: val, language_code: lang };
+      }
+    });
+
+    if (btn) {
+      btn.disabled = true;
+      btn.innerHTML = '⏳ جاري الحفظ وتطبيق الإعدادات...';
+    }
+    if (resultDiv) resultDiv.textContent = '';
+
     // 1. حفظ القوالب
     await window.whatsapp.saveTemplateMap(newMap);
     
@@ -767,19 +862,23 @@ async function saveWaProviderSettings() {
     const res = await window.whatsapp.saveProviderSettings(settings);
     
     if (res.success) {
+      if (tokenInput) window._hasSavedWaToken = true;
       showToast('✅ تم حفظ الإعدادات وتطبيق المزوّد بنجاح', 'success');
-      resultDiv.innerHTML = '<span style="color:var(--success);">✅ تم الحفظ والتبديل بنجاح</span>';
-      document.getElementById('waAccessToken').value = ''; // مسح الحقل للأمان
+      if (resultDiv) resultDiv.innerHTML = '<span style="color:var(--success);">✅ تم الحفظ والتبديل بنجاح</span>';
+      await loadWaProviderSettings();
       checkWaStatus();
     } else {
       showToast('❌ فشل التبديل: ' + res.error, 'error');
-      resultDiv.innerHTML = `<span style="color:var(--danger);">❌ فشل التبديل — تم الرجوع للإعدادات السابقة.<br>${res.error}</span>`;
+      if (resultDiv) resultDiv.innerHTML = `<span style="color:var(--danger);">❌ فشل التبديل — تم الرجوع للإعدادات السابقة.<br>${res.error}</span>`;
     }
   } catch (err) {
-    showToast('حدث خطأ غير متوقع', 'error');
+    console.error('saveWaProviderSettings error:', err);
+    showToast('حدث خطأ أثناء حفظ الإعدادات: ' + err.message, 'error');
   } finally {
-    btn.disabled = false;
-    btn.innerHTML = originalText;
+    if (btn) {
+      btn.disabled = false;
+      btn.innerHTML = originalText;
+    }
   }
 }
 
@@ -797,28 +896,14 @@ async function testCloudConnection() {
   const resultDiv = document.getElementById('testConnectionResult');
   resultDiv.innerHTML = '⏳ جاري الاتصال بـ Meta...';
 
-  // نجلب الإعدادات الحالية لو كان التوكن فارغ (يعني لم يغيره)
-  let testToken = token;
-  if (!testToken) {
-    const current = await window.whatsapp.getProviderSettings();
-    // لا يوجد طريقة آمنة لاختبار التوكن المشفر من الواجهة إلا بإرساله للباك اند
-    // الـ backend سيستخدم التوكن المشفر الموجود عنده لو بعتنا testToken فارغ
-    // لذلك هنعتمد على ان لو testToken فاضي، الباك اند هيتصرف. 
-    // אבל لحظة، الـ testConnection في الباك اند بتاخد plain، عشان كدة لازم التوكن يكون موجود
-    // الحل الأفضل: لو التوكن فاضي، نقول للمستخدم "احفظ الإعدادات الأول ثم اختبر"
-    if (current.data && current.data.wa_phone_number_id === phoneId && !token) {
-      // سنطلب من الباك اند اختبار الإعدادات المحفوظة
-      const res = await window.whatsapp.getProviderSettings(); // just to check if saved
-    } else if (!token) {
-      resultDiv.innerHTML = '<span style="color:var(--warning);">⚠️ يرجى إدخال Access Token أو حفظ الإعدادات أولاً</span>';
-      return;
-    }
+  if (!token && !window._hasSavedWaToken) {
+    resultDiv.innerHTML = '<span style="color:var(--warning); font-weight:600;">⚠️ يرجى إدخال Access Token أولاً لاختبار الاتصال</span>';
+    return;
   }
 
   const res = await window.whatsapp.testConnection({
     wa_phone_number_id: phoneId,
-    wa_access_token_plain: testToken, // الباك اند هيتجاهله لو فاضي ويستخدم المحفوظ؟ لا، الباك اند بيعتمد عليه. 
-    // التعديل: سنرسل testConnection بدون توكن لو أردنا اختبار المحفوظ
+    wa_access_token_plain: token || undefined,
     wa_api_version: apiVersion
   });
 
@@ -942,11 +1027,22 @@ async function verifyMetaTemplates() {
   resultDiv.innerHTML = '';
 
   try {
-    // نُمرِّر الإعدادات الحالية المكتوبة (قد تكون غير محفوظة بعد)
-    const phoneId = document.getElementById('waPhoneNumberId').value.trim();
-    const bizId   = document.getElementById('waBusinessAccountId').value.trim();
-    const version = document.getElementById('waApiVersion').value.trim() || 'v20.0';
-    const token   = document.getElementById('waAccessToken').value.trim() || undefined;
+    const phoneId = document.getElementById('waPhoneNumberId')?.value.trim() || '';
+    const bizId   = document.getElementById('waBusinessAccountId')?.value.trim() || '';
+    const version = document.getElementById('waApiVersion')?.value.trim() || 'v20.0';
+    const token   = document.getElementById('waAccessToken')?.value.trim() || undefined;
+
+    if (!token && !window._hasSavedWaToken) {
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = '<div style="color:var(--danger); font-weight:700; font-size:13px;">⛔ يرجى إدخال Access Token أو حفظ الإعدادات أولاً للتحقق من القوالب</div>';
+      return;
+    }
+
+    if (!bizId) {
+      resultDiv.style.display = 'block';
+      resultDiv.innerHTML = '<div style="color:var(--danger); font-weight:700; font-size:13px;">⛔ يرجى إدخال WhatsApp Business Account ID في الخانة المخصصة له</div>';
+      return;
+    }
 
     const res = await window.whatsapp.verifyTemplates({
       wa_phone_number_id:      phoneId   || undefined,

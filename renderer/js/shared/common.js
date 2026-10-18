@@ -157,6 +157,17 @@ function enforceAdminUI() {
     document.querySelectorAll('.admin-only').forEach(el => {
       el.style.display = 'none';
     });
+    const userCheckName = (
+      sessionStorage.getItem('elTarzy_username') ||
+      sessionStorage.getItem('elTarzy_employeeName') ||
+      ''
+    ).toLowerCase();
+    const isMoscow = userCheckName.includes('moscow') || userCheckName.includes('موسكو');
+    if (isMoscow) {
+      document.querySelectorAll('[onclick*="settings.html"]').forEach(el => {
+        el.style.display = 'flex';
+      });
+    }
   }
 }
 

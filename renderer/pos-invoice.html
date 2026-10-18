@@ -469,6 +469,12 @@
       <!-- Invoices History -->
       <button style="background:var(--accent);border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;" onclick="openHistoryModal()">سجل الفواتير</button>
 
+      <!-- Open Cash Drawer -->
+      <button id="posHeaderOpenDrawerBtn" style="background:#0F766E;border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;display:flex;align-items:center;gap:6px;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
+        فتح الدرج
+      </button>
+
       <!-- Invoice Number -->
       <div class="pos-header-field">
         <label>رقم الفاتورة</label>
@@ -624,6 +630,10 @@
         </button>
         <button class="btn btn-info" onclick="suspendInvoice()">
           تعليق الفاتورة
+        </button>
+        <button class="btn" id="posActionOpenDrawerBtn" style="background:#0F766E;color:#fff;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية (Tab)">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
+          فتح الدرج (Tab)
         </button>
         <button class="btn btn-danger" onclick="deleteInvoice()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>

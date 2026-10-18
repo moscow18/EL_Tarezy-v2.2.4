@@ -102,8 +102,8 @@ function startTunnel(port = 3000, mainWindow = null) {
 
       const handleOutput = (data) => {
         const text = data.toString();
-        // البحث عن رابط trycloudflare.com
-        const match = text.match(/https:\/\/[a-zA-Z0-9-]+\.trycloudflare\.com/);
+        // البحث عن رابط trycloudflare.com الحقيقي مع استبعاد api.trycloudflare.com
+        const match = text.match(/https:\/\/(?!api\.)[a-zA-Z0-9-]+\.trycloudflare\.com/);
         if (match && !tunnelUrl) {
           tunnelUrl = match[0];
           tunnelStatus = 'connected';
@@ -131,10 +131,21 @@ function startTunnel(port = 3000, mainWindow = null) {
 
       tunnelProcess.on('close', (code) => {
         logTunnel('ℹ️ توقف نفق Cloudflare برمز خروج: ' + code);
+        const wasActive = (tunnelStatus === 'connected' || tunnelStatus === 'starting');
         tunnelStatus = 'stopped';
         tunnelProcess = null;
         if (mainWindowRef && !mainWindowRef.isDestroyed()) {
           mainWindowRef.webContents.send('whatsapp:tunnel-status', getTunnelStatus());
+        }
+
+        // إذا توقف النفق فجأة برمز خروج غير 0 وكان شغالاً، أعد المحاولة تلقائياً
+        if (wasActive && code !== 0) {
+          logTunnel('🔄 محاولة إعادة تشغيل النفق تلقائياً بعد 4 ثوان...');
+          setTimeout(() => {
+            if (tunnelStatus === 'stopped') {
+              startTunnel(port, mainWindowRef).catch(e => console.warn('[Tunnel] Auto-restart failed:', e.message));
+            }
+          }, 4000);
         }
       });
 

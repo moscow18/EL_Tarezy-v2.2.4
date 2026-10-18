@@ -1,6 +1,6 @@
 {
   "name": "el-tarzy",
-  "version": "2.2.5",
+  "version": "2.2.9",
   "description": "EL-TARZY",
   "main": "main.js",
   "scripts": {
@@ -25,7 +25,7 @@
   "license": "MIT",
   "build": {
     "appId": "com.deltatech.eltarzy",
-    "productName": "TailorPro",
+    "productName": "El-Tarzy",
     "asar": true,
     "compression": "maximum",
     "files": [
@@ -43,7 +43,9 @@
       "!scripts{,/**}",
       "!bin{,/**}",
       "!list-tables.js",
-      "!electron-builder.win7.json"
+      "!electron-builder.win7.json",
+      "!scratch*{,/**}",
+      "!update_app.bat"
     ],
     "win": {
       "icon": "build/icon.ico",
@@ -58,8 +60,8 @@
       "allowToChangeInstallationDirectory": true,
       "createDesktopShortcut": true,
       "createStartMenuShortcut": true,
-      "shortcutName": "TailorPro",
-      "artifactName": "TailorPro Setup ${version}.${ext}"
+      "shortcutName": "برنامج الترزي",
+      "artifactName": "El-Tarzy Setup ${version}.${ext}"
     },
     "directories": {
       "output": "dist"

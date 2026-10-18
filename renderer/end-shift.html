@@ -551,16 +551,16 @@ async function loadShiftSummary() {
   document.getElementById('expectedCash').textContent = formatNum(s.expectedCash);
 
   // Show vodafone section if there were vodafone transactions
-  if (s.totalSalesVodafone > 0) {
+  if (s.totalSalesVodafone > 0 || s.expectedVodafone !== 0 || (s.totalAdvancesVodafone && s.totalAdvancesVodafone > 0)) {
     document.getElementById('vodafoneSection').classList.add('show');
     document.getElementById('vodafoneExpected').textContent = formatNum(s.expectedVodafone);
   }
 
   // Show instapay section if there were instapay transactions
-  if (s.expectedInstapay > 0) {
+  if (s.expectedInstapay !== 0 || (s.totalSalesInstapay && s.totalSalesInstapay > 0) || (s.totalAdvancesInstapay && s.totalAdvancesInstapay > 0) || (s.totalExpensesInstapay && s.totalExpensesInstapay > 0)) {
     document.getElementById('instapaySection').classList.add('show');
     document.getElementById('instapayCardRow').style.display = '';
-    document.getElementById('instapaySales').textContent = formatNum(s.expectedInstapay);
+    document.getElementById('instapaySales').textContent = formatNum(s.totalSalesInstapay !== undefined ? s.totalSalesInstapay : s.expectedInstapay);
     document.getElementById('instapayExpected').textContent = formatNum(s.expectedInstapay);
   }
 }
@@ -680,16 +680,24 @@ async function executeEndShift() {
         <div style="border-top:1px dashed #000;margin:5px 0;"></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>العهدة الافتتاحية:</span><span>${formatNum(summaryData.shift.opening_cash || 0)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مبيعات نقدي:</span><span>${formatNum(summaryData.totalSalesCash)}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مبيعات فودافون:</span><span>${formatNum(summaryData.totalSalesVodafone)}</span></div>
-        ${summaryData.expectedInstapay > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مبيعات إنستا باي:</span><span>${formatNum(summaryData.expectedInstapay)}</span></div>` : ''}
+        ${summaryData.totalSalesVodafone > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مبيعات فودافون:</span><span>${formatNum(summaryData.totalSalesVodafone)}</span></div>` : ''}
+        ${summaryData.totalAdvancesVodafone > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>سلف فودافون:</span><span>${formatNum(summaryData.totalAdvancesVodafone)}</span></div>` : ''}
+        ${(summaryData.totalSalesInstapay > 0 || summaryData.expectedInstapay !== 0) ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مبيعات إنستا باي:</span><span>${formatNum(summaryData.totalSalesInstapay !== undefined ? summaryData.totalSalesInstapay : summaryData.expectedInstapay)}</span></div>` : ''}
+        ${summaryData.totalAdvancesInstapay > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>سلف إنستا باي:</span><span>${formatNum(summaryData.totalAdvancesInstapay)}</span></div>` : ''}
+        ${summaryData.totalExpensesInstapay > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مصروفات إنستا باي:</span><span>${formatNum(summaryData.totalExpensesInstapay)}</span></div>` : ''}
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مرتجعات:</span><span>${formatNum(summaryData.totalReturns)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>مصروفات الخزينة:</span><span>${formatNum(summaryData.totalExpenses)}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>إجمالي السلف:</span><span>${formatNum(summaryData.totalAdvances || 0)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span>إجمالي سلف الخزينة:</span><span>${formatNum(summaryData.totalAdvances || 0)}</span></div>
         <div style="border-top:1px dashed #000;margin:5px 0;"></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>الخزينة (متوقع):</span><span>${formatNum(summaryData.expectedCash)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>الخزينة (فعلي):</span><span>${formatNum(actualCash)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>الفرق:</span><span>${formatNum(actualCash - summaryData.expectedCash)}</span></div>
-        ${summaryData.expectedInstapay > 0 ? `
+        ${(summaryData.totalSalesVodafone > 0 || summaryData.expectedVodafone !== 0) ? `
+        <div style="border-top:1px dashed #000;margin:5px 0;"></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>فودافون كاش (متوقع):</span><span>${formatNum(summaryData.expectedVodafone)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>فودافون كاش (فعلي):</span><span>${formatNum(actualVodafone)}</span></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>فرق فودافون:</span><span>${formatNum(actualVodafone - summaryData.expectedVodafone)}</span></div>` : ''}
+        ${(summaryData.totalSalesInstapay > 0 || summaryData.expectedInstapay !== 0) ? `
         <div style="border-top:1px dashed #000;margin:5px 0;"></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>إنستا باي (متوقع):</span><span>${formatNum(summaryData.expectedInstapay)}</span></div>
         <div style="display:flex;justify-content:space-between;margin-bottom:3px;font-weight:bold;"><span>إنستا باي (فعلي):</span><span>${formatNum(actualInstapay)}</span></div>

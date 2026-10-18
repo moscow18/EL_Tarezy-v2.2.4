@@ -239,6 +239,7 @@ function processIncomingWebhook(payload) {
             sender_name: senderName,
             message_body: messageText,
             message_type: messageType,
+            media_url: mediaId,
             direction: 'inbound',
             created_at: new Date().toISOString()
           });

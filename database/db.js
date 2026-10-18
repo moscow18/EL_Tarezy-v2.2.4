@@ -654,6 +654,9 @@ function getShiftSummary(shiftId) {
 
   let expectedInstapay = 0;
   let totalSalesInstapay = 0;
+  let totalReturnsInstapay = 0;
+  let totalExpensesInstapay = 0;
+  let totalAdvancesInstapay = 0;
 
   for (const t of treasuryDetails) {
     const isRevenue = t.type === 'إيراد';
@@ -688,13 +691,21 @@ function getShiftSummary(shiftId) {
     } else if (t.treasury_type === 'إنستا باي') {
       if (isRevenue) {
         totalSalesInstapay += t.amount;
+      } else {
+        if (isReturn) {
+          totalReturnsInstapay += t.amount;
+        } else if (isAdvanceOrSalary) {
+          totalAdvancesInstapay += t.amount;
+        } else {
+          totalExpensesInstapay += t.amount;
+        }
       }
     }
   }
 
   const expectedCash = (shift.opening_cash || 0) + totalSalesCash - totalReturns - totalExpenses - totalAdvances;
   expectedVodafone = totalSalesVodafone - totalReturnsVodafone - totalExpensesVodafone - totalAdvancesVodafone;
-  expectedInstapay = totalSalesInstapay;
+  expectedInstapay = totalSalesInstapay - totalReturnsInstapay - totalExpensesInstapay - totalAdvancesInstapay;
 
   return {
     success: true,
@@ -702,6 +713,7 @@ function getShiftSummary(shiftId) {
       shift,
       totalSalesCash,
       totalSalesVodafone,
+      totalSalesInstapay,
       totalSales: totalSalesCash + totalSalesVodafone + totalSalesInstapay,
       totalReturns,
       totalExpenses,
@@ -709,6 +721,12 @@ function getShiftSummary(shiftId) {
       expectedCash,
       expectedVodafone,
       expectedInstapay,
+      totalReturnsVodafone,
+      totalExpensesVodafone,
+      totalAdvancesVodafone,
+      totalReturnsInstapay,
+      totalExpensesInstapay,
+      totalAdvancesInstapay,
       invoiceCount: invCount.cnt || 0,
       treasuryDetails
     }

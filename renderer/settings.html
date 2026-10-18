@@ -159,8 +159,8 @@
     <div class="sidebar-section">
       <div class="sidebar-section-title">أقسام الإعدادات</div>
       <div class="sidebar-nav-item" onclick="showSection('store')">🏬 بيانات المحل</div>
-      <div class="sidebar-nav-item" onclick="showSection('cashier')">🔐 صلاحيات الكاشير</div>
-      <div class="sidebar-nav-item" onclick="showSection('users')">👥 إدارة المستخدمين</div>
+      <div class="sidebar-nav-item" id="navItemCashier" onclick="showSection('cashier')">🔐 صلاحيات الكاشير</div>
+      <div class="sidebar-nav-item" id="navItemUsers" onclick="showSection('users')">👥 إدارة المستخدمين</div>
       <div class="sidebar-nav-item" onclick="showSection('backup')">💾 النسخ الاحتياطي</div>
       <div class="sidebar-nav-item" onclick="showSection('whatsapp')">📱 واتساب</div>
       <div class="sidebar-nav-item" onclick="showSection('wa-templates')">💬 قوالب الرسائل</div>
@@ -741,7 +741,7 @@
             <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text-primary);">🔌 اختر طريقة الإرسال:</div>
             <div style="display:flex; gap:12px; flex-wrap:wrap;">
 
-              <label id="providerCard_web_js" style="
+              <label id="providerCard_web_js" onclick="selectWaProvider('web_js')" style="
                 flex:1; min-width:200px; cursor:pointer;
                 border:2px solid var(--border); border-radius:12px; padding:16px;
                 transition:all 0.2s; background:var(--card);
@@ -756,7 +756,7 @@
                 </div>
               </label>
 
-              <label id="providerCard_cloud_api" style="
+              <label id="providerCard_cloud_api" onclick="selectWaProvider('cloud_api')" style="
                 flex:1; min-width:200px; cursor:pointer;
                 border:2px solid var(--border); border-radius:12px; padding:16px;
                 transition:all 0.2s; background:var(--card);
@@ -820,7 +820,12 @@
 
           <!-- Access Token -->
           <div class="form-group mb-3">
-            <label class="form-label">Access Token *</label>
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;">
+              <label class="form-label" style="margin-bottom:0;">Access Token *</label>
+              <span id="waTokenBadge" style="display:none; font-size:11px; font-weight:700; color:#15803d; background:#E6F7ED; border:1px solid rgba(34,197,94,0.3); padding:2px 8px; border-radius:10px;">
+                🟢 التوكن محفوظ في النظام
+              </span>
+            </div>
             <div style="position:relative;">
               <input type="password" id="waAccessToken" class="form-control"
                 placeholder="EAAxxxxxxxxxxxxxxx..."
@@ -830,8 +835,8 @@
                 background:none; border:none; cursor:pointer; font-size:16px; color:var(--text-muted);
               " id="tokenVisibilityBtn" title="إظهار/إخفاء">👁️</button>
             </div>
-            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">
-              ⚠️ يُحفظ مشفَّراً — لا يظهر مرة أخرى بعد الحفظ
+            <div id="waTokenHint" style="font-size:11px; color:var(--text-muted); margin-top:4px;">
+              🔒 يُحفظ مشفَّراً بأمان — اتركه فارغاً إذا كنت حفظته مسبقاً ولا تريد تغييره
             </div>
           </div>
 

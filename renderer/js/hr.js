@@ -129,7 +129,20 @@ async function saveEmployee(){
       params=[...data.slice(0,-1), salaryType, editingEmployeeId];
     }
     const res=await window.db.run(sql,params);
-    if(res.success){showToast('تم تعديل بيانات الموظف بنجاح ✏️','success');clearNewEmployee();showSection('employees');}
+    if(res.success){
+      const empType = document.getElementById('ne_type')?.value;
+      const userRole = (empType === 'مدير') ? 'admin' : 'cashier';
+      if (username || editingEmployeeId) {
+        await window.db.run(`UPDATE users SET role=? WHERE username=? OR employee_id=?`, [userRole, username || '', editingEmployeeId]);
+        const curUser = sessionStorage.getItem('elTarzy_username');
+        if (curUser === username) {
+          sessionStorage.setItem('elTarzy_role', userRole);
+        }
+      }
+      showToast('تم تعديل بيانات الموظف بنجاح ✏️','success');
+      clearNewEmployee();
+      showSection('employees');
+    }
     else showToast('خطأ في التعديل: '+res.error,'error');
   } else {
     // ── وضع الإضافة ──

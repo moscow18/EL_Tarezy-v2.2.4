@@ -16,6 +16,11 @@ const BaseWhatsAppProvider = require('./base-provider');
 const https = require('https');
 const fs = require('fs');
 const path = require('path');
+const dns = require('dns');
+
+if (typeof dns.setDefaultResultOrder === 'function') {
+  dns.setDefaultResultOrder('ipv4first');
+}
 
 /**
  * ترجمة أكواد أخطاء Meta إلى رسائل عربية واضحة
@@ -100,9 +105,28 @@ class CloudAPIProvider extends BaseWhatsAppProvider {
         this._subscribeWabaToApp().catch(e => console.warn('[CloudAPI] WABA subscription warning:', e.message));
       }
     } catch (err) {
-      this.isConfigured = false;
-      // نرمي الخطأ للـ manager ليتعامل معه (Rollback)
-      throw new Error(`فشل التحقق من إعدادات Meta Cloud API: ${err.message}`);
+      // إذا كان الخطأ رفض صريح من Meta لصلاحية التوكن (190 أو OAuthException)، نفشل لتنبيه المستخدم
+      const isAuthError = err.metaCode === 190 || err.metaCode === 401 ||
+        (err.message && (err.message.includes('OAuthException') || err.message.includes('منتهي الصلاحية')));
+
+      if (isAuthError) {
+        this.isConfigured = false;
+        throw new Error(`فشل التحقق من إعدادات Meta Cloud API: ${err.message}`);
+      } else {
+        // إذا كان خطأ شبكة مؤقت أو timeout عند إقلاع الجهاز، لا نوقف المزوّد
+        console.warn(`[CloudAPI] ⚠️ تعذر التحقق المبدئي بسبب الشبكة (${err.message})، تم تفعيل المزوّد وسيتم التأكيد في الخلفية`);
+        this.isConfigured = true;
+        setTimeout(() => {
+          this._verifyCredentials().then(() => {
+            console.log('[CloudAPI] ✅ تم التحقق بنجاح من إعدادات Meta في الخلفية');
+            if (this.config.businessAccountId) {
+              this._subscribeWabaToApp().catch(() => {});
+            }
+          }).catch(bgErr => {
+            console.warn('[CloudAPI] ⚠️ إعادة التحقق في الخلفية:', bgErr.message);
+          });
+        }, 12000);
+      }
     }
   }
 
@@ -605,96 +629,139 @@ class CloudAPIProvider extends BaseWhatsAppProvider {
    * التحقق من صحة الإعدادات عبر GET request — بدون إرسال رسالة
    * يستعلم عن معلومات رقم الهاتف المُسجَّل على Meta
    */
-  async _verifyCredentials(cfg) {
+  async _verifyCredentials(cfg, maxRetries = 2) {
     const c = cfg || this.config;
-    const apiPath = `/${c.apiVersion || 'v20.0'}/${c.phoneNumberId}?access_token=${c.accessToken}&fields=display_phone_number,verified_name,quality_rating`;
+    const encodedToken = encodeURIComponent(c.accessToken);
+    const apiPath = `/${c.apiVersion || 'v20.0'}/${c.phoneNumberId}?access_token=${encodedToken}&fields=display_phone_number,verified_name,quality_rating`;
 
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'graph.facebook.com',
-        path: apiPath,
-        method: 'GET',
-        headers: { 'Content-Type': 'application/json' },
-      }, (res) => {
-        res.setEncoding('utf8');
-        let data = '';
-        res.on('data', chunk => { data += chunk; });
-        res.on('end', () => {
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.error) {
-              reject(new Error(parsed.error.message || 'خطأ من Meta API'));
-            } else {
-              resolve(parsed);
+    const attempt = (retryCount) => {
+      return new Promise((resolve, reject) => {
+        const req = https.request({
+          hostname: 'graph.facebook.com',
+          path: apiPath,
+          method: 'GET',
+          headers: { 'Content-Type': 'application/json' },
+        }, (res) => {
+          res.setEncoding('utf8');
+          let data = '';
+          res.on('data', chunk => { data += chunk; });
+          res.on('end', () => {
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.error) {
+                const err = new Error(translateMetaError(parsed.error) || parsed.error.message || 'خطأ من Meta API');
+                err.metaCode = parsed.error.code;
+                reject(err);
+              } else {
+                resolve(parsed);
+              }
+            } catch (e) {
+              reject(new Error('استجابة غير صالحة من Meta API'));
             }
-          } catch (e) {
-            reject(new Error('استجابة غير صالحة من Meta API'));
+          });
+        });
+
+        req.on('error', (err) => {
+          if (retryCount < maxRetries) {
+            console.warn(`[CloudAPI] ⚠️ تعذر الاتصال بـ Meta (${err.message})، جاري إعادة المحاولة...`);
+            setTimeout(() => {
+              attempt(retryCount + 1).then(resolve).catch(reject);
+            }, 1500);
+          } else {
+            const networkErr = new Error(`خطأ في الشبكة: ${err.message}`);
+            networkErr.isNetwork = true;
+            reject(networkErr);
           }
         });
-      });
 
-      req.on('error', (err) => {
-        reject(new Error(`خطأ في الشبكة: ${err.message}`));
-      });
+        req.setTimeout(25000, () => {
+          req.destroy();
+          if (retryCount < maxRetries) {
+            console.warn('[CloudAPI] ⚠️ انتهت مهلة الاتصال بـ Meta، جاري إعادة المحاولة...');
+            setTimeout(() => {
+              attempt(retryCount + 1).then(resolve).catch(reject);
+            }, 1500);
+          } else {
+            const timeoutErr = new Error('انتهت مهلة الاتصال بـ Meta API (25 ثانية)');
+            timeoutErr.isNetwork = true;
+            reject(timeoutErr);
+          }
+        });
 
-      req.setTimeout(10000, () => {
-        req.destroy();
-        reject(new Error('انتهت مهلة الاتصال بـ Meta API (10 ثوانٍ)'));
+        req.end();
       });
+    };
 
-      req.end();
-    });
+    return attempt(0);
   }
 
   /**
    * إرسال طلب POST لـ Cloud API
    */
-  async _sendRequest(body) {
+  async _sendRequest(body, maxRetries = 2) {
     const jsonBody = JSON.stringify(body);
     const apiPath = `/${this.config.apiVersion}/` +
                     `${this.config.phoneNumberId}/messages`;
 
-    return new Promise((resolve, reject) => {
-      const req = https.request({
-        hostname: 'graph.facebook.com',
-        path: apiPath,
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${this.config.accessToken}`,
-          'Content-Type':  'application/json; charset=utf-8',
-          'Content-Length': Buffer.byteLength(jsonBody, 'utf8'),
-        },
-      }, (res) => {
-        res.setEncoding('utf8');
-        let data = '';
-        res.on('data', chunk => { data += chunk; });
-        res.on('end', () => {
-          try {
-            const parsed = JSON.parse(data);
-            if (parsed.error) {
-              // ترجمة رسالة الخطأ إلى العربية
-              reject(new Error(translateMetaError(parsed.error)));
-            } else {
-              resolve(parsed);
+    const attempt = (retryCount) => {
+      return new Promise((resolve, reject) => {
+        const req = https.request({
+          hostname: 'graph.facebook.com',
+          path: apiPath,
+          method: 'POST',
+          headers: {
+            'Authorization': `Bearer ${this.config.accessToken}`,
+            'Content-Type':  'application/json; charset=utf-8',
+            'Content-Length': Buffer.byteLength(jsonBody, 'utf8'),
+          },
+        }, (res) => {
+          res.setEncoding('utf8');
+          let data = '';
+          res.on('data', chunk => { data += chunk; });
+          res.on('end', () => {
+            try {
+              const parsed = JSON.parse(data);
+              if (parsed.error) {
+                // ترجمة رسالة الخطأ إلى العربية
+                reject(new Error(translateMetaError(parsed.error)));
+              } else {
+                resolve(parsed);
+              }
+            } catch (e) {
+              reject(new Error('استجابة غير صالحة من Meta API'));
             }
-          } catch (e) {
-            reject(new Error('استجابة غير صالحة من Meta API'));
+          });
+        });
+
+        req.on('error', (err) => {
+          if (retryCount < maxRetries) {
+            console.warn(`[CloudAPI] ⚠️ تعذر إرسال الرسالة لـ Meta (${err.message})، جاري إعادة المحاولة...`);
+            setTimeout(() => {
+              attempt(retryCount + 1).then(resolve).catch(reject);
+            }, 1500);
+          } else {
+            reject(new Error(`خطأ في الشبكة: ${err.message}`));
           }
         });
-      });
 
-      req.on('error', (err) => {
-        reject(new Error(`خطأ في الشبكة: ${err.message}`));
-      });
+        req.setTimeout(25000, () => {
+          req.destroy();
+          if (retryCount < maxRetries) {
+            console.warn('[CloudAPI] ⚠️ انتهت مهلة الإرسال لـ Meta، جاري إعادة المحاولة...');
+            setTimeout(() => {
+              attempt(retryCount + 1).then(resolve).catch(reject);
+            }, 1500);
+          } else {
+            reject(new Error('انتهت مهلة إرسال الرسالة (25 ثانية)'));
+          }
+        });
 
-      req.setTimeout(15000, () => {
-        req.destroy();
-        reject(new Error('انتهت مهلة إرسال الرسالة (15 ثانية)'));
+        req.write(jsonBody);
+        req.end();
       });
+    };
 
-      req.write(jsonBody);
-      req.end();
-    });
+    return attempt(0);
   }
 
   /**

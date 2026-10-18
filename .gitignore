@@ -136,6 +136,8 @@ out/
 temp/
 tmp/
 scratch/
+scratch_*
+temp_*
 testData/
 debug_*.txt
 *.tmp

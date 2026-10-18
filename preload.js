@@ -95,8 +95,9 @@ contextBridge.exposeInMainWorld('electron', {
   // Request keyboard focus back (fix Windows focus loss)
   requestFocus: () => ipcRenderer.invoke('window:requestFocus'),
 
-  // Printing
+  // Printing & Cash Drawer
   print: (options) => ipcRenderer.invoke('print', options),
+  openCashDrawer: () => ipcRenderer.invoke('app:openCashDrawer'),
 
   // Dialogs
   showSaveDialog: (options) => ipcRenderer.invoke('dialog:showSaveDialog', options),
@@ -163,8 +164,11 @@ contextBridge.exposeInMainWorld('whatsapp', {
 
   syncMetaWebhook: (url)                     => ipcRenderer.invoke('whatsapp:syncMetaWebhook', url),
 
-  // جلب التسجيل الصوتي من Meta كـ base64
+  // جلب الوسائط والتسجيلات من Meta كـ base64
   fetchAudio:      (mediaId)                 => ipcRenderer.invoke('whatsapp:fetchAudio', mediaId),
+  fetchMedia:      (mediaId)                 => ipcRenderer.invoke('whatsapp:fetchMedia', mediaId),
+  openMediaFile:   (mediaIdOrPath)           => ipcRenderer.invoke('whatsapp:openMediaFile', mediaIdOrPath),
+  saveMediaFileAs: (data)                    => ipcRenderer.invoke('whatsapp:saveMediaFileAs', data),
 
   // أحداث واتساب من Main → Renderer
   onQR:           (cb) => ipcRenderer.on('whatsapp:qr',            (_, data)   => cb(data)),

@@ -159,7 +159,7 @@
       </div>
     </div>
 
-    <div class="sidebar-section admin-only">
+    <div class="sidebar-section admin-only" id="sidebarSectionHr">
       <div class="sidebar-section-title">الموارد البشرية</div>
 
       <div class="sidebar-nav-item" onclick="navigate('hr.html')">
@@ -168,7 +168,7 @@
       </div>
     </div>
 
-    <div class="sidebar-section admin-only">
+    <div class="sidebar-section admin-only" id="sidebarSectionFinance">
       <div class="sidebar-section-title">المالية والمخازن</div>
 
       <div class="sidebar-nav-item" onclick="navigate('finance.html')">
@@ -190,7 +190,7 @@
         التقارير
       </div>
 
-      <div class="sidebar-nav-item admin-only" onclick="navigate('settings.html')">
+      <div class="sidebar-nav-item" id="sidebarNavSettings" onclick="navigate('settings.html')">
         <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         الإعدادات
       </div>
@@ -335,6 +335,18 @@
           <div class="action-btn-label">فاتورة بيع</div>
         </button>
 
+        <button class="action-btn navy" id="btnOpenDrawer" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
+          <div class="action-btn-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="2" y="4" width="20" height="16" rx="2"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
+              <path d="M6 8h4M14 8h4"/>
+            </svg>
+          </div>
+          <div class="action-btn-label">فتح الدرج</div>
+        </button>
+
         <button class="action-btn red" onclick="navigate('returns.html')">
           <div class="action-btn-icon">
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
@@ -398,6 +410,13 @@
             <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
           </div>
           <div class="action-btn-label">الخدمات</div>
+        </button>
+
+        <button class="action-btn navy" id="actionBtnSettings" onclick="navigate('settings.html')">
+          <div class="action-btn-icon">
+            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+          </div>
+          <div class="action-btn-label">الإعدادات</div>
         </button>
       </div>
 

@@ -1211,6 +1211,63 @@ async function reprintPastInvoice(inv) {
   printReceipt();
 }
 
+// ─── Open Cash Drawer ─────────────────────────────────────────────────────────
+let isOpeningDrawerPos = false;
+async function handleOpenCashDrawer() {
+  if (isOpeningDrawerPos) return;
+  isOpeningDrawerPos = true;
+
+  const btnHeader = document.getElementById('posHeaderOpenDrawerBtn');
+  const btnAction = document.getElementById('posActionOpenDrawerBtn');
+  if (btnHeader) btnHeader.disabled = true;
+  if (btnAction) btnAction.disabled = true;
+
+  try {
+    if (window.electron && typeof window.electron.openCashDrawer === 'function') {
+      const res = await window.electron.openCashDrawer();
+      if (res && res.success) {
+        if (typeof showToast === 'function') {
+          showToast('🟢 تم فتح درج النقدية بنجاح', 'success');
+        }
+      } else {
+        const errMsg = res?.error || 'تأكد من توصيل الطابعة وتشغيلها';
+        if (typeof showToast === 'function') {
+          showToast('⚠️ تعذر فتح الدرج: ' + errMsg, 'error');
+        }
+      }
+    } else {
+      if (typeof showToast === 'function') {
+        showToast('⚠️ خاصية فتح الدرج غير متاحة في النظام', 'warning');
+      }
+    }
+  } catch (e) {
+    console.error('Drawer kick error:', e);
+    if (typeof showToast === 'function') {
+      showToast('⚠️ خطأ في فتح الدرج: ' + e.message, 'error');
+    }
+  } finally {
+    setTimeout(() => {
+      if (btnHeader) btnHeader.disabled = false;
+      if (btnAction) btnAction.disabled = false;
+      isOpeningDrawerPos = false;
+    }, 1500);
+  }
+}
+
+// Keyboard shortcut: Tab to open cash drawer
+document.addEventListener('keydown', (e) => {
+  if (e.key === 'Tab' || e.key === 'F9') {
+    if (e.repeat) return;
+    const activeEl = document.activeElement;
+    const isInsideInputModal = activeEl && (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA' || activeEl.tagName === 'SELECT') && activeEl.closest('.modal-overlay.open, .modal.open, .swal2-container');
+    if (isInsideInputModal && e.key === 'Tab') {
+      return; // Allow normal field navigation inside modal popups
+    }
+    e.preventDefault();
+    handleOpenCashDrawer();
+  }
+});
+
 init();
 
 // ─── Quit Confirmation ────────────────────────────────────────────────────────

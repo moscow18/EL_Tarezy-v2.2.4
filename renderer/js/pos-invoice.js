@@ -227,7 +227,7 @@ async function init() {
     window.db.getSettings(),
     window.db.query('SELECT * FROM service_categories ORDER BY id', []),
     window.db.query('SELECT s.*, sc.name as cat_name FROM services s LEFT JOIN service_categories sc ON s.category_id=sc.id ORDER BY s.name', []),
-    window.db.query('SELECT id,name,phone FROM customers ORDER BY name', []),
+    window.db.query('SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance FROM customers ORDER BY name', []),
     window.db.query('SELECT id,name FROM employees WHERE is_active=1 ORDER BY name', []),
   ]);
 
@@ -332,6 +332,47 @@ function handleCustomerSelect() {
       hiddenInput.value = '';
     }
   }
+  window._loyaltyDisc = 0; window._redeemPoints = null;
+  updatePointsStrip();
+}
+
+// ─── V14 loyalty points ──────────────────────────────────────────────────────
+function currentCustomer() {
+  const id = parseInt(document.getElementById('customerSelect').value) || 0;
+  return (window.allCustomers || []).find(c => c.id === id) || null;
+}
+async function updatePointsStrip() {
+  const el = document.getElementById('pointsStrip'); if (!el) return;
+  const c = currentCustomer();
+  if (!c) { el.textContent = ''; return; }
+  const r = await window.db.loyaltyGet();
+  const earn = r.success && r.data.enabled ? Math.floor((parseFloat(document.getElementById('netTotalDisplay').textContent) || 0) / r.data.egp_per_point) : 0;
+  el.textContent = `نقاط العميل: ${c.points_balance || 0}` + (earn ? ` · هذه الفاتورة تكسب ${earn}` : '');
+}
+async function renderCheckoutPoints() {
+  const box = document.getElementById('checkoutPointsBox'), sel = document.getElementById('checkoutRedeemSelect');
+  if (!box || !sel) return;
+  window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals();
+  const c = currentCustomer(), r = await window.db.loyaltyGet();
+  if (!c || !r.success || !r.data.enabled) { box.style.display = 'none'; return; }
+  const ok = r.data.tiers.filter(t => (c.points_balance || 0) >= t.points_required);
+  box.style.display = '';
+  document.getElementById('checkoutPointsBal').textContent = `رصيد النقاط: ${c.points_balance || 0}`;
+  sel.innerHTML = '<option value="">بدون استبدال</option>' + ok.map(t => `<option value="${t.points_required}" data-pct="${t.discount_percent}">${t.points_required} نقطة = خصم ${t.discount_percent}%</option>`).join('');
+}
+function onRedeemChange() {
+  const sel = document.getElementById('checkoutRedeemSelect'), opt = sel.selectedOptions[0];
+  window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals();
+  if (sel.value) {
+    const base = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
+    window._loyaltyDisc = Math.round(base * (parseFloat(opt.dataset.pct) / 100) * 100) / 100;
+    window._redeemPoints = parseInt(sel.value);
+  }
+  recalcTotals();
+  const net = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
+  document.getElementById('checkoutNetTotal').textContent = fmt(net) + ' جنيه';
+  document.getElementById('checkoutAmountPaid').value = '0';
+  document.getElementById('checkoutRemaining').textContent = fmt(net) + ' جنيه';
 }
 
 // ─── Categories & Services Grid ─────────────────────────────────────────────
@@ -567,6 +608,7 @@ function recalcTotals() {
     totalDiscount = itemDiscounts + discountAmt;
   }
 
+  totalDiscount += (window._loyaltyDisc || 0);
   const netTotal = Math.max(0, subtotal - totalDiscount);
   const paid = parseFloat(document.getElementById('amountPaid').value)||0;
   const remaining = Math.max(0, netTotal - paid);
@@ -639,6 +681,7 @@ function openCheckoutModal(action) {
   document.getElementById('checkoutAmountPaid').value = '0';
   document.getElementById('checkoutRemaining').textContent = fmt(netTotal) + ' جنيه';
   
+  renderCheckoutPoints();
   // Reset tailor select to default
   const tailorSel = document.getElementById('checkoutTailorSelect');
   if (tailorSel) tailorSel.value = '';
@@ -728,7 +771,9 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
     treasury_type: checkoutData.treasury_type || 'الخزينة',
     subtotal, discount_percent:discountPct, discount_amount:discountAmt,
     net_total:netTotal, amount_paid:amtPaid, remaining,
-    notes: document.getElementById('invoiceNotes').value
+    notes: document.getElementById('invoiceNotes').value,
+    loyalty_discount: window._loyaltyDisc || 0,
+    redeem_points: window._redeemPoints || null
   };
   window._resumedInvoiceNumber = null;
 

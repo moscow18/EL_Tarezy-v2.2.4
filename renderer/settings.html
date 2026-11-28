@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>EL-TARZY — الإعدادات</title>
   <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
   <style>
     .set-body {
       flex: 1;
@@ -163,6 +164,7 @@
       <div class="sidebar-nav-item" id="navItemUsers" onclick="showSection('users')">👥 إدارة المستخدمين</div>
       <div class="sidebar-nav-item" onclick="showSection('backup')">💾 النسخ الاحتياطي</div>
       <div class="sidebar-nav-item" onclick="showSection('whatsapp')">📱 واتساب</div>
+      <div class="sidebar-nav-item" id="navItemPoints" onclick="showSection('points')">⭐ نقاط الولاء</div>
       <div class="sidebar-nav-item" onclick="showSection('wa-templates')">💬 قوالب الرسائل</div>
     </div>
     <div class="sidebar-footer">
@@ -434,6 +436,19 @@
     </div>
 
     <!-- Section: WhatsApp Templates -->
+    <div class="content-area" id="section-points" style="display:none;">
+      <div style="padding:24px;">
+        <div class="set-section full-width" style="max-width:700px;">
+          <div class="set-section-title">نقاط الولاء</div>
+          <div class="form-group"><label class="form-label"><input type="checkbox" id="ly_enabled"> تفعيل نقاط الولاء</label></div>
+          <div class="form-group"><label class="form-label">كل كم جنيه (من صافي الفاتورة) = نقطة واحدة</label><input type="number" min="1" id="ly_rate" class="form-control"></div>
+          <div class="form-group"><label class="form-label">شرائح الخصم</label><div id="ly_tiers"></div>
+            <button class="btn btn-sm btn-outline" onclick="addLoyaltyTier()">+ شريحة</button></div>
+          <button class="btn btn-primary" onclick="saveLoyalty()">حفظ</button>
+        </div>
+      </div>
+    </div>
+
     <div class="content-area" id="section-wa-templates" style="display:none;">
       <div style="padding:24px;">
         <div class="set-section full-width" style="max-width:900px;">

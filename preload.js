@@ -60,6 +60,7 @@ contextBridge.exposeInMainWorld('db', {
   tailorAccessList: () => ipcRenderer.invoke('v14:tailorAccessList'),
   tailorGrant: (id) => ipcRenderer.invoke('v14:tailorGrant', id),
   tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
+  appUrl: () => ipcRenderer.invoke('v14:appUrl'),
   loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
   loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),
 

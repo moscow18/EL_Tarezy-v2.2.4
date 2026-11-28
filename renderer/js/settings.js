@@ -18,13 +18,30 @@ function applySettingsRoleVisibility() {
   }
 }
 
+function loyaltyTierRow(pts, pct) {
+  return `<div class="ly-tier" style="display:flex;gap:8px;margin-bottom:6px;"><input type="number" min="1" class="form-control ly-pts" placeholder="النقاط" value="${pts||''}"><input type="number" min="1" max="100" class="form-control ly-pct" placeholder="نسبة الخصم %" value="${pct||''}"><button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">حذف</button></div>`;
+}
+function addLoyaltyTier() { document.getElementById('ly_tiers').insertAdjacentHTML('beforeend', loyaltyTierRow()); }
+async function loadLoyalty() {
+  const r = await window.db.loyaltyGet(); if (!r.success) return;
+  document.getElementById('ly_enabled').checked = !!r.data.enabled;
+  document.getElementById('ly_rate').value = r.data.egp_per_point;
+  document.getElementById('ly_tiers').innerHTML = r.data.tiers.map(t => loyaltyTierRow(t.points_required, t.discount_percent)).join('');
+}
+async function saveLoyalty() {
+  const tiers = [...document.querySelectorAll('.ly-tier')].map(r => ({ points_required: r.querySelector('.ly-pts').value, discount_percent: r.querySelector('.ly-pct').value }));
+  const r = await window.db.loyaltySave({ enabled: document.getElementById('ly_enabled').checked, egp_per_point: document.getElementById('ly_rate').value, tiers });
+  if (typeof showToast === 'function') showToast(r.success ? 'تم الحفظ' : (r.error || 'خطأ'), r.success ? 'success' : 'error');
+}
+
 function showSection(name) {
+  if (name === 'points') loadLoyalty();
   const role = sessionStorage.getItem('elTarzy_role');
   if (role !== 'admin' && (name === 'cashier' || name === 'users')) {
     name = 'store';
   }
 
-  ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates'].forEach(s => {
+  ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates', 'points'].forEach(s => {
     const el = document.getElementById(`section-${s}`);
     if (el) el.style.display = s === name ? '' : 'none';
   });

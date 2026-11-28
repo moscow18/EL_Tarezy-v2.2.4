@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <title>EL-TARZY — نقطة البيع والفواتير</title>
   <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     body { overflow: hidden; }
@@ -495,6 +496,7 @@
         <input type="hidden" id="customerSelect" value="">
       </div>
       <button class="new-customer-btn" onclick="openNewCustomerModal()">+ عميل</button>
+      <div id="pointsStrip" style="font-size:12px;opacity:.85;align-self:flex-end;padding-bottom:6px;"></div>
 
       <!-- Employee (Cashier) -->
       <div class="pos-header-field" style="min-width:140px;">
@@ -718,6 +720,12 @@
         <select id="checkoutTailorSelect" class="form-control" style="height:42px;font-size:14px;font-weight:600;">
           <option value="">-- اختر الصنايعي / الخياط --</option>
         </select>
+      </div>
+
+      <!-- V14 loyalty points -->
+      <div class="form-group mb-3" id="checkoutPointsBox" style="display:none;">
+        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">نقاط الولاء <span id="checkoutPointsBal" style="font-weight:400;color:var(--text-muted);"></span></label>
+        <select id="checkoutRedeemSelect" class="form-control" style="height:42px;font-size:14px;" onchange="onRedeemChange()"></select>
       </div>
 
       <!-- Payment Method Selection Cards -->

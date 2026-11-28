@@ -1326,8 +1326,9 @@ function setupIpcHandlers(ipcMain, app) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
           if (loy.redeemed) {
             const t = db.prepare('SELECT discount_percent FROM loyalty_tiers WHERE points_required = ?').get(loy.redeemed);
-            db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?')
-              .run(Math.round(((invoiceData.subtotal || 0) - (invoiceData.discount_amount || 0)) * (t.discount_percent / 100) * 100) / 100, invoiceId);
+            const claimed = Number(invoiceData.loyalty_discount) || 0;
+            if (claimed > (invoiceData.subtotal || 0) * (t.discount_percent / 100) + 0.01) throw new Error('خصم النقاط أكبر من المسموح');
+            db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?').run(claimed, invoiceId);
           }
         }
 
@@ -1386,6 +1387,11 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('v14:tailorRevoke', (_, employeeId) => {
     try { require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
     catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:appUrl', () => {
+    const nets = require('os').networkInterfaces(); let ip = 'localhost';
+    for (const k of Object.keys(nets)) for (const n of nets[k]) if (n.family === 'IPv4' && !n.internal) { ip = n.address; break; }
+    return { success: true, data: 'http://' + ip + ':3737' };
   });
   ipcMain.handle('v14:loyaltyGet', () => {
     try { return { success: true, data: require('./redesign-v14').getLoyaltySettings(db) }; }

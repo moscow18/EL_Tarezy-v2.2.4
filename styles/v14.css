@@ -1,0 +1,44 @@
+/* ============================================================
+   EL-TARZY V14 flat theme. Loaded after global.css; overrides tokens only.
+   No colored badge/pill squares, no gradients, no shadows. One coral hero on home.
+   ============================================================ */
+:root{
+  --primary:#111111;--primary-light:#2a2a2a;--primary-dark:#000;
+  --accent:#111111;--accent-hover:#000;--accent-light:#f1f1f1;
+  --success:#111;--success-light:transparent;--danger:#b42318;--danger-light:transparent;
+  --warning:#111;--warning-light:transparent;--info:#111;--info-light:transparent;
+  --bg:#f6f6f6;--bg-secondary:#efefef;--card:#fff;--card-hover:#fafafa;
+  --border:#ececec;--border-light:#f3f3f3;
+  --text-primary:#111;--text-secondary:#555;--text-muted:#8a8a8a;
+  --radius-sm:10px;--radius:14px;--radius-lg:18px;--radius-xl:22px;
+  --shadow-sm:none;--shadow:none;--shadow-lg:0 12px 40px rgba(0,0,0,.12);--shadow-xl:0 12px 40px rgba(0,0,0,.12);
+  --hero:#f26b3a;
+}
+body{background:var(--bg)}
+/* plain-text statuses instead of colored pills */
+.badge,.badge-success,.badge-danger,.badge-warning,.badge-info,.badge-accent{
+  background:none!important;border:0!important;padding:0!important;border-radius:0!important;
+  color:var(--text-secondary)!important;font-weight:600}
+.badge-danger{color:var(--danger)!important}
+.key-badge{background:none!important;border:0!important;color:var(--text-muted)!important}
+/* flat cards, buttons */
+.card,.set-section,.emp-card,.modal,.modal-content{box-shadow:none!important;border:1px solid var(--border);background:#fff}
+.btn{box-shadow:none!important;border-radius:14px}
+.btn-primary,.btn-accent{background:#111!important;color:#fff!important;border-color:#111!important;background-image:none!important}
+.btn-outline,.btn-info{background:#f1f1f1!important;color:#111!important;border-color:#f1f1f1!important}
+.btn-danger{background:#f1f1f1!important;color:var(--danger)!important;border-color:#f1f1f1!important}
+input.form-control,select.form-control,textarea.form-control{border-radius:12px;border:1px solid var(--border);background:#fff}
+/* sidebar: white with black active item */
+.sidebar{background:#fff!important;background-image:none!important;border-inline-start:1px solid var(--border);color:#111}
+.sidebar *{color:inherit}
+.sidebar-nav-item{border-radius:12px;color:#555!important}
+.sidebar-nav-item.active{background:#111!important;color:#fff!important}
+.sidebar-section-title{color:var(--text-muted)!important}
+/* header/tops that were gradients */
+.header,.top-bar,.pos-header,.checkout-header{background:#fff!important;background-image:none!important;color:#111!important;border-bottom:1px solid var(--border)}
+.pos-header .form-control{background:#fff!important;color:#111!important;border-color:var(--border)!important}
+.pos-header label{color:var(--text-muted)!important}
+table th{background:#fff!important;color:var(--text-muted);font-weight:600;border-bottom:1px solid var(--border)}
+table td{border-color:var(--border-light)}
+/* home hero (only place with coral) */
+.hero-card,.home-hero{background:var(--hero)!important;color:#fff!important}

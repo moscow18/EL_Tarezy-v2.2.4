@@ -66,6 +66,27 @@ async function populateEmpSelect(selId, addAll=false){
 }
 
 // ─── Load Employees ───────────────────────────────────────────────────────────
+function v14Dialog(html){
+  const d=document.createElement('div');d.style.cssText='position:fixed;inset:0;background:rgba(0,0,0,.4);display:flex;align-items:center;justify-content:center;z-index:99999';
+  d.innerHTML='<div style="background:#fff;border-radius:16px;padding:24px;min-width:340px;max-width:440px;direction:rtl;font-family:inherit">'+html+'<div style="margin-top:16px;text-align:left"><button class="btn btn-sm btn-outline" id="v14close">إغلاق</button></div></div>';
+  document.body.appendChild(d);d.querySelector('#v14close').onclick=()=>d.remove();return d;
+}
+async function toggleAppAccess(id){
+  const e=employees.find(x=>x.id===id);if(!e)return;
+  if(e.app_access){
+    if(!confirm('إيقاف وصول '+e.name+' للتطبيق فوراً؟'))return;
+    const r=await window.db.tailorRevoke(id);
+    if(!r.success){showToast(r.error,'error');return;}
+    showToast('تم إيقاف الوصول','success');return loadEmployees();
+  }
+  const r=await window.db.tailorGrant(id);
+  if(!r.success){showToast(r.error,'error');return;}
+  const url=(await window.db.appUrl()).data;
+  const msg='تطبيق الصنايعي - الترزي\nالرابط: '+url+'/worker.html\nالكود: '+r.data.code+'\nالرقم السري: '+r.data.pin;
+  const d=v14Dialog('<h3 style="margin:0 0 12px">تم تفعيل '+e.name+'</h3><div style="line-height:2">الكود: <b>'+r.data.code+'</b><br>الرقم السري: <b>'+r.data.pin+'</b><br><span style="color:#888;font-size:12px">يظهر الرقم السري مرة واحدة فقط</span></div>'+(e.phone?'<button class="btn btn-sm btn-primary" id="v14wa" style="margin-top:12px">إرسال بالواتساب</button>':''));
+  const wa=d.querySelector('#v14wa');if(wa)wa.onclick=async()=>{const x=await window.whatsapp.send(e.phone,msg);showToast(x&&x.success===false?'تعذر الإرسال':'تم الإرسال','info');};
+  loadEmployees();
+}
 async function loadEmployees(){
   const res = await window.db.query('SELECT * FROM employees ORDER BY name',[]);
   const container = document.getElementById('employeesList');
@@ -80,11 +101,13 @@ async function loadEmployees(){
       <div class="emp-info">
         <div class="name">${e.name}</div>
         <div class="meta">${e.job_title||'—'} | ${e.phone||'—'} | ${e.is_active?'<span class="badge badge-success">نشط</span>':'<span class="badge badge-danger">غير نشط</span>'}</div>
+        <div class="meta">تطبيق الصنايعي: ${e.app_access?('مفعل · الكود '+e.app_code+(e.app_last_login?' · آخر دخول '+e.app_last_login:'')):'غير مفعل'}</div>
         <div class="meta">الراتب: ${fmt(e.monthly_salary)} جنيه | ساعات: ${e.work_hours_per_day} | إجازة شهرية: ${e.monthly_leave_days != null ? e.monthly_leave_days : 2} يوم</div>
       </div>
       <div class="emp-card-actions">
         <button class="btn btn-sm btn-info" onclick="openEmpDetails(${e.id})">تفاصيل</button>
         <button class="btn btn-sm btn-outline" onclick="editEmployee(${e.id})">تعديل</button>
+        <button class="btn btn-sm btn-outline" onclick="toggleAppAccess(${e.id})">${e.app_access?'إيقاف وصول التطبيق':'تفعيل تطبيق الصنايعي'}</button>
         <button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">حذف</button>
       </div>
     </div>
@@ -438,6 +461,7 @@ async function printEmpDetails(mode) {
 
 async function deleteEmployee(id){
   if(!confirm('هل تريد حذف هذا الموظف؟ لا يمكن التراجع عن هذا الإجراء.')) return;
+  await window.db.tailorRevoke(id);
   
   // أولاً: احذف حساب المستخدم المرتبط لتسهيل الحذف إن أمكن
   await window.db.run('DELETE FROM users WHERE employee_id=?',[id]);

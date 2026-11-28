@@ -22,7 +22,23 @@ function loyaltyTierRow(pts, pct) {
   return `<div class="ly-tier" style="display:flex;gap:8px;margin-bottom:6px;"><input type="number" min="1" class="form-control ly-pts" placeholder="النقاط" value="${pts||''}"><input type="number" min="1" max="100" class="form-control ly-pct" placeholder="نسبة الخصم %" value="${pct||''}"><button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">حذف</button></div>`;
 }
 function addLoyaltyTier() { document.getElementById('ly_tiers').insertAdjacentHTML('beforeend', loyaltyTierRow()); }
+async function loadAppConfig() {
+  const r = await window.db.appConfigGet(); if (!r.success) return;
+  document.getElementById('app_host').value = r.data.configured ? r.data.host : '';
+  document.getElementById('app_port').value = r.data.port;
+  document.getElementById('app_host_hint').textContent = 'العنوان المكتشف تلقائياً: ' + r.data.auto + (r.data.configured ? '' : ' (مستخدم حالياً)');
+  for (const w of ['worker', 'customer']) {
+    document.getElementById('url_' + w).textContent = r.data.url + '/' + w + '.html';
+    const q = await window.db.appQr(w); if (q.success) document.getElementById('qr_' + w).src = q.data;
+  }
+}
+async function saveAppConfig() {
+  const r = await window.db.appConfigSet({ host: document.getElementById('app_host').value, port: document.getElementById('app_port').value });
+  if (typeof showToast === 'function') showToast(r.success ? 'تم الحفظ. ' + (r.note || '') : (r.error || 'خطأ'), r.success ? 'success' : 'error');
+  if (r.success) loadAppConfig();
+}
 async function loadLoyalty() {
+  loadAppConfig();
   const r = await window.db.loyaltyGet(); if (!r.success) return;
   document.getElementById('ly_enabled').checked = !!r.data.enabled;
   document.getElementById('ly_rate').value = r.data.egp_per_point;

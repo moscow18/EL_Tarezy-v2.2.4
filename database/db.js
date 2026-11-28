@@ -1419,10 +1419,29 @@ function setupIpcHandlers(ipcMain, app) {
       return { success: true, data: await require('qrcode').toDataURL(token, { margin: 1, width: 180 }) };
     } catch (err) { return { success: false, error: err.message }; }
   });
-  ipcMain.handle('v14:appUrl', () => {
-    const nets = require('os').networkInterfaces(); let ip = 'localhost';
-    for (const k of Object.keys(nets)) for (const n of nets[k]) if (n.family === 'IPv4' && !n.internal) { ip = n.address; break; }
-    return { success: true, data: 'http://' + ip + ':3737' };
+  const appHostInfo = () => {
+    const cfg = Object.fromEntries(db.prepare('SELECT key, value FROM app_config').all().map(r => [r.key, r.value]));
+    const nets = require('os').networkInterfaces(); let auto = 'localhost';
+    for (const k of Object.keys(nets)) for (const n of nets[k]) if (n.family === 'IPv4' && !n.internal) { auto = n.address; break; }
+    const host = (cfg.app_host || '').trim() || auto, port = parseInt(cfg.app_port) || 3737;
+    return { host, port, auto, configured: !!(cfg.app_host || '').trim(), url: 'http://' + host + ':' + port };
+  };
+  ipcMain.handle('v14:appUrl', () => { try { return { success: true, data: appHostInfo().url }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appConfigGet', () => { try { return { success: true, data: appHostInfo() }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appConfigSet', (_, cfg) => {
+    try {
+      const host = String((cfg && cfg.host) || '').trim();
+      if (host && !/^[A-Za-z0-9.\-]{1,100}$/.test(host)) return { success: false, error: 'العنوان غير صالح (مثال: 192.168.1.20)' };
+      const port = parseInt(cfg && cfg.port) || 3737;
+      if (port < 1024 || port > 65535) return { success: false, error: 'رقم المنفذ غير صالح' };
+      const up = db.prepare('INSERT INTO app_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+      up.run('app_host', host); up.run('app_port', String(port));
+      return { success: true, data: appHostInfo(), note: 'تغيير المنفذ يحتاج إعادة تشغيل البرنامج' };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:appQr', async (_, which) => {
+    try { const i = appHostInfo(); return { success: true, data: await require('qrcode').toDataURL(i.url + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) }; }
+    catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:loyaltyGet', () => {
     try { return { success: true, data: require('./redesign-v14').getLoyaltySettings(db) }; }

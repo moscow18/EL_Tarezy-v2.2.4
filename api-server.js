@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const v14 = require('./database/redesign-v14');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json' };
 
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -44,7 +44,7 @@ function createHandler(db, opts = {}) {
         const rel = p === '/' ? '/index.html' : p;
         const f = path.normalize(path.join(appsDir, rel));
         if (!f.startsWith(appsDir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
-        res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream' });
+        res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': path.basename(f) === 'sw.js' ? 'no-cache' : 'public, max-age=300' });
         return fs.createReadStream(f).pipe(res);
       }
       const body = req.method === 'POST' ? await readBody(req) : {};

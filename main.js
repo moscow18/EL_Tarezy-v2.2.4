@@ -138,7 +138,7 @@ function createWindow() {
     setTimeout(() => {
       const { getDb } = require('./database/db');
       const db = getDb(app);
-      try { global.__v14Api = require('./api-server').startApiServer(db, { port: 3737 }); } catch (e) { console.error('[V14] api server failed', e.message); }
+      try { global.__v14Api = require('./api-server').startApiServer(db, { port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })() }); } catch (e) { console.error('[V14] api server failed', e.message); }
       initWhatsAppManagerWithApp(db, mainWindow, app).catch(err => {
         logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ WhatsApp Manager: ' + err.message);
       });

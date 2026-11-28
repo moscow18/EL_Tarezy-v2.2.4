@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيق الصنايعي</title><link rel="stylesheet" href="app.css">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيق الصنايعي</title><link rel="manifest" href="/manifest-worker.webmanifest"><meta name="theme-color" content="#111111"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="الترزي"><link rel="apple-touch-icon" href="/apple-worker.png"><link rel="icon" href="/icon-worker-192.png"><link rel="stylesheet" href="app.css">
 <div class="app" id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');let T=localStorage.wtoken||'';
@@ -19,4 +19,6 @@ async function scan(){app.innerHTML=`<button class="link" onclick="tasks()">‹ 
  if('BarcodeDetector' in window){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('#v');v.srcObject=st;await v.play();const d=new BarcodeDetector({formats:['qr_code']});let stop=false;const loop=async()=>{if(stop||!$('#v'))return st.getTracks().forEach(t=>t.stop());try{const b=await d.detect(v);if(b[0]){stop=true;st.getTracks().forEach(t=>t.stop());return done(b[0].rawValue)}}catch(e){}requestAnimationFrame(loop)};loop()}catch(e){}}}
 T?tasks().catch(()=>login()):login();
 addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
-</script></html>
+</script>
+<script src="/install.js"></script>
+</html>

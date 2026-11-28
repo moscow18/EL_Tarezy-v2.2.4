@@ -34,6 +34,7 @@ function migrate(db, runSafe) {
       created_at TEXT DEFAULT (datetime('now')),
       last_seen TEXT
     );
+    CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT);
     CREATE TABLE IF NOT EXISTS customer_accounts (
       customer_id INTEGER PRIMARY KEY REFERENCES customers(id) ON DELETE CASCADE,
       phone TEXT NOT NULL UNIQUE,

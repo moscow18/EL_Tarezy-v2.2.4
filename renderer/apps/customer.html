@@ -1,4 +1,4 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الترزي</title><link rel="stylesheet" href="app.css">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>الترزي</title><link rel="manifest" href="/manifest-customer.webmanifest"><meta name="theme-color" content="#f26b3a"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="الترزي"><link rel="apple-touch-icon" href="/apple-customer.png"><link rel="icon" href="/icon-customer-192.png"><link rel="stylesheet" href="app.css">
 <div class="app" id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');let T=localStorage.ctoken||'';
@@ -16,4 +16,6 @@ async function chat(){const l=await api('chat');app.innerHTML=`<h1>الترزي<
 async function points(){const p=await api('points');const t=p.settings.tiers;app.innerHTML=`<h1>نقاطي</h1><div class="hero"><div>رصيدك</div><b>${p.balance} نقطة</b></div><div class="card"><h2>الشرائح</h2>${t.map(x=>`<div class="row"><span>${x.points_required} نقطة</span><b>خصم ${x.discount_percent}%</b></div>`).join('')}<div class="mute">كل ${p.settings.egp_per_point} ج = نقطة</div></div><div class="card"><h2>الحركات</h2>${p.ledger.map(x=>`<div class="row"><span>${esc(x.note||x.kind)}</span><b>${x.points>0?'+':''}${x.points}</b></div>`).join('')||'<div class="mute">لا توجد حركات</div>'}</div>${tabs('points')}`}
 T?orders().catch(()=>{}):auth();
 addEventListener('hashchange',()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()},400);
-</script></html>
+</script>
+<script src="/install.js"></script>
+</html>

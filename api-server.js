@@ -21,6 +21,14 @@ function readBody(req) {
 }
 const bearer = req => (req.headers.authorization || '').replace(/^Bearer /, '');
 
+function qrSvg(res, row) {
+  if (!row || !row.qr_token) return send(res, 404, { error: 'not found' });
+  require('qrcode').toString(row.qr_token, { type: 'svg', margin: 1 }, (err, svg) => {
+    if (err) return send(res, 500, { error: 'qr' });
+    res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); res.end(svg);
+  });
+}
+
 function createHandler(db, opts = {}) {
   const appsDir = opts.appsDir || path.join(__dirname, 'renderer', 'apps');
   const onNotify = opts.onNotify || (() => {});
@@ -53,6 +61,7 @@ function createHandler(db, opts = {}) {
         const t = v14.tailorFromToken(db, bearer(req));
         if (!t) return send(res, 401, { error: 'الوصول غير مسموح', revoked: true });
         if (p === '/api/tailor/me') return send(res, 200, t);
+        if (p === '/api/tailor/qrsvg') return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND tailor_id=?').get(Number(url.searchParams.get('invoice')), t.id));
         if (p === '/api/tailor/tasks') {
           // No prices are ever returned to the craftsman.
           const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.status, i.qr_token, c.name AS customer_name
@@ -105,6 +114,9 @@ function createHandler(db, opts = {}) {
         if (p === '/api/customer/qr') {
           const q = db.prepare('SELECT qr_token FROM invoices WHERE id=? AND customer_id=?').get(Number(url.searchParams.get('invoice')), c.id);
           return q ? send(res, 200, q) : send(res, 404, { error: 'not found' });
+        }
+        if (p === '/api/customer/qrsvg') {
+          return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND customer_id=?').get(Number(url.searchParams.get('invoice')), c.id));
         }
         if (p === '/api/customer/points') {
           return send(res, 200, { balance: c.points_balance || 0, settings: v14.getLoyaltySettings(db),

@@ -20,6 +20,8 @@ server.listen(0, async () => {
     assert.strictEqual((await call('POST', '/api/tailor/login', { code, pin: '000000' })).s, 401);
     const lg = await call('POST', '/api/tailor/login', { code, pin }); assert.strictEqual(lg.s, 200); const tk = lg.j.token;
     const inv = await call('POST', '/api/tailor/invoice', { customer_id: cust, items: [{ service_name: 'تفصيل بدلة', quantity: 1 }] }, tk); assert.strictEqual(inv.s, 200);
+    const svg = await new Promise(ok=>http.get({port:server.address().port,path:'/api/tailor/qrsvg?invoice='+inv.j.invoiceId,headers:{Authorization:'Bearer '+tk}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>ok(d))})); assert.ok(svg.includes('<svg'));
+    const pg = await new Promise(ok=>http.get({port:server.address().port,path:'/worker.html'},r=>ok(r.statusCode))); assert.strictEqual(pg,200);
     const tasks = await call('GET', '/api/tailor/tasks', null, tk); assert.ok(!JSON.stringify(tasks.j).includes('net_total') && !JSON.stringify(tasks.j).includes('sell_price'));
     const row = db.prepare('SELECT * FROM invoices WHERE id=?').get(inv.j.invoiceId); assert.strictEqual(row.needs_pricing, 1); assert.strictEqual(row.tailor_id, emp);
     const item = db.prepare('SELECT id FROM invoice_items WHERE invoice_id=?').get(inv.j.invoiceId);

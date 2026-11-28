@@ -18,4 +18,5 @@ async function scan(){app.innerHTML=`<button class="link" onclick="tasks()">‹ 
  $('#mb').onclick=()=>done($('#man').value.trim());
  if('BarcodeDetector' in window){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('#v');v.srcObject=st;await v.play();const d=new BarcodeDetector({formats:['qr_code']});let stop=false;const loop=async()=>{if(stop||!$('#v'))return st.getTracks().forEach(t=>t.stop());try{const b=await d.detect(v);if(b[0]){stop=true;st.getTracks().forEach(t=>t.stop());return done(b[0].rawValue)}}catch(e){}requestAnimationFrame(loop)};loop()}catch(e){}}}
 T?tasks().catch(()=>login()):login();
+addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
 </script></html>

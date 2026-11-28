@@ -15,4 +15,5 @@ async function chat(){const l=await api('chat');app.innerHTML=`<h1>الترزي<
  $('#s').onclick=async()=>{const b=$('#m').value.trim();if(b){await api('chat',{body:b});chat()}};await api('notifications',{mark_read:1})}
 async function points(){const p=await api('points');const t=p.settings.tiers;app.innerHTML=`<h1>نقاطي</h1><div class="hero"><div>رصيدك</div><b>${p.balance} نقطة</b></div><div class="card"><h2>الشرائح</h2>${t.map(x=>`<div class="row"><span>${x.points_required} نقطة</span><b>خصم ${x.discount_percent}%</b></div>`).join('')}<div class="mute">كل ${p.settings.egp_per_point} ج = نقطة</div></div><div class="card"><h2>الحركات</h2>${p.ledger.map(x=>`<div class="row"><span>${esc(x.note||x.kind)}</span><b>${x.points>0?'+':''}${x.points}</b></div>`).join('')||'<div class="mute">لا توجد حركات</div>'}</div>${tabs('points')}`}
 T?orders().catch(()=>{}):auth();
+addEventListener('hashchange',()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()},400);
 </script></html>

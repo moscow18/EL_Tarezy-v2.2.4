@@ -356,7 +356,7 @@ function buildEmpPrintHTML(mode) {
       h1 { text-align:center; font-size: 20px; border-bottom: 2px solid #000; padding-bottom: 8px; margin-bottom: 16px; }
       .sub { text-align:center; font-size: 13px; margin-bottom: 20px; color: #444; }
       table { width: 100%; border-collapse: collapse; margin-bottom: 16px; }
-      th { background: #1B2A4A; color: #fff; padding: 8px 12px; text-align: right; }
+      th { background: #111111; color: #fff; padding: 8px 12px; text-align: right; }
       td { padding: 8px 12px; border-bottom: 1px solid #ddd; }
       tr:nth-child(even) td { background: #f8f8f8; }
       .net-row td { background: #e8f5e9; font-weight: 900; font-size: 15px; }
@@ -776,7 +776,7 @@ async function deleteAdv(id, amount, empName){
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'نعم، احذف',
     cancelButtonText: 'إلغاء'
   });
@@ -828,7 +828,7 @@ async function printAdvancesReport(mode) {
       .sub { text-align:center; font-size: 14px; margin-bottom: 20px; color: #444; }
       .filters { display:flex; justify-content:space-between; margin-bottom:20px; font-weight:bold; font-size:13px; border:1px solid #ccc; padding:10px; background:#f9f9f9; }
       table { width: 100%; border-collapse: collapse; margin-bottom: 20px; }
-      th { background: #1B2A4A; color: #fff; padding: 10px; text-align: right; }
+      th { background: #111111; color: #fff; padding: 10px; text-align: right; }
       td { padding: 10px; border-bottom: 1px solid #ddd; }
       tr:nth-child(even) td { background: #f8f8f8; }
       .total-row td { background: #e8f5e9; font-weight: bold; font-size: 16px; color: #d32f2f; }

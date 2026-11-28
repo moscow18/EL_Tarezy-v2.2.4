@@ -135,13 +135,13 @@ function printCurrentSection(mode) {
     <style>
       @page { size: A4; margin: 15mm; }
       body { font-family: Arial, sans-serif; font-size: 12px; color: #000; direction: rtl; }
-      h1 { text-align:center; font-size:18px; border-bottom:2px solid #1B2A4A; padding-bottom:8px; margin-bottom:6px; color:#1B2A4A; }
+      h1 { text-align:center; font-size:18px; border-bottom:2px solid #111111; padding-bottom:8px; margin-bottom:6px; color:#111111; }
       .sub { text-align:center; font-size:11px; color:#555; margin-bottom:14px; }
       table { width:100%; border-collapse:collapse; }
-      th { background:#1B2A4A; color:#fff; padding:7px 10px; text-align:right; font-size:11px; }
+      th { background:#111111; color:#fff; padding:7px 10px; text-align:right; font-size:11px; }
       td { padding:6px 10px; border-bottom:1px solid #e5e7eb; font-size:11px; }
       tr:nth-child(even) td { background:#f9fafb; }
-      .total-row td { font-weight:900; background:#fef3c7; font-size:13px; }
+      .total-row td { font-weight:900; background:#f1f1f1; font-size:13px; }
       .footer { text-align:center; margin-top:20px; font-size:10px; color:#888; border-top:1px solid #ddd; padding-top:8px; }
     </style></head><body>
     <h1>EL-Tarzy — الترزي</h1>

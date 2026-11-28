@@ -8,7 +8,7 @@
   <link rel="stylesheet" href="../styles/v14.css" />
   <style>
     body {
-      background: linear-gradient(135deg, #0F1729 0%, #1B2A4A 40%, #243560 100%);
+      background: #111111;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -33,7 +33,7 @@
       pointer-events: none;
     }
     .bg-circle-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -100px; }
-    .bg-circle-2 { width: 400px; height: 400px; background: #3B82F6; bottom: -100px; left: -80px; }
+    .bg-circle-2 { width: 400px; height: 400px; background: #111111; bottom: -100px; left: -80px; }
     .bg-circle-3 { width: 300px; height: 300px; background: var(--accent); bottom: 100px; right: 200px; animation: float 8s ease-in-out infinite; }
 
     @keyframes float {
@@ -53,7 +53,7 @@
     .login-logo-icon {
       width: 80px;
       height: 80px;
-      background: linear-gradient(135deg, var(--accent), #B8963E);
+      background: #111111;
       border-radius: 20px;
       display: flex;
       align-items: center;
@@ -148,7 +148,7 @@
     .login-btn {
       width: 100%;
       height: 48px;
-      background: linear-gradient(135deg, var(--accent), #B8963E);
+      background: #111111;
       border: none;
       border-radius: 10px;
       color: #fff;
@@ -447,16 +447,16 @@ async function checkActivation() {
     if (status.trialExpired) {
       // الفترة التجريبية انتهت — حوّله لصفحة التفعيل
       document.body.innerHTML = `
-        <div style="position:fixed;inset:0;background:linear-gradient(135deg,#0F1729,#1B2A4A);display:flex;align-items:center;justify-content:center;font-family:'Cairo',sans-serif;">
+        <div style="position:fixed;inset:0;background:#111111;display:flex;align-items:center;justify-content:center;font-family:'Cairo',sans-serif;">
           <div style="background:rgba(255,255,255,0.95);border-radius:20px;padding:48px 40px;max-width:460px;width:90%;text-align:center;box-shadow:0 24px 80px rgba(0,0,0,0.4);">
             <div style="font-size:56px;margin-bottom:16px;">🔒</div>
-            <h2 style="color:#1B2A4A;font-size:22px;margin-bottom:10px;font-weight:900;">النظام غير مفعل</h2>
+            <h2 style="color:#111111;font-size:22px;margin-bottom:10px;font-weight:900;">النظام غير مفعل</h2>
             <p style="color:#64748B;font-size:14px;line-height:1.7;margin-bottom:24px;">
               لقد انتهت مدة الاشتراك أو أن النظام غير مفعل.<br>
               يرجى تفعيل البرنامج للاستمرار في الاستخدام.
             </p>
             <button onclick="window.electron.navigate('activation.html')" 
-              style="background:linear-gradient(135deg,#C9A84C,#B8963E);color:#fff;border:none;border-radius:12px;padding:14px 40px;font-size:16px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;box-shadow:0 4px 20px rgba(201,168,76,0.4);">
+              style="background:#111111;color:#fff;border:none;border-radius:12px;padding:14px 40px;font-size:16px;font-weight:700;cursor:pointer;font-family:'Cairo',sans-serif;box-shadow:0 4px 20px rgba(201,168,76,0.4);">
               تفعيل البرنامج الآن
             </button>
           </div>
@@ -469,8 +469,8 @@ async function checkActivation() {
       if (loginError) {
         loginError.textContent = `⚠️ الفترة التجريبية تنتهي خلال ${status.daysLeft} ${status.daysLeft === 1 ? 'يوم' : 'أيام'}`;
         loginError.style.display = 'block';
-        loginError.style.background = '#fef3c7';
-        loginError.style.color = '#92400e';
+        loginError.style.background = '#f1f1f1';
+        loginError.style.color = '#111111';
       }
     }
     return true;

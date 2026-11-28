@@ -62,6 +62,7 @@ contextBridge.exposeInMainWorld('db', {
   tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
   craftsmanList: () => ipcRenderer.invoke('v14:craftsmanList'),
   craftsmanPrice: (id, prices) => ipcRenderer.invoke('v14:craftsmanPrice', id, prices),
+  qrDataUrl: (id) => ipcRenderer.invoke('v14:qrDataUrl', id),
   appUrl: () => ipcRenderer.invoke('v14:appUrl'),
   loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
   loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),

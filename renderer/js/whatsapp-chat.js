@@ -123,9 +123,9 @@ function setMetaBadgeError(errMsg) {
   if (!badge) return;
   badge.dataset.synced = '';
   badge.style.display = 'inline-flex';
-  badge.style.background = '#FEE2E2';
+  badge.style.background = '#f1f1f1';
   badge.style.color = '#991B1B';
-  badge.style.borderColor = '#FCA5A5';
+  badge.style.borderColor = '#f1f1f1';
   badge.style.cursor = 'pointer';
   badge.onclick = () => retryMetaSync();
   badge.innerHTML = '⚠️ تعذرت مزامنة Meta تلقائياً — اضغط للمحاولة 🔄';

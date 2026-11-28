@@ -688,7 +688,7 @@ async function loadWaProviderSettings() {
         tokenBadge.innerHTML = '🟢 التوكن محفوظ ومفعل (رمز دائم)';
       }
       if (tokenHint) {
-        tokenHint.innerHTML = '<span style="color:#15803d; font-weight:700;">✅ التوكن محفوظ في النظام (رمز دائم لن ينتهي).</span> اضغط على 👁️ لإظهاره أو نسخه.';
+        tokenHint.innerHTML = '<span style="color:#111111; font-weight:700;">✅ التوكن محفوظ في النظام (رمز دائم لن ينتهي).</span> اضغط على 👁️ لإظهاره أو نسخه.';
       }
     } else {
       if (tokenBadge) tokenBadge.style.display = 'none';
@@ -772,9 +772,9 @@ function renderTemplateMapTable() {
   if (!container) return;
 
   const statusBadge = {
-    ok:            { icon: '✅', color: '#15803d', bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)' },
-    not_approved:  { icon: '⚠️', color: '#b45309', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.3)' },
-    lang_mismatch: { icon: '⚠️', color: '#b45309', bg: 'rgba(245,158,11,0.1)', border: 'rgba(245,158,11,0.3)' },
+    ok:            { icon: '✅', color: '#111111', bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)' },
+    not_approved:  { icon: '⚠️', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
+    lang_mismatch: { icon: '⚠️', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
     name_not_found:{ icon: '❌', color: '#dc2626', bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.3)' },
     empty:         { icon: '',   color: '',         bg: '',                     border: '' },
   };
@@ -949,7 +949,7 @@ async function loadSettingsWebhookStatus() {
       }
       if (pill) {
         pill.textContent = '🟢 النفق السحابي متصل وجاهز للاستقبال';
-        pill.style.background = '#E6F7ED';
+        pill.style.background = '#f1f1f1';
         pill.style.color = '#0E733B';
       }
     } else if (tunnel && tunnel.status === 'error') {
@@ -959,7 +959,7 @@ async function loadSettingsWebhookStatus() {
       }
       if (pill) {
         pill.textContent = `🔴 تعذر ربط النفق: ${tunnel.error || 'يرجى إعادة المحاولة'}`;
-        pill.style.background = '#FEE2E2';
+        pill.style.background = '#f1f1f1';
         pill.style.color = '#991B1B';
       }
     } else if (server && server.isRunning) {
@@ -969,13 +969,13 @@ async function loadSettingsWebhookStatus() {
       }
       if (pill) {
         pill.textContent = `🟡 السيرفر المحلي يعمل على المنفذ ${server.port} — جاري ربط النفق السحابي...`;
-        pill.style.background = '#FEF3C7';
-        pill.style.color = '#92400E';
+        pill.style.background = '#f1f1f1';
+        pill.style.color = '#111111';
       }
     } else {
       if (pill) {
         pill.textContent = '🔴 سيرفر الـ Webhook متوقف';
-        pill.style.background = '#FEE2E2';
+        pill.style.background = '#f1f1f1';
         pill.style.color = '#991B1B';
       }
     }
@@ -1094,9 +1094,9 @@ async function verifyMetaTemplates() {
     };
 
     const statusStyles = {
-      ok:           { bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.35)',   color: '#15803d', icon: '✅' },
-      not_approved: { bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)',  color: '#b45309', icon: '⚠️' },
-      lang_mismatch:{ bg: 'rgba(245,158,11,0.1)',  border: 'rgba(245,158,11,0.35)',  color: '#b45309', icon: '⚠️' },
+      ok:           { bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.35)',   color: '#111111', icon: '✅' },
+      not_approved: { bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠️' },
+      lang_mismatch:{ bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠️' },
       name_not_found:{ bg: 'rgba(239,68,68,0.1)', border: 'rgba(239,68,68,0.35)',   color: '#dc2626', icon: '❌' },
       empty:        { bg: 'rgba(148,163,184,0.1)', border: 'rgba(148,163,184,0.3)',  color: '#64748b', icon: '➖' },
     };
@@ -1125,7 +1125,7 @@ async function verifyMetaTemplates() {
     const hasWarnings = results.some(r => r.status === 'not_approved');
     const allOk       = results.every(r => r.status === 'ok');
 
-    const summaryColor = allOk ? '#15803d' : hasErrors ? '#dc2626' : '#b45309';
+    const summaryColor = allOk ? '#111111' : hasErrors ? '#dc2626' : '#111111';
     const summaryIcon  = allOk ? '✅' : hasErrors ? '❌' : '⚠️';
     const summaryText  = allOk
       ? `جميع القوالب مطابقة ومعتمدة على Meta (${metaTemplatesCount} قالب على الحساب)`
@@ -1221,7 +1221,7 @@ function updateWaUI(status) {
   text.textContent = status.label || 'غير مهيأ';
 
   if (status.statusType === 'connected' || status.statusType === 'configured') {
-    dot.style.background = '#25d366';
+    dot.style.background = '#111111';
     hint.textContent = status.provider === 'cloud_api' ? 'مستعد لإرسال القوالب عبر Meta' : 'الجلسة محفوظة — جاهز للإرسال';
     disconnectBtn.style.display = status.provider === 'web_js' ? 'inline-flex' : 'none';
     qrSection.style.display = 'none';
@@ -1336,7 +1336,7 @@ async function executeSelectiveReset() {
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'نعم، قم بالمسح',
     cancelButtonText: 'إلغاء'
   });
@@ -1350,7 +1350,7 @@ async function executeSelectiveReset() {
     icon: 'error',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'متأكد 100% - امسح الآن',
     cancelButtonText: 'تراجع'
   });

@@ -1411,6 +1411,14 @@ function setupIpcHandlers(ipcMain, app) {
     try { return { success: true, data: require('./redesign-v14').priceCraftsmanInvoice(db, id, prices || {}) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
+  ipcMain.handle('v14:qrDataUrl', async (_, invoiceId) => {
+    try {
+      const r = db.prepare('SELECT qr_token FROM invoices WHERE id = ?').get(invoiceId);
+      if (!r) return { success: false, error: 'not found' };
+      const token = r.qr_token || require('./redesign-v14').ensureQrToken(db, invoiceId);
+      return { success: true, data: await require('qrcode').toDataURL(token, { margin: 1, width: 180 }) };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:appUrl', () => {
     const nets = require('os').networkInterfaces(); let ip = 'localhost';
     for (const k of Object.keys(nets)) for (const n of nets[k]) if (n.family === 'IPv4' && !n.internal) { ip = n.address; break; }

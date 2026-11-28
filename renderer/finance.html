@@ -24,13 +24,13 @@
       width: 100%; border-right: 3px solid transparent; transition: all var(--transition);
     }
     .fin-nav-btn:hover { background: rgba(255,255,255,0.06); color: #fff; }
-    .fin-nav-btn.active { background: rgba(201,168,76,0.15); color: var(--accent); border-right-color: var(--accent); }
+    .fin-nav-btn.active { background: rgba(0,0,0,0.15); color: var(--accent); border-right-color: var(--accent); }
     .fin-content { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
     .fin-body { flex: 1; overflow-y: auto; padding: 20px; }
     .section { display: none; }
     .section.active { display: block; }
     .treasury-box {
-      background: linear-gradient(135deg, var(--primary), var(--primary-light));
+      background: #111111;
       color: #fff;
       border-radius: var(--radius-lg);
       padding: 24px 28px;
@@ -217,7 +217,7 @@
           </div>
           <div class="t-divider"></div>
           <div class="t-item">
-            <div class="t-amount" style="color:#f87171;" id="treasuryExpenses">0</div>
+            <div class="t-amount" style="color:#b42318;" id="treasuryExpenses">0</div>
             <div class="t-label">إجمالي المصروفات</div>
           </div>
         </div>
@@ -269,7 +269,7 @@
 
       <!-- ── Vodafone Cash ───────────────────────────────────────────────── -->
       <div class="section" id="section-vodafone">
-        <div class="treasury-box" style="background:linear-gradient(135deg,#D00000,#FF3737);">
+        <div class="treasury-box" style="background:#111111;">
           <div class="t-item">
             <div class="t-amount" id="vodafoneBalance">0</div>
             <div class="t-label">رصيد فودافون كاش</div>
@@ -288,7 +288,7 @@
 
       <!-- ── InstaPay ───────────────────────────────────────────────── -->
       <div class="section" id="section-instapay">
-        <div class="treasury-box" style="background:linear-gradient(135deg,#005b41,#00815c);">
+        <div class="treasury-box" style="background:#111111;">
           <div class="t-item">
             <div class="t-amount" id="instapayBalance">0</div>
             <div class="t-label">رصيد إنستا باي</div>

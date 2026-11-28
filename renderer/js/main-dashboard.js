@@ -83,8 +83,8 @@ async function openWhatsApp() {
     confirmButtonText: 'تواصل مع 01129021377',
     denyButtonText: 'تواصل مع 01204165586',
     cancelButtonText: 'إلغاء',
-    confirmButtonColor: '#25d366',
-    denyButtonColor: '#128c7e'
+    confirmButtonColor: '#111111',
+    denyButtonColor: '#111111'
   });
 
   if (result.isConfirmed) {
@@ -434,7 +434,7 @@ async function saveDashboardCheckoutAll() {
     text: 'هل تريد تسجيل انصراف لكل من سجل حضور اليوم ولم ينصرف بعد؟ (سيتم احتساب وقت الانصراف ليتطابق مع ساعات عملهم الرسمية بدون تأخير أو زيادة)',
     icon: 'question',
     showCancelButton: true,
-    confirmButtonColor: '#1B2A4A',
+    confirmButtonColor: '#111111',
     cancelButtonColor: '#94A3B8',
     confirmButtonText: 'نعم، سجّل الانصراف',
     cancelButtonText: 'إلغاء'
@@ -699,15 +699,15 @@ async function checkTrialStatus() {
         ? '⚠️ باقي يوم واحد فقط على انتهاء فترة التجربة المجانية!'
         : `⚠️ باقي ${days} ${days <= 10 ? 'أيام' : 'يوم'} على انتهاء فترة التجربة المجانية`;
       if (days <= 2) {
-        banner.style.background = 'linear-gradient(135deg,#7f1d1d,#991b1b)';
-        bannerText.style.color = '#FCA5A5';
+        banner.style.background = '#111111';
+        bannerText.style.color = '#f1f1f1';
       }
     } else if (status.trialExpired && !status.activated) {
       // انتهت التجربة أو التفعيل المؤقت — إغلاق كامل للنظام
       banner.style.display = 'flex';
       bannerText.textContent = '🔒 انتهت فترة الصلاحية. الرجاء تفعيل النظام للاستمرار.';
-      banner.style.background = 'linear-gradient(135deg,#4a1d1d,#5c1a1a)';
-      bannerText.style.color = '#FCA5A5';
+      banner.style.background = '#111111';
+      bannerText.style.color = '#f1f1f1';
       showFullLockOverlay();
     } else if (status.activated && status.isTimed) {
       // تفعيل مؤقت نشط — اعرض الأيام المتبقية كمعلومة
@@ -719,11 +719,11 @@ async function checkTrialStatus() {
       
       // تغيير لون البانر ليكون مختلف (مثلاً أزرق/ذهبي)
       if (days <= 5) {
-        banner.style.background = 'linear-gradient(135deg,#7f1d1d,#991b1b)'; // تحذير إذا اقترب الانتهاء
-        bannerText.style.color = '#FCA5A5';
+        banner.style.background = '#111111'; // تحذير إذا اقترب الانتهاء
+        bannerText.style.color = '#f1f1f1';
       } else {
-        banner.style.background = 'linear-gradient(135deg,#1B2A4A,#2d4373)';
-        banner.style.borderColor = '#C9A84C';
+        banner.style.background = '#111111';
+        banner.style.borderColor = '#111111';
         bannerText.style.color = '#F8FAFC';
       }
     }

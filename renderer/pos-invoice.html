@@ -48,7 +48,7 @@
       transition: all var(--transition);
       line-height: 1.3;
     }
-    .cat-btn:hover { background: rgba(201,168,76,0.2); color: var(--accent); border-color: var(--accent); }
+    .cat-btn:hover { background: rgba(0,0,0,0.2); color: var(--accent); border-color: var(--accent); }
     .cat-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
 
     .svc-grid {
@@ -141,7 +141,7 @@
       white-space: nowrap;
       transition: all var(--transition);
     }
-    .new-customer-btn:hover { background: #24875a; }
+    .new-customer-btn:hover { background: #111111; }
 
     /* Item Entry Bar */
     .item-entry-bar {
@@ -300,7 +300,7 @@
       background: #ffffff;
     }
     .checkout-summary-box {
-      background: linear-gradient(135deg, #0f172a 0%, #1e293b 100%);
+      background: #111111;
       color: #fff;
       border-radius: 14px;
       padding: 16px 20px;
@@ -319,7 +319,7 @@
       right: -20%;
       width: 150px;
       height: 150px;
-      background: radial-gradient(circle, rgba(201, 168, 76, 0.15) 0%, transparent 70%);
+      background: radial-gradient(circle, rgba(0,0,0,0.15) 0%, transparent 70%);
       pointer-events: none;
     }
     .pay-methods-grid {
@@ -350,8 +350,8 @@
       box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
     }
     .pay-method-card.active {
-      border-color: #059669;
-      background: #ecfdf5;
+      border-color: #111111;
+      background: #f1f1f1;
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
     }
     .pay-method-card img {
@@ -371,7 +371,7 @@
       text-align: center;
     }
     .pay-method-card.active .method-name {
-      color: #065f46;
+      color: #111111;
     }
     .pay-method-card .check-circle {
       position: absolute;
@@ -391,8 +391,8 @@
       transition: all 0.2s ease;
     }
     .pay-method-card.active .check-circle {
-      background: #10b981;
-      border-color: #10b981;
+      background: #111111;
+      border-color: #111111;
       color: #fff;
     }
     .paid-input-wrapper {
@@ -404,7 +404,7 @@
       height: 52px !important;
       font-size: 22px !important;
       font-weight: 900 !important;
-      color: #0f172a !important;
+      color: #111111 !important;
       background: #f8fafc !important;
       border: 2px solid #e2e8f0 !important;
       border-radius: 12px !important;
@@ -414,7 +414,7 @@
     }
     .paid-input-wrapper input:focus {
       background: #ffffff !important;
-      border-color: #10b981 !important;
+      border-color: #111111 !important;
       box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
     }
     .paid-input-wrapper .currency-badge {
@@ -472,7 +472,7 @@
       <button style="background:var(--accent);border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;" onclick="openHistoryModal()">سجل الفواتير</button>
 
       <!-- Open Cash Drawer -->
-      <button id="posHeaderOpenDrawerBtn" style="background:#0F766E;border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;display:flex;align-items:center;gap:6px;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
+      <button id="posHeaderOpenDrawerBtn" style="background:#111111;border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;display:flex;align-items:center;gap:6px;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
         فتح الدرج
       </button>
@@ -576,7 +576,7 @@
         <div class="total-sep">|</div>
         <div class="total-item">
           <div class="total-item-label">الخصم</div>
-          <div class="total-item-value" style="color:#f87171;" id="discountDisplay">0.00</div>
+          <div class="total-item-value" style="color:#b42318;" id="discountDisplay">0.00</div>
         </div>
         <div class="total-sep">|</div>
         <div class="total-item">
@@ -586,12 +586,12 @@
         <div class="total-sep" style="display:none;">|</div>
         <div class="total-item" style="display:none;">
           <div class="total-item-label">المدفوع</div>
-          <div class="total-item-value" style="color:#4ade80;" id="paidDisplay">0.00</div>
+          <div class="total-item-value" style="color:#111111;" id="paidDisplay">0.00</div>
         </div>
         <div class="total-sep" style="display:none;">|</div>
         <div class="total-item" style="display:none;">
           <div class="total-item-label">الباقي</div>
-          <div class="total-item-value" style="color:#fb923c;" id="remainingDisplay">0.00</div>
+          <div class="total-item-value" style="color:#f26b3a;" id="remainingDisplay">0.00</div>
         </div>
       </div>
 
@@ -623,7 +623,7 @@
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           حفظ وطباعة
         </button>
-        <button class="btn" style="background:#25D366;color:#fff;" onclick="savePrintAndWhatsApp()">
+        <button class="btn" style="background:#111111;color:#fff;" onclick="savePrintAndWhatsApp()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
           حفظ وطباعة وواتساب
         </button>
@@ -634,7 +634,7 @@
         <button class="btn btn-info" onclick="suspendInvoice()">
           تعليق الفاتورة
         </button>
-        <button class="btn" id="posActionOpenDrawerBtn" style="background:#0F766E;color:#fff;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية (Tab)">
+        <button class="btn" id="posActionOpenDrawerBtn" style="background:#111111;color:#fff;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية (Tab)">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
           فتح الدرج (Tab)
         </button>
@@ -709,7 +709,7 @@
         </div>
         <div style="text-align:left;">
           <div style="font-size:12px;opacity:0.8;">المتبقي على العميل</div>
-          <div style="font-size:20px;font-weight:800;color:#fb923c;" id="checkoutRemaining">0.00 جنيه</div>
+          <div style="font-size:20px;font-weight:800;color:#f26b3a;" id="checkoutRemaining">0.00 جنيه</div>
         </div>
       </div>
 
@@ -797,7 +797,7 @@
     <div class="modal-footer" style="justify-content:center;gap:8px;">
       <button class="btn btn-primary" onclick="printAndReset()">طباعة وفاتورة جديدة</button>
       <button class="btn btn-success" onclick="newInvoice()">فاتورة جديدة</button>
-      <button class="btn btn-outline" id="savedModalWaBtn" onclick="sendWhatsApp()" style="background:#25d366;color:#fff;border-color:#25d366;">
+      <button class="btn btn-outline" id="savedModalWaBtn" onclick="sendWhatsApp()" style="background:#111111;color:#fff;border-color:#111111;">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:4px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
         واتساب
       </button>

@@ -564,7 +564,7 @@ async function truncateInvoices() {
     input: 'text',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'تأكيد الحذف',
     cancelButtonText: 'إلغاء'
   });
@@ -586,7 +586,7 @@ async function truncateFinance() {
     input: 'text',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'تأكيد الحذف',
     cancelButtonText: 'إلغاء'
   });
@@ -736,7 +736,7 @@ async function reprintPastInvoice(inv) {
       showCancelButton: true,
       confirmButtonText: 'طباعة الآن',
       cancelButtonText: 'إلغاء',
-      confirmButtonColor: '#3085d6',
+      confirmButtonColor: '#111111',
       cancelButtonColor: '#d33',
       width: 'auto'
     }).then(async (result) => {
@@ -760,7 +760,7 @@ async function factoryReset() {
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#d33',
-    cancelButtonColor: '#3085d6',
+    cancelButtonColor: '#111111',
     confirmButtonText: 'حذف كل شيء',
     cancelButtonText: 'إلغاء'
   });
@@ -837,9 +837,9 @@ async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTail
           <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:12px;">
             <div><strong>رقم الفاتورة:</strong> <span style="color:var(--primary);font-weight:700;">${escapeHtml(invoiceNumber)}</span></div>
             <div><strong>الخياط الحالي:</strong> <span style="font-weight:700;color:#e11d48;">${escapeHtml(displayCurrent)}</span></div>
-            <div><strong>صافي الفاتورة:</strong> <span style="font-weight:700;color:#16a34a;">${fmt(netTotal)} ج.م</span></div>
+            <div><strong>صافي الفاتورة:</strong> <span style="font-weight:700;color:#111111;">${fmt(netTotal)} ج.م</span></div>
           </div>
-          <div style="background:#fffbeb;border-right:4px solid #f59e0b;padding:8px 12px;border-radius:4px;font-size:12px;color:#92400e;margin-bottom:14px;">
+          <div style="background:#f1f1f1;border-right:4px solid #f59e0b;padding:8px 12px;border-radius:4px;font-size:12px;color:#111111;margin-bottom:14px;">
             ⚠️ <strong>تنبيه مالي:</strong> عند تغيير الخياط، سيتم نقل قيمة الفاتورة وحساب عمولتها تلقائياً من مرتب الخياط السابق وإضافتها لمرتب الخياط الجديد في جميع كشوفات المرتبات والتقارير.
           </div>
           <label style="display:block;font-weight:700;margin-bottom:4px;">اختر الخياط الجديد:</label>
@@ -854,7 +854,7 @@ async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTail
       showCancelButton: true,
       confirmButtonText: 'حفظ وتحديث الحسابات',
       cancelButtonText: 'إلغاء',
-      confirmButtonColor: '#2563eb',
+      confirmButtonColor: '#111111',
       preConfirm: () => {
         const newTailor = document.getElementById('swalNewTailor').value;
         const pin = document.getElementById('swalTailorPin').value.trim();

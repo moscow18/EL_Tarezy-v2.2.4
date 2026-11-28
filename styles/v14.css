@@ -42,3 +42,15 @@ table th{background:#fff!important;color:var(--text-muted);font-weight:600;borde
 table td{border-color:var(--border-light)}
 /* home hero (only place with coral) */
 .hero-card,.home-hero{background:var(--hero)!important;color:#fff!important}
+
+/* sub-navs that were dark navy */
+.hr-sidebar,.fin-sidebar{background:#fff!important;color:#111!important;border-inline-start:1px solid var(--border)}
+.hr-sidebar-title,.fin-sidebar-title{color:var(--text-muted)!important}
+.hr-nav-btn,.fin-nav-btn{color:#555!important;border-radius:12px}
+.hr-nav-btn.active,.fin-nav-btn.active{background:#111!important;color:#fff!important}
+.hr-sidebar button:not(.hr-nav-btn):not(.fin-nav-btn),.fin-sidebar button:not(.hr-nav-btn):not(.fin-nav-btn){background:#f1f1f1!important;color:#111!important;border-color:#f1f1f1!important}
+.stat-icon,.action-btn-icon{background:#f1f1f1!important;color:#111!important}
+/* login: white page, black card text stays */
+body.login-body{background:#fff}
+.wa-var-chip{background:#f1f1f1!important;border:0!important;color:#111!important}
+.treasury-box,.summary-card{background:#111!important;color:#fff!important;border-radius:18px}

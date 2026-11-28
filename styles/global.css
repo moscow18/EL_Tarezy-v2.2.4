@@ -36,20 +36,20 @@
 
 /* ─── CSS Variables ─────────────────────────────────────────── */
 :root {
-  --primary: #1B2A4A;
-  --primary-light: #243560;
+  --primary: #111111;
+  --primary-light: #2a2a2a;
   --primary-dark: #111d35;
-  --accent: #C9A84C;
-  --accent-hover: #B8963E;
-  --accent-light: rgba(201,168,76,0.15);
+  --accent: #111111;
+  --accent-hover: #111111;
+  --accent-light: rgba(0,0,0,0.15);
   --success: #2D9E6B;
-  --success-light: rgba(45,158,107,0.12);
+  --success-light: rgba(0,0,0,0.12);
   --danger: #E05252;
   --danger-light: rgba(224,82,82,0.12);
   --warning: #E8A838;
   --warning-light: rgba(232,168,56,0.12);
-  --info: #3B82F6;
-  --info-light: rgba(59,130,246,0.12);
+  --info: #111111;
+  --info-light: rgba(0,0,0,0.12);
 
   --bg: #F0F2F7;
   --bg-secondary: #E8EBF2;
@@ -224,7 +224,7 @@ img { max-width: 100%; }
 }
 
 .sidebar-nav-item.active {
-  background: rgba(201,168,76,0.15);
+  background: rgba(0,0,0,0.15);
   color: var(--accent);
   border-right-color: var(--accent);
   font-weight: 600;
@@ -280,12 +280,12 @@ img { max-width: 100%; }
   align-items: center;
   gap: 8px;
   background: var(--accent-light);
-  border: 1px solid rgba(201,168,76,0.3);
+  border: 1px solid rgba(0,0,0,0.3);
   border-radius: 50px;
   padding: 5px 14px 5px 8px;
   font-size: 13px;
   font-weight: 600;
-  color: #8B6914;
+  color: #111111;
 }
 
 .header-user-avatar {
@@ -343,7 +343,7 @@ img { max-width: 100%; }
 }
 
 .quick-btn:hover {
-  background: rgba(201,168,76,0.2);
+  background: rgba(0,0,0,0.2);
   border-color: var(--accent);
   color: var(--accent);
 }
@@ -451,7 +451,7 @@ img { max-width: 100%; }
   background: var(--success);
   color: #fff;
 }
-.btn-success:hover { background: #24875a; box-shadow: var(--shadow); }
+.btn-success:hover { background: #111111; box-shadow: var(--shadow); }
 
 .btn-danger {
   background: var(--danger);
@@ -463,7 +463,7 @@ img { max-width: 100%; }
   background: var(--warning);
   color: #fff;
 }
-.btn-warning:hover { background: #d09228; }
+.btn-warning:hover { background: #111111; }
 
 .btn-outline {
   background: transparent;
@@ -580,7 +580,7 @@ img { max-width: 100%; }
 .form-control:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.15);
 }
 
 .form-control:disabled {
@@ -809,7 +809,7 @@ tfoot td {
 .badge-danger { background: var(--danger-light); color: var(--danger); }
 .badge-warning { background: var(--warning-light); color: var(--warning); }
 .badge-info { background: var(--info-light); color: var(--info); }
-.badge-accent { background: var(--accent-light); color: #8B6914; }
+.badge-accent { background: var(--accent-light); color: #111111; }
 
 /* ─── Search Bar ────────────────────────────────────────────── */
 .search-bar {
@@ -833,7 +833,7 @@ tfoot td {
 .search-bar input:focus {
   outline: none;
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(201,168,76,0.15);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.15);
 }
 
 .search-bar .search-icon {
@@ -948,7 +948,7 @@ tfoot td {
 }
 
 .category-btn:hover {
-  background: rgba(201,168,76,0.2);
+  background: rgba(0,0,0,0.2);
   color: var(--accent);
   border-color: var(--accent);
 }
@@ -1126,7 +1126,7 @@ tfoot td {
 
 /* Action buttons glow on hover */
 .action-btn:hover {
-  background: linear-gradient(135deg, rgba(201,168,76,0.04), rgba(255,255,255,1));
+  background: #fafafa;
 }
 
 /* Better modal backdrop */
@@ -1139,7 +1139,7 @@ table tbody tr {
   transition: background var(--transition);
 }
 table tbody tr:hover {
-  background: rgba(201,168,76,0.04);
+  background: rgba(0,0,0,0.04);
 }
 
 /* Section titles — accent dot instead of emoji */
@@ -1170,7 +1170,7 @@ table tbody tr:hover {
 /* Form control enhanced focus */
 .form-control:focus {
   border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(201,168,76,0.12), 0 1px 2px rgba(0,0,0,0.06);
+  box-shadow: 0 0 0 3px rgba(0,0,0,0.12), 0 1px 2px rgba(0,0,0,0.06);
 }
 
 /* Badge refinements */
@@ -1196,7 +1196,7 @@ table tbody tr:hover {
   background: var(--success-light) !important;
 }
 .salary-row-highlight:hover {
-  background: rgba(45,158,107,0.18) !important;
+  background: rgba(0,0,0,0.18) !important;
 }
 
 /* Background red for return rows */

@@ -1372,6 +1372,41 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
+  // ─── V14: tailor app access + loyalty settings ───────────────────────────
+  ipcMain.handle('v14:tailorAccessList', () => {
+    try {
+      return { success: true, data: db.prepare(`SELECT id, name, job_title, is_active, app_access, app_code, app_last_login
+        FROM employees WHERE employee_type = 'ترزي' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%' ORDER BY name`).all() };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:tailorGrant', (_, employeeId) => {
+    try { return { success: true, data: require('./redesign-v14').grantTailorAccess(db, employeeId) }; }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:tailorRevoke', (_, employeeId) => {
+    try { require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:loyaltyGet', () => {
+    try { return { success: true, data: require('./redesign-v14').getLoyaltySettings(db) }; }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:loyaltySave', (_, data) => {
+    try {
+      db.transaction(() => {
+        db.prepare('UPDATE loyalty_settings SET enabled = ?, egp_per_point = ? WHERE id = 1')
+          .run(data.enabled ? 1 : 0, Math.max(1, Number(data.egp_per_point) || 10));
+        db.prepare('DELETE FROM loyalty_tiers').run();
+        const ins = db.prepare('INSERT INTO loyalty_tiers (points_required, discount_percent) VALUES (?, ?)');
+        for (const t of data.tiers || []) {
+          const pts = Math.floor(Number(t.points_required)), pct = Number(t.discount_percent);
+          if (pts > 0 && pct > 0 && pct <= 100) ins.run(pts, pct);
+        }
+      })();
+      return { success: true };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+
   // ─── Save return (transaction) ────────────────────────────────────────────
   ipcMain.handle('db:saveReturn', (_, returnData, returnItems) => {
     try {

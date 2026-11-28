@@ -56,6 +56,13 @@ contextBridge.exposeInMainWorld('db', {
   payInvoiceRemaining: (invoiceId, amount, safeType) => ipcRenderer.invoke('db:payInvoiceRemaining', invoiceId, amount, safeType),
   reversePayment: (invoiceId, amount) => ipcRenderer.invoke('db:reversePayment', invoiceId, amount),
 
+  // V14
+  tailorAccessList: () => ipcRenderer.invoke('v14:tailorAccessList'),
+  tailorGrant: (id) => ipcRenderer.invoke('v14:tailorGrant', id),
+  tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
+  loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
+  loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),
+
   // Returns
   saveReturn: (returnData, items) => ipcRenderer.invoke('db:saveReturn', returnData, items),
 

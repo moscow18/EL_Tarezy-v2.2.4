@@ -21,6 +21,8 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN loyalty_discount REAL DEFAULT 0");
   runSafe("CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_qr ON invoices(qr_token)");
 
+  runSafe("ALTER TABLE invoices ADD COLUMN source TEXT");            // 'craftsman' for phone-created invoices
+  runSafe("ALTER TABLE invoices ADD COLUMN needs_pricing INTEGER DEFAULT 0");
   runSafe("ALTER TABLE customers ADD COLUMN points_balance INTEGER DEFAULT 0");
 
   db.exec(`
@@ -31,6 +33,27 @@ function migrate(db, runSafe) {
       customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
       created_at TEXT DEFAULT (datetime('now')),
       last_seen TEXT
+    );
+    CREATE TABLE IF NOT EXISTS customer_accounts (
+      customer_id INTEGER PRIMARY KEY REFERENCES customers(id) ON DELETE CASCADE,
+      phone TEXT NOT NULL UNIQUE,
+      pass_hash TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS customer_notifications (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      invoice_id INTEGER,
+      title TEXT, body TEXT,
+      read INTEGER DEFAULT 0,
+      created_at TEXT DEFAULT (datetime('now'))
+    );
+    CREATE TABLE IF NOT EXISTS app_chat (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      customer_id INTEGER NOT NULL REFERENCES customers(id) ON DELETE CASCADE,
+      from_shop INTEGER NOT NULL DEFAULT 0,
+      body TEXT NOT NULL,
+      created_at TEXT DEFAULT (datetime('now'))
     );
     CREATE TABLE IF NOT EXISTS loyalty_ledger (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -168,7 +191,81 @@ function scanInvoice(db, qrToken) {
   return { ...inv, status: READY_STATUS, alreadyReady: already };
 }
 
+// ─── Craftsman invoices (no prices; owner prices them) ────────────────────
+function createCraftsmanInvoice(db, tailorId, customerId, items, notes) {
+  if (!customerId) throw new Error('اختر العميل');
+  if (!Array.isArray(items) || !items.length) throw new Error('أضف صنفا واحدا على الأقل');
+  return db.transaction(() => {
+    const n = db.prepare("SELECT COUNT(*) c FROM invoices").get().c + 1;
+    const num = 'ART-' + new Date().getFullYear() + '-' + String(n).padStart(4, '0') + '-' + crypto.randomInt(100, 999);
+    const r = db.prepare(`INSERT INTO invoices (invoice_number, customer_id, tailor_id, invoice_date, payment_method,
+      treasury_type, subtotal, net_total, amount_paid, remaining, notes, is_held, source, needs_pricing)
+      VALUES (?,?,?,date('now','localtime'),'نقدي','الخزينة',0,0,0,0,?,1,'craftsman',1)`).run(num, customerId, tailorId, notes || null);
+    const st = db.prepare(`INSERT INTO invoice_items (invoice_id, service_id, category_name, service_name, sell_price, quantity, item_discount, total)
+      VALUES (?,?,?,?,0,?,0,0)`);
+    for (const it of items) st.run(r.lastInsertRowid, it.service_id || null, it.category_name || '', String(it.service_name || '').slice(0, 120), Math.max(1, Number(it.quantity) || 1));
+    ensureQrToken(db, r.lastInsertRowid);
+    return { invoiceId: Number(r.lastInsertRowid), invoiceNumber: num };
+  })();
+}
+
+// Owner prices a craftsman invoice: becomes a normal held invoice.
+function priceCraftsmanInvoice(db, invoiceId, prices) {
+  return db.transaction(() => {
+    const inv = db.prepare('SELECT id, needs_pricing FROM invoices WHERE id = ?').get(invoiceId);
+    if (!inv || !inv.needs_pricing) throw new Error('الفاتورة غير موجودة أو مسعرة بالفعل');
+    const items = db.prepare('SELECT id, quantity FROM invoice_items WHERE invoice_id = ?').all(invoiceId);
+    let sub = 0;
+    for (const it of items) {
+      const price = Number(prices[it.id]);
+      if (!(price >= 0) || prices[it.id] === undefined) throw new Error('أدخل سعر كل الأصناف');
+      const total = price * it.quantity; sub += total;
+      db.prepare('UPDATE invoice_items SET sell_price=?, total=? WHERE id=?').run(price, total, it.id);
+    }
+    db.prepare('UPDATE invoices SET subtotal=?, net_total=?, remaining=?, needs_pricing=0 WHERE id=?').run(sub, sub, sub, invoiceId);
+    return { subtotal: sub };
+  })();
+}
+
+// ─── Customer app ──────────────────────────────────────────────────────────
+function customerSignup(db, name, phone, password) {
+  phone = String(phone || '').replace(/\D/g, '');
+  if (phone.length < 10 || String(password || '').length < 4) throw new Error('بيانات غير صالحة');
+  return db.transaction(() => {
+    if (db.prepare('SELECT 1 FROM customer_accounts WHERE phone=?').get(phone)) throw new Error('الرقم مسجل بالفعل');
+    let c = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    if (!c) c = { id: db.prepare('INSERT INTO customers (name, phone) VALUES (?,?)').run(name || phone, phone).lastInsertRowid };
+    db.prepare('INSERT INTO customer_accounts (customer_id, phone, pass_hash) VALUES (?,?,?)').run(c.id, phone, bcrypt.hashSync(String(password), 10));
+    return customerSession(db, c.id);
+  })();
+}
+function customerSession(db, customerId) {
+  const token = crypto.randomBytes(24).toString('hex');
+  db.prepare("INSERT INTO app_sessions (token, kind, customer_id, last_seen) VALUES (?, 'customer', ?, datetime('now'))").run(token, Number(customerId));
+  return { token, customer_id: Number(customerId) };
+}
+function customerLogin(db, phone, password) {
+  phone = String(phone || '').replace(/\D/g, '');
+  const a = db.prepare('SELECT customer_id, pass_hash FROM customer_accounts WHERE phone=?').get(phone);
+  if (!a || !bcrypt.compareSync(String(password || ''), a.pass_hash)) return null;
+  return customerSession(db, a.customer_id);
+}
+function customerFromToken(db, token) {
+  return db.prepare(`SELECT c.id, c.name, c.phone, c.points_balance FROM app_sessions s JOIN customers c ON c.id=s.customer_id
+    WHERE s.token=? AND s.kind='customer'`).get(token || '') || null;
+}
+// Tailor scan: only after the verified match does "notify" push the message to the customer.
+function notifyReady(db, invoiceId) {
+  const inv = db.prepare('SELECT id, invoice_number, customer_id FROM invoices WHERE id=?').get(invoiceId);
+  if (!inv || !inv.customer_id) return null;
+  const body = `طلبك رقم ${inv.invoice_number} جاهز للاستلام`;
+  db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)').run(inv.customer_id, inv.id, 'طلبك جاهز', body);
+  db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(inv.customer_id, body);
+  return { customer_id: inv.customer_id, body };
+}
+
 module.exports = {
+  createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger,
   grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken,
   ensureQrToken, scanInvoice, READY_STATUS

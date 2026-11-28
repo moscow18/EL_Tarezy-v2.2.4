@@ -108,7 +108,7 @@ async function loadSystemLogo() {
       iconDiv.style.boxShadow = 'none';
     }
     if (res.data.company_name) {
-      document.getElementById('navbarLogoText').textContent = res.data.company_name;
+      const lt = document.getElementById('navbarLogoText'); if (lt) lt.textContent = res.data.company_name;
     }
   }
 }

@@ -7,443 +7,205 @@
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
-  <style>
-    .actions-grid {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      padding: 24px;
-    }
-
-    .action-btn.blue .action-btn-icon { background: var(--info-light); color: var(--info); }
-    .action-btn.green .action-btn-icon { background: var(--success-light); color: var(--success); }
-    .action-btn.gold .action-btn-icon { background: var(--accent-light); color: var(--accent); }
-    .action-btn.red .action-btn-icon { background: var(--danger-light); color: var(--danger); }
-    .action-btn.navy .action-btn-icon { background: rgba(27,42,74,0.1); color: var(--primary); }
-    .action-btn.purple .action-btn-icon { background: rgba(0,0,0,0.1); color: #111111; }
-
-    .stats-row {
-      display: grid;
-      grid-template-columns: repeat(4, 1fr);
-      gap: 16px;
-      padding: 0 24px 16px;
-    }
-
-    .today-label {
-      padding: 0 24px 8px;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-muted);
-    }
-
-    .section-label {
-      padding: 16px 24px 4px;
-      font-size: 13px;
-      font-weight: 700;
-      color: var(--primary);
-    }
-
-    .whatsapp-btn {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 7px 14px;
-      background: #111111;
-      border: none;
-      border-radius: 50px;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 12px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all var(--transition);
-    }
-    .whatsapp-btn:hover { background: #111111; box-shadow: var(--shadow); }
-
-    .clock-display {
-      font-size: 20px;
-      font-weight: 700;
-      color: var(--primary);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .date-display {
-      font-size: 12px;
-      color: var(--text-muted);
-      font-weight: 500;
-    }
-
-    .shift-indicator {
-      display: flex;
-      align-items: center;
-      gap: 6px;
-      padding: 5px 14px;
-      background: var(--success-light);
-      border: 1px solid var(--success);
-      border-radius: 50px;
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--success);
-    }
-
-    .shift-dot {
-      width: 8px;
-      height: 8px;
-      background: var(--success);
-      border-radius: 50%;
-      animation: pulse 1.5s ease infinite;
-    }
-
-    @keyframes pulse {
-      0%, 100% { opacity: 1; }
-      50% { opacity: 0.4; }
-    }
-
-    .sidebar-nav-item span.badge-count {
-      margin-right: auto;
-      margin-left: 0;
-      background: var(--accent);
-      color: #fff;
-      font-size: 10px;
-      padding: 1px 7px;
-      border-radius: 10px;
-    }
-
-    .alert-banner {
-      margin: 0 24px 0;
-      padding: 10px 16px;
-      background: #fafafa;
-      border: 1px solid rgba(0,0,0,0.3);
-      border-radius: var(--radius);
-      font-size: 12px;
-      color: #111111;
-      font-weight: 500;
-      display: flex;
-      align-items: center;
-      gap: 8px;
-    }
-  </style>
+<style>
+  :root{--hero:#f26b3a}
+  html,body{height:100%;margin:0}
+  body{background:#f6f6f6;font-family:var(--font,'Cairo',sans-serif);color:#111;overflow:hidden}
+  .v14-app{display:flex;height:100vh;direction:rtl}
+  .rail{width:76px;background:#fff;border-inline-start:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;flex-shrink:0}
+  .rail-logo{width:44px;height:44px;border-radius:14px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
+  .rail-item{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8a8a8a;cursor:pointer;position:relative}
+  .rail-item:hover{background:#f3f3f3;color:#111}
+  .rail-item.active{background:#111;color:#fff}
+  .rail-item svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .rail-item .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+  .rail-sp{flex:1}
+  .v14-main{flex:1;display:flex;flex-direction:column;min-width:0}
+  .topbar{display:flex;align-items:center;gap:14px;padding:16px 28px}
+  .pills{display:flex;gap:4px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px}
+  .pill{border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#555;padding:9px 20px;border-radius:999px;cursor:pointer}
+  .pill.active{background:#111;color:#fff}
+  .pill:hover:not(.active){background:#f3f3f3}
+  .tb-sp{flex:1}
+  .tb-btn{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #ececec;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:#111}
+  .tb-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
+  .tb-btn .dot{position:absolute;top:8px;inset-inline-end:9px;min-width:8px;height:8px;background:var(--hero);border-radius:50%}
+  .userchip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px 14px 4px 6px}
+  .userchip .av{width:32px;height:32px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
+  .userchip .nm{font-weight:700;font-size:13px;line-height:1.1}
+  .userchip .rl{font-size:11px;color:#8a8a8a}
+  .shift-indicator{display:none;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#555}
+  .shift-dot{width:8px;height:8px;border-radius:50%;background:#111}
+  .scroll{flex:1;overflow-y:auto;padding:0 28px 28px}
+  .greet{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 0 18px}
+  .greet h1{margin:0;font-size:26px;font-weight:800}
+  .greet .sub{color:#8a8a8a;font-size:13px;margin-top:2px}
+  .greet .clk{font-size:13px;color:#555;font-weight:700;text-align:left}
+  .cards5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px}
+  .c5{background:#fff;border:1px solid #ececec;border-radius:18px;padding:16px 18px;cursor:pointer;text-align:right;font-family:inherit;transition:border-color .15s}
+  .c5:hover{border-color:#111}
+  .c5 .l{font-size:13px;color:#8a8a8a;font-weight:600;display:flex;justify-content:space-between}
+  .c5 .v{font-size:26px;font-weight:800;margin-top:8px;direction:ltr;text-align:right}
+  .c5 .v small{font-size:12px;color:#8a8a8a;font-weight:600;margin-inline-start:4px}
+  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:16px}
+  .hero{background:var(--hero);color:#fff;border-radius:22px;padding:24px 26px;display:flex;flex-direction:column;min-height:215px}
+  .hero .t{font-size:14px;font-weight:700;opacity:.9}
+  .hero .big{font-size:48px;font-weight:800;margin:8px 0 2px;direction:ltr;text-align:right}
+  .hero .big small{font-size:16px;font-weight:700;opacity:.9;margin-inline-start:6px}
+  .hero .vs{font-size:13px;font-weight:600;opacity:.95}
+  .hero .bar{height:8px;background:rgba(255,255,255,.3);border-radius:8px;margin:16px 0 6px;overflow:hidden}
+  .hero .bar i{display:block;height:100%;background:#fff;border-radius:8px;width:0}
+  .hero .tg{font-size:12px;opacity:.9}
+  .hero .btns{display:flex;gap:10px;margin-top:auto;padding-top:14px}
+  .hbtn{border:0;border-radius:14px;padding:11px 20px;font-family:inherit;font-weight:800;font-size:14px;cursor:pointer}
+  .hbtn.w{background:#fff;color:#111}.hbtn.g{background:rgba(255,255,255,.22);color:#fff}
+  .white{background:#fff;border:1px solid #ececec;border-radius:22px;padding:20px 22px}
+  .white h3{margin:0 0 4px;font-size:16px;font-weight:800}
+  .white .hint{font-size:12px;color:#8a8a8a;margin-bottom:10px}
+  #weekChart{width:100%;height:150px;display:block}
+  .inv-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #f1f1f1;cursor:pointer}
+  .inv-row:first-of-type{border-top:0}
+  .inv-row .n{flex:1;min-width:0}
+  .inv-row .n b{display:block;font-size:14px}
+  .inv-row .n span{font-size:12px;color:#8a8a8a}
+  .inv-row .st{font-size:12px;color:#555;font-weight:600}
+  .inv-row .am{font-weight:800;font-size:14px;min-width:70px;text-align:left;direction:ltr}
+  .quick{display:grid;grid-template-columns:repeat(6,1fr);gap:12px}
+  .qa{background:#fff;border:1px solid #ececec;border-radius:18px;padding:16px 8px;display:flex;flex-direction:column;align-items:center;gap:8px;cursor:pointer;font-family:inherit;font-weight:700;font-size:13px;color:#111}
+  .qa:hover{border-color:#111}
+  .qa svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7}
+  .qa.admin-only{}
+  #trialBanner{margin:0 28px 12px;border:1px solid #ececec;background:#fff;border-radius:14px}
+  /* drill-down */
+  .drill{display:none}
+  .drill.on{display:block}
+  .drill-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
+  .drill-h .back{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #ececec;cursor:pointer;font-size:18px}
+  .drill-h h2{margin:0;font-size:22px;font-weight:800}
+  .drill-h .bal{margin-inline-start:auto;font-size:14px;color:#555}
+  .drill-h .bal b{font-size:24px;color:#111;margin-inline-start:6px}
+  .filters{display:flex;gap:10px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap}
+  .filters label{font-size:12px;color:#8a8a8a;display:block;margin-bottom:3px}
+  .filters input,.filters select{border:1px solid #ececec;background:#fff;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:13px}
+  .filters button{background:#111;color:#fff;border:0;border-radius:12px;padding:10px 20px;font-family:inherit;font-weight:700;cursor:pointer}
+  table.mv{width:100%;border-collapse:collapse;font-size:13px}
+  table.mv th{text-align:right;color:#8a8a8a;font-weight:600;padding:10px 8px;border-bottom:1px solid #ececec}
+  table.mv td{padding:11px 8px;border-bottom:1px solid #f4f4f4}
+  .tot{display:flex;gap:30px;padding:14px 8px 0;font-weight:800;font-size:14px}
+  .tot span{color:#8a8a8a;font-weight:600;margin-inline-end:6px}
+  @media(max-width:1100px){.cards5{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.quick{grid-template-columns:repeat(3,1fr)}}
+</style>
 </head>
 <body>
-<div class="app-layout">
-  <!-- Sidebar (right, RTL) -->
-  <aside class="sidebar">
-    <div style="padding-top:20px;"></div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-section-title">القوائم الرئيسية</div>
-
-      <div class="sidebar-nav-item active" onclick="navigate('main-dashboard.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg>
-        الرئيسية
-      </div>
-
-      <div class="sidebar-nav-item" onclick="navigate('pos-invoice.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="2"/><path d="M9 12h6M9 16h4"/></svg>
-        نقطة البيع
-      </div>
-
-      <div class="sidebar-nav-item" onclick="navigate('returns.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
-        المرتجعات
-      </div>
-
-      <div class="sidebar-nav-item" onclick="navigate('customers.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        إدارة العملاء
-      </div>
-
-      <div class="sidebar-nav-item" onclick="navigate('whatsapp-chat.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-        محادثات الواتساب
-        <span class="badge-count" id="sidebarWaBadge" style="display:none; margin-right:auto; background:#111111; color:#fff; border-radius:10px; padding:1px 7px; font-size:11px;">0</span>
-      </div>
-    </div>
-
-    <div class="sidebar-section admin-only" id="sidebarSectionHr">
-      <div class="sidebar-section-title">الموارد البشرية</div>
-
-      <div class="sidebar-nav-item" onclick="navigate('hr.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-        شئون الموظفين
-      </div>
-    </div>
-
-    <div class="sidebar-section admin-only" id="sidebarSectionFinance">
-      <div class="sidebar-section-title">المالية والمخازن</div>
-
-      <div class="sidebar-nav-item" onclick="navigate('finance.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
-        الحسابات
-      </div>
-
-      <div class="sidebar-nav-item" onclick="navigate('services.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-        الخدمات والأصناف
-      </div>
-    </div>
-
-    <div class="sidebar-section">
-      <div class="sidebar-section-title">التقارير والإعدادات</div>
-
-      <div class="sidebar-nav-item" onclick="navigate('reports.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-        التقارير
-      </div>
-
-      <div class="sidebar-nav-item" id="sidebarNavSettings" onclick="navigate('settings.html')">
-        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-        الإعدادات
-      </div>
-    </div>
-
-    <div class="sidebar-footer">
-      <div>EL-TARZY v1.0</div>
-      <div>Dev Blue Tech © 2026</div>
-    </div>
+<div class="v14-app">
+  <aside class="rail">
+    <div class="rail-logo" id="navbarLogoIcon">ت</div>
+    <div class="rail-item sidebar-nav-item active" title="الرئيسية" onclick="showHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">الرئيسية</span></div>
+    <div class="rail-item sidebar-nav-item" title="نقطة البيع" onclick="navigate('pos-invoice.html')"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></svg><span class="lbl">نقطة البيع</span></div>
+    <div class="rail-item sidebar-nav-item" title="العملاء" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">العملاء</span></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarSectionFinance" title="الحسابات" onclick="navigate('finance.html')"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
+    <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarSectionHr" title="شئون الموظفين" onclick="navigate('hr.html')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
+    <div class="rail-item sidebar-nav-item" title="التقارير" onclick="navigate('reports.html')"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span class="lbl">التقارير</span></div>
+    <div class="rail-sp"></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarNavSettings" title="الإعدادات" onclick="navigate('settings.html')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">الإعدادات</span></div>
   </aside>
 
-  <!-- Main Content -->
-  <div class="main-content">
-    <!-- Header -->
-    <header class="app-header">
-      <div style="display:flex; align-items:center; gap:20px;">
-        <div style="display:flex; align-items:center; gap:10px;" id="navbarLogoContainer">
-          <div class="logo-icon" id="navbarLogoIcon" style="width:40px; height:40px; background:var(--accent); border-radius:12px; display:flex; align-items:center; justify-content:center; font-size:20px; font-weight:900; color:#fff;">T</div>
-          <div>
-            <div class="logo-text" id="navbarLogoText" style="font-size:16px; font-weight:800; color:var(--primary);">EL-TARZY</div>
-            <div class="logo-sub" style="font-size:11px; color:var(--text-muted); font-weight:600;">نظام إدارة محل الترزي</div>
-          </div>
-        </div>
-        
-        <div style="width:1px; height:30px; background:var(--border);"></div>
-
-        <div>
-          <div class="clock-display" id="clockDisplay">00:00:00</div>
-          <div class="date-display" id="dateDisplay">—</div>
-        </div>
+  <div class="v14-main">
+    <header class="topbar">
+      <div class="pills">
+        <button class="pill active" onclick="showHome()">الرئيسية</button>
+        <button class="pill" onclick="navigate('pos-invoice.html')">نقطة البيع</button>
+        <button class="pill" onclick="navigate('customers.html')">العملاء</button>
+        <button class="pill" onclick="navigate('pos-invoice.html')">الطلبات</button>
+        <button class="pill" onclick="navigate('whatsapp-chat.html')">المحادثات</button>
+        <button class="pill" onclick="navigate('reports.html')">التقارير</button>
       </div>
-
-      <div class="header-actions">
-        <div class="shift-indicator" id="shiftIndicator" style="display:none">
-          <div class="shift-dot"></div>
-          <span>شيفت جارٍ</span>
-        </div>
-
-        <div class="header-user">
-          <div class="header-user-avatar" id="userAvatarLetter">م</div>
-          <span id="currentUserName">مدير النظام</span>
-          <span id="userRoleBadge" style="font-size:10px;background:var(--primary);color:#fff;padding:2px 8px;border-radius:50px;margin-right:4px;">أدمن</span>
-        </div>
-
-        <button class="whatsapp-btn" onclick="navigate('whatsapp-chat.html')" style="background:#111111; color:#fff; font-weight:700; gap:6px;">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z"/></svg>
-          محادثات العملاء
-          <span id="headerWaBadge" style="display:none; background:#fff; color:#111111; border-radius:10px; padding:1px 6px; font-size:10px; font-weight:800;">0</span>
-        </button>
-
-        <button class="whatsapp-btn" onclick="openWhatsApp()" title="واتساب الدعم الفني">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-          الدعم الفني
-        </button>
-
-        <button class="btn btn-danger btn-sm" onclick="handleLogout()" style="border-radius:50px;">
-          تسجيل خروج
-        </button>
+      <div class="shift-indicator" id="shiftIndicator"><div class="shift-dot"></div><span>شيفت جارٍ</span></div>
+      <div class="tb-sp"></div>
+      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+      <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
+      <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
+      <div class="userchip" onclick="handleLogout()" title="تسجيل خروج" style="cursor:pointer">
+        <div class="av" id="userAvatarLetter">م</div>
+        <div><div class="nm" id="currentUserName">مدير النظام</div><div class="rl" id="userRoleBadge">أدمن</div></div>
       </div>
     </header>
 
-    <!-- ─── Trial Banner ──────────────────────────────────────────────────────── -->
-    <div id="trialBanner" style="display:none; background:#111111; border-bottom:1px solid rgba(251,191,36,0.3); padding:10px 24px; align-items:center; justify-content:space-between; gap:16px;">
-      <div style="display:flex;align-items:center;gap:10px;">
-        <span style="font-size:18px;">⏳</span>
-        <span id="trialBannerText" style="font-size:13px;font-weight:700;color:#111111;">أنت في فترة التجربة المجانية</span>
-      </div>
-      <button onclick="window.electron.navigate('activation.html')" style="background:#111111;border:none;border-radius:50px;color:#111111;font-family:var(--font);font-size:12px;font-weight:800;padding:8px 20px;cursor:pointer;white-space:nowrap;flex-shrink:0;">🛒 اشترِ النظام الآن</button>
+    <div id="trialBanner" style="display:none;padding:10px 18px;align-items:center;justify-content:space-between;gap:16px;">
+      <span id="trialBannerText" style="font-size:13px;font-weight:700;">أنت في فترة التجربة المجانية</span>
+      <button onclick="window.electron.navigate('activation.html')" style="background:#111;border:0;border-radius:12px;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:8px 18px;cursor:pointer">تفعيل النسخة</button>
     </div>
 
-    <!-- Scrollable Content -->
-    <div class="content-area" style="padding:0; overflow-y:auto;">
+    <div class="scroll">
+     <div id="homeView">
+      <div class="greet">
+        <div><h1 id="greetLine">صباح الخير</h1><div class="sub">ملخص اليوم</div></div>
+        <div class="clk"><div id="clockDisplay">00:00:00</div><div id="dateDisplay" style="color:#8a8a8a;font-weight:600">—</div></div>
+      </div>
 
-      <!-- Today Stats -->
-      <div class="today-label" style="padding:20px 24px 8px;">إحصائيات اليوم</div>
-      <div class="stats-row">
-        <div class="stat-card">
-          <div class="stat-icon gold"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--success);"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8v2m0 8v2m9-6a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-value" id="todaySales">0</div>
-            <div class="stat-label">مبيعات اليوم (جنيه)</div>
+      <div class="cards5">
+        <button class="c5" onclick="openDrill('cash')"><div class="l">صافي الدرج</div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('vodafone')"><div class="l">فودافون كاش</div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('instapay')"><div class="l">إنستا باي</div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('advances')"><div class="l">السلف</div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('expenses')"><div class="l">مصروفات اليوم</div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
+      </div>
+
+      <div class="grid2">
+        <div class="hero">
+          <div class="t">مبيعات اليوم</div>
+          <div class="big"><span id="todaySales">0</span><small>جنيه</small></div>
+          <div class="vs" id="heroVs">—</div>
+          <div class="bar"><i id="heroBar"></i></div>
+          <div class="tg" id="heroTarget">—</div>
+          <div class="btns">
+            <button class="hbtn w" onclick="navigate('pos-invoice.html')">فاتورة جديدة</button>
+            <button class="hbtn g" onclick="navigate('daily-report.html')">التقرير اليومي</button>
           </div>
         </div>
-        <div class="stat-card">
-          <div class="stat-icon green"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent);"><path d="M9 12h6M9 16h6M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-value" id="dailyNetCash">0</div>
-            <div class="stat-label">صافي الدرج اليوم</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon blue"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--primary);"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-value" id="dailyNetVodafone">0</div>
-            <div class="stat-label">صافي فودافون كاش اليوم</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon" style="background:var(--accent-light);"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent);"><rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/></svg></div>
-          <div class="stat-body">
-            <div class="stat-value" id="dailyNetInstapay">0</div>
-            <div class="stat-label">صافي إنستا باي اليوم</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon red"></div>
-          <div class="stat-body">
-            <div class="stat-value" id="todayExpenses">0</div>
-            <div class="stat-label">مصروفات اليوم (جنيه)</div>
-          </div>
-        </div>
-        <div class="stat-card">
-          <div class="stat-icon navy"></div>
-          <div class="stat-body">
-            <div class="stat-value" id="todayAdvances">0</div>
-            <div class="stat-label">سلف اليوم (جنيه)</div>
-          </div>
-        </div>
-        <div class="stat-card admin-only" style="display:none;">
-          <div class="stat-icon purple"></div>
-          <div class="stat-body">
-            <div class="stat-value" id="treasuryBalance">0</div>
-            <div class="stat-label">رصيد الخزينة (جنيه)</div>
-          </div>
+        <div class="white">
+          <h3>مبيعات الأسبوع</h3><div class="hint">آخر ٨ أيام</div>
+          <svg id="weekChart" viewBox="0 0 400 170" preserveAspectRatio="none"></svg>
         </div>
       </div>
 
-      <!-- Main Action Buttons -->
-      <div class="section-label">العمليات الرئيسية</div>
-      <div class="actions-grid">
-        <button class="action-btn blue" id="btnAttendance" onclick="handleAttendance('in')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></svg>
-          </div>
-          <div class="action-btn-label">حضور</div>
-        </button>
-
-        <button class="action-btn green" onclick="navigate('pos-invoice.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><line x1="9" y1="15" x2="15" y2="15"/></svg>
-          </div>
-          <div class="action-btn-label">فاتورة بيع</div>
-        </button>
-
-        <button class="action-btn navy" id="btnOpenDrawer" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <rect x="2" y="4" width="20" height="16" rx="2"/>
-              <line x1="2" y1="12" x2="22" y2="12"/>
-              <circle cx="12" cy="16" r="1.5" fill="currentColor"/>
-              <path d="M6 8h4M14 8h4"/>
-            </svg>
-          </div>
-          <div class="action-btn-label">فتح الدرج</div>
-        </button>
-
-        <button class="action-btn red" onclick="navigate('returns.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
-          </div>
-          <div class="action-btn-label">مرتجع بيع</div>
-        </button>
-
-        <button class="action-btn gold" onclick="showNewCustomerModal()">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/><line x1="19" y1="8" x2="19" y2="14"/><line x1="22" y1="11" x2="16" y2="11"/></svg>
-          </div>
-          <div class="action-btn-label">عميل جديد</div>
-        </button>
-
-
-
-        <button class="action-btn purple" onclick="navigate('finance.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 2L2 7l10 5 10-5-10-5z"/><path d="M2 17l10 5 10-5"/><path d="M2 12l10 5 10-5"/></svg>
-          </div>
-          <div class="action-btn-label">الحسابات</div>
-        </button>
-
-        <button class="action-btn green" onclick="showPartnersModal()">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <div class="action-btn-label">إدارة الشركاء</div>
-        </button>
-
-        <button class="action-btn red" id="btnCheckout" onclick="handleAttendance('out')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="10"/><polyline points="12 8 8 12 12 16"/><line x1="16" y1="12" x2="8" y2="12"/></svg>
-          </div>
-          <div class="action-btn-label">انصراف</div>
-        </button>
-
-        <button class="action-btn navy" onclick="navigate('hr.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
-          </div>
-          <div class="action-btn-label">شئون الموظفين</div>
-        </button>
-
-        <button class="action-btn gold" onclick="navigate('reports.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="18" y1="20" x2="18" y2="10"/><line x1="12" y1="20" x2="12" y2="4"/><line x1="6" y1="20" x2="6" y2="14"/></svg>
-          </div>
-          <div class="action-btn-label">التقارير</div>
-        </button>
-
-        <button class="action-btn blue" onclick="endShift()">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
-          </div>
-          <div class="action-btn-label">نهاية الشيفت</div>
-        </button>
-
-        <button class="action-btn green" onclick="navigate('services.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></svg>
-          </div>
-          <div class="action-btn-label">الخدمات</div>
-        </button>
-
-        <button class="action-btn navy" id="actionBtnSettings" onclick="navigate('settings.html')">
-          <div class="action-btn-icon">
-            <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-          </div>
-          <div class="action-btn-label">الإعدادات</div>
-        </button>
+      <div class="white" style="margin-bottom:16px">
+        <h3>آخر الفواتير</h3><div class="hint">الأحدث أولاً. اضغط لفتح نقطة البيع</div>
+        <div id="latestInvoices"></div>
       </div>
 
+      <div class="quick">
+        <button class="qa" onclick="navigate('pos-invoice.html')"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>فاتورة بيع</button>
+        <button class="qa" onclick="showNewCustomerModal()"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/></svg>عميل جديد</button>
+        <button class="qa" onclick="handleAttendance('in')"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>حضور</button>
+        <button class="qa" onclick="handleAttendance('out')"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>انصراف</button>
+        <button class="qa" id="btnOpenDrawer" onclick="handleOpenCashDrawer()"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 8l2-5h8l2 5M9 14h6"/></svg>فتح الدرج</button>
+        <button class="qa" onclick="navigate('reports.html')"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>التقارير</button>
+      </div>
+      <div style="display:none"><span id="treasuryBalance">0</span></div>
+     </div>
+
+     <div id="drillView" class="drill">
+      <div class="drill-h">
+        <button class="back" onclick="showHome()">→</button>
+        <h2 id="drillTitle">—</h2>
+        <div class="bal" id="drillBalWrap">الرصيد الحالي<b id="drillBal">0</b></div>
+      </div>
+      <div class="filters">
+        <div><label>من</label><input type="date" id="fFrom"></div>
+        <div><label>إلى</label><input type="date" id="fTo"></div>
+        <div id="fTypeWrap"><label>النوع</label><select id="fType"><option value="">الكل</option><option value="إيراد">وارد</option><option value="مصروف">صادر</option></select></div>
+        <button onclick="loadDrill()">عرض</button>
+      </div>
+      <div class="white" style="padding:10px 18px">
+        <table class="mv"><thead id="mvHead"></thead><tbody id="mvBody"></tbody></table>
+        <div class="tot" id="mvTot"></div>
+      </div>
+     </div>
     </div>
-
-    <!-- Quick Access Footer -->
-    <footer class="quick-footer">
-      <button class="quick-btn" onclick="navigate('pos-invoice.html')" title="F1">
-        <span class="key-badge">F1</span> فاتورة سريعة
-      </button>
-      <button class="quick-btn" onclick="navigate('daily-report.html')" title="F2">
-        <span class="key-badge">F2</span> تقرير يومي
-      </button>
-      <button class="quick-btn" onclick="navigate('finance.html')" title="F3">
-        <span class="key-badge">F3</span> مصروفات
-      </button>
-      <button class="quick-btn" onclick="showAdvanceModal()" title="F4">
-        <span class="key-badge">F4</span> سلفة
-      </button>
-      <div style="margin-right: auto; color: rgba(255,255,255,0.3); font-size: 11px;">
-        EL-TARZY — Dev Blue Tech © 2026
-      </div>
-    </footer>
   </div>
 </div>
-
 <!-- Toast Container -->
 <div class="toast-container" id="toastContainer"></div>
 
@@ -663,5 +425,6 @@
 
 <script src="js/shared/common.js"></script>
 <script src="js/main-dashboard.js"></script>
+<script src="js/home-v14.js"></script>
 </body>
 </html>

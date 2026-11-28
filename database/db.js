@@ -1277,6 +1277,9 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('db:saveInvoice', (_, invoiceData, items) => {
     try {
       const saveInvoiceTx = db.transaction(() => {
+        // V14: every invoice must show its tailor (held invoices may wait for assignment)
+        if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
+        if (invoiceData.tailor_id && !db.prepare('SELECT 1 FROM employees WHERE id = ?').get(invoiceData.tailor_id)) throw new Error('الترزي غير موجود');
         let invNum;
         if (invoiceData.invoiceNumber) {
           // Check if this number already exists in DB
@@ -1316,6 +1319,17 @@ function setupIpcHandlers(ipcMain, app) {
           currentSession.shiftId || invoiceData.shift_id || null
         );
         const invoiceId = invInfo.lastInsertRowid;
+        const v14 = require('./redesign-v14');
+        db.prepare('UPDATE invoices SET is_held = ? WHERE id = ?').run(invoiceData.is_held ? 1 : 0, invoiceId);
+        v14.ensureQrToken(db, invoiceId);
+        if (!invoiceData.is_held) {
+          const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
+          if (loy.redeemed) {
+            const t = db.prepare('SELECT discount_percent FROM loyalty_tiers WHERE points_required = ?').get(loy.redeemed);
+            db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?')
+              .run(Math.round(((invoiceData.subtotal || 0) - (invoiceData.discount_amount || 0)) * (t.discount_percent / 100) * 100) / 100, invoiceId);
+          }
+        }
 
         const itemStmt = db.prepare(`
           INSERT INTO invoice_items (invoice_id, service_id, category_name, service_name,
@@ -1413,6 +1427,13 @@ function setupIpcHandlers(ipcMain, app) {
 
         // Update total_returned in returns table
         db.prepare('UPDATE returns SET total_returned = ? WHERE id = ?').run(calculatedTotalReturned, returnId);
+
+        // V14: reverse earned points in proportion to the returned value
+        if (invInfo.customer_id && invInfo.net_total > 0) {
+          const pe = db.prepare('SELECT points_earned FROM invoices WHERE id = ?').get(returnData.original_invoice_id);
+          const rev = Math.min(pe?.points_earned || 0, Math.floor((pe?.points_earned || 0) * Math.min(1, calculatedTotalReturned / invInfo.net_total)));
+          if (rev > 0) require('./redesign-v14').addLedger(db, invInfo.customer_id, returnData.original_invoice_id, 'reverse', -rev, 'مرتجع');
+        }
 
         // Update original invoice's remaining and is_returned flag only
         const remainingDebt = invInfo ? (invInfo.remaining || 0) : 0;

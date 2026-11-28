@@ -306,6 +306,13 @@ function migrateSchema() {
       run: () => {
         runSafe("ALTER TABLE company_settings ADD COLUMN tailor_change_pin TEXT DEFAULT '123456'");
       }
+    },
+    {
+      // v20: redesign V14 - tailor app access, QR flow, loyalty points
+      version: 20,
+      run: () => {
+        require('./redesign-v14').migrate(db, runSafe);
+      }
     }
   ];
 

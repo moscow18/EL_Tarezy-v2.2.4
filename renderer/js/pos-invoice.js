@@ -336,6 +336,39 @@ function handleCustomerSelect() {
   updatePointsStrip();
 }
 
+// ─── V14 craftsman invoices (made on the tailor's phone, no prices) ─────────────
+async function openCraftsmanModal() {
+  const r = await window.db.craftsmanList();
+  let d = document.getElementById('craftsmanModal');
+  if (!d) { d = document.createElement('div'); d.id = 'craftsmanModal'; d.className = 'modal-overlay'; document.body.appendChild(d); }
+  const list = r.success ? r.data : [];
+  d.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-header"><div class="modal-title">فواتير الصنايعية</div><button class="modal-close" onclick="closeModal('craftsmanModal')">✕</button></div>
+    <div class="modal-body">${list.map(i => `<div style="border-bottom:1px solid var(--border);padding:12px 0;">
+      <div style="display:flex;justify-content:space-between;"><b>${i.invoice_number}</b><span>${i.customer_name || '—'} · الترزي: ${i.tailor_name || '—'}</span></div>
+      ${i.items.map(it => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;"><span>${it.service_name} × ${it.quantity}</span>${i.needs_pricing ? `<input type="number" min="0" class="form-control" style="width:110px;" data-price="${i.id}:${it.id}" placeholder="السعر">` : `<span>${fmt(it.sell_price)}</span>`}</div>`).join('')}
+      ${i.needs_pricing ? `<button class="btn btn-sm btn-primary" onclick="saveCraftsmanPrices(${i.id})">حفظ الأسعار</button>` : `<button class="btn btn-sm btn-primary" onclick="openCraftsmanInPos(${i.id})">فتح في شاشة البيع</button>`}
+    </div>`).join('') || '<div style="padding:20px;color:var(--text-muted);">لا توجد فواتير من الصنايعية</div>'}</div></div>`;
+  openModal('craftsmanModal');
+}
+async function saveCraftsmanPrices(id) {
+  const prices = {};
+  document.querySelectorAll(`[data-price^="${id}:"]`).forEach(el => { prices[el.dataset.price.split(':')[1]] = el.value; });
+  const r = await window.db.craftsmanPrice(id, prices);
+  if (!r.success) { showToast(r.error, 'error'); return; }
+  showToast('تم التسعير', 'success'); openCraftsmanModal();
+}
+async function openCraftsmanInPos(id) {
+  const r = await window.db.craftsmanList(); const inv = (r.data || []).find(x => x.id === id);
+  if (!inv) return;
+  if (invoiceItems.length && !confirm('سيتم استبدال الفاتورة الحالية. متابعة؟')) return;
+  invoiceItems.length = 0;
+  inv.items.forEach(it => invoiceItems.push({ service_id: it.service_id, category_name: it.category_name, service_name: it.service_name, barcode: null, sell_price: it.sell_price, quantity: it.quantity, item_discount: 0, total: it.sell_price * it.quantity }));
+  const c = (window.allCustomers || []).find(x => x.id === inv.customer_id);
+  if (c) { document.getElementById('customerSearchInput').value = c.name + ' - ' + (c.phone || ''); handleCustomerSelect(); }
+  window._fromCraftsman = inv.id; window._craftsmanTailor = inv.tailor_id;
+  renderItemsTable(); recalcTotals(); closeModal('craftsmanModal');
+}
+
 // ─── V14 loyalty points ──────────────────────────────────────────────────────
 function currentCustomer() {
   const id = parseInt(document.getElementById('customerSelect').value) || 0;
@@ -682,9 +715,9 @@ function openCheckoutModal(action) {
   document.getElementById('checkoutRemaining').textContent = fmt(netTotal) + ' جنيه';
   
   renderCheckoutPoints();
-  // Reset tailor select to default
+  // Reset tailor select to default (a craftsman invoice keeps its tailor)
   const tailorSel = document.getElementById('checkoutTailorSelect');
-  if (tailorSel) tailorSel.value = '';
+  if (tailorSel) tailorSel.value = window._craftsmanTailor ? String(window._craftsmanTailor) : '';
 
   // Default payment method: Cash
   selectPaymentMethodCard('نقدي');
@@ -773,12 +806,14 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
     net_total:netTotal, amount_paid:amtPaid, remaining,
     notes: document.getElementById('invoiceNotes').value,
     loyalty_discount: window._loyaltyDisc || 0,
-    redeem_points: window._redeemPoints || null
+    redeem_points: window._redeemPoints || null,
+    from_craftsman_id: window._fromCraftsman || null
   };
   window._resumedInvoiceNumber = null;
 
   const res = await window.db.saveInvoice(invoiceData, invoiceItems);
   if(res.success){
+    window._fromCraftsman = null; window._craftsmanTailor = null; window._loyaltyDisc = 0; window._redeemPoints = null;
     lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber };
 
     // ── عرض نافذة النجاح (فقط إذا كان الإجراء حفظ فقط بدون طباعة) ──

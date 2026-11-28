@@ -1280,6 +1280,15 @@ function setupIpcHandlers(ipcMain, app) {
         // V14: every invoice must show its tailor (held invoices may wait for assignment)
         if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
         if (invoiceData.tailor_id && !db.prepare('SELECT 1 FROM employees WHERE id = ?').get(invoiceData.tailor_id)) throw new Error('الترزي غير موجود');
+        // V14: a priced craftsman invoice becomes the real invoice and keeps its QR (printed label stays valid)
+        let inheritedQr = null;
+        if (invoiceData.from_craftsman_id) {
+          const ph = db.prepare('SELECT id, qr_token, needs_pricing, status FROM invoices WHERE id = ? AND source = ?').get(invoiceData.from_craftsman_id, 'craftsman');
+          if (!ph || ph.needs_pricing) throw new Error('فاتورة الصنايعي غير مسعرة');
+          inheritedQr = ph.qr_token;
+          db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(ph.id);
+          db.prepare('DELETE FROM invoices WHERE id = ?').run(ph.id);
+        }
         let invNum;
         if (invoiceData.invoiceNumber) {
           // Check if this number already exists in DB
@@ -1321,6 +1330,7 @@ function setupIpcHandlers(ipcMain, app) {
         const invoiceId = invInfo.lastInsertRowid;
         const v14 = require('./redesign-v14');
         db.prepare('UPDATE invoices SET is_held = ? WHERE id = ?').run(invoiceData.is_held ? 1 : 0, invoiceId);
+        if (inheritedQr) db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?').run(inheritedQr, invoiceId);
         v14.ensureQrToken(db, invoiceId);
         if (!invoiceData.is_held) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
@@ -1386,6 +1396,19 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:tailorRevoke', (_, employeeId) => {
     try { require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:craftsmanList', () => {
+    try {
+      const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, e.name AS tailor_name
+        FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN employees e ON e.id=i.tailor_id
+        WHERE i.source='craftsman' AND i.is_held=1 ORDER BY i.id DESC`).all();
+      const it = db.prepare('SELECT id, service_id, category_name, service_name, quantity, sell_price FROM invoice_items WHERE invoice_id = ?');
+      return { success: true, data: rows.map(r => ({ ...r, items: it.all(r.id) })) };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:craftsmanPrice', (_, id, prices) => {
+    try { return { success: true, data: require('./redesign-v14').priceCraftsmanInvoice(db, id, prices || {}) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:appUrl', () => {

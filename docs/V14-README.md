@@ -30,3 +30,14 @@ Never merge into main before testing on your real data copy.
 - **Inner pages** (`js/shell-v14.js`): POS, returns, customers, finance, services, HR, reports, daily report, settings and chat get the same rail and pill nav. The page content is moved into the shell, not rewritten, so existing behavior is unchanged. Side section menus (HR, finance, settings) render as underlined tabs.
 - **Modals and dialogs**: flat, centered, 22px radius, light dim (`styles/v14.css`).
 - Preview tooling: headless Chrome with a stubbed `window.db` only. Not yet run inside Electron.
+
+## Later additions
+- **HR tailors table**: HR page shows a tailors table (code, app access, last login, invoices today) with reset PIN, stop/enable and delete, plus an add-tailor card that creates the employee and grants app access in one step. Reset PIN keeps the code and issues a new PIN.
+- **POS**: white totals card, grey action buttons with black primaries, white service cards with coral prices, flat header, and a customer points card (balance, tier or points left to the next tier, points this invoice earns).
+- **Daily report**: flat tables on screen. Print (A4/thermal), PDF and WhatsApp-to-admin logic is unchanged.
+
+## How to test on a copy of your data
+1. Close the program. Copy the whole data folder (the one holding `el-tarzy.db`) to a new folder, for example `C:\tarzy-test`.
+2. Run the branch against that copy only (set the user data folder to the copy, or install the branch on another PC and restore a backup there).
+3. Check in this order: start, add a tailor and log in on the craftsman app, create a craftsman invoice, price it in POS, scan its QR, sell with a customer who has points, open the daily report and print.
+4. Keep the original folder untouched until you are happy.

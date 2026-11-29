@@ -14,6 +14,7 @@ let isRunning = false;
  * بدء خادم الـ Webhook
  */
 function startWebhookServer({ port = 3000, verifyToken = 'eltarzy_wa_token', mainWindow, saveMessageFn }) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: disabled' };
   if (isRunning && server) {
     if (currentPort === port && currentVerifyToken === verifyToken) {
       console.log('[WebhookServer] الخادم يعمل بالفعل على المنفذ ' + port);

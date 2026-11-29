@@ -18,12 +18,48 @@ process.on('unhandledRejection', (err) => {
 logError('=== APP STARTING ===');
 
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
-// Test mode: run against a copy of the data. Set ELTARZY_DATA_DIR or pass --data-dir=<folder>.
-{
+// TEST MODE (fail closed): run against a copy of the data, with all outside contact disabled.
+// Enable with ELTARZY_DATA_DIR=<folder> or --data-dir=<folder>.
+const TEST_MODE = (() => {
   const argDir = (process.argv.find(a => a.startsWith('--data-dir=')) || '').slice(11);
   const testDir = process.env.ELTARZY_DATA_DIR || argDir;
-  if (testDir) { try { require('fs').mkdirSync(testDir, { recursive: true }); app.setPath('userData', testDir); console.log('[TEST MODE] data dir:', testDir); } catch (e) { console.error('data-dir failed', e.message); } }
-}
+  if (!testDir) return false;
+  const nodePath = require('path'), nodeFs = require('fs');
+  const die = (msg) => { try { dialog.showErrorBox('TEST MODE', msg); } catch (e) {} console.error('[TEST MODE] ' + msg); app.exit(1); process.exit(1); };
+  try {
+    const realDir = nodePath.resolve(app.getPath('userData'));
+    const want = nodePath.resolve(testDir);
+    if (want.toLowerCase() === realDir.toLowerCase()) { die('Test folder is the REAL data folder. Refusing to start.'); return true; }
+    nodeFs.mkdirSync(want, { recursive: true });
+    app.setPath('userData', want);
+    if (nodePath.resolve(app.getPath('userData')).toLowerCase() !== want.toLowerCase()) { die('Could not switch to the test data folder. Refusing to start.'); return true; }
+  } catch (e) { die('Could not set the test data folder: ' + e.message + '. Refusing to start.'); return true; }
+  process.env.ELTARZY_TEST_MODE = '1';
+  // Block all network except this computer (Chromium side) and http/https/fetch (Node side).
+  app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1');
+  const isLocal = (h) => /^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(String(h || ''));
+  for (const name of ['http', 'https']) {
+    const m = require(name);
+    for (const fn of ['request', 'get']) {
+      const orig = m[fn];
+      m[fn] = function (a, b, c) {
+        let host = '';
+        try { host = typeof a === 'string' ? new URL(a).hostname : (a && (a.hostname || a.host || (a.href && new URL(a.href).hostname))) || ''; } catch (e) {}
+        if (!isLocal(String(host).split(':')[0])) throw new Error('TEST MODE: outside network blocked (' + host + ')');
+        return orig.apply(this, arguments);
+      };
+    }
+  }
+  if (typeof global.fetch === 'function') {
+    const of = global.fetch;
+    global.fetch = (u, o) => { let h = ''; try { h = new URL(typeof u === 'string' ? u : (u.url || String(u))).hostname; } catch (e) {} if (!isLocal(h)) return Promise.reject(new Error('TEST MODE: outside network blocked (' + h + ')')); return of(u, o); };
+  }
+  app.on('web-contents-created', (_, wc) => {
+    wc.on('did-finish-load', () => { wc.executeJavaScript("(function(){if(document.getElementById('__testbanner'))return;var d=document.createElement('div');d.id='__testbanner';d.textContent='TEST MODE - نسخة تجربة - لا واتساب ولا إنترنت';d.style.cssText='position:fixed;top:0;left:0;right:0;z-index:2147483647;background:#111;color:#fff;font:700 12px sans-serif;text-align:center;padding:3px;pointer-events:none';document.body.appendChild(d);})()").catch(() => {}); });
+  });
+  console.log('[TEST MODE] data dir:', app.getPath('userData'));
+  return true;
+})();
 const path = require('path');
 const { setupIpcHandlers, createBackup, copyBackupToExternal, saveWhatsAppMessage, deleteWhatsAppConversation, deleteWhatsAppMessage } = require('./database/db');
 const {
@@ -145,6 +181,7 @@ function createWindow() {
       const { getDb } = require('./database/db');
       const db = getDb(app);
       try { global.__v14Api = require('./api-server').startApiServer(db, { port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })() }); } catch (e) { console.error('[V14] api server failed', e.message); }
+      if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
       initWhatsAppManagerWithApp(db, mainWindow, app).catch(err => {
         logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ WhatsApp Manager: ' + err.message);
       });

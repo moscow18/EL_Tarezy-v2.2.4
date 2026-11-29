@@ -53,6 +53,7 @@ function getCloudflaredPath() {
 }
 
 function startTunnel(port = 3000, mainWindow = null) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return Promise.resolve({ success: false, error: 'TEST MODE: disabled' });
   mainWindowRef = mainWindow;
 
   if (tunnelProcess && tunnelStatus === 'connected' && tunnelUrl) {
@@ -185,6 +186,7 @@ function getTunnelStatus() {
 }
 
 async function restartTunnel(port = 3000, mainWindow = null) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: disabled' };
   stopTunnel();
   return await startTunnel(port, mainWindow);
 }

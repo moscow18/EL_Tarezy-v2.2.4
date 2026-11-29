@@ -42,5 +42,9 @@ Never merge into main before testing on your real data copy.
 3. Check in this order: start, add a tailor and log in on the craftsman app, create a craftsman invoice, price it in POS, scan its QR, sell with a customer who has points, open the daily report and print.
 4. Keep the original folder untouched until you are happy.
 
-## Test mode (built in)
-Set `ELTARZY_DATA_DIR=<folder>` (or start with `--data-dir=<folder>`) and the program uses that folder instead of the real one. `run-on-copy.bat` does this for `C:\tarzy-test`. Close the original program first (both use port 3737).
+## Test mode (built in, fail closed)
+Set `ELTARZY_DATA_DIR=<folder>` (or `--data-dir=<folder>`) and the program uses only that folder. `run-on-copy.bat` does this for `C:\tarzy-test`.
+- If the folder is the real data folder, or cannot be set, the program shows an error and exits. It never falls back to the real data.
+- WhatsApp (Cloud API and WebJS), the webhook server and the tunnel are not started, and send functions return an error. Outside HTTP/HTTPS/fetch calls are blocked and Chromium can only reach this computer. The test copy therefore runs offline.
+- A black "TEST MODE" bar shows at the top of every page.
+- Close the original program first (both use port 3737).

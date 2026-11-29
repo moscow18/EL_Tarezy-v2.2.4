@@ -24,6 +24,7 @@ let dbRef          = null;
 // تهيئة المدير عند بدء التطبيق
 // ──────────────────────────────────────────────
 async function initWhatsAppManager(db, mainWindow) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   dbRef          = db;
   mainWindowRef  = mainWindow;
 
@@ -72,6 +73,7 @@ async function initWhatsAppManager(db, mainWindow) {
 // تهيئة المدير لـ Web.js (مُبسَّطة — تُستدعى من main.js مع app)
 // ──────────────────────────────────────────────
 async function initWhatsAppManagerWithApp(db, mainWindow, app) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   dbRef         = db;
   mainWindowRef = mainWindow;
 
@@ -117,6 +119,7 @@ async function initWhatsAppManagerWithApp(db, mainWindow, app) {
 // التبديل بين المزوّدين — مع Rollback آمن
 // ──────────────────────────────────────────────
 async function switchProvider(newProviderType, newConfig, db, app) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   const oldProvider = activeProvider;
   const oldSettings = getWhatsAppSettings(db);
 
@@ -187,6 +190,7 @@ async function switchProvider(newProviderType, newConfig, db, app) {
 // الحصول على المزوّد النشط
 // ──────────────────────────────────────────────
 async function enqueueMessage(phone, type, payload, manualPriority = false) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   if (!activeProvider) return { success: false, error: 'Provider not initialized' };
   
   const settings = getWhatsAppSettings(dbRef);
@@ -194,6 +198,7 @@ async function enqueueMessage(phone, type, payload, manualPriority = false) {
 }
 
 async function sendFile(phone, caption, filePath, extraData = {}) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   if (!activeProvider) return { success: false, error: 'Provider not initialized' };
   if (typeof activeProvider.sendFile !== 'function') {
     return { success: false, error: 'Current provider does not support sending files directly' };
@@ -205,6 +210,7 @@ async function sendFile(phone, caption, filePath, extraData = {}) {
 // إرسال رسالة نصية حرة (للمحادثات والردود المباشرة)
 // ──────────────────────────────────────────────
 async function sendTextMessage(phone, text) {
+  if (process.env.ELTARZY_TEST_MODE === '1') return { success: false, error: 'TEST MODE: messaging disabled' };
   if (!activeProvider) return { success: false, error: 'خدمة الواتساب غير مهيأة' };
   
   let result = null;

@@ -54,3 +54,61 @@ table td{border-color:var(--border-light)}
 body.login-body{background:#fff}
 .wa-var-chip{background:#f1f1f1!important;border:0!important;color:#111!important}
 .treasury-box,.summary-card{background:#111!important;color:#fff!important;border-radius:18px}
+/* POS category panel: white, flat, underlined-style tabs (V14) */
+.sidebar-panel{background:#fff!important}
+.sidebar-panel > div[style*="primary-dark"]{background:#fff!important}
+.sidebar-panel #svcSearchInput{background:#f6f6f6!important;border:1px solid #ececec!important;color:#111!important;border-radius:12px!important;height:36px!important}
+.cat-list{background:#fff!important;border-bottom:1px solid #ececec;flex-wrap:wrap}
+.cat-btn{background:none!important;border:0!important;border-radius:0!important;color:#8a8a8a!important;border-bottom:2px solid transparent!important;padding:8px 12px!important;font-size:12px!important}
+.cat-btn:hover{color:#111!important}
+.cat-btn.active{background:none!important;color:#111!important;border-bottom:2px solid #f26b3a!important}
+.svc-card,.svc-item{background:#fff!important;border:1px solid #ececec!important;border-radius:14px!important;box-shadow:none!important}
+.pos-layout{background:#f6f6f6!important}
+
+/* ===== V14 inner-page shell: big title, underline tabs, white cards ===== */
+#v14-content .app-header{padding:6px 28px 0!important;height:auto!important;min-height:0!important}
+#v14-content .header-title{font-size:26px!important;font-weight:800!important;color:#111!important}
+#v14-content .header-subtitle{font-size:13px!important;color:#8a8a8a!important}
+/* section tabs: side column becomes horizontal underline tabs */
+#v14-content .hr-layout,#v14-content .fin-layout{flex-direction:column!important}
+#v14-content .hr-content,#v14-content .fin-content{display:contents!important}
+#v14-content .hr-content>.app-header,#v14-content .fin-content>.app-header{order:1}
+#v14-content .hr-sidebar,#v14-content .fin-sidebar{order:2;width:auto!important;flex-direction:row!important;flex-wrap:wrap;align-items:flex-end;background:transparent!important;color:#555!important;padding:6px 28px 0!important;margin:0 28px;border-bottom:1px solid #ececec!important;gap:6px;overflow:visible!important;flex-shrink:0}
+#v14-content .hr-sidebar-title,#v14-content .fin-sidebar-title{display:none!important}
+#v14-content .hr-sidebar>div:last-child,#v14-content .fin-sidebar>div:last-child{display:none!important}
+#v14-content .hr-nav-btn,#v14-content .fin-nav-btn{width:auto!important;color:#8a8a8a!important;border:0!important;border-bottom:2px solid transparent!important;background:none!important;padding:10px 14px!important;font-size:14px!important;font-weight:700!important;text-align:center!important;border-radius:0!important}
+#v14-content .hr-nav-btn:hover,#v14-content .fin-nav-btn:hover{color:#111!important;background:none!important}
+#v14-content .hr-nav-btn.active,#v14-content .fin-nav-btn.active{color:#111!important;background:none!important;border-bottom-color:#111!important}
+#v14-content .hr-nav-btn::before,#v14-content .fin-nav-btn::before{display:none!important}
+#v14-content .hr-body,#v14-content .fin-body,#v14-content .fin-content>div:last-child{order:3;flex:1;overflow-y:auto}
+/* settings: sidebar sections become tabs */
+body.v14-settings #v14-content .app-layout{flex-direction:column!important}
+body.v14-settings #v14-content .app-layout>.main-content{display:contents!important}
+body.v14-settings #v14-content .app-layout>.main-content>.app-header{order:1}
+body.v14-settings #v14-content .app-layout>.sidebar{order:2;width:auto!important;height:auto!important;flex-direction:row!important;flex-wrap:wrap;background:transparent!important;border:0!important;border-bottom:1px solid #ececec!important;margin:0 28px;padding:0 !important;overflow:visible!important}
+body.v14-settings #v14-content .app-layout>.sidebar .sidebar-logo,body.v14-settings #v14-content .app-layout>.sidebar .sidebar-footer,body.v14-settings #v14-content .app-layout>.sidebar .sidebar-section-title,body.v14-settings #v14-content .app-layout>.sidebar .sidebar-section:first-of-type{display:none!important}
+body.v14-settings #v14-content .app-layout>.sidebar .sidebar-section{display:flex!important;flex-direction:row;flex-wrap:wrap;padding:0!important;margin:0!important}
+body.v14-settings #v14-content .app-layout>.sidebar .sidebar-nav-item{border-radius:0!important;background:none!important;color:#8a8a8a!important;border-bottom:2px solid transparent;padding:10px 14px!important;font-weight:700;font-size:14px}
+body.v14-settings #v14-content .app-layout>.sidebar .sidebar-nav-item.active{color:#111!important;border-bottom-color:#111;background:none!important}
+body.v14-settings #v14-content .app-layout>.main-content>.content-area,body.v14-settings #v14-content .app-layout>.main-content>div:not(.app-header){order:3;flex:1;overflow-y:auto}
+/* cards: 22px, white, flat */
+#v14-content .card,#v14-content .set-section{border-radius:22px!important}
+/* reports summary: white cards with plain numbers (no black fills) */
+.summary-card,.summary-card.accent,.summary-card.success,.summary-card.danger{background:#fff!important;color:#111!important;border:1px solid #ececec;border-radius:18px!important}
+.summary-card .summary-lbl{color:#8a8a8a!important}
+.treasury-box{background:#fff!important;color:#111!important;border:1px solid #ececec}
+.treasury-box *{color:inherit}
+body.v14-settings #v14-content .app-layout>.sidebar [onclick^="goBack"]{display:none!important}
+/* V14 modals: flat, centered, 22px, soft dim */
+.modal-overlay{background:rgba(17,17,17,.35)!important;backdrop-filter:none!important}
+.modal,.modal-content{border-radius:22px!important;background:#fff!important;box-shadow:0 12px 40px rgba(0,0,0,.12)!important;border:0!important}
+.modal-header{border-bottom:1px solid #f1f1f1!important;background:#fff!important;color:#111!important}
+.modal-title{font-weight:800!important;font-size:18px!important;color:#111!important}
+.modal-close{background:#f1f1f1!important;color:#111!important;border-radius:50%!important;border:0!important}
+.modal-footer{border-top:1px solid #f1f1f1!important;background:#fff!important}
+.swal2-popup{border-radius:22px!important;font-family:inherit!important}
+.swal2-styled.swal2-confirm{background:#111!important;border-radius:14px!important;box-shadow:none!important}
+.swal2-styled.swal2-cancel,.swal2-styled.swal2-deny{background:#f1f1f1!important;color:#111!important;border-radius:14px!important}
+
+body.v14-whatsapp-chat #v14-content .app-layout>.sidebar{display:none!important}
+body.v14-whatsapp-chat #v14-content .app-layout{flex-direction:row!important}

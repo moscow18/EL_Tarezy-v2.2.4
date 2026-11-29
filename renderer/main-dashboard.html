@@ -113,6 +113,16 @@
 
   <div class="v14-main">
     <header class="topbar">
+      <div class="userchip" onclick="handleLogout()" title="تسجيل خروج" style="cursor:pointer">
+        <div class="av" id="userAvatarLetter">م</div>
+        <div><div class="nm" id="currentUserName">مدير النظام</div><div class="rl" id="userRoleBadge">أدمن</div></div>
+      </div>
+      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+      <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
+      <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
+    
+      <div class="tb-sp"></div>
+      <div class="shift-indicator" id="shiftIndicator"><div class="shift-dot"></div><span>شيفت جارٍ</span></div>
       <div class="pills">
         <button class="pill active" onclick="showHome()">الرئيسية</button>
         <button class="pill" onclick="navigate('pos-invoice.html')">نقطة البيع</button>
@@ -120,15 +130,6 @@
         <button class="pill" onclick="navigate('pos-invoice.html')">الطلبات</button>
         <button class="pill" onclick="navigate('whatsapp-chat.html')">المحادثات</button>
         <button class="pill" onclick="navigate('reports.html')">التقارير</button>
-      </div>
-      <div class="shift-indicator" id="shiftIndicator"><div class="shift-dot"></div><span>شيفت جارٍ</span></div>
-      <div class="tb-sp"></div>
-      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
-      <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
-      <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
-      <div class="userchip" onclick="handleLogout()" title="تسجيل خروج" style="cursor:pointer">
-        <div class="av" id="userAvatarLetter">م</div>
-        <div><div class="nm" id="currentUserName">مدير النظام</div><div class="rl" id="userRoleBadge">أدمن</div></div>
       </div>
     </header>
 

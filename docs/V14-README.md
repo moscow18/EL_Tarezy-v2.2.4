@@ -23,3 +23,10 @@ Never merge into main before testing on your real data copy.
 - Pixel match to the mockups is approximate.
 - History reprints do not show the QR.
 - Loyalty extras from the design notes (2000 = 30%, expiry, silver/gold) are not built; they need your confirmation.
+
+## App shell and pages (home rebuild)
+- **Home** (`renderer/main-dashboard.html` + `js/home-v14.js`): icon rail, top pill nav, greeting, five clickable cards with drill-downs (running-balance tables with from/to/type filters), one coral hero (today's sales, % vs yesterday, progress to target), 8-day sales line chart, latest invoices, quick actions. Old IDs and handlers kept (shift, roles, trial banner, attendance, cash drawer, WhatsApp badges).
+- **Daily target**: uses the `daily_sales_target` setting if present, otherwise the average of the last 7 days. No settings field for it yet.
+- **Inner pages** (`js/shell-v14.js`): POS, returns, customers, finance, services, HR, reports, daily report, settings and chat get the same rail and pill nav. The page content is moved into the shell, not rewritten, so existing behavior is unchanged. Side section menus (HR, finance, settings) render as underlined tabs.
+- **Modals and dialogs**: flat, centered, 22px radius, light dim (`styles/v14.css`).
+- Preview tooling: headless Chrome with a stubbed `window.db` only. Not yet run inside Electron.

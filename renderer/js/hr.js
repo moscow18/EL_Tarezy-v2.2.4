@@ -87,6 +87,33 @@ async function toggleAppAccess(id){
   const wa=d.querySelector('#v14wa');if(wa)wa.onclick=async()=>{const x=await window.whatsapp.send(e.phone,msg);showToast(x&&x.success===false?'تعذر الإرسال':'تم الإرسال','info');};
   loadEmployees();
 }
+async function renderTailors(){
+  const body=document.getElementById('tailorsBody'); if(!body) return;
+  const today=getLocalISODate();
+  const list=employees.filter(e=>e.app_access||/خياط|ترزي/.test(e.job_title||''));
+  const cnt={}; const r=await window.db.query("SELECT tailor_id, COUNT(*) c FROM invoices WHERE invoice_date=? AND tailor_id IS NOT NULL GROUP BY tailor_id",[today]);
+  if(r.success) r.data.forEach(x=>cnt[x.tailor_id]=x.c);
+  body.innerHTML=list.map(e=>`<tr style="border-top:1px solid #f1f1f1"><td style="padding:10px 8px;font-weight:700">${e.name}</td><td style="padding:10px 8px">${e.job_title||'—'}</td><td style="padding:10px 8px">${e.app_code||'—'}</td><td style="padding:10px 8px">${e.app_access?'مفعّل':(e.app_code?'موقوف':'غير مفعل')}</td><td style="padding:10px 8px">${e.app_last_login||'—'}</td><td style="padding:10px 8px">${cnt[e.id]||0}</td><td style="padding:10px 8px;white-space:nowrap">${e.app_access?`<a href="#" onclick="resetTailorPin(${e.id});return false">إعادة الرقم السري</a> · <a href="#" onclick="toggleAppAccess(${e.id});return false">إيقاف</a>`:`<a href="#" onclick="toggleAppAccess(${e.id});return false">تفعيل</a>`} · <a href="#" style="color:var(--danger)" onclick="deleteEmployee(${e.id});return false">حذف</a></td></tr>`).join('')||'<tr><td colspan="7" style="color:#8a8a8a;padding:12px">لا يوجد خياطون بعد</td></tr>';
+}
+async function resetTailorPin(id){
+  const e=employees.find(x=>x.id===id);if(!e)return;
+  if(!confirm('إنشاء رقم سري جديد لـ '+e.name+'؟ القديم هيتلغي.'))return;
+  const r=await window.db.tailorGrant(id);
+  if(!r.success){showToast(r.error,'error');return;}
+  v14Dialog('<h3 style="margin:0 0 12px">رقم سري جديد لـ '+e.name+'</h3><div style="line-height:2">الكود: <b>'+r.data.code+'</b><br>الرقم السري: <b>'+r.data.pin+'</b></div>');
+  loadEmployees();
+}
+async function addTailor(){
+  const name=document.getElementById('tl_name').value.trim(); if(!name){showToast('اكتب اسم الخياط','error');return;}
+  const phone=document.getElementById('tl_phone').value.trim(), job=document.getElementById('tl_job').value;
+  const ins=await window.db.run("INSERT INTO employees (name, phone, job_title, is_active, hire_date) VALUES (?,?,?,1,?)",[name,phone,job,getLocalISODate()]);
+  if(!ins.success){showToast('خطأ: '+ins.error,'error');return;}
+  const id=ins.lastInsertRowid||ins.lastID||(ins.data&&ins.data.lastInsertRowid);
+  document.getElementById('tl_name').value='';document.getElementById('tl_phone').value='';
+  await loadEmployees();
+  const emp=employees.find(x=>x.id===id)||employees.find(x=>x.name===name&&!x.app_access);
+  if(emp) await toggleAppAccess(emp.id);
+}
 async function loadEmployees(){
   const res = await window.db.query('SELECT * FROM employees ORDER BY name',[]);
   const container = document.getElementById('employeesList');
@@ -95,6 +122,7 @@ async function loadEmployees(){
     return;
   }
   employees = res.data;
+  renderTailors();
   container.innerHTML = res.data.map(e=>`
     <div class="emp-card">
       <div class="emp-avatar">${e.name.charAt(0)}</div>

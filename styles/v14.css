@@ -112,3 +112,15 @@ body.v14-settings #v14-content .app-layout>.sidebar [onclick^="goBack"]{display:
 
 body.v14-whatsapp-chat #v14-content .app-layout>.sidebar{display:none!important}
 body.v14-whatsapp-chat #v14-content .app-layout{flex-direction:row!important}
+/* POS totals: white card, plain figures (V14) */
+.payment-panel{background:#fff!important;border:1px solid #ececec!important;border-radius:22px!important;margin:0 14px 14px!important;padding:16px 20px!important}
+.total-strip{background:none!important;border-radius:0!important;padding:0 0 12px!important;gap:0!important;justify-content:space-between;border-bottom:1px solid #f1f1f1}
+.total-strip>.total-sep{display:none!important}
+.total-strip>.total-item{display:flex!important;align-items:flex-start!important;flex:1}
+.total-item-label{font-size:12px!important;color:#8a8a8a!important;font-weight:600}
+.total-item-value{font-size:18px!important;font-weight:800!important;color:#111!important}
+.total-item-value.accent{font-size:26px!important;color:#111!important}
+.action-bar{flex-wrap:wrap!important;gap:8px!important}
+.action-bar .btn{background:#f1f1f1!important;color:#111!important;border-color:#f1f1f1!important;flex:0 0 auto}
+.action-bar .btn-danger{color:var(--danger)!important}
+.action-bar .btn:first-child,.action-bar .btn-success,.action-bar .btn-primary{background:#111!important;color:#fff!important;border-color:#111!important}

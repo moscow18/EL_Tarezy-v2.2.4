@@ -117,6 +117,21 @@
           <div style="font-size:13px;font-weight:700;color:var(--primary);">جميع الموظفين</div>
           <button class="btn btn-accent btn-sm" onclick="showSection('new-employee')">+ موظف جديد</button>
         </div>
+        <div id="tailorsPanel" style="display:grid;grid-template-columns:1fr 300px;gap:16px;margin-bottom:22px;align-items:start">
+          <div class="card" style="padding:20px">
+            <div style="font-size:16px;font-weight:800;margin-bottom:4px">الخياطون وحسابات التطبيق</div>
+            <div style="font-size:12px;color:#8a8a8a;margin-bottom:12px">أي خياط يتضاف هنا بياخد كود ورقم سري للتطبيق تلقائياً، وأي خياط يتحذف أو يتوقف يتقفل دخوله فوراً.</div>
+            <table class="mv" style="width:100%;border-collapse:collapse;font-size:13px"><thead><tr><th style="text-align:right;color:#8a8a8a;padding:8px">الخياط</th><th style="text-align:right;color:#8a8a8a;padding:8px">الوظيفة</th><th style="text-align:right;color:#8a8a8a;padding:8px">كود التطبيق</th><th style="text-align:right;color:#8a8a8a;padding:8px">الوصول</th><th style="text-align:right;color:#8a8a8a;padding:8px">آخر دخول</th><th style="text-align:right;color:#8a8a8a;padding:8px">فواتير اليوم</th><th style="text-align:right;color:#8a8a8a;padding:8px"></th></tr></thead><tbody id="tailorsBody"></tbody></table>
+          </div>
+          <div class="card" style="padding:20px">
+            <div style="font-size:16px;font-weight:800;margin-bottom:12px">إضافة خياط</div>
+            <label class="form-label">الاسم *</label><input class="form-control" id="tl_name" placeholder="اسم الخياط">
+            <label class="form-label" style="margin-top:8px">رقم الموبايل</label><input class="form-control" id="tl_phone" placeholder="01xxxxxxxxx">
+            <label class="form-label" style="margin-top:8px">الوظيفة</label><select class="form-control" id="tl_job"><option>خياط</option><option>خياطة</option></select>
+            <button class="btn btn-primary" style="width:100%;margin-top:14px" onclick="addTailor()">إضافة وتفعيل التطبيق</button>
+            <div style="font-size:12px;color:#8a8a8a;margin-top:8px">الكود والرقم السري يتولدوا تلقائياً ويتبعتوا على واتساب.</div>
+          </div>
+        </div>
         <div id="employeesList"></div>
       </div>
 

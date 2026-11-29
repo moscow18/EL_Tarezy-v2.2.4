@@ -124,3 +124,11 @@ body.v14-whatsapp-chat #v14-content .app-layout{flex-direction:row!important}
 .action-bar .btn{background:#f1f1f1!important;color:#111!important;border-color:#f1f1f1!important;flex:0 0 auto}
 .action-bar .btn-danger{color:var(--danger)!important}
 .action-bar .btn:first-child,.action-bar .btn-success,.action-bar .btn-primary{background:#111!important;color:#fff!important;border-color:#111!important}
+/* daily report: flat V14 tables on screen only (print/PDF styles untouched) */
+@media screen{
+body:not(.print-shared):not(.thermal-mode) .rpt-table th{background:#fff!important;color:#6b6b6b!important;font-size:11px;font-weight:700;border-bottom:1px solid #e8e8e8!important;padding:10px 12px}
+body:not(.print-shared):not(.thermal-mode) .rpt-total-row td{background:#fff!important;color:#111!important;border-top:1px solid #111!important;font-weight:800}
+body:not(.print-shared):not(.thermal-mode) .rpt-table .badge{background:none!important;border:0!important;padding:0!important;border-radius:0!important;font-weight:700;color:#111}
+body:not(.print-shared):not(.thermal-mode) .rpt-table .badge-r{color:#c0392b}
+body:not(.print-shared):not(.thermal-mode) .rpt-table .badge-g{color:#6b6b6b}
+}

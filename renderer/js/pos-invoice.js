@@ -377,10 +377,15 @@ function currentCustomer() {
 async function updatePointsStrip() {
   const el = document.getElementById('pointsStrip'); if (!el) return;
   const c = currentCustomer();
-  if (!c) { el.textContent = ''; return; }
+  if (!c) { el.innerHTML = ''; return; }
   const r = await window.db.loyaltyGet();
   const earn = r.success && r.data.enabled ? Math.floor((parseFloat(document.getElementById('netTotalDisplay').textContent) || 0) / r.data.egp_per_point) : 0;
-  el.textContent = `نقاط العميل: ${c.points_balance || 0}` + (earn ? ` · هذه الفاتورة تكسب ${earn}` : '');
+  const bal = c.points_balance || 0;
+  const tiers = (r.success && r.data.tiers) ? r.data.tiers.slice().sort((a,b)=>a.points_required-b.points_required) : [];
+  const got = tiers.filter(t => bal >= t.points_required).pop();
+  const nxt = tiers.find(t => bal < t.points_required);
+  const tierTxt = got ? `يستحق خصم ${got.discount_percent}%` : (nxt ? `باقي ${nxt.points_required - bal} نقطة لخصم ${nxt.discount_percent}%` : '');
+  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn ? `<div class="pts-sub">هذه الفاتورة تكسب ${earn} نقطة</div>` : '');
 }
 async function renderCheckoutPoints() {
   const box = document.getElementById('checkoutPointsBox'), sel = document.getElementById('checkoutRedeemSelect');

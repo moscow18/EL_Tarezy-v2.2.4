@@ -143,3 +143,7 @@ body:not(.print-shared):not(.thermal-mode) .rpt-table .badge-g{color:#6b6b6b}
 .pos-header-field input,.pos-header-field select{background:#f6f6f6!important;color:#111!important;border:1px solid #ececec!important}
 .pos-header-field input::placeholder{color:#9a9a9a!important}
 .pos-header-field select option{background:#fff!important;color:#111!important}
+#pointsStrip:not(:empty){background:#fff;border:1px solid #ececec;border-radius:14px;padding:8px 14px!important;opacity:1!important;color:#111;align-self:center!important;min-width:150px}
+#pointsStrip .pts-bal{display:flex;justify-content:space-between;gap:12px;font-size:12px;color:#6b6b6b}
+#pointsStrip .pts-bal b{font-size:16px;color:#111}
+#pointsStrip .pts-sub{font-size:11px;color:#6b6b6b;margin-top:2px}

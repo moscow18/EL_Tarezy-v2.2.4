@@ -132,3 +132,14 @@ body:not(.print-shared):not(.thermal-mode) .rpt-table .badge{background:none!imp
 body:not(.print-shared):not(.thermal-mode) .rpt-table .badge-r{color:#c0392b}
 body:not(.print-shared):not(.thermal-mode) .rpt-table .badge-g{color:#6b6b6b}
 }
+/* POS service grid + invoice header */
+.svc-grid{padding:14px!important;gap:10px!important}
+.svc-btn{background:#fff!important;border:1px solid #ececec!important;border-radius:14px!important;box-shadow:none!important;padding:16px 8px!important;transform:none!important}
+.svc-btn:hover{border-color:#111!important}
+.svc-btn .s-name{font-size:12px!important;color:#111!important}
+.svc-btn .s-price{font-size:13px!important;color:#ff5a3c!important;font-weight:800}
+.pos-header{background:#fff!important;border-bottom:1px solid #ececec!important}
+.pos-header-field label{color:#6b6b6b!important}
+.pos-header-field input,.pos-header-field select{background:#f6f6f6!important;color:#111!important;border:1px solid #ececec!important}
+.pos-header-field input::placeholder{color:#9a9a9a!important}
+.pos-header-field select option{background:#fff!important;color:#111!important}

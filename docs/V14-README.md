@@ -41,3 +41,6 @@ Never merge into main before testing on your real data copy.
 2. Run the branch against that copy only (set the user data folder to the copy, or install the branch on another PC and restore a backup there).
 3. Check in this order: start, add a tailor and log in on the craftsman app, create a craftsman invoice, price it in POS, scan its QR, sell with a customer who has points, open the daily report and print.
 4. Keep the original folder untouched until you are happy.
+
+## Test mode (built in)
+Set `ELTARZY_DATA_DIR=<folder>` (or start with `--data-dir=<folder>`) and the program uses that folder instead of the real one. `run-on-copy.bat` does this for `C:\tarzy-test`. Close the original program first (both use port 3737).

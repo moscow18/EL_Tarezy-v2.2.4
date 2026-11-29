@@ -18,6 +18,12 @@ process.on('unhandledRejection', (err) => {
 logError('=== APP STARTING ===');
 
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+// Test mode: run against a copy of the data. Set ELTARZY_DATA_DIR or pass --data-dir=<folder>.
+{
+  const argDir = (process.argv.find(a => a.startsWith('--data-dir=')) || '').slice(11);
+  const testDir = process.env.ELTARZY_DATA_DIR || argDir;
+  if (testDir) { try { require('fs').mkdirSync(testDir, { recursive: true }); app.setPath('userData', testDir); console.log('[TEST MODE] data dir:', testDir); } catch (e) { console.error('data-dir failed', e.message); } }
+}
 const path = require('path');
 const { setupIpcHandlers, createBackup, copyBackupToExternal, saveWhatsAppMessage, deleteWhatsAppConversation, deleteWhatsAppMessage } = require('./database/db');
 const {

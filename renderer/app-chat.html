@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8" />
+<title>EL-TARZY — محادثات تطبيق العميل</title>
+<link rel="stylesheet" href="../styles/global.css" />
+<link rel="stylesheet" href="../styles/v14.css" />
+<style>
+  body{margin:0;font-family:Tahoma,Arial,sans-serif;background:#f6f6f6}
+  .ac{display:flex;gap:16px;height:calc(100vh - 40px);padding:16px}
+  .ac-list{width:300px;background:#fff;border:1px solid #ececec;border-radius:16px;overflow:auto}
+  .ac-item{padding:12px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer}
+  .ac-item.on,.ac-item:hover{background:#f6f6f6}
+  .ac-item b{display:block;font-size:13px}.ac-item span{font-size:12px;color:#6b6b6b}
+  .ac-wait{float:left;background:#111;color:#fff;border-radius:999px;font-size:11px;padding:1px 8px}
+  .ac-thread{flex:1;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px}
+  .ac-head{padding:14px 18px;border-bottom:1px solid #ececec;font-weight:700}
+  .ac-msgs{flex:1;overflow:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
+  .m{max-width:70%;padding:9px 13px;border-radius:14px;font-size:13px;background:#f1f1f1}
+  .m.shop{align-self:flex-start;background:#111;color:#fff}.m.cust{align-self:flex-end}
+  .m small{display:block;font-size:10px;opacity:.6;margin-top:3px}
+  .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid #ececec}
+  .ac-send input{flex:1;padding:10px 14px;border:1px solid #ececec;border-radius:999px;background:#f6f6f6}
+  .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 22px;font-weight:700;cursor:pointer}
+  .empty{padding:40px;text-align:center;color:#9a9a9a;font-size:13px}
+</style>
+</head>
+<body>
+<div class="ac">
+  <div class="ac-list" id="list"></div>
+  <div class="ac-thread"><div class="ac-head" id="head">محادثات تطبيق العميل</div><div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة</div></div>
+    <div class="ac-send"><input id="txt" placeholder="اكتب ردك للعميل..." /><button onclick="send()">إرسال</button></div></div>
+</div>
+<script src="js/shared/common.js"></script>
+<script>
+let cur = 0;
+const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+async function loadList() {
+  const r = await window.db.appChatThreads(); const l = (r.success && r.data) || [];
+  document.getElementById('list').innerHTML = l.map(t => `<div class="ac-item ${t.id === cur ? 'on' : ''}" onclick="openT(${t.id},'${esc(t.name).replace(/'/g, '')}')">${t.waiting ? `<span class="ac-wait">${t.waiting}</span>` : ''}<b>${esc(t.name)}</b><span>${esc((t.last_body || '').slice(0, 40))}</span></div>`).join('') || '<div class="empty">لا توجد رسائل من التطبيق بعد</div>';
+}
+async function openT(id, name) {
+  cur = id; document.getElementById('head').textContent = name;
+  const r = await window.db.appChatMessages(id); const m = (r.success && r.data) || [];
+  const box = document.getElementById('msgs');
+  box.innerHTML = m.map(x => `<div class="m ${x.from_shop ? 'shop' : 'cust'}">${esc(x.body)}<small>${esc(x.created_at)}</small></div>`).join('');
+  box.scrollTop = box.scrollHeight; loadList();
+}
+async function send() {
+  const i = document.getElementById('txt'), b = i.value.trim(); if (!cur || !b) return;
+  const r = await window.db.appChatReply(cur, b); if (r.success) { i.value = ''; openT(cur, document.getElementById('head').textContent); }
+}
+document.getElementById('txt').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+loadList(); setInterval(() => { loadList(); if (cur) openT(cur, document.getElementById('head').textContent); }, 15000);
+</script>
+<script src="js/shell-v14.js"></script>
+</body>
+</html>

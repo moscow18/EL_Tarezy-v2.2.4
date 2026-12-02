@@ -67,6 +67,9 @@ contextBridge.exposeInMainWorld('db', {
   appConfigSet: (c) => ipcRenderer.invoke('v14:appConfigSet', c),
   appQr: (w) => ipcRenderer.invoke('v14:appQr', w),
   appUrl: () => ipcRenderer.invoke('v14:appUrl'),
+  appChatThreads: () => ipcRenderer.invoke('v14:appChatThreads'),
+  appChatMessages: (id) => ipcRenderer.invoke('v14:appChatMessages', id),
+  appChatReply: (id, body) => ipcRenderer.invoke('v14:appChatReply', id, body),
   loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
   loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),
 

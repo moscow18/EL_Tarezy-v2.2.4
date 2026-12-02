@@ -1426,6 +1426,16 @@ function setupIpcHandlers(ipcMain, app) {
     const host = (cfg.app_host || '').trim() || auto, port = parseInt(cfg.app_port) || 3737;
     return { host, port, auto, configured: !!(cfg.app_host || '').trim(), url: 'http://' + host + ':' + port };
   };
+  ipcMain.handle('v14:appChatThreads', () => { try { return { success: true, data: getDb(appRef).prepare(`
+    SELECT c.id, c.name, c.phone, m.body AS last_body, m.created_at AS last_at, m.from_shop AS last_from_shop,
+      (SELECT COUNT(*) FROM app_chat x WHERE x.customer_id=c.id AND x.from_shop=0 AND x.id > COALESCE((SELECT MAX(y.id) FROM app_chat y WHERE y.customer_id=c.id AND y.from_shop=1 AND y.body NOT LIKE 'طلبك رقم%'),0)) AS waiting
+    FROM customers c JOIN app_chat m ON m.id=(SELECT MAX(id) FROM app_chat WHERE customer_id=c.id) ORDER BY m.id DESC`).all() }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appChatMessages', (_, customerId) => { try { return { success: true, data: getDb(appRef).prepare('SELECT id, from_shop, body, created_at FROM app_chat WHERE customer_id=? ORDER BY id').all(Number(customerId)) }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appChatReply', (_, customerId, body) => { try { const b = String(body || '').trim().slice(0, 2000); if (!b) return { success: false, error: 'الرسالة فارغة' };
+    const d = getDb(appRef); if (!d.prepare('SELECT 1 FROM customers WHERE id=?').get(Number(customerId))) return { success: false, error: 'العميل غير موجود' };
+    d.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(Number(customerId), b);
+    d.prepare('INSERT INTO customer_notifications (customer_id, title, body) VALUES (?,?,?)').run(Number(customerId), 'رسالة من المحل', b.slice(0, 120));
+    return { success: true }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appUrl', () => { try { return { success: true, data: appHostInfo().url }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigGet', () => { try { return { success: true, data: appHostInfo() }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigSet', (_, cfg) => {

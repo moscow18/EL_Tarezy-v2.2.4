@@ -133,6 +133,20 @@ async function initWebhookAndTunnel(db, win) {
   }
 }
 
+// After a verified QR scan: also send the "order ready" WhatsApp message to the customer (never in test mode).
+async function sendReadyWhatsApp(db, r) {
+  try {
+    if (TEST_MODE) { console.log('[TEST MODE] ready message not sent for', r && r.invoice_number); return; }
+    const row = db.prepare('SELECT c.name, c.phone, i.invoice_number FROM invoices i JOIN customers c ON c.id=i.customer_id WHERE i.id=?').get(r.id);
+    if (!row || !row.phone || !String(row.phone).trim()) return;
+    const provider = getActiveProviderSafe();
+    if (!provider) return;
+    const st = await provider.getStatus();
+    if (!st || !st.ready) return;
+    await provider.sendMessage({ type: 'order_ready', phone: row.phone, payload: { phone: row.phone, customerName: row.name, invoiceNumber: row.invoice_number }, settings: getShopSettings() });
+  } catch (e) { logError('[V14] ready whatsapp failed: ' + e.message); }
+}
+
 function createWindow() {
   mainWindow = new BrowserWindow({
     width: 1280,
@@ -180,7 +194,7 @@ function createWindow() {
     setTimeout(() => {
       const { getDb } = require('./database/db');
       const db = getDb(app);
-      try { global.__v14Api = require('./api-server').startApiServer(db, { port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })() }); } catch (e) { console.error('[V14] api server failed', e.message); }
+      try { global.__v14Api = require('./api-server').startApiServer(db, { onNotify: (r) => { sendReadyWhatsApp(db, r); }, port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })() }); } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
       initWhatsAppManagerWithApp(db, mainWindow, app).catch(err => {
         logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ WhatsApp Manager: ' + err.message);

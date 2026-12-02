@@ -3,9 +3,9 @@
   if (matchMedia('(display-mode: standalone)').matches || navigator.standalone) return;
   let deferred = null;
   const bar = document.createElement('div');
-  bar.style.cssText = 'position:fixed;top:0;left:0;right:0;z-index:50;background:#111;color:#fff;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;font-size:14px;direction:rtl';
+  bar.style.cssText = 'position:sticky;top:0;z-index:50;background:#111;color:#fff;padding:10px 14px;display:none;align-items:center;justify-content:space-between;gap:10px;font-size:14px;direction:rtl';
   bar.innerHTML = '<span id="ibmsg">ثبّت التطبيق على موبايلك</span><span><button id="ibgo" style="width:auto;margin:0;padding:8px 14px;background:#fff;color:#111">تثبيت</button> <button id="ibx" style="width:auto;margin:0;padding:8px 10px;background:none;color:#aaa">✕</button></span>';
-  document.addEventListener('DOMContentLoaded', () => document.body.appendChild(bar));
+  document.addEventListener('DOMContentLoaded', () => document.body.prepend(bar));
   const hidden = () => localStorage.ibhide === '1';
   addEventListener('beforeinstallprompt', e => { e.preventDefault(); deferred = e; if (!hidden()) bar.style.display = 'flex'; });
   const ios = /iphone|ipad|ipod/i.test(navigator.userAgent);

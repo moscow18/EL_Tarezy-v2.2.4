@@ -1,7 +1,7 @@
 // V14 app shell for inner pages: right icon rail + top pill nav. Existing page content is moved, not rewritten.
 (function () {
   const page = (location.pathname.split('/').pop() || '').replace('.html', '');
-  const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'],
+  const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['chat', 'chat'],
     'reports': ['reports', 'reports'], 'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null], 'settings': ['set', null] };
   const act = map[page] || [null, null];
   const ic = {

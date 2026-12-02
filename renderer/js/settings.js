@@ -1387,4 +1387,21 @@ async function executeSelectiveReset() {
   } else {
     Swal.fire('خطأ', 'حدث خطأ أثناء المسح: ' + res.error, 'error');
   }
-}
+}
+
+// Printable flyer with the app link and QR (customer app by default).
+function printCustomerFlyer(which) {
+  which = which || 'customer';
+  const img = document.getElementById('qr_' + which), url = document.getElementById('url_' + which).textContent;
+  if (!img || !img.src || !url) { if (typeof showToast === 'function') showToast('احفظ عنوان الجهاز أولاً', 'error'); return; }
+  const shop = (document.getElementById('companyName') && document.getElementById('companyName').value) || '';
+  const title = which === 'customer' ? 'تطبيق العميل: تابع طلبك ونقاطك' : 'تطبيق الصنايعي';
+  const steps = which === 'customer'
+    ? 'اتصل بواي فاي المحل، امسح الكود، افتح الرابط واعمل حساب برقم موبايلك، ثم اختر تثبيت أو إضافة إلى الشاشة الرئيسية.'
+    : 'اتصل بواي فاي المحل، امسح الكود، سجّل الدخول بالكود والرقم السري، ثم اختر تثبيت.';
+  const f = document.createElement('iframe'); f.style.cssText = 'position:fixed;width:0;height:0;border:0;'; document.body.appendChild(f);
+  const d = f.contentWindow.document; d.open();
+  d.write('<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial,sans-serif;text-align:center;padding:40px}h1{font-size:28px}img{width:320px;height:320px;margin:24px 0}.u{direction:ltr;font-size:18px}p{font-size:16px;max-width:420px;margin:12px auto}</style></head><body><h2>' + shop + '</h2><h1>' + title + '</h1><img src="' + img.src + '"><div class="u">' + url + '</div><p>' + steps + '</p></body></html>');
+  d.close();
+  setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 400);
+}

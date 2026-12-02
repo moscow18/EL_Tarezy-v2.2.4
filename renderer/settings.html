@@ -447,7 +447,7 @@
           <button class="btn btn-primary" onclick="saveLoyalty()">حفظ</button>
         </div>
         <div class="set-section full-width" style="max-width:700px;margin-top:16px;">
-          <div class="set-section-title">تطبيقات الموبايل (واي فاي المحل فقط)</div>
+          <div class="set-section-title">تطبيقات الموبايل: رابط وQR للعميل والصنايعي (واي فاي المحل فقط)</div>
           <div class="form-group"><label class="form-label">عنوان جهاز المحل على الشبكة (IP)</label><input id="app_host" class="form-control" placeholder="مثال: 192.168.1.20"><div id="app_host_hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div></div>
           <div class="form-group"><label class="form-label">المنفذ</label><input id="app_port" type="number" class="form-control" value="3737"></div>
           <button class="btn btn-primary" onclick="saveAppConfig()">حفظ العنوان</button>
@@ -455,6 +455,7 @@
             <div style="text-align:center"><div style="font-weight:700;margin-bottom:6px;">تطبيق الصنايعي</div><img id="qr_worker" style="width:160px;height:160px;"><div id="url_worker" style="font-size:12px;direction:ltr"></div></div>
             <div style="text-align:center"><div style="font-weight:700;margin-bottom:6px;">تطبيق العميل</div><img id="qr_customer" style="width:160px;height:160px;"><div id="url_customer" style="font-size:12px;direction:ltr"></div></div>
           </div>
+          <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary" onclick="printCustomerFlyer()">طباعة ورقة تطبيق العميل (QR)</button><button class="btn btn-outline" onclick="printCustomerFlyer('worker')">طباعة ورقة تطبيق الصنايعي</button></div>
           <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">افتح الرابط في موبايل متصل بنفس الواي فاي، ثم اختر "تثبيت" أو "إضافة إلى الشاشة الرئيسية".</div>
         </div>
       </div>

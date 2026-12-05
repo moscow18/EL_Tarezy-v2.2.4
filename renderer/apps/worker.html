@@ -20,5 +20,5 @@ async function scan(){app.innerHTML=`<button class="link" onclick="tasks()">‹ 
 T?tasks().catch(()=>login()):login();
 addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
 </script>
-<script src="/install.js"></script>
+<script src="/skeleton.js"></script><script src="/install.js"></script>
 </html>

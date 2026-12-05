@@ -17,5 +17,5 @@ async function points(){const p=await api('points');const t=p.settings.tiers;app
 T?orders().catch(()=>{}):auth();
 addEventListener('hashchange',()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={points:points,chat:chat,orders:orders}[location.hash.slice(1)];if(f&&T)f()},400);
 </script>
-<script src="/install.js"></script>
+<script src="/skeleton.js"></script><script src="/install.js"></script>
 </html>

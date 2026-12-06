@@ -490,6 +490,15 @@
         <input type="date" id="invoiceDate" style="min-width:130px;" />
       </div>
 
+      <!-- Pickup appointment (internal, printed on the receipt) -->
+      <div class="pos-header-field">
+        <label>موعد الاستلام</label>
+        <div style="display:flex;gap:6px;align-items:center;">
+          <input type="date" id="pickupDate" style="min-width:130px;" />
+          <input type="time" id="pickupTime" style="min-width:96px;" />
+        </div>
+      </div>
+
       <!-- Customer -->
       <div class="pos-header-field" style="min-width:180px; position:relative;">
         <label>العميل</label>
@@ -579,6 +588,11 @@
           <div class="total-item-label">الخصم</div>
           <div class="total-item-value" style="color:#b42318;" id="discountDisplay">0.00</div>
         </div>
+        <div class="total-sep" id="expressSep" style="display:none;">|</div>
+        <div class="total-item" id="expressItem" style="display:none;">
+          <div class="total-item-label">مستعجل</div>
+          <div class="total-item-value" id="expressDisplay" style="color:var(--accent);">0.00</div>
+        </div>
         <div class="total-sep">|</div>
         <div class="total-item">
           <div class="total-item-label">الصافي</div>
@@ -597,7 +611,7 @@
       </div>
 
       <!-- Payment Fields -->
-      <div class="payment-grid" style="grid-template-columns: 120px 140px 1fr;">
+      <div class="payment-grid" style="grid-template-columns: 110px 130px 186px 1fr;">
         <div>
           <label>خصم %</label>
           <input type="number" id="discountPercent" class="form-control" placeholder="0" value="0" min="0" max="100" oninput="recalcTotals()" />
@@ -605,6 +619,14 @@
         <div>
           <label>خصم (جنيه)</label>
           <input type="number" id="discountAmount" class="form-control" placeholder="0" value="0" min="0" oninput="recalcTotals()" />
+        </div>
+        <div>
+          <label>مستعجل</label>
+          <div id="expressSeg" style="display:flex;gap:4px;">
+            <button type="button" data-pct="0" onclick="setExpress(0)" style="flex:1;padding:8px 4px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;border-radius:4px;font-size:12px;cursor:pointer;">عادي</button>
+            <button type="button" data-pct="50" onclick="setExpress(50)" style="flex:1;padding:8px 4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font-weight:600;border-radius:4px;font-size:12px;cursor:pointer;">+50%</button>
+            <button type="button" data-pct="100" onclick="setExpress(100)" style="flex:1;padding:8px 4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font-weight:600;border-radius:4px;font-size:12px;cursor:pointer;">+100%</button>
+          </div>
         </div>
         <div>
           <label>ملاحظات الفاتورة</label>

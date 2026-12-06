@@ -94,7 +94,7 @@ async function loadSalesReport() {
   const tbody = document.getElementById('salesTableBody');
   
   if(!res.success || !res.data.length) {
-    tbody.innerHTML = '<tr><td colspan="13" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="14" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
     document.getElementById('salesTotal').textContent = '0.00';
     document.getElementById('salesPaid').textContent = '0.00';
     document.getElementById('salesDelivered').textContent = '0';
@@ -125,6 +125,7 @@ async function loadSalesReport() {
       <tr class="${r.is_returned?'bg-red-50':''}">
         <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span class="badge badge-danger">مرتجع</span>':''}</td>
         <td>${r.invoice_date}</td>
+        <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
         <td style="font-weight:700;color:var(--primary);cursor:pointer;" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="اضغط لتغيير الخياط المسندة إليه الفاتورة">
           <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(37,99,235,0.06);padding:3px 8px;border-radius:6px;border:1px dashed rgba(37,99,235,0.25);font-size:12px;">

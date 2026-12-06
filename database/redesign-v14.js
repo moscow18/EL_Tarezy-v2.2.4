@@ -25,6 +25,15 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN needs_pricing INTEGER DEFAULT 0");
   runSafe("ALTER TABLE customers ADD COLUMN points_balance INTEGER DEFAULT 0");
 
+  // Pickup appointment (موعد الاستلام). Internal: printed on the receipt and
+  // used by the shop, never mirrored to the customer app.
+  runSafe("ALTER TABLE invoices ADD COLUMN pickup_at TEXT");
+  // Express surcharge: 0 / 50 / 100 percent, chosen per invoice. The amount is
+  // stored too, so a later rate change never re-prices an old invoice.
+  runSafe("ALTER TABLE invoices ADD COLUMN express_percent REAL DEFAULT 0");
+  runSafe("ALTER TABLE invoices ADD COLUMN express_amount REAL DEFAULT 0");
+  runSafe("ALTER TABLE company_settings ADD COLUMN default_turnaround_hours INTEGER DEFAULT 48");
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_sessions (
       token TEXT PRIMARY KEY,

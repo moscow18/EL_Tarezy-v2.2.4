@@ -1306,8 +1306,9 @@ function setupIpcHandlers(ipcMain, app) {
         const invStmt = db.prepare(`
           INSERT INTO invoices (invoice_number, customer_id, employee_id, tailor_id, invoice_date,
             payment_method, invoice_type, treasury_type, subtotal, discount_percent,
-            discount_amount, net_total, amount_paid, remaining, notes, shift_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            discount_amount, net_total, amount_paid, remaining, notes, pickup_at,
+            express_percent, express_amount, shift_id)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         const invInfo = invStmt.run(
           invNum,
@@ -1325,6 +1326,9 @@ function setupIpcHandlers(ipcMain, app) {
           invoiceData.amount_paid || 0,
           invoiceData.remaining || 0,
           invoiceData.notes || null,
+          invoiceData.pickup_at || null,
+          invoiceData.express_percent || 0,
+          invoiceData.express_amount || 0,
           currentSession.shiftId || invoiceData.shift_id || null
         );
         const invoiceId = invInfo.lastInsertRowid;

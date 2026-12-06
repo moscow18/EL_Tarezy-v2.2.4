@@ -48,3 +48,26 @@ Set `ELTARZY_DATA_DIR=<folder>` (or `--data-dir=<folder>`) and the program uses 
 - WhatsApp (Cloud API and WebJS), the webhook server and the tunnel are not started, and send functions return an error. Outside HTTP/HTTPS/fetch calls are blocked and Chromium can only reach this computer. The test copy therefore runs offline.
 - A black "TEST MODE" bar shows at the top of every page.
 - Close the original program first (both use port 3737).
+
+## Express surcharge and pickup appointment (Dec 6, 2026)
+
+Two fields on the invoice, both additive migrations (`invoices.express_percent`,
+`invoices.express_amount`, `invoices.pickup_at`, `company_settings.default_turnaround_hours`).
+Old invoices keep working: no appointment means no printed line, no surcharge means nothing added.
+
+**Express (مستعجل).** A control on the POS screen: عادي / +50% / +100%. Nothing is added unless
+one of the two percentages is picked. The surcharge is computed on the amount **after** discounts
+and stored as an amount, so changing a rate later never re-prices an old invoice.
+Example: 200 invoice, 20 discount -> 180; +50% -> +90; net 270. The receipt gets its own line
+between الخصم and الصافي. It rides through suspended invoices, and the sales report total already
+includes it because it lands inside `net_total`. Express is not shown in the customer app; the
+customer sees the total.
+
+**Pickup appointment (موعد الاستلام).** Date and time on the invoice, prefilled with the invoice
+time plus `company_settings.default_turnaround_hours` (48 by default), editable and clearable.
+Printed on the receipt under the date as `موعد الاستلام: 09/12/2026 - 06:45 م`. It is **internal**:
+it is never mirrored to the customer app and never sent to the customer. The sales report shows it
+in its own column so the counter can see what is due when.
+
+Tests: `node tests/invoice-fields.test.js` (storage, defaults, idempotent migration) and the
+existing `node tests/v14-api.test.js`.

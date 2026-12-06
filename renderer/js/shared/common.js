@@ -5,6 +5,20 @@
  * @param {string} msg الرسالة
  * @param {string} type نوع التنبيه (success, error, warning, info)
  */
+/**
+ * تنسيق موعد الاستلام للعرض والطباعة: 07/12/2026 - 05:30 م
+ * @param {string} v 'YYYY-MM-DD HH:MM'
+ */
+function fmtPickup(v) {
+  if (!v) return '';
+  const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  if (!m) return v;
+  let h = Number(m[4]);
+  const ap = h >= 12 ? 'م' : 'ص';
+  h = h % 12 || 12;
+  return `${m[3]}/${m[2]}/${m[1]} - ${String(h).padStart(2, '0')}:${m[5]} ${ap}`;
+}
+
 function showToast(msg, type = 'success') {
   if (typeof Swal !== 'undefined') {
     Swal.fire({

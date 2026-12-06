@@ -82,7 +82,10 @@ function suspendInvoice() {
     discountPercent: document.getElementById('discountPercent').value,
     discountAmount: document.getElementById('discountAmount').value,
     amountPaid: document.getElementById('amountPaid').value,
-    notes: document.getElementById('invoiceNotes').value
+    notes: document.getElementById('invoiceNotes').value,
+    expressPercent: expressPercent,
+    pickupDate: document.getElementById('pickupDate') ? document.getElementById('pickupDate').value : '',
+    pickupTime: document.getElementById('pickupTime') ? document.getElementById('pickupTime').value : ''
   };
   
   suspended.push(invData);
@@ -148,6 +151,9 @@ async function resumeSuspended(id) {
   document.getElementById('discountAmount').value = inv.discountAmount || '0';
   document.getElementById('amountPaid').value = inv.amountPaid || '0';
   document.getElementById('invoiceNotes').value = inv.notes || '';
+  if (document.getElementById('pickupDate')) document.getElementById('pickupDate').value = inv.pickupDate || '';
+  if (document.getElementById('pickupTime')) document.getElementById('pickupTime').value = inv.pickupTime || '';
+  setExpress(Number(inv.expressPercent) || 0);
   
   // Fix: Restore original invoice number only if it doesn't already exist in the DB
   if (inv.invoiceNumber) {
@@ -255,6 +261,9 @@ async function init() {
       }
     }
   }
+
+  // Pickup appointment default (internal)
+  if (document.getElementById('pickupDate') && !document.getElementById('pickupDate').value) setPickupDefault();
 
   // Categories
   if (catRes.success) { categories = catRes.data; renderCategoryBtns(); populateCategorySelect(); }
@@ -627,6 +636,55 @@ function removeItem(idx) {
   recalcTotals();
 }
 
+// ─── Pickup appointment (internal) ───────────────────────────────────────────
+// Printed on the receipt for the shop staff. Never sent to the customer app.
+function defaultPickup() {
+  const hours = Number(settings.default_turnaround_hours) > 0 ? Number(settings.default_turnaround_hours) : 48;
+  const d = new Date(Date.now() + hours * 3600 * 1000);
+  const pad = n => String(n).padStart(2, '0');
+  return { date: `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`,
+           time: `${pad(d.getHours())}:${pad(d.getMinutes())}` };
+}
+
+function setPickupDefault() {
+  const p = defaultPickup();
+  const dEl = document.getElementById('pickupDate');
+  const tEl = document.getElementById('pickupTime');
+  if (dEl) dEl.value = p.date;
+  if (tEl) tEl.value = p.time;
+}
+
+function readPickupAt() {
+  const dEl = document.getElementById('pickupDate');
+  const tEl = document.getElementById('pickupTime');
+  const d = dEl ? dEl.value : '';
+  if (!d) return null;
+  const t = (tEl && tEl.value) ? tEl.value : '00:00';
+  return d + ' ' + t;
+}
+
+// ─── Express (مستعجل) ────────────────────────────────────────────────────────
+// Surcharge is chosen per invoice: 0, 50 or 100 percent, applied to the amount
+// after discounts. Nothing is added unless the button is picked.
+let expressPercent = 0;
+
+function setExpress(pct) {
+  expressPercent = Number(pct) || 0;
+  document.querySelectorAll('#expressSeg button').forEach(b => {
+    const on = Number(b.dataset.pct) === expressPercent;
+    b.style.borderColor = on ? 'var(--accent)' : 'var(--border)';
+    b.style.color = on ? 'var(--accent)' : 'var(--text-primary)';
+    b.style.fontWeight = on ? '800' : '600';
+    b.style.borderWidth = on ? '2px' : '1px';
+  });
+  recalcTotals();
+}
+
+function expressAmountFor(base) {
+  if (!(expressPercent > 0)) return 0;
+  return Math.round(base * expressPercent) / 100;
+}
+
 // ─── Totals ───────────────────────────────────────────────────────────────────
 function recalcTotals() {
   const subtotal = invoiceItems.reduce((s,i)=>s+(i.sell_price*i.quantity),0);
@@ -646,8 +704,11 @@ function recalcTotals() {
     totalDiscount = itemDiscounts + discountAmt;
   }
 
+  const baseAfterDiscount = Math.max(0, subtotal - totalDiscount);
+  const expressAmt = expressAmountFor(baseAfterDiscount);
+  window._expressAmt = expressAmt;
   totalDiscount += (window._loyaltyDisc || 0);
-  const netTotal = Math.max(0, subtotal - totalDiscount);
+  const netTotal = Math.max(0, subtotal - totalDiscount + expressAmt);
   const paid = parseFloat(document.getElementById('amountPaid').value)||0;
   const remaining = Math.max(0, netTotal - paid);
   const totalQty = invoiceItems.reduce((s,i)=>s+i.quantity,0);
@@ -656,6 +717,9 @@ function recalcTotals() {
   document.getElementById('subtotalDisplay').textContent = fmt(subtotal);
   document.getElementById('discountDisplay').textContent = fmt(totalDiscount);
   document.getElementById('netTotalDisplay').textContent = fmt(netTotal);
+  const exItem = document.getElementById('expressItem'), exSep = document.getElementById('expressSep'), exVal = document.getElementById('expressDisplay');
+  if (exItem) { exItem.style.display = expressPercent > 0 ? '' : 'none'; exVal.textContent = fmt(expressAmt); }
+  if (exSep) exSep.style.display = expressPercent > 0 ? '' : 'none';
   document.getElementById('paidDisplay').textContent = fmt(paid);
   document.getElementById('remainingDisplay').textContent = fmt(remaining);
 }
@@ -810,6 +874,9 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
     subtotal, discount_percent:discountPct, discount_amount:discountAmt,
     net_total:netTotal, amount_paid:amtPaid, remaining,
     notes: document.getElementById('invoiceNotes').value,
+    pickup_at: readPickupAt(),
+    express_percent: expressPercent,
+    express_amount: window._expressAmt || 0,
     loyalty_discount: window._loyaltyDisc || 0,
     redeem_points: window._redeemPoints || null,
     from_craftsman_id: window._fromCraftsman || null
@@ -954,9 +1021,13 @@ function buildReceiptHTML(inv) {
 
   const invNum = inv.invoiceNumber || inv.invoice_number || currentInvoiceNumber;
   const date = inv.invoice_date || new Date().toLocaleDateString('ar-EG-u-nu-latn');
+  const pickupAt = inv.pickup_at || (typeof readPickupAt === 'function' ? readPickupAt() : null);
+  const pickupHTML = pickupAt ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">موعد الاستلام:</span><span style="font-weight:900;">${fmtPickup(pickupAt)}</span></div>` : '';
   const subtotal = fmt(inv.subtotal||0);
   const discount = fmt(inv.discount_amount||0);
   const net = fmt(inv.net_total||0);
+  const expressPct = Number(inv.express_percent || 0);
+  const expressHTML = expressPct > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إضافة مستعجل <span dir="ltr" style="unicode-bidi:isolate;">${expressPct}%</span>:</span><span style="font-weight:700;">${fmt(inv.express_amount||0)} ${settings.currency||'جنيه'}</span></div>` : '';
   const paid = fmt(inv.amount_paid||0);
   const remaining = fmt(inv.remaining||0);
   const totalQty = (inv.items||invoiceItems).reduce((s,i)=>s+i.quantity,0);
@@ -1027,6 +1098,7 @@ function buildReceiptHTML(inv) {
       <div style="border-top:2px dashed #000;margin:6px 0;"></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">رقم الفاتورة:</span><span style="font-weight:900;">${invNum}</span></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">التاريخ:</span><span style="font-weight:700;">${date}</span></div>
+      ${pickupHTML}
       ${custNameHTML}
       ${custPhoneHTML}
       ${tailorHTML}
@@ -1052,6 +1124,7 @@ function buildReceiptHTML(inv) {
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إجمالي الكمية:</span><span style="font-weight:700;">${totalQty}</span></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الإجمالي:</span><span style="font-weight:700;">${subtotal} ${settings.currency||'جنيه'}</span></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخصم:</span><span style="font-weight:700;">${discount} ${settings.currency||'جنيه'}</span></div>
+      ${expressHTML}
       <div style="border-top:1px solid #000;margin:4px 0;"></div>
       <div style="display:flex;justify-content:space-between;font-weight:900;font-size:16px;margin-bottom:3px;"><span>الصافي:</span><span>${net} ${settings.currency||'جنيه'}</span></div>
       <div style="border-top:1px solid #000;margin:4px 0;"></div>
@@ -1146,6 +1219,8 @@ async function newInvoice() {
   document.getElementById('customerSearchInput').value='';
   document.getElementById('customerSelect').value='';
   document.getElementById('invoiceDate').value=getLocalISODate();
+  setPickupDefault();
+  setExpress(0);
   window._resumedInvoiceNumber = null; // Fix 1: clear any resumed invoice number
   window._resumedPaymentMethod = null;
   closeModal('savedModal');

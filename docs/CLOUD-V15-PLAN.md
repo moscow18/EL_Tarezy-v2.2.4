@@ -99,17 +99,22 @@ carries the list so the cloud and the PWA agree without hardcoding.
 
 ## 5. Auth and RLS
 
-- `customer-auth` edge function: signup and login with phone + password, bcrypt against
-  `customer_credentials` (existing hashes import unchanged, nobody resets a password). Returns a
-  JWT signed with a project secret, 30 days, claims `{sub: customer_uuid, shop: shop_id, role: customer}`.
-- The PWA keeps the same API shape it has now: `POST /customer/login`, `POST /customer/signup`.
-- RLS on every customer-readable table: `using (customer_id = auth.uid()::uuid)`.
-  `anon` gets no grants at all. Insert policy only on `app_chat` (`customer_id = auth.uid()`,
-  `from_shop = false`). Update policy only on `customer_notifications.read`, own rows.
-- No `service_role` key on the shop PC. The shop talks to edge functions with its per-shop token.
-- Stage 1 test gate: with two test customers, customer A's token must return zero rows of B.
+Implemented as **deny-all RLS plus token-checked functions**, not per-row policies with a custom JWT.
+Reason: no JWT signing secret to hold, and a client cannot reach a table at all, not even its own
+rows through a miswritten filter.
 
----
+- Every table has RLS on and **no policies**, and `anon` / `authenticated` have no table grants.
+  The public API exposes functions only.
+- Customer signup and login are functions (`cust_signup`, `cust_login`): bcrypt check with
+  `pgcrypto`, existing hashes import unchanged, nobody resets a password. They return a random
+  32-byte session token; only its SHA-256 is stored, with a 30-day expiry.
+- Every customer function (`cust_me`, `cust_orders`, `cust_notifications`, `cust_chat_list`,
+  `cust_chat_send`, `cust_points`) takes the token, resolves it to one customer id, and can only
+  ever return that customer's rows.
+- The shop talks to `shop_push` / `shop_pull` with its own per-shop sync token (random, hashed in
+  `shops`). No `service_role` key on the shop PC, and the PWA never sees one either.
+- `customer_credentials` is reachable only from inside the security-definer functions.
+- Stage 1 gate: with two test customers, customer A's token must return zero rows of B.
 
 ## 6. Failure modes
 
@@ -148,9 +153,10 @@ carries the list so the cloud and the PWA agree without hardcoding.
 
 ## 8. Open decisions
 
-1. Customer app shows totals only today. Keep totals only, or show items with prices?
+1. **Decided (Dec 6):** the customer app shows the invoice total only. No line prices leave the PC.
 2. Closed-app notification: Web Push (Android fine, iOS needs the app installed on 16.4+) or in-app
    only, with WhatsApp as the guaranteed channel?
-3. Domain for the app, or a free `*.vercel.app` link?
-4. Supabase Free (pauses after a week of low activity) or Pro ($25/mo, never pauses).
+3. **Decided (Dec 6):** free `*.vercel.app` link, no custom domain.
+4. **Decided (Dec 6):** start on the Supabase Free plan, move to Pro ($25/mo, never pauses) before
+   real use.
 5. Move the tailor app to the cloud later? Out of scope now.

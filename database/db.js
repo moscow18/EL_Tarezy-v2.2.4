@@ -1858,6 +1858,7 @@ function setupIpcHandlers(ipcMain, app) {
           admin_wa_phone = ?,
           report_save_path = ?,
           day_cutoff_hour = ?,
+          default_turnaround_hours = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
       `).run(
@@ -1882,6 +1883,7 @@ function setupIpcHandlers(ipcMain, app) {
         data.admin_wa_phone || '',
         data.report_save_path || '',
         parseInt(data.day_cutoff_hour || 0, 10),
+        Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );
       logAudit('update_settings', 'company_settings', 1, null, data);

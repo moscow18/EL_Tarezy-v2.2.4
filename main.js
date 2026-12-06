@@ -18,6 +18,9 @@ process.on('unhandledRejection', (err) => {
 logError('=== APP STARTING ===');
 
 const { app, BrowserWindow, ipcMain, dialog, shell } = require('electron');
+// Native date inputs follow the app locale. en-GB gives day/month/year and
+// 24-hour times, matching the printed receipt and the sales report.
+app.commandLine.appendSwitch('lang', 'en-GB');
 // TEST MODE (fail closed): run against a copy of the data, with all outside contact disabled.
 // Enable with ELTARZY_DATA_DIR=<folder> or --data-dir=<folder>.
 const TEST_MODE = (() => {

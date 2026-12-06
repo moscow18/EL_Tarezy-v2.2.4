@@ -58,16 +58,23 @@ Old invoices keep working: no appointment means no printed line, no surcharge me
 **Express (مستعجل).** A control on the POS screen: عادي / +50% / +100%. Nothing is added unless
 one of the two percentages is picked. The surcharge is computed on the amount **after** discounts
 and stored as an amount, so changing a rate later never re-prices an old invoice.
-Example: 200 invoice, 20 discount -> 180; +50% -> +90; net 270. The receipt gets its own line
-between الخصم and الصافي. It rides through suspended invoices, and the sales report total already
-includes it because it lands inside `net_total`. Express is not shown in the customer app; the
-customer sees the total.
+Example: 200 invoice, 20 discount -> 180; +50% -> +90; net 270. The printed receipt does **not**
+itemise it: an express invoice prints the word `EXPRESS` at the top, under the shop name, and the
+total carries the increase silently (his instruction, Dec 6). The percent and the amount stay on
+the invoice row, show in the POS strip and in a `مستعجل` column in the sales report. It rides
+through suspended invoices. Express is not shown in the customer app; the customer sees the total.
 
 **Pickup appointment (موعد الاستلام).** Date and time on the invoice, prefilled with the invoice
 time plus `company_settings.default_turnaround_hours` (48 by default), editable and clearable.
 Printed on the receipt under the date as `موعد الاستلام: 09/12/2026 - 06:45 م`. It is **internal**:
 it is never mirrored to the customer app and never sent to the customer. The sales report shows it
 in its own column so the counter can see what is due when.
+
+**Dates.** Native date inputs follow the app locale, now pinned to en-GB in `main.js`, so every
+date field reads day/month/year and times read 24-hour, matching the receipt and the report.
+
+**Settings.** "مدة التنفيذ الافتراضية" in Settings > إعدادات الفاتورة sets the default turnaround in
+hours (48 by default), used to prefill each new invoice's pickup appointment.
 
 Tests: `node tests/invoice-fields.test.js` (storage, defaults, idempotent migration) and the
 existing `node tests/v14-api.test.js`.

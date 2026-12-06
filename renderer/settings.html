@@ -270,6 +270,15 @@
           </div>
 
           <div class="form-group mb-4">
+            <label class="form-label">مدة التنفيذ الافتراضية (موعد الاستلام)</label>
+            <div style="display:flex; gap:8px; align-items:center;">
+              <input type="number" id="defaultTurnaroundHours" class="form-control" min="1" max="720" step="1" style="max-width:140px;" />
+              <span style="font-size:12px; color:var(--text-muted);">ساعة</span>
+            </div>
+            <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">يُحسب منها موعد الاستلام تلقائياً على كل فاتورة جديدة، وتقدر تعدّله لكل فاتورة على حدة.</div>
+          </div>
+
+          <div class="form-group mb-4">
             <label class="form-label">تذييل الفاتورة</label>
             <input type="text" id="receiptFooter" class="form-control" placeholder="مثال: شكراً لزيارتكم" />
           </div>

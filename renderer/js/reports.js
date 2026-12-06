@@ -94,7 +94,7 @@ async function loadSalesReport() {
   const tbody = document.getElementById('salesTableBody');
   
   if(!res.success || !res.data.length) {
-    tbody.innerHTML = '<tr><td colspan="14" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="15" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
     document.getElementById('salesTotal').textContent = '0.00';
     document.getElementById('salesPaid').textContent = '0.00';
     document.getElementById('salesDelivered').textContent = '0';
@@ -137,6 +137,7 @@ async function loadSalesReport() {
         <td><span class="badge ${r.payment_method==='أجل'?'badge-warning':'badge-success'}">${r.payment_method}</span></td>
         <td>${fmt(r.subtotal)}</td>
         <td style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</td>
+        <td>${Number(r.express_percent) > 0 ? '+' + r.express_percent + '%' : '—'}</td>
         <td style="font-weight:700;color:var(--accent);">${fmt(r.dynamic_net_total)}</td>
         <td style="color:var(--success);">${fmt(r.amount_paid)}</td>
         <td style="color:var(--danger);">${fmt(r.remaining)}</td>

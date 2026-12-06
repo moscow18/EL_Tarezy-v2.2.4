@@ -123,6 +123,7 @@ async function loadSettings() {
   document.getElementById('currency').value               = s.currency || 'جنيه';
   document.getElementById('receiptNotes').value           = s.receipt_notes || '';
   document.getElementById('receiptFooter').value          = s.receipt_footer || '';
+  if (document.getElementById('defaultTurnaroundHours')) document.getElementById('defaultTurnaroundHours').value = Number(s.default_turnaround_hours) > 0 ? s.default_turnaround_hours : 48;
   document.getElementById('showTailorName').checked       = Number(s.show_tailor_name) === 1;
   document.getElementById('showCustomerPhone').checked    = Number(s.show_customer_phone) === 1;
   document.getElementById('preventCashierPriceEdit').checked = Number(s.prevent_cashier_price_edit) === 1;
@@ -193,6 +194,7 @@ async function saveCashierPermissions() {
       tax_number:                s.tax_number || '',
       receipt_footer:            s.receipt_footer || '',
       receipt_notes:             s.receipt_notes || '',
+      default_turnaround_hours:  s.default_turnaround_hours || 48,
       show_tailor_name:          s.show_tailor_name !== 0,
       show_customer_phone:       s.show_customer_phone !== 0,
       currency:                  s.currency || 'جنيه',
@@ -234,6 +236,7 @@ async function saveSettings() {
     tax_number:                document.getElementById('taxNumber').value.trim(),
     receipt_footer:            document.getElementById('receiptFooter').value.trim(),
     receipt_notes:             document.getElementById('receiptNotes').value.trim(),
+    default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
     show_tailor_name:          document.getElementById('showTailorName').checked,
     show_customer_phone:       document.getElementById('showCustomerPhone').checked,
     prevent_cashier_price_edit:document.getElementById('preventCashierPriceEdit').checked,

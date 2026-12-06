@@ -1026,8 +1026,10 @@ function buildReceiptHTML(inv) {
   const subtotal = fmt(inv.subtotal||0);
   const discount = fmt(inv.discount_amount||0);
   const net = fmt(inv.net_total||0);
-  const expressPct = Number(inv.express_percent || 0);
-  const expressHTML = expressPct > 0 ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إضافة مستعجل <span dir="ltr" style="unicode-bidi:isolate;">${expressPct}%</span>:</span><span style="font-weight:700;">${fmt(inv.express_amount||0)} ${settings.currency||'جنيه'}</span></div>` : '';
+  // Express invoices carry a plain English label at the top. No percentage and
+  // no surcharge line: the total already includes the increase.
+  const expressLabel = Number(inv.express_percent || 0) > 0
+    ? `<div style="text-align:center;font-size:15px;font-weight:900;letter-spacing:3px;margin:2px 0 4px;">EXPRESS</div>` : '';
   const paid = fmt(inv.amount_paid||0);
   const remaining = fmt(inv.remaining||0);
   const totalQty = (inv.items||invoiceItems).reduce((s,i)=>s+i.quantity,0);
@@ -1093,6 +1095,7 @@ function buildReceiptHTML(inv) {
       ${logoHTML}
       <div style="text-align:center;font-size:20px;font-weight:900;margin-bottom:4px;letter-spacing:0.5px;">${settings.company_name||'EL-Tarzy'}</div>
       <div style="text-align:center;font-size:14px;font-weight:700;margin-bottom:6px;">محل الترزي</div>
+      ${expressLabel}
       ${addressHTML}
       ${phoneHTML}
       <div style="border-top:2px dashed #000;margin:6px 0;"></div>
@@ -1124,7 +1127,6 @@ function buildReceiptHTML(inv) {
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إجمالي الكمية:</span><span style="font-weight:700;">${totalQty}</span></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الإجمالي:</span><span style="font-weight:700;">${subtotal} ${settings.currency||'جنيه'}</span></div>
       <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخصم:</span><span style="font-weight:700;">${discount} ${settings.currency||'جنيه'}</span></div>
-      ${expressHTML}
       <div style="border-top:1px solid #000;margin:4px 0;"></div>
       <div style="display:flex;justify-content:space-between;font-weight:900;font-size:16px;margin-bottom:3px;"><span>الصافي:</span><span>${net} ${settings.currency||'جنيه'}</span></div>
       <div style="border-top:1px solid #000;margin:4px 0;"></div>

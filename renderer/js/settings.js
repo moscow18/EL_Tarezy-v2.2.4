@@ -57,7 +57,7 @@ function showSection(name) {
     name = 'store';
   }
 
-  ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates', 'points'].forEach(s => {
+  ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates', 'points', 'cloud'].forEach(s => {
     const el = document.getElementById(`section-${s}`);
     if (el) el.style.display = s === name ? '' : 'none';
   });
@@ -1407,4 +1407,86 @@ function printCustomerFlyer(which) {
   d.write('<html dir="rtl"><head><meta charset="utf-8"><style>body{font-family:Tahoma,Arial,sans-serif;text-align:center;padding:40px}h1{font-size:28px}img{width:320px;height:320px;margin:24px 0}.u{direction:ltr;font-size:18px}p{font-size:16px;max-width:420px;margin:12px auto}</style></head><body><h2>' + shop + '</h2><h1>' + title + '</h1><img src="' + img.src + '"><div class="u">' + url + '</div><p>' + steps + '</p></body></html>');
   d.close();
   setTimeout(() => { f.contentWindow.focus(); f.contentWindow.print(); setTimeout(() => f.remove(), 2000); }, 400);
+}
+
+
+// ─── السحابة وتطبيق العميل ───────────────────────────────────────────────────
+async function loadCloudSettings() {
+  if (!window.cloudSync) return;
+  try {
+    const cfg = await window.cloudSync.getConfig();
+    document.getElementById('cloudUrl').value = cfg.cloud_url || '';
+    document.getElementById('cloudAnonKey').value = cfg.anon_key || '';
+    document.getElementById('cloudShopId').value = cfg.shop_id || '';
+    document.getElementById('cloudSyncToken').value = cfg.sync_token || '';
+    document.getElementById('cloudEnabled').checked = String(cfg.enabled || '') === '1';
+    refreshCloudStatus();
+  } catch (e) { cloudMessage('مش قادر أقرا الإعدادات: ' + e.message, true); }
+}
+
+function cloudMessage(text, isError) {
+  const el = document.getElementById('cloudMessage');
+  if (!el) return;
+  el.textContent = text || '';
+  el.style.color = isError ? '#E05252' : '#2D9E6B';
+}
+
+async function refreshCloudStatus() {
+  if (!window.cloudSync) return;
+  const st = await window.cloudSync.status();
+  const line = document.getElementById('cloudStatusLine');
+  const detail = document.getElementById('cloudStatusDetail');
+  if (!st.configured) {
+    line.textContent = 'غير مربوط';
+    line.style.color = '#94A3B8';
+    detail.textContent = 'املأ البيانات تحت وشغّل المزامنة';
+    return;
+  }
+  if (st.lastError) {
+    line.textContent = 'فيه مشكلة في الاتصال';
+    line.style.color = '#E05252';
+    detail.textContent = st.lastError;
+    return;
+  }
+  line.textContent = st.enabled ? 'متصل' : 'مربوط ومتوقف';
+  line.style.color = st.enabled ? '#2D9E6B' : '#E8A838';
+  const parts = [];
+  if (st.lastSyncAt) parts.push('آخر مزامنة: ' + st.lastSyncAt);
+  if (st.queued) parts.push('في انتظار الرفع: ' + st.queued);
+  detail.textContent = parts.join(' · ');
+}
+
+async function saveCloudSettings() {
+  if (!window.cloudSync) return;
+  const patch = {
+    cloud_url: document.getElementById('cloudUrl').value.trim().replace(/\/+$/, ''),
+    anon_key: document.getElementById('cloudAnonKey').value.trim(),
+    shop_id: document.getElementById('cloudShopId').value.trim(),
+    sync_token: document.getElementById('cloudSyncToken').value.trim(),
+    enabled: document.getElementById('cloudEnabled').checked ? '1' : '0'
+  };
+  if (patch.enabled === '1' && (!patch.cloud_url || !patch.anon_key || !patch.shop_id || !patch.sync_token)) {
+    cloudMessage('لازم الأربعة مليانين قبل ما تشغّل المزامنة', true);
+    return;
+  }
+  await window.cloudSync.setConfig(patch);
+  cloudMessage('تم الحفظ');
+  refreshCloudStatus();
+}
+
+async function syncCloudNow() {
+  if (!window.cloudSync) return;
+  cloudMessage('بيزامن...');
+  const r = await window.cloudSync.now();
+  if (r && r.success) cloudMessage('تم: اترفع ' + (r.pushed || 0) + ' واتنزل ' + ((r.pulled && r.pulled.pulled) || r.pulled || 0));
+  else cloudMessage('فشلت المزامنة: ' + ((r && r.error) || 'خطأ غير معروف'), true);
+  refreshCloudStatus();
+}
+
+async function syncCloudBackfill() {
+  if (!window.cloudSync) return;
+  if (!confirm('هيرفع كل البيانات من أول وجديد. تكمل؟')) return;
+  const r = await window.cloudSync.backfill();
+  cloudMessage('اتحط في الطابور: ' + ((r && r.queued) || 0) + ' صف، هيروح لوحده');
+  refreshCloudStatus();
 }

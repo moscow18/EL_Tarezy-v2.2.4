@@ -9,12 +9,13 @@
 -- The shop PC never holds a service_role key.
 -- ============================================================================
 
--- Everything below runs with a pinned search path: an unqualified name in the
--- SQL editor's session is not guaranteed to resolve to public, which is what
--- broke the first run ("relation change_log_seq does not exist").
-set search_path to public, pg_temp;
+-- Everything below runs with a pinned search path. Supabase installs extensions
+-- in the "extensions" schema, and the editor's session path is not guaranteed to
+-- include it, so crypt()/digest()/gen_salt() resolve only if we say so here.
+create schema if not exists extensions;
+create extension if not exists pgcrypto with schema extensions;
 
-create extension if not exists pgcrypto;
+set search_path to public, extensions, pg_temp;
 
 -- ── Tables ──────────────────────────────────────────────────────────────────
 
@@ -170,11 +171,11 @@ create index if not exists change_log_shop_idx on public.change_log (shop_id, se
 -- ── Change log triggers ─────────────────────────────────────────────────────
 
 create or replace function log_change() returns trigger
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 begin
   insert into change_log (shop_id, table_name, row_id, op, source)
   values (coalesce(new.shop_id, old.shop_id), tg_table_name, coalesce(new.id, old.id),
-          lower(tg_op), coalesce(current_setting('app.sync_source', true), 'client'));
+          lower(tg_op), coalesce(nullif(current_setting('app.sync_source', true), ''), 'client'));
   return coalesce(new, old);
 end $$;
 
@@ -237,7 +238,7 @@ language sql immutable as $$
 $$;
 
 create or replace function session_customer(p_token text) returns uuid
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid;
 begin
   if p_token is null or length(p_token) < 20 then return null; end if;
@@ -252,14 +253,14 @@ begin
 end $$;
 
 create or replace function shop_ok(p_shop uuid, p_token text) returns boolean
-language sql security definer set search_path = public, pg_temp as $$
+language sql security definer set search_path = public, extensions, pg_temp as $$
   select exists (select 1 from shops
                   where shop_id = p_shop
                     and sync_token_hash = encode(digest(coalesce(p_token,''), 'sha256'), 'hex'))
 $$;
 
 create or replace function new_session(p_customer uuid) returns text
-language plpgsql security definer set search_path = public, pg_temp as $$
+language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare t text;
 begin
   t := encode(gen_random_bytes(32), 'hex');
@@ -271,7 +272,7 @@ end $$;
 -- ── Customer: signup / login / me ───────────────────────────────────────────
 
 create or replace function cust_signup(p_shop uuid, p_name text, p_phone text, p_password text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare pn text; cid uuid; existing uuid;
 begin
   pn := norm_phone(p_phone);
@@ -304,7 +305,7 @@ begin
 end $$;
 
 create or replace function cust_login(p_shop uuid, p_phone text, p_password text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare pn text; cid uuid; h text;
 begin
   pn := norm_phone(p_phone);
@@ -318,7 +319,7 @@ begin
 end $$;
 
 create or replace function cust_me(p_token text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid; r jsonb;
 begin
   cid := session_customer(p_token);
@@ -331,12 +332,13 @@ end $$;
 -- ── Customer: orders, notifications, chat, points ───────────────────────────
 
 create or replace function cust_orders(p_token text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
-declare cid uuid; s uuid;
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
+declare cid uuid; s uuid; rs text[];
 begin
   cid := session_customer(p_token);
   if cid is null then return jsonb_build_object('error', 'unauthorized'); end if;
   select shop_id into s from customers where id = cid;
+  select ready_statuses into rs from shops where shop_id = s;
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'id', i.id, 'invoice_number', i.invoice_number, 'invoice_date', i.invoice_date,
@@ -349,12 +351,12 @@ begin
       order by i.invoice_date desc nulls last, i.invoice_number desc)
     from invoices i
    where i.customer_id = cid and i.is_deleted = false
-     and (i.is_held = false or i.status = any ((select ready_statuses from shops where shop_id = s)))
+     and (i.is_held = false or i.status = any (coalesce(rs, array[]::text[])))
   ), '[]'::jsonb);
 end $$;
 
 create or replace function cust_notifications(p_token text, p_mark_read boolean default false)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid; r jsonb;
 begin
   cid := session_customer(p_token);
@@ -370,7 +372,7 @@ begin
 end $$;
 
 create or replace function cust_chat_list(p_token text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid;
 begin
   cid := session_customer(p_token);
@@ -384,7 +386,7 @@ begin
 end $$;
 
 create or replace function cust_chat_send(p_token text, p_body text, p_client_id text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid; s uuid; new_id uuid;
 begin
   cid := session_customer(p_token);
@@ -402,7 +404,7 @@ begin
 end $$;
 
 create or replace function cust_points(p_token text)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cid uuid; s uuid; bal integer; r jsonb;
 begin
   cid := session_customer(p_token);
@@ -428,7 +430,7 @@ end $$;
 -- ── Shop side: push and pull ────────────────────────────────────────────────
 
 create or replace function shop_push(p_shop uuid, p_token text, p_batch jsonb, p_seq bigint default 0)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare item jsonb; applied int := 0; r jsonb;
 begin
   if not shop_ok(p_shop, p_token) then
@@ -530,7 +532,7 @@ end $$;
 -- Pull returns the changed rows the shop does not own: new signups, customer
 -- chat, notification read flags. Shop-owned rows are never pulled back.
 create or replace function shop_pull(p_shop uuid, p_token text, p_cursor bigint default 0)
-returns jsonb language plpgsql security definer set search_path = public, pg_temp as $$
+returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
 declare cur bigint; out jsonb;
 begin
   if not shop_ok(p_shop, p_token) then

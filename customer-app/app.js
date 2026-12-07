@@ -149,7 +149,8 @@
       return '<div class="tier"><span>' + esc(t.points_required) + ' نقطة</span><span>' + esc(t.discount_percent) + '% خصم</span></div>';
     }).join('');
     $('points-ledger').innerHTML = (p.ledger || []).map(function (l) {
-      return '<div class="row"><span>' + esc(l.note || l.kind) + '</span><span>' + esc(l.points) + '</span></div>';
+      var pts = Number(l.points) || 0;
+      return '<div class="row"><span>' + esc(l.note || l.kind) + '</span><span>' + (pts > 0 ? '+' : '') + esc(pts) + '</span></div>';
     }).join('');
   }
 

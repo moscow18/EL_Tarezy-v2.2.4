@@ -1,0 +1,111 @@
+// V15 cloud mirror — local side.
+// Additive only: new tables, new cloud_id columns, a queue and triggers.
+// Nothing here changes an existing column or drops anything.
+
+const MIRRORED = ['customers', 'invoices', 'invoice_items', 'customer_notifications', 'app_chat'];
+const SHOP_LEVEL = ['loyalty_settings', 'loyalty_tiers'];
+
+function migrate(db, runSafe) {
+  // 1. Local tables the customer app needs that did not exist before.
+  runSafe(`CREATE TABLE IF NOT EXISTS customer_notifications (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    cloud_id    TEXT,
+    customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
+    invoice_id  INTEGER,
+    title       TEXT,
+    body        TEXT,
+    read        INTEGER DEFAULT 0,
+    created_at  TEXT DEFAULT (datetime('now'))
+  )`);
+
+  runSafe(`CREATE TABLE IF NOT EXISTS app_chat (
+    id          INTEGER PRIMARY KEY AUTOINCREMENT,
+    cloud_id    TEXT,
+    customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
+    from_shop   INTEGER DEFAULT 1,
+    body        TEXT,
+    client_id   TEXT UNIQUE,
+    created_at  TEXT DEFAULT (datetime('now'))
+  )`);
+
+  // 2. One cloud uuid per mirrored row. Filled on first push.
+  for (const t of MIRRORED) runSafe(`ALTER TABLE ${t} ADD COLUMN cloud_id TEXT`);
+  for (const t of MIRRORED) {
+    runSafe(`CREATE UNIQUE INDEX IF NOT EXISTS idx_cloud_id_${t} ON ${t}(cloud_id)`);
+  }
+
+  // 2b. phone_norm on customers: the link between a cloud signup and the shop row.
+  runSafe('ALTER TABLE customers ADD COLUMN phone_norm TEXT');
+  runSafe(`UPDATE customers
+              SET phone_norm = nullif(replace(replace(replace(replace(ifnull(phone, ''), ' ', ''), '-', ''), '+', ''), '(', ''), '')
+            WHERE phone_norm IS NULL`);
+  runSafe('CREATE INDEX IF NOT EXISTS idx_customers_phone_norm ON customers(phone_norm)');
+
+  // 3. Queue, state, config, and the guard that stops the pull from re-queueing itself.
+  runSafe(`CREATE TABLE IF NOT EXISTS sync_queue (
+    seq        INTEGER PRIMARY KEY AUTOINCREMENT,
+    table_name TEXT NOT NULL,
+    row_id     INTEGER NOT NULL,
+    op         TEXT NOT NULL,
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
+
+  runSafe(`CREATE TABLE IF NOT EXISTS sync_state (
+    id               INTEGER PRIMARY KEY CHECK (id = 1),
+    last_pull_cursor INTEGER DEFAULT 0,
+    last_push_seq    INTEGER DEFAULT 0,
+    last_sync_at     TEXT,
+    last_error       TEXT,
+    backfill_done    INTEGER DEFAULT 0
+  )`);
+  runSafe('INSERT OR IGNORE INTO sync_state (id) VALUES (1)');
+
+  runSafe(`CREATE TABLE IF NOT EXISTS sync_config (
+    key   TEXT PRIMARY KEY,
+    value TEXT
+  )`);
+
+  runSafe(`CREATE TABLE IF NOT EXISTS sync_guard (
+    id       INTEGER PRIMARY KEY CHECK (id = 1),
+    suppress INTEGER DEFAULT 0
+  )`);
+  runSafe('INSERT OR IGNORE INTO sync_guard (id, suppress) VALUES (1, 0)');
+
+  // 4. Triggers: every write path is captured without touching business code.
+  const tableExists = (name) => !!db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+  ).get(name);
+  for (const t of [...MIRRORED, ...SHOP_LEVEL]) {
+    if (!tableExists(t)) continue;
+    for (const ev of ['INSERT', 'UPDATE']) {
+      runSafe(`CREATE TRIGGER IF NOT EXISTS sync_q_${t}_${ev.toLowerCase()}
+        AFTER ${ev} ON ${t}
+        WHEN (SELECT suppress FROM sync_guard WHERE id = 1) = 0
+        BEGIN
+          INSERT INTO sync_queue (table_name, row_id, op)
+          VALUES ('${t}', NEW.id, '${ev.toLowerCase()}');
+        END`);
+    }
+  }
+}
+
+// Called whenever an invoice status changes. A ready order produces exactly one
+// in-app notification per invoice, which the queue then carries to the cloud.
+const READY_STATUSES = ['جاهز للاستلام', 'في انتظار الاستلام'];
+
+function markReadyIfNeeded(db, invoiceId, status) {
+  if (!READY_STATUSES.includes(String(status || '').trim())) return false;
+  const inv = db.prepare('SELECT id, invoice_number, customer_id, ready_at FROM invoices WHERE id = ?').get(invoiceId);
+  if (!inv) return false;
+  if (!inv.ready_at) {
+    db.prepare("UPDATE invoices SET ready_at = datetime('now') WHERE id = ?").run(invoiceId);
+  }
+  if (!inv.customer_id) return false;
+  const seen = db.prepare("SELECT id FROM customer_notifications WHERE invoice_id = ? AND title = 'طلبك جاهز'").get(invoiceId);
+  if (seen) return false;
+  db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?, ?, ?, ?)')
+    .run(inv.customer_id, inv.id, 'طلبك جاهز', `فاتورة ${inv.invoice_number || ''} جاهزة للاستلام من المحل`);
+  return true;
+}
+
+module.exports = { migrate, markReadyIfNeeded, READY_STATUSES, MIRRORED, SHOP_LEVEL };

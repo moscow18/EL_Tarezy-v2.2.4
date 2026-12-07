@@ -313,6 +313,13 @@ function migrateSchema() {
       run: () => {
         require('./redesign-v14').migrate(db, runSafe);
       }
+    },
+    {
+      // V15 cloud mirror: cloud ids, the sync queue and its triggers.
+      version: 21,
+      run: () => {
+        require('./sync-cloud').migrate(db, runSafe);
+      }
     }
   ];
 
@@ -1653,6 +1660,11 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('db:updateInvoiceStatus', (_, invoiceId, status) => {
     try {
       db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run(status, invoiceId);
+      try {
+        require('./sync-cloud').markReadyIfNeeded(db, invoiceId, status);
+      } catch (notifyErr) {
+        console.warn('[sync] ready notification skipped:', notifyErr.message);
+      }
       return { success: true };
     } catch (err) {
       return { success: false, error: err.message };

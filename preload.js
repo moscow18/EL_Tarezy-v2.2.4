@@ -223,3 +223,12 @@ contextBridge.exposeInMainWorld('activation', {
   getHwId:       ()       => ipcRenderer.invoke('activation:getHwId'),
   getInstallId:  ()       => ipcRenderer.invoke('activation:getInstallId'),
 });
+
+// ─── V15 cloud mirror ─────────────────────────────────────────────────────────
+contextBridge.exposeInMainWorld('cloudSync', {
+  status:    ()      => ipcRenderer.invoke('sync:status'),
+  now:       ()      => ipcRenderer.invoke('sync:now'),
+  getConfig: ()      => ipcRenderer.invoke('sync:config:get'),
+  setConfig: (patch) => ipcRenderer.invoke('sync:config:set', patch),
+  backfill:  ()      => ipcRenderer.invoke('sync:backfill'),
+});

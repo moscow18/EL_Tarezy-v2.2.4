@@ -1,0 +1,497 @@
+// V15 cloud mirror — the shop PC worker.
+// Local SQLite stays the source of truth. This pushes the customer-facing slice to
+// Supabase and pulls back what only the cloud knows (signups, chat, read flags).
+//
+// No service_role key here: the shop authenticates with its own sync token through
+// shop_push / shop_pull, and those two functions are the only cloud entry points.
+
+const https = require('https');
+const crypto = require('crypto');
+
+const TABLE_ORDER = ['customers', 'invoices', 'invoice_items', 'customer_notifications',
+  'app_chat', 'loyalty_settings', 'loyalty_tiers'];
+const BATCH = 200;
+const BACKOFF_MS = [5000, 15000, 60000, 300000, 900000];
+
+function newId() {
+  return crypto.randomUUID();
+}
+
+function digits(value) {
+  const d = String(value == null ? '' : value).replace(/[^0-9]/g, '');
+  return d || null;
+}
+
+// Local timestamps are 'YYYY-MM-DD HH:MM:SS' in shop time. The cloud wants ISO.
+function toIso(value) {
+  if (!value) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + 'T00:00:00';
+  if (s.includes('T')) return s;
+  return s.replace(' ', 'T');
+}
+
+function toDate(value) {
+  const iso = toIso(value);
+  return iso ? iso.slice(0, 10) : null;
+}
+
+class CloudSync {
+  constructor(db, options = {}) {
+    this.db = db;
+    this.log = options.logger || console;
+    this.intervalMs = options.intervalMs || 20000;
+    this.timer = null;
+    this.busy = false;
+    this.backoffIndex = 0;
+    this.nextAttemptAt = 0;
+    this.lastStatus = null;
+  }
+
+  // ── config ────────────────────────────────────────────────────────────────
+
+  config() {
+    const out = {};
+    try {
+      for (const row of this.db.prepare('SELECT key, value FROM sync_config').all()) {
+        out[row.key] = row.value;
+      }
+    } catch (e) { /* table missing on a very old copy */ }
+    return out;
+  }
+
+  setConfig(patch) {
+    const up = this.db.prepare(
+      'INSERT INTO sync_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value'
+    );
+    const tx = this.db.transaction(() => {
+      for (const [k, v] of Object.entries(patch)) up.run(k, v == null ? '' : String(v));
+    });
+    tx();
+    this.backoffIndex = 0;
+    this.nextAttemptAt = 0;
+  }
+
+  isEnabled() {
+    const c = this.config();
+    return String(c.enabled || '') === '1'
+      && !!c.cloud_url && !!c.anon_key && !!c.shop_id && !!c.sync_token;
+  }
+
+  state() {
+    return this.db.prepare('SELECT * FROM sync_state WHERE id = 1').get() || {};
+  }
+
+  status() {
+    const s = this.state();
+    let queued = 0;
+    try {
+      queued = this.db.prepare('SELECT COUNT(*) AS n FROM sync_queue').get().n;
+    } catch (e) { /* ignore */ }
+    const cfg = this.config();
+    return {
+      enabled: this.isEnabled(),
+      configured: !!(cfg.cloud_url && cfg.anon_key && cfg.shop_id && cfg.sync_token),
+      shopId: cfg.shop_id || null,
+      cloudUrl: cfg.cloud_url || null,
+      queued,
+      lastSyncAt: s.last_sync_at || null,
+      lastError: s.last_error || null,
+      lastPullCursor: s.last_pull_cursor || 0,
+      lastPushSeq: s.last_push_seq || 0,
+      backfillDone: !!s.backfill_done,
+      busy: this.busy
+    };
+  }
+
+  // ── http ──────────────────────────────────────────────────────────────────
+
+  call(fn, body) {
+    const cfg = this.config();
+    const url = new URL(`${String(cfg.cloud_url).replace(/\/+$/, '')}/rest/v1/rpc/${fn}`);
+    const payload = JSON.stringify(body || {});
+    return new Promise((resolve, reject) => {
+      const req = https.request({
+        hostname: url.hostname,
+        port: url.port || 443,
+        path: url.pathname + url.search,
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'Content-Length': Buffer.byteLength(payload),
+          apikey: cfg.anon_key,
+          Authorization: `Bearer ${cfg.anon_key}`
+        },
+        timeout: 30000
+      }, (res) => {
+        let data = '';
+        res.on('data', (chunk) => { data += chunk; });
+        res.on('end', () => {
+          let parsed = null;
+          try { parsed = data ? JSON.parse(data) : null; } catch (e) { parsed = { raw: data }; }
+          if (res.statusCode >= 200 && res.statusCode < 300) return resolve(parsed);
+          const msg = (parsed && (parsed.message || parsed.error)) || `HTTP ${res.statusCode}`;
+          reject(new Error(msg));
+        });
+      });
+      req.on('timeout', () => req.destroy(new Error('انتهت مهلة الاتصال بالسحابة')));
+      req.on('error', reject);
+      req.write(payload);
+      req.end();
+    });
+  }
+
+  // ── payload building ──────────────────────────────────────────────────────
+
+  withSuppressedGuard(fn) {
+    this.db.prepare('UPDATE sync_guard SET suppress = 1 WHERE id = 1').run();
+    try {
+      return fn();
+    } finally {
+      this.db.prepare('UPDATE sync_guard SET suppress = 0 WHERE id = 1').run();
+    }
+  }
+
+  ensureCloudId(table, row) {
+    if (!row) return null;
+    if (!row.cloud_id) {
+      const id = newId();
+      this.db.prepare(`UPDATE ${table} SET cloud_id = ? WHERE id = ?`).run(id, row.id);
+      row.cloud_id = id;
+    }
+    return row;
+  }
+
+  customerCloudId(customerId) {
+    if (!customerId) return null;
+    const row = this.db.prepare('SELECT id, cloud_id FROM customers WHERE id = ?').get(customerId);
+    if (!row) return null;
+    return this.ensureCloudId('customers', row).cloud_id;
+  }
+
+  payload(table, rowId) {
+    const shopId = this.config().shop_id;
+    if (!shopId) return null;
+
+    if (table === 'customers') {
+      const row = this.db.prepare(
+        'SELECT id, name, phone, points_balance, cloud_id FROM customers WHERE id = ?'
+      ).get(rowId);
+      if (!row) return null;
+      const c = this.ensureCloudId('customers', row);
+      return {
+        id: c.cloud_id, shop_id: shopId, local_id: c.id, name: c.name || null,
+        phone: c.phone || null, phone_norm: digits(c.phone),
+        points_balance: c.points_balance || 0, is_deleted: false
+      };
+    }
+
+    if (table === 'invoices') {
+      const row = this.db.prepare(`
+        SELECT i.*, e.name AS tailor_name
+          FROM invoices i
+          LEFT JOIN employees e ON e.id = i.tailor_id
+         WHERE i.id = ?`).get(rowId);
+      if (!row) return null;
+      const inv = this.ensureCloudId('invoices', row);
+      return {
+        id: inv.cloud_id, shop_id: shopId, local_id: inv.id,
+        invoice_number: inv.invoice_number || null,
+        customer_id: this.customerCloudId(inv.customer_id),
+        customer_local_id: inv.customer_id || null,
+        tailor_name: inv.tailor_name || null,
+        invoice_date: toDate(inv.invoice_date),
+        status: inv.status || null,
+        qr_token: inv.qr_token || null,
+        ready_at: toIso(inv.ready_at),
+        delivered_at: toIso(inv.delivered_at),
+        net_total: inv.net_total || 0,
+        amount_paid: inv.amount_paid || 0,
+        remaining: inv.remaining || 0,
+        is_held: !!inv.is_held,
+        needs_pricing: !!inv.needs_pricing,
+        points_earned: inv.points_earned || 0,
+        points_redeemed: inv.points_redeemed || 0,
+        is_deleted: false
+      };
+    }
+
+    if (table === 'invoice_items') {
+      const row = this.db.prepare(
+        'SELECT id, invoice_id, service_name, quantity, cloud_id FROM invoice_items WHERE id = ?'
+      ).get(rowId);
+      if (!row) return null;
+      const it = this.ensureCloudId('invoice_items', row);
+      const inv = this.db.prepare('SELECT id, cloud_id FROM invoices WHERE id = ?').get(it.invoice_id);
+      if (!inv) return null;
+      return {
+        id: it.cloud_id, shop_id: shopId, invoice_id: this.ensureCloudId('invoices', inv).cloud_id,
+        invoice_local_id: it.invoice_id,
+        service_name: it.service_name || null, quantity: it.quantity || 1, position: it.id
+      };
+    }
+
+    if (table === 'customer_notifications') {
+      const row = this.db.prepare(
+        'SELECT * FROM customer_notifications WHERE id = ?'
+      ).get(rowId);
+      if (!row) return null;
+      const n = this.ensureCloudId('customer_notifications', row);
+      return {
+        id: n.cloud_id, shop_id: shopId, customer_id: this.customerCloudId(n.customer_id),
+        customer_local_id: n.customer_id || null,
+        invoice_id: n.invoice_id ? this.ensureCloudId('invoices',
+          this.db.prepare('SELECT id, cloud_id FROM invoices WHERE id = ?').get(n.invoice_id) || {}).cloud_id : null,
+        title: n.title || null, body: n.body || null,
+        created_at: toIso(n.created_at)
+      };
+    }
+
+    if (table === 'app_chat') {
+      const row = this.db.prepare('SELECT * FROM app_chat WHERE id = ?').get(rowId);
+      if (!row) return null;
+      const m = this.ensureCloudId('app_chat', row);
+      return {
+        id: m.cloud_id, shop_id: shopId, customer_id: this.customerCloudId(m.customer_id),
+        customer_local_id: m.customer_id || null,
+        from_shop: !!m.from_shop, body: m.body || '', client_id: m.client_id || m.cloud_id,
+        created_at: toIso(m.created_at)
+      };
+    }
+
+    if (table === 'loyalty_settings') {
+      const row = this.db.prepare('SELECT * FROM loyalty_settings WHERE id = 1').get();
+      if (!row) return null;
+      return { shop_id: shopId, enabled: !!row.enabled, egp_per_point: row.egp_per_point || 10 };
+    }
+
+    if (table === 'loyalty_tiers') {
+      const row = this.db.prepare('SELECT * FROM loyalty_tiers WHERE id = ?').get(rowId);
+      if (!row) return null;
+      return {
+        shop_id: shopId, points_required: row.points_required,
+        discount_percent: row.discount_percent
+      };
+    }
+
+    return null;
+  }
+
+  // ── push ──────────────────────────────────────────────────────────────────
+
+  async push() {
+    const rows = this.db.prepare(
+      'SELECT seq, table_name, row_id FROM sync_queue ORDER BY seq LIMIT ?'
+    ).all(BATCH);
+    if (!rows.length) return { pushed: 0 };
+
+    const maxSeq = rows[rows.length - 1].seq;
+
+    // Latest state per row, plus the customers that invoices and items depend on,
+    // so a batch can never reference a parent row the cloud has not seen yet.
+    const wanted = new Map();
+    for (const r of rows) wanted.set(`${r.table_name}:${r.row_id}`, r);
+
+    for (const r of [...wanted.values()]) {
+      if (r.table_name !== 'invoices' && r.table_name !== 'invoice_items') continue;
+      let customerId = null;
+      if (r.table_name === 'invoices') {
+        const inv = this.db.prepare('SELECT customer_id FROM invoices WHERE id = ?').get(r.row_id);
+        customerId = inv && inv.customer_id;
+      } else {
+        const item = this.db.prepare('SELECT invoice_id FROM invoice_items WHERE id = ?').get(r.row_id);
+        if (item) {
+          const inv = this.db.prepare('SELECT customer_id FROM invoices WHERE id = ?').get(item.invoice_id);
+          customerId = inv && inv.customer_id;
+          if (inv) wanted.set(`invoices:${item.invoice_id}`, { table_name: 'invoices', row_id: item.invoice_id });
+        }
+      }
+      if (customerId) wanted.set(`customers:${customerId}`, { table_name: 'customers', row_id: customerId });
+    }
+
+    const batch = [];
+    for (const table of TABLE_ORDER) {
+      for (const r of wanted.values()) {
+        if (r.table_name !== table) continue;
+        let row = null;
+        this.withSuppressedGuard(() => { row = this.payload(table, r.row_id); });
+        if (row) batch.push({ table, row });
+      }
+    }
+
+    if (!batch.length) {
+      this.db.prepare('DELETE FROM sync_queue WHERE seq <= ?').run(maxSeq);
+      return { pushed: 0 };
+    }
+
+    const cfg = this.config();
+    const res = await this.call('shop_push', {
+      p_shop: cfg.shop_id, p_token: cfg.sync_token, p_batch: batch, p_seq: maxSeq
+    });
+    if (res && res.error) throw new Error(res.error);
+
+    // The cloud may already know a row under a different uuid (restored backup,
+    // fresh copy of the same shop data). Adopt its id so the next push matches.
+    if (Array.isArray(res.remap) && res.remap.length) {
+      this.withSuppressedGuard(() => {
+        const upd = { customers: this.db.prepare('UPDATE customers SET cloud_id = ? WHERE id = ?'),
+                      invoices: this.db.prepare('UPDATE invoices SET cloud_id = ? WHERE id = ?') };
+        for (const m of res.remap) {
+          if (upd[m.table]) upd[m.table].run(m.id, m.local_id);
+        }
+      });
+    }
+
+    this.db.prepare('DELETE FROM sync_queue WHERE seq <= ?').run(maxSeq);
+    this.db.prepare('UPDATE sync_state SET last_push_seq = ? WHERE id = 1').run(maxSeq);
+    return { pushed: batch.length };
+  }
+
+  // ── pull ──────────────────────────────────────────────────────────────────
+
+  applyCustomer(row) {
+    const phone = digits(row.phone_norm || row.phone);
+    if (!phone) return;
+    const existing = this.db.prepare(
+      "SELECT id, cloud_id, name FROM customers WHERE phone_norm = ? OR ifnull(phone, '') = ? LIMIT 1"
+    ).get(phone, phone);
+    if (existing) {
+      this.db.prepare(
+        'UPDATE customers SET cloud_id = ?, points_balance = ?, name = CASE WHEN ifnull(name,"") = "" THEN ? ELSE name END WHERE id = ?'
+      ).run(row.id, row.points_balance || 0, row.name || null, existing.id);
+      return;
+    }
+    this.db.prepare(
+      'INSERT INTO customers (name, phone, phone_norm, points_balance, cloud_id) VALUES (?, ?, ?, ?, ?)'
+    ).run(row.name || null, row.phone || null, phone, row.points_balance || 0, row.id);
+  }
+
+  applyChat(row) {
+    const customer = this.db.prepare('SELECT id FROM customers WHERE cloud_id = ?').get(row.customer_id);
+    if (!customer) return;
+    const seen = this.db.prepare('SELECT id FROM app_chat WHERE cloud_id = ?').get(row.id);
+    if (seen) return;
+    this.db.prepare(
+      'INSERT OR IGNORE INTO app_chat (cloud_id, customer_id, from_shop, body, client_id, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+    ).run(row.id, customer.id, row.from_shop ? 1 : 0, row.body || '', row.client_id || row.id,
+      String(row.created_at || '').replace('T', ' ').slice(0, 19) || null);
+  }
+
+  applyNotificationRead(row) {
+    const n = this.db.prepare('SELECT id FROM customer_notifications WHERE cloud_id = ?').get(row.id);
+    if (n) {
+      this.db.prepare('UPDATE customer_notifications SET read = ? WHERE id = ?').run(row.read ? 1 : 0, n.id);
+    }
+  }
+
+  async pull() {
+    const cfg = this.config();
+    const state = this.state();
+    const res = await this.call('shop_pull', {
+      p_shop: cfg.shop_id, p_token: cfg.sync_token, p_cursor: state.last_pull_cursor || 0
+    });
+    if (res && res.error) throw new Error(res.error);
+
+    const apply = this.db.transaction(() => {
+      this.db.prepare('UPDATE sync_guard SET suppress = 1 WHERE id = 1').run();
+      try {
+        for (const row of res.customers || []) this.applyCustomer(row);
+        for (const row of res.app_chat || []) this.applyChat(row);
+        for (const row of res.customer_notifications || []) this.applyNotificationRead(row);
+        this.db.prepare('UPDATE sync_state SET last_pull_cursor = ? WHERE id = 1')
+          .run(res.cursor || state.last_pull_cursor || 0);
+      } finally {
+        this.db.prepare('UPDATE sync_guard SET suppress = 0 WHERE id = 1').run();
+      }
+    });
+    apply();
+    return { pulled: (res.customers || []).length + (res.app_chat || []).length };
+  }
+
+  // ── one pass ──────────────────────────────────────────────────────────────
+
+  async syncNow() {
+    if (!this.isEnabled()) return { skipped: 'not-configured' };
+    if (this.busy) return { skipped: 'busy' };
+    this.busy = true;
+    try {
+      let pushed = 0;
+      let pass = 0;
+      // Drain the queue a batch at a time, but never loop forever.
+      while (pass < 10) {
+        const r = await this.push();
+        pushed += r.pushed;
+        if (r.pushed < BATCH) break;
+        pass += 1;
+      }
+      const pulled = await this.pull();
+      this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
+      this.backoffIndex = 0;
+      this.nextAttemptAt = 0;
+      return { pushed, pulled: pulled.pulled };
+    } catch (err) {
+      const message = err && err.message ? err.message : String(err);
+      this.db.prepare('UPDATE sync_state SET last_error = ? WHERE id = 1').run(message);
+      this.backoffIndex = Math.min(this.backoffIndex + 1, BACKOFF_MS.length - 1);
+      this.nextAttemptAt = Date.now() + BACKOFF_MS[this.backoffIndex];
+      throw err;
+    } finally {
+      this.busy = false;
+    }
+  }
+
+  // ── backfill ──────────────────────────────────────────────────────────────
+
+  backfill() {
+    const tx = this.db.transaction(() => {
+      this.db.prepare('DELETE FROM sync_queue').run();
+      const enqueue = this.db.prepare(
+        'INSERT INTO sync_queue (table_name, row_id, op) VALUES (?, ?, ?)'
+      );
+      for (const id of this.db.prepare('SELECT id FROM customers').all()) enqueue.run('customers', id.id, 'backfill');
+      for (const id of this.db.prepare('SELECT id FROM invoices').all()) enqueue.run('invoices', id.id, 'backfill');
+      for (const id of this.db.prepare('SELECT id FROM invoice_items').all()) enqueue.run('invoice_items', id.id, 'backfill');
+      const hasTable = (name) => !!this.db.prepare(
+        "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+      ).get(name);
+      if (hasTable('loyalty_tiers')) {
+        for (const id of this.db.prepare('SELECT id FROM loyalty_tiers').all()) enqueue.run('loyalty_tiers', id.id, 'backfill');
+      }
+      if (hasTable('loyalty_settings')) enqueue.run('loyalty_settings', 1, 'backfill');
+      this.db.prepare('UPDATE sync_state SET backfill_done = 1 WHERE id = 1').run();
+    });
+    tx();
+    return this.db.prepare('SELECT COUNT(*) AS n FROM sync_queue').get().n;
+  }
+
+  // ── loop ──────────────────────────────────────────────────────────────────
+
+  tick() {
+    if (!this.isEnabled()) return;
+    if (this.busy) return;
+    if (Date.now() < this.nextAttemptAt) return;
+    this.syncNow().catch((err) => {
+      this.log.warn && this.log.warn('[sync] ' + (err && err.message ? err.message : err));
+    });
+  }
+
+  start() {
+    if (this.timer) return;
+    this.timer = setInterval(() => this.tick(), this.intervalMs);
+    if (this.timer.unref) this.timer.unref();
+    const kick = setTimeout(() => this.tick(), 5000);
+    if (kick.unref) kick.unref();
+  }
+
+  stop() {
+    if (this.timer) clearInterval(this.timer);
+    this.timer = null;
+  }
+}
+
+function create(db, options) {
+  return new CloudSync(db, options);
+}
+
+module.exports = { create, CloudSync };

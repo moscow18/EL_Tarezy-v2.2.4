@@ -431,7 +431,7 @@ end $$;
 
 create or replace function shop_push(p_shop uuid, p_token text, p_batch jsonb, p_seq bigint default 0)
 returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare item jsonb; applied int := 0; r jsonb;
+declare item jsonb; applied int := 0; r jsonb; ex_id uuid; remap jsonb := '[]'::jsonb;
 begin
   if not shop_ok(p_shop, p_token) then
     return jsonb_build_object('error', 'unauthorized');
@@ -445,8 +445,19 @@ begin
     case item->>'table'
 
     when 'customers' then
+      -- A restored backup or a fresh copy of the same shop data arrives with new
+      -- uuids but the same local_id. Adopt the id the cloud already knows and tell
+      -- the client, instead of failing on the (shop_id, local_id) unique key.
+      ex_id := null;
+      if (r->>'local_id') is not null then
+        select id into ex_id from customers where shop_id = p_shop and local_id = (r->>'local_id')::int;
+      end if;
+      if ex_id is null then ex_id := (r->>'id')::uuid;
+      elsif ex_id <> (r->>'id')::uuid then
+        remap := remap || jsonb_build_object('table', 'customers', 'local_id', (r->>'local_id')::int, 'id', ex_id);
+      end if;
       insert into customers (id, shop_id, local_id, name, phone, phone_norm, points_balance, is_deleted, updated_at)
-      values ((r->>'id')::uuid, p_shop, (r->>'local_id')::int, r->>'name', r->>'phone',
+      values (ex_id, p_shop, (r->>'local_id')::int, r->>'name', r->>'phone',
               norm_phone(r->>'phone'), coalesce((r->>'points_balance')::int,0),
               coalesce((r->>'is_deleted')::boolean,false), now())
       on conflict (id) do update set
@@ -454,11 +465,22 @@ begin
         points_balance = excluded.points_balance, is_deleted = excluded.is_deleted, updated_at = now();
 
     when 'invoices' then
+      ex_id := null;
+      if (r->>'local_id') is not null then
+        select id into ex_id from invoices where shop_id = p_shop and local_id = (r->>'local_id')::int;
+      end if;
+      if ex_id is null then ex_id := (r->>'id')::uuid;
+      elsif ex_id <> (r->>'id')::uuid then
+        remap := remap || jsonb_build_object('table', 'invoices', 'local_id', (r->>'local_id')::int, 'id', ex_id);
+      end if;
       insert into invoices (id, shop_id, local_id, invoice_number, customer_id, tailor_name,
         invoice_date, status, qr_token, ready_at, delivered_at, net_total, amount_paid, remaining,
         is_held, needs_pricing, points_earned, points_redeemed, is_deleted, updated_at)
-      values ((r->>'id')::uuid, p_shop, (r->>'local_id')::int, r->>'invoice_number',
-        nullif(r->>'customer_id','')::uuid, r->>'tailor_name', (r->>'invoice_date')::date,
+      values (ex_id, p_shop, (r->>'local_id')::int, r->>'invoice_number',
+        coalesce(
+          (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
+          nullif(r->>'customer_id','')::uuid),
+        r->>'tailor_name', (r->>'invoice_date')::date,
         r->>'status', r->>'qr_token', (r->>'ready_at')::timestamptz, (r->>'delivered_at')::timestamptz,
         coalesce((r->>'net_total')::numeric,0), coalesce((r->>'amount_paid')::numeric,0),
         coalesce((r->>'remaining')::numeric,0), coalesce((r->>'is_held')::boolean,false),
@@ -475,31 +497,55 @@ begin
         updated_at = now();
 
     when 'invoice_items' then
+      -- position is the local item id, so one row per item per invoice: a re-copied
+      -- database replaces the item instead of adding a second copy of it.
+      delete from invoice_items
+       where shop_id = p_shop
+         and invoice_id = coalesce(
+               (select i.id from invoices i where i.shop_id = p_shop and i.local_id = nullif(r->>'invoice_local_id','')::int),
+               (r->>'invoice_id')::uuid)
+         and position = coalesce((r->>'position')::int,0)
+         and id <> (r->>'id')::uuid;
       insert into invoice_items (id, shop_id, invoice_id, service_name, quantity, position)
-      values ((r->>'id')::uuid, p_shop, (r->>'invoice_id')::uuid, r->>'service_name',
-              coalesce((r->>'quantity')::int,1), coalesce((r->>'position')::int,0))
+      values ((r->>'id')::uuid, p_shop,
+        coalesce(
+          (select i.id from invoices i where i.shop_id = p_shop and i.local_id = nullif(r->>'invoice_local_id','')::int),
+          (r->>'invoice_id')::uuid),
+        r->>'service_name',
+        coalesce((r->>'quantity')::int,1), coalesce((r->>'position')::int,0))
       on conflict (id) do update set
         service_name = excluded.service_name, quantity = excluded.quantity,
         position = excluded.position;
 
     when 'customer_notifications' then
       insert into customer_notifications (id, shop_id, customer_id, invoice_id, title, body, created_at)
-      values ((r->>'id')::uuid, p_shop, (r->>'customer_id')::uuid, nullif(r->>'invoice_id','')::uuid,
-              r->>'title', r->>'body', coalesce((r->>'created_at')::timestamptz, now()))
+      values ((r->>'id')::uuid, p_shop,
+        coalesce(
+          (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
+          nullif(r->>'customer_id','')::uuid),
+        nullif(r->>'invoice_id','')::uuid,
+        r->>'title', r->>'body', coalesce((r->>'created_at')::timestamptz, now()))
       on conflict (id) do update set title = excluded.title, body = excluded.body;
 
     when 'app_chat' then
       insert into app_chat (id, shop_id, customer_id, from_shop, body, client_id, created_at)
-      values ((r->>'id')::uuid, p_shop, (r->>'customer_id')::uuid,
-              coalesce((r->>'from_shop')::boolean,true), r->>'body', r->>'client_id',
-              coalesce((r->>'created_at')::timestamptz, now()))
+      values ((r->>'id')::uuid, p_shop,
+        coalesce(
+          (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
+          nullif(r->>'customer_id','')::uuid),
+        coalesce((r->>'from_shop')::boolean,true), r->>'body', r->>'client_id',
+        coalesce((r->>'created_at')::timestamptz, now()))
       on conflict do nothing;
 
     when 'loyalty_ledger' then
       insert into loyalty_ledger (id, shop_id, customer_id, invoice_id, kind, points, note, created_at)
-      values ((r->>'id')::uuid, p_shop, (r->>'customer_id')::uuid, nullif(r->>'invoice_id','')::uuid,
-              r->>'kind', (r->>'points')::int, r->>'note',
-              coalesce((r->>'created_at')::timestamptz, now()))
+      values ((r->>'id')::uuid, p_shop,
+        coalesce(
+          (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
+          nullif(r->>'customer_id','')::uuid),
+        nullif(r->>'invoice_id','')::uuid,
+        r->>'kind', (r->>'points')::int, r->>'note',
+        coalesce((r->>'created_at')::timestamptz, now()))
       on conflict (id) do nothing;
 
     when 'loyalty_settings' then
@@ -526,7 +572,7 @@ begin
     last_push_seq = greatest(coalesce(shop_sync.last_push_seq, 0), p_seq);
 
   perform set_config('app.sync_source', '', true);
-  return jsonb_build_object('applied', applied);
+  return jsonb_build_object('applied', applied, 'remap', remap);
 end $$;
 
 -- Pull returns the changed rows the shop does not own: new signups, customer

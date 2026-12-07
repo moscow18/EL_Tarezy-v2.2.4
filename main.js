@@ -40,7 +40,12 @@ const TEST_MODE = (() => {
   process.env.ELTARZY_TEST_MODE = '1';
   // Block all network except this computer (Chromium side) and http/https/fetch (Node side).
   app.commandLine.appendSwitch('host-resolver-rules', 'MAP * ~NOTFOUND , EXCLUDE localhost , EXCLUDE 127.0.0.1');
-  const isLocal = (h) => /^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(String(h || ''));
+  // Fail closed, with one narrow escape hatch for tests: an explicit host allowlist.
+  // Only the Stage 2 sync test uses it, to prove a copy of the data reaches the cloud.
+  const allowHosts = String(process.env.ELTARZY_TEST_ALLOW_HOSTS || '')
+    .split(',').map(x => x.trim().toLowerCase()).filter(Boolean);
+  const isLocal = (h) => /^(localhost|127\.0\.0\.1|\[?::1\]?)$/i.test(String(h || ''))
+    || allowHosts.includes(String(h || '').toLowerCase());
   for (const name of ['http', 'https']) {
     const m = require(name);
     for (const fn of ['request', 'get']) {
@@ -235,7 +240,28 @@ app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
 
 app.whenReady().then(() => {
   setupIpcHandlers(ipcMain, app);
-  setupActivationIpc(ipcMain, app);  // â† Ù†Ø¸Ø§Ù… Ø§Ù„ØªÙØ¹ÙŠÙ„
+  setupActivationIpc(ipcMain, app);
+
+  // ─── V15 cloud mirror: push/pull with Supabase ────────────────────────────
+  try {
+    const { getDb } = require('./database/db');
+    const cloudSync = require('./cloud-sync').create(getDb());
+    global.__cloudSync = cloudSync;
+    ipcMain.handle('sync:status', () => cloudSync.status());
+    ipcMain.handle('sync:now', async () => {
+      try { return { success: true, ...(await cloudSync.syncNow()) }; }
+      catch (err) { return { success: false, error: err.message }; }
+    });
+    ipcMain.handle('sync:config:get', () => cloudSync.config());
+    ipcMain.handle('sync:config:set', (_, patch) => {
+      cloudSync.setConfig(patch || {});
+      return cloudSync.status();
+    });
+    ipcMain.handle('sync:backfill', () => ({ success: true, queued: cloudSync.backfill() }));
+    cloudSync.start();
+  } catch (err) {
+    logError('[sync] start failed: ' + (err && err.message ? err.message : err));
+  }  // â† Ù†Ø¸Ø§Ù… Ø§Ù„ØªÙØ¹ÙŠÙ„
   createWindow();
 
   // Ø¨Ø¯Ø¡ Performance Manager Ø¨Ø¹Ø¯ Ø¥Ù†Ø´Ø§Ø¡ Ø§Ù„Ù†Ø§ÙØ°Ø©

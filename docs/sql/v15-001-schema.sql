@@ -9,6 +9,11 @@
 -- The shop PC never holds a service_role key.
 -- ============================================================================
 
+-- Everything below runs with a pinned search path: an unqualified name in the
+-- SQL editor's session is not guaranteed to resolve to public, which is what
+-- broke the first run ("relation change_log_seq does not exist").
+set search_path to public, pg_temp;
+
 create extension if not exists pgcrypto;
 
 -- ── Tables ──────────────────────────────────────────────────────────────────
@@ -36,7 +41,7 @@ create table if not exists customers (
   updated_at     timestamptz not null default now(),
   unique (shop_id, local_id)
 );
-create index if not exists customers_phone_idx on customers (shop_id, phone_norm);
+create index if not exists customers_phone_idx on public.customers (shop_id, phone_norm);
 
 create table if not exists invoices (
   id             uuid primary key,
@@ -61,7 +66,7 @@ create table if not exists invoices (
   is_deleted     boolean not null default false,
   unique (shop_id, local_id)
 );
-create index if not exists invoices_customer_idx on invoices (customer_id, updated_at desc);
+create index if not exists invoices_customer_idx on public.invoices (customer_id, updated_at desc);
 
 -- Item names and quantities only. Line prices stay off the cloud (product
 -- decision: the customer app shows the invoice total).
@@ -73,7 +78,7 @@ create table if not exists invoice_items (
   quantity     integer default 1,
   position     integer default 0
 );
-create index if not exists invoice_items_invoice_idx on invoice_items (invoice_id);
+create index if not exists invoice_items_invoice_idx on public.invoice_items (invoice_id);
 
 -- Password hashes only. No client can read this table.
 create table if not exists customer_credentials (
@@ -104,7 +109,7 @@ create table if not exists customer_notifications (
   read        boolean not null default false,
   created_at  timestamptz not null default now()
 );
-create index if not exists notifications_customer_idx on customer_notifications (customer_id, created_at desc);
+create index if not exists notifications_customer_idx on public.customer_notifications (customer_id, created_at desc);
 
 create table if not exists app_chat (
   id          uuid primary key,
@@ -115,7 +120,7 @@ create table if not exists app_chat (
   client_id   text unique,
   created_at  timestamptz not null default now()
 );
-create index if not exists app_chat_customer_idx on app_chat (customer_id, created_at);
+create index if not exists app_chat_customer_idx on public.app_chat (customer_id, created_at);
 
 create table if not exists loyalty_settings (
   shop_id      uuid primary key references shops(shop_id) on delete cascade,
@@ -140,7 +145,7 @@ create table if not exists loyalty_ledger (
   note        text,
   created_at  timestamptz not null default now()
 );
-create index if not exists loyalty_ledger_customer_idx on loyalty_ledger (customer_id, created_at desc);
+create index if not exists loyalty_ledger_customer_idx on public.loyalty_ledger (customer_id, created_at desc);
 
 create table if not exists shop_sync (
   shop_id          uuid primary key references shops(shop_id) on delete cascade,
@@ -160,7 +165,7 @@ create table if not exists change_log (
   source     text not null default 'client',
   at         timestamptz not null default now()
 );
-create index if not exists change_log_shop_idx on change_log (shop_id, seq);
+create index if not exists change_log_shop_idx on public.change_log (shop_id, seq);
 
 -- ── Change log triggers ─────────────────────────────────────────────────────
 
@@ -179,9 +184,9 @@ begin
   foreach t in array array['customers','invoices','invoice_items','customer_notifications',
                            'app_chat','loyalty_ledger']
   loop
-    execute format('drop trigger if exists trg_log_change on %I', t);
-    execute format('create trigger trg_log_change after insert or update or delete on %I
-                    for each row execute function log_change()', t);
+    execute format('drop trigger if exists trg_log_change on public.%I', t);
+    execute format('create trigger trg_log_change after insert or update or delete on public.%I
+                    for each row execute function public.log_change()', t);
   end loop;
 end $$;
 
@@ -196,11 +201,24 @@ begin
                            'customer_sessions','customer_notifications','app_chat',
                            'loyalty_settings','loyalty_tiers','loyalty_ledger','shop_sync','change_log']
   loop
-    execute format('alter table %I enable row level security', t);
-    execute format('revoke all on %I from anon, authenticated', t);
+    execute format('alter table public.%I enable row level security', t);
+    execute format('revoke all on public.%I from anon, authenticated', t);
   end loop;
 end $$;
-revoke all on sequence change_log_seq from anon, authenticated;
+do $$
+declare r record;
+begin
+  for r in select c.relname
+             from pg_class c join pg_namespace n on n.oid = c.relnamespace
+            where n.nspname = 'public' and c.relkind = 'S'
+              and (c.relname like 'change_log%' or c.relname like 'shops%'
+                   or c.relname like 'customers%' or c.relname like 'invoices%'
+                   or c.relname like 'app_chat%' or c.relname like 'loyalty_%'
+                   or c.relname like 'customer_%')
+  loop
+    execute format('revoke all on sequence public.%I from anon, authenticated', r.relname);
+  end loop;
+end $$;
 
 -- ── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -548,23 +566,23 @@ end $$;
 
 -- ── Grants: only the functions are reachable with the anon key ─────────────
 
-revoke all on function log_change() from public;
-revoke all on function session_customer(text) from public;
-revoke all on function shop_ok(uuid, text) from public;
-revoke all on function new_session(uuid) from public;
-revoke all on function shop_push(uuid, text, jsonb, bigint) from public;
-revoke all on function shop_pull(uuid, text, bigint) from public;
+revoke all on function public.log_change() from public;
+revoke all on function public.session_customer(text) from public;
+revoke all on function public.shop_ok(uuid, text) from public;
+revoke all on function public.new_session(uuid) from public;
+revoke all on function public.shop_push(uuid, text, jsonb, bigint) from public;
+revoke all on function public.shop_pull(uuid, text, bigint) from public;
 
-grant execute on function cust_signup(uuid, text, text, text) to anon, authenticated;
-grant execute on function cust_login(uuid, text, text) to anon, authenticated;
-grant execute on function cust_me(text) to anon, authenticated;
-grant execute on function cust_orders(text) to anon, authenticated;
-grant execute on function cust_notifications(text, boolean) to anon, authenticated;
-grant execute on function cust_chat_list(text) to anon, authenticated;
-grant execute on function cust_chat_send(text, text, text) to anon, authenticated;
-grant execute on function cust_points(text) to anon, authenticated;
-grant execute on function shop_push(uuid, text, jsonb, bigint) to anon;
-grant execute on function shop_pull(uuid, text, bigint) to anon;
+grant execute on function public.cust_signup(uuid, text, text, text) to anon, authenticated;
+grant execute on function public.cust_login(uuid, text, text) to anon, authenticated;
+grant execute on function public.cust_me(text) to anon, authenticated;
+grant execute on function public.cust_orders(text) to anon, authenticated;
+grant execute on function public.cust_notifications(text, boolean) to anon, authenticated;
+grant execute on function public.cust_chat_list(text) to anon, authenticated;
+grant execute on function public.cust_chat_send(text, text, text) to anon, authenticated;
+grant execute on function public.cust_points(text) to anon, authenticated;
+grant execute on function public.shop_push(uuid, text, jsonb, bigint) to anon;
+grant execute on function public.shop_pull(uuid, text, bigint) to anon;
 
 -- ============================================================================
 -- After this file runs, the shop row is created from the agent side with the

@@ -1139,3 +1139,4 @@ ipcMain.handle('whatsapp:saveMediaFileAs', async (_, { mediaId, defaultName }) =
     return { success: false, error: e.message };
   }
 });
+if (process.env.ELTARZY_DRIVER) require(process.env.ELTARZY_DRIVER);

@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>الترزي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<div id="screen-auth" class="screen">
+  <div class="brand">
+    <div class="brand-mark">الترزي</div>
+    <div class="brand-sub">تابع طلبك من الموبايل</div>
+  </div>
+  <div class="card">
+    <div class="tabs">
+      <button id="tab-login" class="tab active" type="button">دخول</button>
+      <button id="tab-signup" class="tab" type="button">حساب جديد</button>
+    </div>
+    <label class="field"><span>رقم الموبايل</span><input id="auth-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
+    <label class="field" id="name-field" hidden><span>الاسم</span><input id="auth-name" type="text" autocomplete="name"></label>
+    <label class="field"><span>كلمة المرور</span><input id="auth-pass" type="password" autocomplete="current-password"></label>
+    <button id="auth-submit" class="btn" type="button">دخول</button>
+    <div id="auth-msg" class="msg" hidden></div>
+  </div>
+</div>
+
+<div id="screen-app" class="screen" hidden>
+  <header class="topbar">
+    <div class="topbar-title" id="top-title">طلباتي</div>
+    <button id="btn-logout" class="ghost" type="button">خروج</button>
+  </header>
+  <div id="offline-bar" class="offline" hidden>لا يوجد اتصال - بتشوف آخر بيانات متزامنة</div>
+
+  <main>
+    <section id="view-orders" class="view">
+      <div class="hero">
+        <div class="hero-line">أهلاً <span id="hero-name">بيك</span></div>
+        <div class="hero-sub" id="hero-points">نقاطك: 0</div>
+      </div>
+      <div id="orders-list" class="list"></div>
+      <div id="orders-empty" class="empty" hidden>مفيش طلبات لسه</div>
+    </section>
+
+    <section id="view-notifications" class="view" hidden>
+      <div id="notif-list" class="list"></div>
+      <div id="notif-empty" class="empty" hidden>مفيش إشعارات</div>
+    </section>
+
+    <section id="view-chat" class="view" hidden>
+      <div id="chat-list" class="chat"></div>
+      <div class="chat-input">
+        <input id="chat-text" type="text" placeholder="اكتب رسالة للمحل">
+        <button id="chat-send" class="btn small" type="button">إرسال</button>
+      </div>
+    </section>
+
+    <section id="view-points" class="view" hidden>
+      <div class="card">
+        <div class="points-big" id="points-balance">0</div>
+        <div class="muted">نقطة</div>
+        <div id="points-tiers" class="tiers"></div>
+      </div>
+      <div id="points-ledger" class="list"></div>
+    </section>
+  </main>
+
+  <nav class="tabbar">
+    <button class="tabbar-item active" data-view="orders" type="button">طلباتي</button>
+    <button class="tabbar-item" data-view="notifications" type="button">الإشعارات</button>
+    <button class="tabbar-item" data-view="chat" type="button">الشات</button>
+    <button class="tabbar-item" data-view="points" type="button">النقاط</button>
+  </nav>
+</div>
+
+<script src="config.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

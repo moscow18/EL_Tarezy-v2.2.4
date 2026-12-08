@@ -1,6 +1,6 @@
 // Offline shell: the app opens without a network and shows the last data the
 // phone stored. Data requests are never cached; only the shell is.
-var CACHE = 'eltarzy-shell-v1';
+var CACHE = 'eltarzy-shell-v2';
 var SHELL = ['./index.html', './styles.css', './app.js', './config.js', './manifest.webmanifest'];
 
 self.addEventListener('install', function (e) {

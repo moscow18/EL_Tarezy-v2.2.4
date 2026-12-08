@@ -160,15 +160,28 @@
     if (st.indexOf('شغل') >= 0 || st.indexOf('تنفيذ') >= 0) return 1;
     return 0;
   }
-  function stageDate(o, stage) {
-    var v = stage.field ? o[stage.field] : '';
-    if (!v && stage.key === 'new') v = o.invoice_date;
-    return v ? fmtDate(v) : '';
-  }
-  function stageWhen(o, stage) {
-    var v = stage.field ? o[stage.field] : '';
-    if (!v && stage.key === 'new') v = o.invoice_date;
-    return v ? fmtWhen(v) : '';
+  // The one place that decides what the track shows. Both screens read this,
+  // so a stage can never be filled on one and "لسه" on the other.
+  // A stage is reached when the invoice has moved to it or past it. Its date is
+  // printed only if the database actually holds one; a reached stage with no
+  // timestamp stays blank rather than pretending.
+  function stagesFor(o) {
+    var at = stageIndex(o);
+    return STAGES.map(function (st, i) {
+      var reached = i <= at;
+      var raw = '';
+      if (reached) {
+        raw = st.field ? (o[st.field] || '') : '';
+        if (!raw && st.key === 'new') raw = o.invoice_date || '';
+      }
+      return {
+        key: st.key, short: st.short, label: st.label, hint: st.hint,
+        state: i < at ? 'done' : (i === at ? 'current' : 'pending'),
+        reached: reached,
+        when: raw ? fmtWhen(raw) : '',
+        whenShort: raw ? fmtDate(raw) : ''
+      };
+    });
   }
 
   function moneyRow(total, due) {
@@ -192,15 +205,13 @@
     $('orders-empty').hidden = rows.length > 0;
     $('orders-count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' طلب' : ' طلبات') : '';
     $('orders-list').innerHTML = rows.map(function (o, idx) {
-      var at = stageIndex(o);
-      var steps = STAGES.map(function (st, i) {
-        var state = i < at ? 'done' : (i === at ? 'current' : 'pending');
-        var when = i <= at ? stageDate(o, st) : '';
-        return '<div class="track-step ' + state + '"><span class="track-dot"></span>' +
+      var stages = stagesFor(o);
+      var steps = stages.map(function (st) {
+        return '<div class="track-step ' + st.state + '"><span class="track-dot"></span>' +
           '<span class="track-label">' + esc(st.short) + '</span>' +
-          (when ? '<span class="track-when">' + esc(when) + '</span>' : '') + '</div>';
+          (st.whenShort ? '<span class="track-when">' + esc(st.whenShort) + '</span>' : '') + '</div>';
       }).join('');
-      var now = STAGES[at];
+      var now = stages[stageIndex(o)];
       return '<div class="card order" data-idx="' + idx + '">' +
         '<div class="order-top"><span class="order-no">' + esc(o.invoice_number) + '</span>' +
         '<span class="order-date">' + esc(fmtDate(o.invoice_date)) + '</span></div>' +
@@ -219,18 +230,18 @@
   function openDetail(o) {
     if (!o) return;
     var at = stageIndex(o);
-    var timeline = STAGES.map(function (st, i) {
-      var state = i < at ? 'done' : (i === at ? 'current' : 'pending');
-      var last = i === STAGES.length - 1;
-      var when = i <= at ? stageWhen(o, st) : '';
-      return '<div class="tl-row ' + state + '">' +
+    var stages = stagesFor(o);
+    var timeline = stages.map(function (st, i) {
+      var last = i === stages.length - 1;
+      return '<div class="tl-row ' + st.state + '">' +
         '<div class="tl-rail"><span class="tl-dot"></span>' + (last ? '' : '<span class="tl-line"></span>') + '</div>' +
         '<div class="tl-body"><div class="tl-label">' + esc(st.label) + '</div>' +
         (i === at ? '<div class="tl-hint">' + esc(st.hint) + '</div>' : '') +
-        '<div class="tl-when">' + esc(when || 'لسه') + '</div></div></div>';
+        (st.reached ? (st.when ? '<div class="tl-when">' + esc(st.when) + '</div>' : '') : '<div class="tl-when">لسه</div>') +
+        '</div></div>';
     }).join('');
     var total = Number(o.net_total || 0), due = Number(o.remaining || 0);
-    var atWhen = stageWhen(o, STAGES[at]);
+    var atWhen = stages[at].when;
     $('view-detail').innerHTML =
       '<div class="detail-bar"><button class="back" id="detail-back" type="button">' +
         '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +

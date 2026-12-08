@@ -315,6 +315,13 @@ function migrateSchema() {
       }
     },
     {
+      // v22: give every existing invoice its own QR (older invoices had none).
+      version: 22,
+      run: () => {
+        require('./redesign-v14').backfillQrTokens(db);
+      }
+    },
+    {
       // V15 cloud mirror: cloud ids, the sync queue and its triggers.
       version: 21,
       run: () => {

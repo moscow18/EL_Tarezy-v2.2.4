@@ -20,6 +20,8 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN points_redeemed INTEGER DEFAULT 0");
   runSafe("ALTER TABLE invoices ADD COLUMN loyalty_discount REAL DEFAULT 0");
   runSafe("CREATE UNIQUE INDEX IF NOT EXISTS idx_invoices_qr ON invoices(qr_token)");
+  // Every invoice carries its own QR, including the ones written before this build.
+  try { backfillQrTokens(db); } catch (e) {}
 
   runSafe("ALTER TABLE invoices ADD COLUMN source TEXT");            // 'craftsman' for phone-created invoices
   runSafe("ALTER TABLE invoices ADD COLUMN needs_pricing INTEGER DEFAULT 0");
@@ -181,12 +183,24 @@ function tailorFromToken(db, token) {
 }
 
 // ─── QR order flow ─────────────────────────────────────────────────────────
+// Gives a QR to every invoice that has none. Runs on install and again as its
+// own migration, so shops that already have years of invoices get codes too.
+function backfillQrTokens(db) {
+  const missing = db.prepare("SELECT id FROM invoices WHERE qr_token IS NULL OR qr_token = ''").all();
+  const set = db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?');
+  for (const row of missing) set.run(crypto.randomBytes(9).toString('base64url'), row.id);
+  return missing.length;
+}
 function ensureQrToken(db, invoiceId) {
   const r = db.prepare('SELECT qr_token FROM invoices WHERE id = ?').get(invoiceId);
   if (r && r.qr_token) return r.qr_token;
-  const t = crypto.randomBytes(9).toString('base64url');
-  db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?').run(t, invoiceId);
-  return t;
+  // A unique index guards the column; retry in the (very unlikely) event of a clash.
+  for (let i = 0; i < 5; i++) {
+    const t = crypto.randomBytes(9).toString('base64url');
+    try { db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?').run(t, invoiceId); return t; }
+    catch (e) { if (!/UNIQUE/i.test(e.message)) throw e; }
+  }
+  throw new Error('تعذر توليد كود QR');
 }
 
 // Scan: moves the order to "waiting for pickup". Returns invoice + customer to notify, or null.
@@ -286,6 +300,6 @@ function notifyReady(db, invoiceId) {
 module.exports = {
   createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger,
-  grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken,
+  grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
   ensureQrToken, scanInvoice, READY_STATUS
 };

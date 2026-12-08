@@ -1,5 +1,9 @@
-:root{--bg:#f6f6f6;--card:#fff;--ink:#111;--mute:#8a8a8a;--line:#eee;--hero:#f26b3a}
-*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:'Segoe UI',Tahoma,sans-serif;direction:rtl}
+/* ── THE ONE LINE THAT SETS THIS APP'S FONT (see styles/global.css) ── */
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/Cairo-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/Cairo-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/Cairo-Bold.ttf') format('truetype'); }
+:root{--font:'Cairo','Segoe UI',Tahoma,sans-serif;--bg:#f6f6f6;--card:#fff;--ink:#111;--mute:#8a8a8a;--line:#eee;--hero:#f26b3a}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);direction:rtl}
 .app{max-width:480px;margin:0 auto;min-height:100vh;padding:16px 16px 90px}
 h1{font-size:22px;margin:8px 0 14px}h2{font-size:16px;margin:0 0 10px}
 .card{background:var(--card);border-radius:16px;padding:16px;margin-bottom:12px}

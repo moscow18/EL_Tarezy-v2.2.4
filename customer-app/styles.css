@@ -1,5 +1,10 @@
+/* ── THE ONE LINE THAT SETS THIS APP'S FONT (see styles/global.css) ── */
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/Cairo-Regular.ttf') format('truetype'); }
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/Cairo-SemiBold.ttf') format('truetype'); }
+@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/Cairo-Bold.ttf') format('truetype'); }
 /* Flat V14 look, same palette as the desktop app. No gradients, no colored pills. */
 :root {
+  --font: "Cairo", "Segoe UI", Tahoma, sans-serif;
   --primary: #111111;
   --bg: #F0F2F7;
   --bg-secondary: #E8EBF2;
@@ -14,7 +19,7 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--text); }
 body {
-  font-family: "Cairo", "Segoe UI", "Tahoma", system-ui, sans-serif;
+  font-family: var(--font);
   font-size: 15px;
   min-height: 100vh;
 }

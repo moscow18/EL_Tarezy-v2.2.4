@@ -9,28 +9,28 @@
   font-style: normal;
   font-weight: 400;
   font-display: swap;
-  src: url('../fonts/Cairo-Regular.ttf') format('truetype');
+  src: url('../renderer/fonts/Cairo-Regular.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Cairo';
   font-style: normal;
   font-weight: 600;
   font-display: swap;
-  src: url('../fonts/Cairo-SemiBold.ttf') format('truetype');
+  src: url('../renderer/fonts/Cairo-SemiBold.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Cairo';
   font-style: normal;
   font-weight: 700;
   font-display: swap;
-  src: url('../fonts/Cairo-Bold.ttf') format('truetype');
+  src: url('../renderer/fonts/Cairo-Bold.ttf') format('truetype');
 }
 @font-face {
   font-family: 'Cairo';
   font-style: normal;
   font-weight: 900;
   font-display: swap;
-  src: url('../fonts/Cairo-Black.ttf') format('truetype');
+  src: url('../renderer/fonts/Cairo-Black.ttf') format('truetype');
 }
 
 
@@ -67,7 +67,11 @@
   --sidebar-width: 230px;
   --header-height: 64px;
   --footer-height: 52px;
-  --font: 'Cairo', 'Noto Color Emoji', 'Segoe UI', sans-serif;
+  /* ── THE ONE LINE THAT SETS THE APP FONT ─────────────────────────────
+     Change the family here and every desktop screen follows. If you pick a
+     new family, drop its .ttf files in renderer/fonts/ and add matching
+     @font-face rules at the top of this file. */
+  --font: 'Cairo', 'Noto Color Emoji', 'Segoe UI', Tahoma, sans-serif;
 
   --radius-sm: 6px;
   --radius: 10px;

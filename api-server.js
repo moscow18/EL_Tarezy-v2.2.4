@@ -44,7 +44,10 @@ function createHandler(db, opts = {}) {
         const rel = p === '/' ? '/index.html' : p;
         const f = path.normalize(path.join(appsDir, rel));
         if (!f.startsWith(appsDir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
-        res.writeHead(200, { 'Content-Type': MIME[path.extname(f)] || 'application/octet-stream', 'Cache-Control': path.basename(f) === 'sw.js' ? 'no-cache' : 'public, max-age=300' });
+        const ext = path.extname(f);
+        // HTML and the service worker always revalidate, so a phone never runs a stale screen.
+        const cache = (ext === '.html' || path.basename(f) === 'sw.js') ? 'no-cache' : 'public, max-age=300';
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache });
         return fs.createReadStream(f).pipe(res);
       }
       const body = req.method === 'POST' ? await readBody(req) : {};

@@ -35,7 +35,11 @@
     });
   }
 
-  function setOnline(on) { $('offline-bar').hidden = on; }
+  var OFFLINE_TEXT = 'لا يوجد اتصال - بتشوف آخر بيانات متزامنة';
+  function setOnline(on, text) {
+    $('offline-bar').hidden = on;
+    $('offline-bar').textContent = text || OFFLINE_TEXT;
+  }
 
   function showAuth() {
     $('screen-auth').hidden = false;
@@ -111,28 +115,136 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    ['orders', 'notifications', 'chat', 'points'].forEach(function (v) {
+    ['orders', 'notifications', 'chat', 'points', 'detail'].forEach(function (v) {
       $('view-' + v).hidden = v !== view;
     });
-    $('top-title').textContent = titles[view];
+    $('tabbar').hidden = view === 'detail';
+    window.scrollTo(0, 0);
     refresh();
+  }
+
+  var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  function fmtDate(v) {
+    if (!v) return '';
+    var parts = String(v).slice(0, 10).split('-');
+    if (parts.length !== 3) return String(v);
+    return Number(parts[2]) + ' ' + MONTHS[Number(parts[1]) - 1];
+  }
+  function fmtWhen(v) {
+    if (!v) return '';
+    var raw = String(v).replace('T', ' ');
+    var date = fmtDate(raw);
+    var hm = raw.slice(11, 16);
+    if (!hm) return date;
+    var h = Number(hm.slice(0, 2)), m = hm.slice(3, 5);
+    var h12 = h % 12 || 12;
+    return date + ' · ' + h12 + ':' + m + ' ' + (h >= 12 ? 'م' : 'ص');
+  }
+  function fmtMoney(v) {
+    var n = Math.round(Number(v || 0) * 100) / 100;
+    return n.toLocaleString('en-US') + ' ج.م';
+  }
+  // The order's journey, in the shop's own words. Add a stage here (with its
+  // timestamp field) and both screens follow: the card shows the short label,
+  // the detail screen shows what happens in it.
+  var STAGES = [
+    { key: 'new',   short: 'جديدة',      label: 'استلمنا الطلب', hint: 'سجّلنا الطلب ووزّعناه على الترزي', field: 'invoice_date' },
+    { key: 'work',  short: 'تحت الشغل',  label: 'تحت الشغل',     hint: 'الترزي شغال على القطع',            field: 'work_at' },
+    { key: 'ready', short: 'جاهز',       label: 'جاهز للاستلام', hint: 'الطلب جاهز، تقدر تستلمه من المحل', field: 'ready_at' },
+    { key: 'done',  short: 'تم التسليم', label: 'تم التسليم',    hint: 'استلمت الطلب. شكرًا ليك',          field: 'delivered_at' }
+  ];
+  function stageIndex(o) {
+    var st = String(o.status || '');
+    if (st.indexOf('تسليم') >= 0 || st.indexOf('مستلم') >= 0) return 3;
+    if (st.indexOf('جاهز') >= 0) return 2;
+    if (st.indexOf('شغل') >= 0 || st.indexOf('تنفيذ') >= 0) return 1;
+    return 0;
+  }
+  function stageDate(o, stage) {
+    var v = stage.field ? o[stage.field] : '';
+    if (!v && stage.key === 'new') v = o.invoice_date;
+    return v ? fmtDate(v) : '';
+  }
+  function stageWhen(o, stage) {
+    var v = stage.field ? o[stage.field] : '';
+    if (!v && stage.key === 'new') v = o.invoice_date;
+    return v ? fmtWhen(v) : '';
+  }
+
+  function moneyRow(total, due) {
+    var paid = Math.max(0, total - due);
+    return '<div class="money">' +
+      '<div class="money-cell"><span class="money-label">الإجمالي</span><span class="money-value">' + fmtMoney(total) + '</span></div>' +
+      '<div class="money-cell"><span class="money-label">المدفوع</span><span class="money-value">' + fmtMoney(paid) + '</span></div>' +
+      '<div class="money-cell' + (due > 0 ? ' due' : '') + '"><span class="money-label">المتبقي</span><span class="money-value">' + fmtMoney(due) + '</span></div>' +
+      '</div>';
+  }
+  function piecesList(items) {
+    return (items || []).map(function (it) {
+      return '<div class="piece"><span>' + esc(it.service_name) + '</span><span class="piece-qty">× ' + esc(it.quantity) + '</span></div>';
+    }).join('');
   }
 
   function renderOrders(rows) {
     rows = rows || [];
+    state.data.orders = rows;
+    $('orders-skeleton').hidden = true;
     $('orders-empty').hidden = rows.length > 0;
-    $('orders-list').innerHTML = rows.map(function (o) {
-      var items = (o.items || []).map(function (it) { return esc(it.service_name) + ' × ' + esc(it.quantity); }).join(' · ');
-      return '<div class="card order">' +
-        '<div class="order-head"><span class="order-no">' + esc(o.invoice_number) + '</span>' +
-        '<span class="status">' + esc(o.status) + '</span></div>' +
-        '<div class="muted">' + esc(o.invoice_date) + (o.tailor_name ? ' · ' + esc(o.tailor_name) : '') + '</div>' +
-        (items ? '<div class="order-items">' + items + '</div>' : '') +
-        '<div class="order-foot"><span></span>' +
-        '<span class="amount">' + esc(o.net_total) + ' ج.م</span></div>' +
-        (Number(o.remaining) > 0 ? '<div class="muted">المتبقي: ' + esc(o.remaining) + ' ج.م</div>' : '') +
+    $('orders-count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' طلب' : ' طلبات') : '';
+    $('orders-list').innerHTML = rows.map(function (o, idx) {
+      var at = stageIndex(o);
+      var steps = STAGES.map(function (st, i) {
+        var state = i < at ? 'done' : (i === at ? 'current' : 'pending');
+        var when = i <= at ? stageDate(o, st) : '';
+        return '<div class="track-step ' + state + '"><span class="track-dot"></span>' +
+          '<span class="track-label">' + esc(st.short) + '</span>' +
+          (when ? '<span class="track-when">' + esc(when) + '</span>' : '') + '</div>';
+      }).join('');
+      var now = STAGES[at];
+      return '<div class="card order" data-idx="' + idx + '">' +
+        '<div class="order-top"><span class="order-no">' + esc(o.invoice_number) + '</span>' +
+        '<span class="order-date">' + esc(fmtDate(o.invoice_date)) + '</span></div>' +
+        '<div class="track">' + steps + '</div>' +
+        '<div class="now"><span class="now-dot"></span><span class="now-text">' + esc(now.hint) + '</span></div>' +
+        '<div class="order-items">' + piecesList(o.items) + '</div>' +
+        moneyRow(Number(o.net_total || 0), Number(o.remaining || 0)) +
+        (o.tailor_name ? '<div class="order-tailor">الترزي: ' + esc(o.tailor_name) + '</div>' : '') +
         '</div>';
     }).join('');
+    Array.prototype.forEach.call($('orders-list').querySelectorAll('.order'), function (el) {
+      el.addEventListener('click', function () { openDetail(rows[Number(el.getAttribute('data-idx'))]); });
+    });
+  }
+
+  function openDetail(o) {
+    if (!o) return;
+    var at = stageIndex(o);
+    var timeline = STAGES.map(function (st, i) {
+      var state = i < at ? 'done' : (i === at ? 'current' : 'pending');
+      var last = i === STAGES.length - 1;
+      var when = i <= at ? stageWhen(o, st) : '';
+      return '<div class="tl-row ' + state + '">' +
+        '<div class="tl-rail"><span class="tl-dot"></span>' + (last ? '' : '<span class="tl-line"></span>') + '</div>' +
+        '<div class="tl-body"><div class="tl-label">' + esc(st.label) + '</div>' +
+        (i === at ? '<div class="tl-hint">' + esc(st.hint) + '</div>' : '') +
+        '<div class="tl-when">' + esc(when || 'لسه') + '</div></div></div>';
+    }).join('');
+    var total = Number(o.net_total || 0), due = Number(o.remaining || 0);
+    var atWhen = stageWhen(o, STAGES[at]);
+    $('view-detail').innerHTML =
+      '<div class="detail-bar"><button class="back" id="detail-back" type="button">' +
+        '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +
+      '<span class="detail-no">' + esc(o.invoice_number) + '</span></div>' +
+      '<div class="detail-status' + (at >= 2 ? ' ready' : '') + '">' + esc(o.status || 'جديدة') + '</div>' +
+      '<div class="detail-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
+      '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>' +
+      '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
+        (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
+      '</div>' +
+      '<div class="detail-actions"><button class="btn secondary" id="detail-chat" type="button">كلّم المحل</button></div>';
+    setView('detail');
+    $('detail-back').addEventListener('click', function () { setView('orders'); });
+    $('detail-chat').addEventListener('click', function () { setView('chat'); });
   }
 
   function renderNotifications(rows) {
@@ -170,10 +282,15 @@
     if (!state.token) return;
     var view = state.view;
     var jobs = [];
+    if (view === 'orders' && !(state.data.orders && state.data.orders.length)) {
+      $('orders-skeleton').hidden = false;
+      $('orders-empty').hidden = true;
+      $('orders-error').hidden = true;
+    }
     if (view === 'orders') {
       jobs.push(call('cust_me', {}).then(function (me) {
         $('hero-name').textContent = (me && me.name) || 'بيك';
-        $('hero-points').textContent = 'نقاطك: ' + ((me && me.points_balance) || 0);
+        $('hero-points').textContent = ((me && me.points_balance) || 0) + ' نقطة';
         store('me', me);
       }));
       jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); }));
@@ -187,7 +304,23 @@
     return Promise.all(jobs).then(function () { setOnline(true); }).catch(function () {
       setOnline(false);
       // Offline: show the last data the phone saw.
-      if (view === 'orders') { renderOrders(state.data.orders || load('orders')); var me = load('me'); if (me) { $('hero-name').textContent = me.name || 'بيك'; $('hero-points').textContent = 'نقاطك: ' + (me.points_balance || 0); } }
+      if (view === 'orders') {
+        var cached = state.data.orders || load('orders');
+        if (cached && cached.length) { renderOrders(cached); }
+        else {
+          // nothing cached and the shop's server did not answer: say so, do not pretend it is empty
+          $('orders-skeleton').hidden = true;
+          $('orders-empty').hidden = true;
+          $('orders-list').innerHTML = '';
+          $('orders-error').hidden = false;
+          setOnline(false, 'لا يوجد اتصال');
+        }
+        var me = load('me');
+        if (me) {
+          $('hero-name').textContent = me.name || 'بيك';
+          $('hero-points').textContent = (me.points_balance || 0) + ' نقطة';
+        }
+      }
       if (view === 'notifications') renderNotifications(load('notifications'));
       if (view === 'chat') renderChat(load('chat'));
       if (view === 'points') renderPoints(load('points'));
@@ -212,6 +345,13 @@
 
   window.addEventListener('online', function () { refresh(); });
   window.addEventListener('offline', function () { setOnline(false); });
+  if ($('orders-retry')) {
+    $('orders-retry').addEventListener('click', function () {
+      $('orders-error').hidden = true;
+      $('orders-skeleton').hidden = false;
+      refresh();
+    });
+  }
   setInterval(function () { if (state.token && !document.hidden) refresh(); }, 30000);
 
   if ('serviceWorker' in navigator) {

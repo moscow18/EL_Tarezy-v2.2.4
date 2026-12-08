@@ -135,6 +135,7 @@
   }
 
   function renderChat(rows) {
+    if (!rows || !rows.length) { $('chat-list').innerHTML = '<div class="empty">ابدأ محادثة مع المحل</div>'; return; }
     rows = rows || [];
     $('chat-list').innerHTML = rows.map(function (m) {
       return '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + '">' + esc(m.body) + '</div>';

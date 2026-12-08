@@ -164,6 +164,7 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   font-size: 3rem; font-weight: 700; text-align: center;
   letter-spacing: -0.02em; font-variant-numeric: tabular-nums;
 }
+#points-balance + .muted { text-align: center; }
 .tiers { margin-top: 16px; border-top: 1px solid var(--separator); padding-top: 4px; }
 .tier, .row {
   display: flex; justify-content: space-between; gap: 12px;

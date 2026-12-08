@@ -79,6 +79,7 @@
     var pass = $('auth-pass').value;
     var name = $('auth-name').value.trim();
     if (!phone || !pass) { authMessage('اكتب رقم الموبايل وكلمة المرور'); return; }
+    if (!/^01[0125][0-9]{8}$/.test(phone)) { authMessage('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); return; }
     authMessage('');
     var fn = mode === 'login' ? 'cust_login' : 'cust_signup';
     var args = mode === 'login'

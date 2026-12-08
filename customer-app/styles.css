@@ -51,6 +51,8 @@
 * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
 html { font-size: 100%; -webkit-text-size-adjust: 100%; }
 html, body { margin: 0; padding: 0; background: var(--bg); color: var(--label); }
+html, body { max-width: 100%; overflow-x: hidden; }
+
 body {
   font-family: var(--font);
   font-size: var(--text-body);

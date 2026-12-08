@@ -367,6 +367,14 @@
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});
+  // A new shell taking over means the page in hand was built from older files:
+  // reload once so markup and assets come from the same build.
+  var reloadedForShell = false;
+  navigator.serviceWorker.addEventListener('controllerchange', function () {
+    if (reloadedForShell) return;
+    reloadedForShell = true;
+    location.reload();
+  });
   }
 
   var saved = load('token');

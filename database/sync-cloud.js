@@ -28,6 +28,15 @@ function migrate(db, runSafe) {
     created_at  TEXT DEFAULT (datetime('now'))
   )`);
 
+  // 1b. Older copies may already carry a slimmer app_chat (the LAN tailor chat),
+  // so every column this sync needs is added if it is missing.
+  runSafe('ALTER TABLE app_chat ADD COLUMN cloud_id TEXT');
+  runSafe('ALTER TABLE app_chat ADD COLUMN client_id TEXT');
+  runSafe('ALTER TABLE app_chat ADD COLUMN from_shop INTEGER DEFAULT 1');
+  runSafe('ALTER TABLE app_chat ADD COLUMN created_at TEXT');
+  runSafe('ALTER TABLE customer_notifications ADD COLUMN cloud_id TEXT');
+  runSafe('ALTER TABLE customer_notifications ADD COLUMN invoice_id INTEGER');
+
   // 2. One cloud uuid per mirrored row. Filled on first push.
   for (const t of MIRRORED) runSafe(`ALTER TABLE ${t} ADD COLUMN cloud_id TEXT`);
   for (const t of MIRRORED) {

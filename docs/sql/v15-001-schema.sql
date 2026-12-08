@@ -518,6 +518,13 @@ begin
         position = excluded.position;
 
     when 'customer_notifications' then
+      -- One notification per invoice and title: a re-run or a restored backup
+      -- replaces it instead of stacking a second identical one in the app.
+      delete from customer_notifications
+       where shop_id = p_shop
+         and title = r->>'title'
+         and invoice_id is not distinct from nullif(r->>'invoice_id','')::uuid
+         and id <> (r->>'id')::uuid;
       insert into customer_notifications (id, shop_id, customer_id, invoice_id, title, body, created_at)
       values ((r->>'id')::uuid, p_shop,
         coalesce(

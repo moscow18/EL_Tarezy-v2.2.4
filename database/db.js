@@ -1668,9 +1668,11 @@ function setupIpcHandlers(ipcMain, app) {
     try {
       db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run(status, invoiceId);
       try {
-        require('./sync-cloud').markReadyIfNeeded(db, invoiceId, status);
+        const syncCloud = require('./sync-cloud');
+        syncCloud.markReadyIfNeeded(db, invoiceId, status);
+        syncCloud.markDeliveredIfNeeded(db, invoiceId, status);
       } catch (notifyErr) {
-        console.warn('[sync] ready notification skipped:', notifyErr.message);
+        console.warn('[sync] status hook skipped:', notifyErr.message);
       }
       return { success: true };
     } catch (err) {

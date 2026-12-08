@@ -117,4 +117,18 @@ function markReadyIfNeeded(db, invoiceId, status) {
   return true;
 }
 
-module.exports = { migrate, markReadyIfNeeded, READY_STATUSES, MIRRORED, SHOP_LEVEL };
+// The customer app dates the last stage from delivered_at, so the moment an
+// order is marked delivered is the moment that column gets its value. One
+// write, never overwritten: a re-save or a second status change keeps the
+// original handover time.
+const DELIVERED_STATUSES = ['تم التسليم'];
+
+function markDeliveredIfNeeded(db, invoiceId, status) {
+  if (!DELIVERED_STATUSES.includes(String(status || '').trim())) return false;
+  const inv = db.prepare('SELECT id, delivered_at FROM invoices WHERE id = ?').get(invoiceId);
+  if (!inv || inv.delivered_at) return false;
+  db.prepare("UPDATE invoices SET delivered_at = datetime('now') WHERE id = ?").run(invoiceId);
+  return true;
+}
+
+module.exports = { migrate, markReadyIfNeeded, markDeliveredIfNeeded, READY_STATUSES, DELIVERED_STATUSES, MIRRORED, SHOP_LEVEL };

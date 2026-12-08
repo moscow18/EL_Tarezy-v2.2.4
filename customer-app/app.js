@@ -279,13 +279,46 @@
 
   function renderPoints(p) {
     p = p || {};
-    $('points-balance').textContent = p.balance || 0;
-    $('points-tiers').innerHTML = (p.tiers || []).map(function (t) {
-      return '<div class="tier"><span>' + esc(t.points_required) + ' نقطة</span><span>' + esc(t.discount_percent) + '% خصم</span></div>';
-    }).join('');
-    $('points-ledger').innerHTML = (p.ledger || []).map(function (l) {
+    var bal = Number(p.balance) || 0;
+    var settings = p.settings || {};
+    var tiers = (p.tiers || []).slice().sort(function (a, b) { return a.points_required - b.points_required; });
+    var next = null, reached = null;
+    for (var i = 0; i < tiers.length; i++) {
+      if (tiers[i].points_required <= bal) reached = tiers[i];
+      else if (!next) next = tiers[i];
+    }
+    $('points-balance').textContent = bal.toLocaleString('en-US');
+    $('points-caption').textContent = 'نقطة';
+    var line;
+    if (settings.enabled === false) line = 'برنامج النقاط متوقف دلوقتي في المحل.';
+    else if (next) line = 'فاضل ' + (next.points_required - bal) + ' نقطة وتوصل لخصم ' + next.discount_percent + '%';
+    else if (reached) line = 'وصلت لأعلى خصم: ' + reached.discount_percent + '%';
+    else line = 'أول ما تجمع نقاط هتلاقي الخصومات هنا.';
+    $('points-next').textContent = line;
+    var track = $('points-track');
+    if (tiers.length && settings.enabled !== false) {
+      var base = reached ? reached.points_required : 0;
+      var target = next ? next.points_required : base;
+      var pct = target > base ? Math.max(0, Math.min(100, ((bal - base) / (target - base)) * 100)) : 100;
+      $('points-fill').style.width = pct.toFixed(1) + '%';
+      track.hidden = false;
+    } else {
+      track.hidden = true;
+    }
+    $('points-tiers').innerHTML = tiers.length ? tiers.map(function (t) {
+      var on = bal >= t.points_required;
+      return '<div class="tier' + (on ? ' tier-on' : '') + '">' +
+        '<span class="tier-name">خصم ' + esc(t.discount_percent) + '%</span>' +
+        '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + (t.points_required - bal) + ' نقطة') + '</span>' +
+        '</div>';
+    }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';
+    var led = p.ledger || [];
+    $('points-empty').hidden = led.length > 0;
+    $('points-ledger').innerHTML = led.map(function (l) {
       var pts = Number(l.points) || 0;
-      return '<div class="row"><span>' + esc(l.note || l.kind) + '</span><span>' + (pts > 0 ? '+' : '') + esc(pts) + '</span></div>';
+      return '<div class="row"><span class="row-main">' + esc(l.note || l.kind || '') +
+        '<span class="row-date">' + esc(fmtDate(l.created_at)) + '</span></span>' +
+        '<span class="pts' + (pts < 0 ? ' minus' : '') + '">' + (pts > 0 ? '+' : '') + esc(pts) + '</span></div>';
     }).join('');
   }
 

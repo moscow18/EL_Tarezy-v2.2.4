@@ -6,7 +6,7 @@
 <meta name="theme-color" content="#111111">
 <title>الترزي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=3">
+<link rel="stylesheet" href="styles.css?v=4">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -89,12 +89,17 @@
 
     <section id="view-points" class="view" hidden>
       <div class="sectionhead"><h1 class="section-title">النقاط</h1></div>
-      <div class="card">
+      <div class="card points-card">
         <div class="points-big" id="points-balance">0</div>
-        <div class="muted">نقطة</div>
-        <div id="points-tiers" class="tiers"></div>
+        <div class="muted" id="points-caption">نقطة</div>
+        <div class="points-next" id="points-next"></div>
+        <div class="points-track" id="points-track" hidden><span id="points-fill"></span></div>
       </div>
+      <div class="sectionhead"><h2 class="section-title section-title-sm">الشرائح</h2></div>
+      <div class="card"><div id="points-tiers" class="tiers"></div></div>
+      <div class="sectionhead"><h2 class="section-title section-title-sm">آخر الحركة</h2></div>
       <div id="points-ledger" class="list"></div>
+      <div id="points-empty" class="empty" hidden>لسه مفيش نقاط. أول فاتورة من المحل بتحسبلك نقاط.</div>
     </section>
   </main>
 
@@ -106,7 +111,7 @@
   </nav>
 </div>
 
-<script src="config.js?v=3"></script>
-<script src="app.js?v=3"></script>
+<script src="config.js?v=4"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

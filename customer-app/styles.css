@@ -168,6 +168,19 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 }
 #points-balance + .muted { text-align: center; }
 .tiers { margin-top: 16px; border-top: 1px solid var(--separator); padding-top: 4px; }
+.points-card { text-align: center; }
+.points-next { margin-top: 10px; font-size: var(--text-subhead); color: var(--label-2); }
+.points-track { height: 2px; background: var(--separator); border-radius: 1px; margin-top: 14px; overflow: hidden; }
+.points-track span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .35s ease; }
+.section-title-sm { font-size: var(--text-headline); }
+.tier-name { font-weight: 600; }
+.tier-state { color: var(--label-2); font-size: var(--text-footnote); font-variant-numeric: tabular-nums; }
+.tier-on .tier-state { color: var(--accent); }
+.row-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.row-date { color: var(--label-3); font-size: var(--text-caption); }
+.pts { font-variant-numeric: tabular-nums; font-weight: 600; flex: 0 0 auto;
+  direction: ltr; unicode-bidi: isolate; }
+.pts.minus { color: var(--label-2); }
 .tier, .row {
   display: flex; justify-content: space-between; gap: 12px;
   padding: 12px 0; border-bottom: 1px solid var(--separator);

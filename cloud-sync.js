@@ -238,11 +238,19 @@ class CloudSync {
       ).get(rowId);
       if (!row) return null;
       const n = this.ensureCloudId('customer_notifications', row);
+      // The invoice may already be in the cloud under an id this copy has not
+      // adopted yet (restored backup, fresh copy of the same shop data). Send the
+      // local invoice id too so the cloud can match the real row instead of
+      // storing an id nothing points at.
+      let invoiceCloudId = null;
+      if (n.invoice_id) {
+        const inv = this.db.prepare('SELECT id, cloud_id FROM invoices WHERE id = ?').get(n.invoice_id);
+        if (inv) invoiceCloudId = this.ensureCloudId('invoices', inv).cloud_id;
+      }
       return {
         id: n.cloud_id, shop_id: shopId, customer_id: this.customerCloudId(n.customer_id),
         customer_local_id: n.customer_id || null,
-        invoice_id: n.invoice_id ? this.ensureCloudId('invoices',
-          this.db.prepare('SELECT id, cloud_id FROM invoices WHERE id = ?').get(n.invoice_id) || {}).cloud_id : null,
+        invoice_id: invoiceCloudId, invoice_local_id: n.invoice_id || null,
         title: n.title || null, body: n.body || null,
         created_at: toIso(n.created_at)
       };
@@ -339,6 +347,17 @@ class CloudSync {
                       invoices: this.db.prepare('UPDATE invoices SET cloud_id = ? WHERE id = ?') };
         for (const m of res.remap) {
           if (upd[m.table]) upd[m.table].run(m.id, m.local_id);
+        }
+        // Anything already sent in this batch under the old uuid now points at
+        // the wrong id, so send the rows that depend on a remapped invoice again.
+        const requeue = this.db.prepare(
+          "INSERT INTO sync_queue (table_name, row_id, op) VALUES ('customer_notifications', ?, 'update')"
+        );
+        for (const m of res.remap) {
+          if (m.table !== 'invoices') continue;
+          for (const n of this.db.prepare('SELECT id FROM customer_notifications WHERE invoice_id = ?').all(m.local_id)) {
+            requeue.run(n.id);
+          }
         }
       });
     }

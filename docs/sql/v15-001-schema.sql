@@ -432,7 +432,7 @@ end $$;
 
 create or replace function shop_push(p_shop uuid, p_token text, p_batch jsonb, p_seq bigint default 0)
 returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $$
-declare item jsonb; applied int := 0; r jsonb; ex_id uuid; remap jsonb := '[]'::jsonb;
+declare item jsonb; applied int := 0; r jsonb; ex_id uuid; inv_id uuid; remap jsonb := '[]'::jsonb;
 begin
   if not shop_ok(p_shop, p_token) then
     return jsonb_build_object('error', 'unauthorized');
@@ -519,21 +519,31 @@ begin
         position = excluded.position;
 
     when 'customer_notifications' then
+      -- The invoice may already be in the cloud under an id the client has not
+      -- adopted yet (restored backup, fresh copy of the same shop data), so the
+      -- local invoice id wins over the uuid the client invented for it.
+      inv_id := nullif(r->>'invoice_id','')::uuid;
+      if nullif(r->>'invoice_local_id','') is not null then
+        select i.id into ex_id from invoices i
+         where i.shop_id = p_shop and i.local_id = (r->>'invoice_local_id')::int;
+        if ex_id is not null then inv_id := ex_id; end if;
+      end if;
       -- One notification per invoice and title: a re-run or a restored backup
       -- replaces it instead of stacking a second identical one in the app.
       delete from customer_notifications
        where shop_id = p_shop
          and title = r->>'title'
-         and invoice_id is not distinct from nullif(r->>'invoice_id','')::uuid
+         and invoice_id is not distinct from inv_id
          and id <> (r->>'id')::uuid;
       insert into customer_notifications (id, shop_id, customer_id, invoice_id, title, body, created_at)
       values ((r->>'id')::uuid, p_shop,
         coalesce(
           (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
           nullif(r->>'customer_id','')::uuid),
-        nullif(r->>'invoice_id','')::uuid,
+        inv_id,
         r->>'title', r->>'body', coalesce((r->>'created_at')::timestamptz, now()))
-      on conflict (id) do update set title = excluded.title, body = excluded.body;
+      on conflict (id) do update set title = excluded.title, body = excluded.body,
+        invoice_id = excluded.invoice_id;
 
     when 'app_chat' then
       insert into app_chat (id, shop_id, customer_id, from_shop, body, client_id, created_at)

@@ -342,7 +342,8 @@ begin
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'id', i.id, 'invoice_number', i.invoice_number, 'invoice_date', i.invoice_date,
-      'status', i.status, 'qr_token', i.qr_token, 'ready_at', i.ready_at, 'net_total', i.net_total,
+      'status', i.status, 'qr_token', i.qr_token, 'ready_at', i.ready_at,
+      'delivered_at', i.delivered_at, 'net_total', i.net_total,
       'remaining', i.remaining, 'tailor_name', i.tailor_name,
       'items', coalesce((select jsonb_agg(jsonb_build_object('service_name', it.service_name,
                                                              'quantity', it.quantity)

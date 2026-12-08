@@ -197,7 +197,16 @@ function scanInvoice(db, qrToken) {
       LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.qr_token = ?`).get(qrToken || '');
   if (!inv) return null;
   const already = inv.status === READY_STATUS;
-  if (!already) db.prepare("UPDATE invoices SET status=?, ready_at=datetime('now') WHERE id=?").run(READY_STATUS, inv.id);
+  if (!already) {
+    db.prepare("UPDATE invoices SET status=?, ready_at=datetime('now') WHERE id=?").run(READY_STATUS, inv.id);
+    // A scan is the moment the customer has to hear about it: one in-app
+    // notification, which the sync queue then carries to the cloud.
+    try {
+      require('./sync-cloud').markReadyIfNeeded(db, inv.id, READY_STATUS);
+    } catch (e) {
+      console.warn('[scan] notification skipped:', e.message);
+    }
+  }
   return { ...inv, status: READY_STATUS, alreadyReady: already };
 }
 

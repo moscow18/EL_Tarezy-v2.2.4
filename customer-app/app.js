@@ -64,8 +64,18 @@
     el.hidden = !text;
   }
 
+  // Accepts what a phone actually types: +20, 20, spaces, dashes, or the bare
+  // 10-digit number. Everything becomes the local 11-digit form the server expects.
+  function normPhone(v) {
+    var d = String(v || '').replace(/[^0-9]/g, '');
+    if (d.indexOf('0020') === 0) d = d.slice(4);
+    if (d.indexOf('20') === 0 && d.length > 11) d = '0' + d.slice(2);
+    if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+    return d;
+  }
+
   $('auth-submit').addEventListener('click', function () {
-    var phone = $('auth-phone').value.trim();
+    var phone = normPhone($('auth-phone').value);
     var pass = $('auth-pass').value;
     var name = $('auth-name').value.trim();
     if (!phone || !pass) { authMessage('اكتب رقم الموبايل وكلمة المرور'); return; }

@@ -288,12 +288,19 @@ function customerFromToken(db, token) {
     WHERE s.token=? AND s.kind='customer'`).get(token || '') || null;
 }
 // Tailor scan: only after the verified match does "notify" push the message to the customer.
+// Safe to call after scanInvoice (which already writes the in-app notification):
+// the notification is written once per order and the chat line once per body,
+// so a scan can never stack a second copy on the customer's phone.
 function notifyReady(db, invoiceId) {
   const inv = db.prepare('SELECT id, invoice_number, customer_id FROM invoices WHERE id=?').get(invoiceId);
   if (!inv || !inv.customer_id) return null;
   const body = `طلبك رقم ${inv.invoice_number} جاهز للاستلام`;
-  db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)').run(inv.customer_id, inv.id, 'طلبك جاهز', body);
-  db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(inv.customer_id, body);
+  const seen = db.prepare("SELECT id FROM customer_notifications WHERE invoice_id=? AND title='طلبك جاهز'").get(inv.id);
+  if (!seen) {
+    db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)').run(inv.customer_id, inv.id, 'طلبك جاهز', body);
+  }
+  const chatted = db.prepare('SELECT id FROM app_chat WHERE customer_id=? AND body=? LIMIT 1').get(inv.customer_id, body);
+  if (!chatted) db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(inv.customer_id, body);
   return { customer_id: inv.customer_id, body };
 }
 

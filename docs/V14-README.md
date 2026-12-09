@@ -4,7 +4,7 @@ Never merge into main before testing on your real data copy.
 
 ## Run
 1. `npm install` then `npx electron-rebuild` (better-sqlite3), then `npm start`.
-2. The first start migrates your existing database to v20. Additive only: no tables or columns removed. Back up `el-tarzy.db` first anyway (Settings > backup).
+2. The first start migrates your existing database to v22 and adds the V14 tables. Additive only: no tables and no columns are removed. Back up `el-tarzy.db` first anyway (Settings > backup).
 3. The craftsman and customer apps are served by the program on port 3737: `http://<shop-pc-ip>:3737/worker.html` and `/customer.html`. Phones must be on the same Wi-Fi (or use a tunnel). Allow port 3737 in the Windows firewall.
 
 ## What changed
@@ -15,8 +15,13 @@ Never merge into main before testing on your real data copy.
 - V14 flat theme: styles/v14.css.
 
 ## Tests (dummy data only)
-- `node tests/v14-api.test.js`
-- `node tests/migration-flow.test.js <empty-folder-with-a-copy-of-an-old-el-tarzy.db>`
+- `tests/v14-api.test.js` (craftsman and customer API end to end)
+- `tests/migration-flow.test.js <folder-holding-a-copy-of-an-old-el-tarzy.db>`
+- `tests/invoice-fields.test.js` (express and pickup storage, idempotent migration)
+- `tests/delivered-at.test.js` (delivery date stamped once, one notification per order)
+
+better-sqlite3 is built for Electron, so if `node` cannot load it, run the same file with
+`npx electron tests/<file>.test.js`.
 
 ## Known gaps
 - Not yet run in a live Electron window by the builder. Please test on a copy.
@@ -78,3 +83,47 @@ hours (48 by default), used to prefill each new invoice's pickup appointment.
 
 Tests: `node tests/invoice-fields.test.js` (storage, defaults, idempotent migration) and the
 existing `node tests/v14-api.test.js`.
+
+## Hosted customer app and the cloud mirror (Dec 9, 2026)
+
+The customer app is a small installable web app that reads a Supabase mirror, so the customer can
+follow an order from his phone without the shop's network. The shop PC stays the source of truth:
+`cloud-sync.js` pushes only the customer-facing slice (customers, invoices, invoice items,
+notifications, chat, loyalty) and pulls back only what the cloud owns (signups, chat, read flags).
+Prices given by the craftsman, the pickup appointment and everything else internal never leave the PC.
+
+- Live app: https://eltarezy.vercel.app. Branch preview: https://eltarezy-preview.vercel.app. Both
+  read the same Supabase project (`tayemwnxizkldegzvprc`, shop `4f9269cd`), so anything in the
+  preview is in the live app too. What is preview-only is the new interface, not the data.
+- Cloud schema and functions: `docs/sql/v15-001-schema.sql` (`cust_login`, `cust_orders`,
+  `cust_notifications`, `cust_points`, `shop_push`, `shop_pull`). Design notes in
+  `docs/CLOUD-V15-PLAN.md`.
+- What the customer sees: orders with a four stage track (جديدة، تحت الشغل، جاهز للاستلام،
+  تم التسليم), each reached stage dated from the invoice's own columns, the invoice detail, the
+  notifications list, the shop chat and the points screen.
+- One notification per order, ever. A scan writes it once, a second scan changes nothing, and an
+  invoice marked delivered gets `delivered_at` stamped once.
+- Sync is off until it is configured. With `sync_config` empty the program behaves exactly like
+  today, offline, with nothing queued to the cloud.
+
+## Before merging to main
+
+1. Restore a backup of the real data into a test folder and run the branch against it with
+   `run-on-copy.bat` (see "Test mode" above). Test mode blocks the network on purpose.
+2. Check in this order: start and log in, add a tailor and open the craftsman app, create a
+   craftsman invoice, price it in POS, scan its QR, sell to a customer who has points, mark the
+   order delivered, open the daily report and print.
+3. Only after that, turn sync on for one customer-facing test and confirm the customer app shows
+   the order and the ready notification.
+4. The branch is additive: every migration only adds columns and tables, so restoring a pre-merge
+   backup is a clean way back if anything looks wrong.
+
+### Waiting on your word
+
+- When to remove the test data from the Supabase project (the test customer, the test invoices and
+  the two fixtures). Nothing is deleted until you say so.
+- Whether to add a `work_at` timestamp so تحت الشغل can carry a date. Today the system records only
+  the invoice date, `ready_at` and `delivered_at`, and the track never draws a date it does not have.
+- The loyalty extras from the design notes (2000 = 30%, expiry, silver and gold) stay unbuilt until
+  you confirm them.
+- The 14 branch names for the deck. The deck itself is built and held.

@@ -185,6 +185,11 @@
   // A stage is reached when the invoice has moved to it or past it. Its date is
   // printed only if the database actually holds one; a reached stage with no
   // timestamp stays blank rather than pretending.
+  // الفاتورة المرتجعة مش في مسار الشغل، فمنعرضهاش كأنها لسه في الأول
+  function isReturned(o) {
+    return /مرتجع|ملغي|ملغى/.test(String((o && o.status) || ''));
+  }
+
   function stagesFor(o) {
     var at = stageIndex(o);
     return STAGES.map(function (st, i) {
@@ -250,7 +255,7 @@
         '<div class="orow-mid"><span class="orow-status">' + esc(o.status || now.label) + '</span>' +
         (due > 0 ? '<span class="orow-due">' + esc(fmtMoney(due)) + '</span>' : '') + '</div>' +
         '<div class="orow-meta">' + piecesInline(o.items) + '</div>' +
-        '<div class="orow-bar"><i class="' + (at >= STAGES.length - 1 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
+        (isReturned(o) ? '' : '<div class="orow-bar"><i class="' + (at >= STAGES.length - 1 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>') +
         '</div>';
     }).join('');
     Array.prototype.forEach.call($('orders-list').querySelectorAll('.orow'), function (el) {
@@ -321,7 +326,7 @@
         '<div class="dhero-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
         (due > 0 ? '<div class="dhero-due">المتبقي ' + fmtMoney(due) + '</div>' : '') +
       '</div>' +
-      '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>' +
+      (isReturned(o) ? '' : '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>') +
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +

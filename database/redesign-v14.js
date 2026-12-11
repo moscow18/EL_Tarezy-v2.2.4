@@ -15,6 +15,7 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN qr_token TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN is_held INTEGER DEFAULT 0");
   runSafe("ALTER TABLE invoices ADD COLUMN ready_at TEXT");
+  runSafe("ALTER TABLE invoices ADD COLUMN work_at TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN delivered_at TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN points_earned INTEGER DEFAULT 0");
   runSafe("ALTER TABLE invoices ADD COLUMN points_redeemed INTEGER DEFAULT 0");

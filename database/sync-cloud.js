@@ -117,6 +117,19 @@ function markReadyIfNeeded(db, invoiceId, status) {
   return true;
 }
 
+// تحت الشغل is a stage the customer app dates, so the column is filled the
+// first time an order is in the workshop and never rewritten afterwards. An
+// invoice saved with the default status counts as entering the workshop then.
+const WORK_STATUSES = ['تحت الشغل', 'قيد التنفيذ'];
+
+function markWorkIfNeeded(db, invoiceId, status) {
+  if (!WORK_STATUSES.includes(String(status || '').trim())) return false;
+  const inv = db.prepare('SELECT id, work_at FROM invoices WHERE id = ?').get(invoiceId);
+  if (!inv || inv.work_at) return false;
+  db.prepare("UPDATE invoices SET work_at = datetime('now') WHERE id = ?").run(invoiceId);
+  return true;
+}
+
 // The customer app dates the last stage from delivered_at, so the moment an
 // order is marked delivered is the moment that column gets its value. One
 // write, never overwritten: a re-save or a second status change keeps the
@@ -131,4 +144,4 @@ function markDeliveredIfNeeded(db, invoiceId, status) {
   return true;
 }
 
-module.exports = { migrate, markReadyIfNeeded, markDeliveredIfNeeded, READY_STATUSES, DELIVERED_STATUSES, MIRRORED, SHOP_LEVEL };
+module.exports = { migrate, markReadyIfNeeded, markWorkIfNeeded, markDeliveredIfNeeded, READY_STATUSES, DELIVERED_STATUSES, WORK_STATUSES, MIRRORED, SHOP_LEVEL };

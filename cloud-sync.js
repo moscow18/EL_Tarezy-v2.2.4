@@ -204,6 +204,7 @@ class CloudSync {
         invoice_date: toDate(inv.invoice_date),
         status: inv.status || null,
         qr_token: inv.qr_token || null,
+        work_at: toIso(inv.work_at),
         ready_at: toIso(inv.ready_at),
         delivered_at: toIso(inv.delivered_at),
         net_total: inv.net_total || 0,

@@ -18,6 +18,8 @@ assert.ok(r.success, r.error);
 const id = r.data.invoiceId;
 
 assert.strictEqual(db.prepare('SELECT delivered_at FROM invoices WHERE id=?').get(id).delivered_at, null, 'new invoice has a delivery date');
+const workAt = db.prepare('SELECT work_at FROM invoices WHERE id=?').get(id).work_at;
+assert.ok(workAt, 'work_at not stamped when the invoice entered the workshop');
 
 h.call('db:updateInvoiceStatus', id, 'جاهز للاستلام');
 const ready = db.prepare('SELECT ready_at, delivered_at FROM invoices WHERE id=?').get(id);
@@ -33,5 +35,8 @@ const d1 = db.prepare('SELECT delivered_at FROM invoices WHERE id=?').get(id).de
 assert.ok(d1, 'delivered_at not stamped on delivery');
 h.call('db:updateInvoiceStatus', id, 'تم التسليم');
 assert.strictEqual(db.prepare('SELECT delivered_at FROM invoices WHERE id=?').get(id).delivered_at, d1, 'delivered_at overwritten');
+
+h.call('db:updateInvoiceStatus', id, 'تحت الشغل');
+assert.strictEqual(db.prepare('SELECT work_at FROM invoices WHERE id=?').get(id).work_at, workAt, 'work_at overwritten');
 
 console.log('ALL OK delivered_at');

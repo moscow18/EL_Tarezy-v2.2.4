@@ -1350,6 +1350,12 @@ function setupIpcHandlers(ipcMain, app) {
         db.prepare('UPDATE invoices SET is_held = ? WHERE id = ?').run(invoiceData.is_held ? 1 : 0, invoiceId);
         if (inheritedQr) db.prepare('UPDATE invoices SET qr_token = ? WHERE id = ?').run(inheritedQr, invoiceId);
         v14.ensureQrToken(db, invoiceId);
+        // A new invoice enters the workshop now, which is the date the customer
+        // app prints under تحت الشغل.
+        try {
+          const st = db.prepare('SELECT status FROM invoices WHERE id = ?').get(invoiceId);
+          require('./sync-cloud').markWorkIfNeeded(db, invoiceId, st && st.status);
+        } catch (workErr) { console.warn('[work] work_at skipped:', workErr.message); }
         if (!invoiceData.is_held) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
           if (loy.redeemed) {
@@ -1669,6 +1675,7 @@ function setupIpcHandlers(ipcMain, app) {
       db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run(status, invoiceId);
       try {
         const syncCloud = require('./sync-cloud');
+        syncCloud.markWorkIfNeeded(db, invoiceId, status);
         syncCloud.markReadyIfNeeded(db, invoiceId, status);
         syncCloud.markDeliveredIfNeeded(db, invoiceId, status);
       } catch (notifyErr) {

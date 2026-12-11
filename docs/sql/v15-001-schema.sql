@@ -54,6 +54,7 @@ create table if not exists invoices (
   invoice_date   date,
   status         text,
   qr_token       text,
+  work_at        timestamptz,
   ready_at       timestamptz,
   delivered_at   timestamptz,
   net_total      numeric(12,2) default 0,
@@ -342,7 +343,7 @@ begin
   return coalesce((
     select jsonb_agg(jsonb_build_object(
       'id', i.id, 'invoice_number', i.invoice_number, 'invoice_date', i.invoice_date,
-      'status', i.status, 'qr_token', i.qr_token, 'ready_at', i.ready_at,
+      'status', i.status, 'qr_token', i.qr_token, 'work_at', i.work_at, 'ready_at', i.ready_at,
       'delivered_at', i.delivered_at, 'net_total', i.net_total,
       'remaining', i.remaining, 'tailor_name', i.tailor_name,
       'items', coalesce((select jsonb_agg(jsonb_build_object('service_name', it.service_name,
@@ -475,14 +476,14 @@ begin
         remap := remap || jsonb_build_object('table', 'invoices', 'local_id', (r->>'local_id')::int, 'id', ex_id);
       end if;
       insert into invoices (id, shop_id, local_id, invoice_number, customer_id, tailor_name,
-        invoice_date, status, qr_token, ready_at, delivered_at, net_total, amount_paid, remaining,
+        invoice_date, status, qr_token, work_at, ready_at, delivered_at, net_total, amount_paid, remaining,
         is_held, needs_pricing, points_earned, points_redeemed, is_deleted, updated_at)
       values (ex_id, p_shop, (r->>'local_id')::int, r->>'invoice_number',
         coalesce(
           (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
           nullif(r->>'customer_id','')::uuid),
         r->>'tailor_name', (r->>'invoice_date')::date,
-        r->>'status', r->>'qr_token', (r->>'ready_at')::timestamptz, (r->>'delivered_at')::timestamptz,
+        r->>'status', r->>'qr_token', (r->>'work_at')::timestamptz, (r->>'ready_at')::timestamptz, (r->>'delivered_at')::timestamptz,
         coalesce((r->>'net_total')::numeric,0), coalesce((r->>'amount_paid')::numeric,0),
         coalesce((r->>'remaining')::numeric,0), coalesce((r->>'is_held')::boolean,false),
         coalesce((r->>'needs_pricing')::boolean,false), coalesce((r->>'points_earned')::int,0),
@@ -490,7 +491,7 @@ begin
       on conflict (id) do update set
         invoice_number = excluded.invoice_number, customer_id = excluded.customer_id,
         tailor_name = excluded.tailor_name, invoice_date = excluded.invoice_date,
-        status = excluded.status, qr_token = excluded.qr_token, ready_at = excluded.ready_at, delivered_at = excluded.delivered_at,
+        status = excluded.status, qr_token = excluded.qr_token, work_at = excluded.work_at, ready_at = excluded.ready_at, delivered_at = excluded.delivered_at,
         net_total = excluded.net_total, amount_paid = excluded.amount_paid,
         remaining = excluded.remaining, is_held = excluded.is_held,
         needs_pricing = excluded.needs_pricing, points_earned = excluded.points_earned,

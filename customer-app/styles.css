@@ -501,3 +501,31 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .orow-bar { margin-top: 11px; height: 2px; background: var(--separator); border-radius: 2px; overflow: hidden; }
 .orow-bar i { display: block; height: 100%; background: var(--accent); }
 .orow-bar i.done { background: var(--label-3); }
+
+/* login: same opening as the home screen, then the form on the page */
+#screen-auth { gap: 0; }
+.ahero {
+  position: relative; overflow: hidden; background: #0E0E0E; color: #fff;
+  border-radius: 28px; padding: 36px 22px 32px; text-align: center; margin-bottom: 26px;
+  animation: rise .5s cubic-bezier(.2,.7,.2,1) both;
+}
+.ahero-mark {
+  position: absolute; inset: 0; background: currentColor; color: #fff; opacity: .05;
+  -webkit-mask: url(logo-mark.png) no-repeat center 62% / auto 150%;
+  mask: url(logo-mark.png) no-repeat center 62% / auto 150%;
+}
+.ahero-title { position: relative; font-size: 2.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
+.ahero-sub { position: relative; margin-top: 10px; color: rgba(255,255,255,.66); font-size: var(--text-subhead); }
+.auth-form { display: block; }
+.auth-form .tabs {
+  display: flex; gap: 24px; background: none; padding: 0; border-radius: 0;
+  border-bottom: 1px solid var(--separator); margin-bottom: 24px;
+}
+.auth-form .tab {
+  flex: 0 0 auto; min-height: 0; padding: 0 0 12px; background: none; box-shadow: none; border-radius: 0;
+  font-size: var(--text-body); font-weight: 500; color: var(--label-3);
+}
+.auth-form .tab.active {
+  background: none; box-shadow: none; color: var(--label); font-weight: 700;
+  border-bottom: 2px solid var(--accent);
+}

@@ -6,7 +6,8 @@
 <meta name="theme-color" content="#111111">
 <title>الترزي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=7">
+<link rel="stylesheet" href="fonts/fonts.css?v=9">
+<link rel="stylesheet" href="styles.css?v=9">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -51,6 +52,18 @@
       <div class="sectionhead">
         <h1 class="section-title">طلباتك</h1>
         <span id="orders-count" class="section-count"></span>
+      </div>
+
+      <div id="orders-hero" class="hero" hidden>
+        <div class="hero-media"><span class="hero-mark"></span></div>
+        <div class="hero-eyebrow">طلبك الحالي</div>
+        <div class="hero-status" id="hero-status">—</div>
+        <div class="hero-meta" id="hero-meta"></div>
+        <button class="hero-cta" id="hero-cta" type="button">شوف الطلب</button>
+      </div>
+
+      <div id="orders-tiles-wrap" class="tiles-wrap" hidden>
+        <div id="orders-tiles" class="tiles"></div>
       </div>
 
       <div id="orders-skeleton" class="skel" hidden>
@@ -133,7 +146,7 @@
   </nav>
 </div>
 
-<script src="config.js?v=7"></script>
-<script src="app.js?v=7"></script>
+<script src="config.js?v=9"></script>
+<script src="app.js?v=9"></script>
 </body>
 </html>

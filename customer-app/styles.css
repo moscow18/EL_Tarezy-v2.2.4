@@ -4,7 +4,7 @@
    Arabic natively and the text follows the person's text-size setting. */
 :root {
   /* ── THE ONE LINE THAT SETS THIS APP'S FONT ── */
-  --font: -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Arabic", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --font: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
 
   /* Brand (unchanged) */
   --brand: #111111;
@@ -246,6 +246,22 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 }
 
 /* ── section heading ── */
+/* the order that matters right now, in his own colours: dark surface, big
+   status, one pill. The list underneath holds the rest. */
+.hero {
+  background: var(--brand-surface); color: var(--on-brand-surface);
+  border-radius: 24px; padding: 22px 22px 20px; margin: 4px 0 16px;
+}
+.hero-eyebrow { font-size: var(--text-caption); color: rgba(255,255,255,.58); }
+.hero-status { font-size: 2.125rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1.1; margin: 8px 0 10px; }
+.hero-meta { font-size: var(--text-footnote); color: rgba(255,255,255,.66); line-height: 1.45; }
+.hero-cta {
+  display: block; width: 100%; min-height: 48px; margin-top: 18px;
+  border: 0; border-radius: 999px; background: var(--on-brand-surface); color: #111111;
+  font: inherit; font-size: var(--text-subhead); font-weight: 600;
+}
+.hero-cta:active { opacity: .86; }
+
 .sectionhead { display: flex; align-items: baseline; justify-content: space-between; margin: 4px 0 12px; }
 .section-title { font-size: var(--text-title2); font-weight: 700; margin: 0; letter-spacing: -0.01em; }
 .section-count { font-size: var(--text-footnote); color: var(--label-2); font-variant-numeric: tabular-nums; }
@@ -320,7 +336,7 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .detail-card .money { border-top: 0; margin-top: 0; padding: 12px 0 14px; }
 
 .detail-actions {
-  position: sticky; bottom: 0; z-index: 5;
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 20; z-index: 5;
   display: flex; gap: 10px;
   margin: 4px calc(-1 * var(--gutter)) 0;
   padding: 10px var(--gutter) calc(10px + env(safe-area-inset-bottom));
@@ -366,3 +382,78 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   font-size: var(--text-subhead);
 }
 .detail-card .detail-meta span:first-child { color: var(--label-2); }
+
+
+/* ── الشاشة الأولى: هيرو غامق بنص كبير وزرار واحد، وشرايط قطع تحته ── */
+.hero {
+  position: relative; overflow: hidden; isolation: isolate;
+  background: #0E0E0E; color: #fff;
+  border: 1px solid rgba(255,255,255,.07);
+  border-radius: 28px; padding: 26px 22px 22px; margin: 4px 0 18px;
+  min-height: 316px; display: flex; flex-direction: column; justify-content: flex-end;
+  animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-media {
+  position: absolute; inset: -18% -12% 46% -12%; z-index: -1;
+  display: flex; align-items: center; justify-content: center; pointer-events: none;
+}
+.hero-mark {
+  width: 82%; aspect-ratio: 4 / 3; background-color: #fff; opacity: .07;
+  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
+  mask: url(logo-mark.png) no-repeat center / contain;
+  animation: drift 22s ease-in-out infinite alternate;
+}
+@keyframes drift { from { transform: scale(1) translate3d(0,0,0) } to { transform: scale(1.14) translate3d(-2%,-3%,0) } }
+.hero-eyebrow { font-size: var(--text-caption); color: rgba(255,255,255,.6); letter-spacing: .01em; }
+.hero-status {
+  font-size: 2.875rem; font-weight: 700; line-height: .98; letter-spacing: -0.03em;
+  margin: 10px 0 12px; animation: rise .55s .06s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-meta { font-size: var(--text-footnote); color: rgba(255,255,255,.68); line-height: 1.45; animation: rise .55s .1s cubic-bezier(.2,.7,.2,1) both; }
+.hero-cta {
+  display: block; width: 100%; min-height: 52px; margin-top: 20px;
+  border: 0; border-radius: 999px; background: #fff; color: #111;
+  font: inherit; font-size: var(--text-subhead); font-weight: 600;
+  transition: transform .16s ease, opacity .16s ease;
+  animation: rise .55s .14s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-cta:active { transform: scale(.975); opacity: .9; }
+@keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+
+.tiles-wrap { margin: 0 0 18px; }
+.tiles {
+  display: flex; gap: 12px; overflow-x: auto; padding: 2px 0 6px;
+  scroll-snap-type: x mandatory; -webkit-overflow-scrolling: touch;
+  scrollbar-width: none;
+}
+.tiles::-webkit-scrollbar { display: none; }
+.tile { flex: 0 0 auto; width: 96px; scroll-snap-align: start; animation: rise .5s cubic-bezier(.2,.7,.2,1) both; }
+.tile-face {
+  width: 96px; height: 96px; border-radius: 22px; display: flex; align-items: center; justify-content: center;
+  background: var(--card); border: 1px solid var(--line, rgba(0,0,0,.06));
+  font-size: 1.75rem; font-weight: 700; color: var(--label-2); letter-spacing: -0.02em;
+  transition: transform .18s ease;
+}
+.tile:active .tile-face { transform: scale(.96); }
+.tile-label { margin-top: 8px; font-size: var(--text-caption); color: var(--label-2); text-align: center; line-height: 1.3; }
+.tile:nth-child(1) { animation-delay: .04s } .tile:nth-child(2) { animation-delay: .09s }
+.tile:nth-child(3) { animation-delay: .14s } .tile:nth-child(4) { animation-delay: .19s }
+
+#view-detail { padding-bottom: 104px; }
+/* شريط الإجراء مثبت تحت في شاشة الطلب */
+.detail-actions {
+  position: sticky; bottom: 0; margin: 0 calc(-1 * var(--gutter)); padding: 12px var(--gutter) calc(12px + env(safe-area-inset-bottom));
+  background: color-mix(in srgb, var(--bg) 86%, transparent);
+  backdrop-filter: saturate(180%) blur(18px); -webkit-backdrop-filter: saturate(180%) blur(18px);
+  border-top: 1px solid var(--line, rgba(0,0,0,.06));
+}
+.view { animation: fadein .22s ease both; }
+@keyframes fadein { from { opacity: .4 } to { opacity: 1 } }
+@media (prefers-reduced-motion: reduce) {
+  .hero, .hero-status, .hero-meta, .hero-cta, .tile, .view, .hero-mark { animation: none !important }
+}
+
+/* last word on the pinned action bar: it stays at the bottom of the screen */
+#view-detail .detail-actions {
+  position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;
+}

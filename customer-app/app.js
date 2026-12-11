@@ -216,7 +216,10 @@
     $('orders-skeleton').hidden = true;
     $('orders-empty').hidden = rows.length > 0;
     $('orders-count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' طلب' : ' طلبات') : '';
-    $('orders-list').innerHTML = rows.map(function (o, idx) {
+    var heroOrder = renderHero(rows);
+    var rest = rows.filter(function (o) { return o !== heroOrder; });
+    $('orders-count').textContent = rest.length ? rest.length + (rest.length === 1 ? ' طلب' : ' طلبات') : '';
+    $('orders-list').innerHTML = rest.map(function (o, idx) {
       var stages = stagesFor(o);
       var steps = stages.map(function (st) {
         return '<div class="track-step ' + st.state + '"><span class="track-dot"></span>' +
@@ -235,8 +238,47 @@
         '</div>';
     }).join('');
     Array.prototype.forEach.call($('orders-list').querySelectorAll('.order'), function (el) {
-      el.addEventListener('click', function () { openDetail(rows[Number(el.getAttribute('data-idx'))]); });
+      el.addEventListener('click', function () { openDetail(rest[Number(el.getAttribute('data-idx'))]); });
     });
+  }
+
+  // The order that is still moving gets the top of the screen: its status in
+  // large type and one action. Delivered orders stay in the list only.
+  function renderHero(rows) {
+    var hero = $('orders-hero');
+    var active = rows.filter(function (o) { return stageIndex(o) < STAGES.length - 1; });
+    active.sort(function (a, b) { return String(b.invoice_date || '').localeCompare(String(a.invoice_date || '')); });
+    var o = active[0];
+    if (!o) { hero.hidden = true; return null; }
+    var stages = stagesFor(o);
+    var at = stageIndex(o);
+    var now = stages[at];
+    $('hero-status').textContent = o.status || STAGES[at].label;
+    var line = o.invoice_number;
+    var nextDate = stages[at + 1] && stages[at + 1].when;
+    if (nextDate) line += ' · ' + stages[at + 1].label + ' ' + nextDate;
+    else if (now.when) line += ' · ' + now.when;
+    $('hero-meta').textContent = line;
+    $('hero-cta').onclick = function () { openDetail(o); };
+    hero.hidden = false;
+    renderTiles(o);
+    return o;
+  }
+
+  // القطع اللي في الطلب الحالي، كل واحدة مربع باسمها. صور الخدمات الحقيقية
+  // مش موجودة في النظام، فالمربع بيحمل أول حرف بدل صورة مخترعة.
+  function renderTiles(o) {
+    var wrap = $('orders-tiles-wrap'), box = $('orders-tiles');
+    var items = (o && o.items) || [];
+    if (!items.length) { wrap.hidden = true; return; }
+    box.innerHTML = items.slice(0, 6).map(function (it) {
+      var name = String(it.service_name || '');
+      var initial = name.trim().charAt(0);
+      var qty = Number(it.quantity) > 1 ? ' × ' + it.quantity : '';
+      return '<div class="tile"><div class="tile-face">' + esc(initial) + '</div>' +
+        '<div class="tile-label">' + esc(name) + qty + '</div></div>';
+    }).join('');
+    wrap.hidden = false;
   }
 
   function openDetail(o) {

@@ -136,6 +136,14 @@
   }
 
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
+  // يوم الشات: النهاردة / إمبارح / التاريخ
+  function dayLabel(day) {
+    var today = new Date(); var t = today.toISOString().slice(0, 10);
+    var y = new Date(today.getTime() - 86400000).toISOString().slice(0, 10);
+    if (day === t) return 'النهاردة';
+    if (day === y) return 'إمبارح';
+    return fmtDate(day);
+  }
   function fmtDate(v) {
     if (!v) return '';
     var parts = String(v).slice(0, 10).split('-');
@@ -297,11 +305,14 @@
     var total = Number(o.net_total || 0), due = Number(o.remaining || 0);
     var atWhen = stages[at].when;
     $('view-detail').innerHTML =
-      '<div class="detail-bar"><button class="back" id="detail-back" type="button">' +
-        '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +
-      '<span class="detail-no">' + esc(o.invoice_number) + '</span></div>' +
-      '<div class="detail-status' + (at >= 2 ? ' ready' : '') + '">' + esc(o.status || 'جديدة') + '</div>' +
-      '<div class="detail-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
+      '<div class="dhero">' +
+        '<div class="dhero-top"><button class="back" id="detail-back" type="button">' +
+          '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +
+          '<span class="dhero-no">' + esc(o.invoice_number) + '</span></div>' +
+        '<div class="dhero-status">' + esc(o.status || 'جديدة') + '</div>' +
+        '<div class="dhero-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
+        (due > 0 ? '<div class="dhero-due">المتبقي ' + fmtMoney(due) + '</div>' : '') +
+      '</div>' +
       '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>' +
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
@@ -325,8 +336,12 @@
   function renderChat(rows) {
     if (!rows || !rows.length) { $('chat-list').innerHTML = '<div class="empty">ابدأ محادثة مع المحل</div>'; return; }
     rows = rows || [];
+    var lastDay = null;
     $('chat-list').innerHTML = rows.map(function (m) {
-      return '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + '">' + esc(m.body) + '</div>';
+      var day = String(m.created_at || '').slice(0, 10);
+      var divider = '';
+      if (day && day !== lastDay) { lastDay = day; divider = '<div class="chat-day">' + esc(dayLabel(day)) + '</div>'; }
+      return divider + '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + '">' + esc(m.body) + '</div>';
     }).join('');
     $('chat-list').scrollTop = $('chat-list').scrollHeight;
   }
@@ -343,13 +358,13 @@
     }
     $('points-balance').textContent = bal.toLocaleString('en-US');
     var level = p.level || (bal >= 1000 ? 'ذهبي' : (bal >= 500 ? 'فضي' : null));
-    $('points-caption').textContent = level ? 'نقطة · عضو ' + level : 'نقطة';
+    $('points-caption').textContent = level ? 'عضو ' + level : 'نقطة';
     var line;
     if (settings.enabled === false) line = 'برنامج النقاط متوقف دلوقتي في المحل.';
-    else if (next) line = 'فاضل ' + (next.points_required - bal) + ' نقطة وتوصل لخصم ' + next.discount_percent + '%';
-    else if (reached) line = 'وصلت لأعلى خصم: ' + reached.discount_percent + '%';
+    else if (next) line = 'فاضل ' + (next.points_required - bal) + ' نقطة وتوصل لخصم <span dir="ltr">' + next.discount_percent + '%</span>';
+    else if (reached) line = 'وصلت لأعلى خصم: <span dir="ltr">' + reached.discount_percent + '%</span>';
     else line = 'أول ما تجمع نقاط هتلاقي الخصومات هنا.';
-    $('points-next').textContent = line;
+    $('points-next').innerHTML = line;
     var track = $('points-track');
     if (tiers.length && settings.enabled !== false) {
       var base = reached ? reached.points_required : 0;
@@ -375,7 +390,7 @@
       var pts = Number(l.points) || 0;
       return '<div class="row"><span class="row-main">' + esc(l.note || l.kind || '') +
         '<span class="row-date">' + esc(fmtDate(l.created_at)) + '</span></span>' +
-        '<span class="pts' + (pts < 0 ? ' minus' : '') + '">' + (pts > 0 ? '+' : '') + esc(pts) + '</span></div>';
+        '<span class="pts' + (pts < 0 ? ' minus' : '') + '">' + (pts > 0 ? '+' : '') + esc(Number(pts).toLocaleString('en-US')) + '</span></div>';
     }).join('');
   }
 

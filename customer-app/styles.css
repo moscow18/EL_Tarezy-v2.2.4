@@ -212,6 +212,9 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   display: flex; align-items: center; justify-content: center;
 }
 .tabbar-item.active { color: var(--accent); font-weight: 600; }
+.tabbar-item { display: flex; flex-direction: column; align-items: center; gap: 3px; }
+.tabbar-item svg { width: 22px; height: 22px; display: block; }
+.tabbar-item span { font-size: 0.6875rem; line-height: 1; }
 
 @media (prefers-reduced-motion: reduce) {
   * { animation-duration: .01ms !important; transition-duration: .01ms !important; }
@@ -457,3 +460,23 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 #view-detail .detail-actions {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;
 }
+
+
+/* ── شاشة الطلب: نفس لغة الشاشة الأولى ── */
+.dhero {
+  background: #0E0E0E; color: #fff; border: 1px solid rgba(255,255,255,.07);
+  border-radius: 28px; padding: 18px 20px 22px; margin: 4px 0 14px;
+  animation: rise .5s cubic-bezier(.2,.7,.2,1) both;
+}
+.dhero-top { display: flex; align-items: center; justify-content: space-between; }
+.dhero .back { color: rgba(255,255,255,.66); background: none; border: 0; font: inherit; font-size: var(--text-footnote); padding: 4px 0; }
+.dhero-no { font-size: var(--text-caption); color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; }
+.dhero-status { font-size: 2.5rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em; margin: 16px 0 10px; }
+.dhero-sub { font-size: var(--text-footnote); color: rgba(255,255,255,.66); }
+.dhero-due { margin-top: 14px; font-size: var(--text-subhead); font-weight: 600; color: #fff; }
+.chat-day { text-align: center; font-size: var(--text-caption); color: var(--label-3); margin: 14px 0 8px; }
+
+/* chat: the thread fills the screen and the composer sits at the bottom */
+#view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 200px); }
+#view-chat .chat { flex: 1 1 auto; min-height: 0; }
+#view-chat .chat-input { position: static; margin-top: auto; }

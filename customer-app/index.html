@@ -6,8 +6,8 @@
 <meta name="theme-color" content="#111111">
 <title>الترزي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts/fonts.css?v=9">
-<link rel="stylesheet" href="styles.css?v=9">
+<link rel="stylesheet" href="fonts/fonts.css?v=13">
+<link rel="stylesheet" href="styles.css?v=13">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -139,14 +139,22 @@
   </main>
 
   <nav class="tabbar" id="tabbar">
-    <button class="tabbar-item active" data-view="orders" type="button">طلباتي</button>
-    <button class="tabbar-item" data-view="notifications" type="button">الإشعارات</button>
-    <button class="tabbar-item" data-view="chat" type="button">الشات</button>
-    <button class="tabbar-item" data-view="points" type="button">النقاط</button>
+    <button class="tabbar-item active" data-view="orders" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10.5 12 4l8 6.5V19a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>طلباتي</span></button>
+    <button class="tabbar-item" data-view="notifications" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6.5 10a5.5 5.5 0 0 1 11 0c0 4 1.5 5.5 1.5 5.5H5S6.5 14 6.5 10Z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/><path d="M10 18.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>الإشعارات</span></button>
+    <button class="tabbar-item" data-view="chat" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7a2.5 2.5 0 0 1-2.5 2.5H10l-4.5 4v-4H6.5A2.5 2.5 0 0 1 4 13.5z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>الشات</span></button>
+    <button class="tabbar-item" data-view="points" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      <span>النقاط</span></button>
   </nav>
 </div>
 
-<script src="config.js?v=9"></script>
-<script src="app.js?v=9"></script>
+<script src="config.js?v=13"></script>
+<script src="app.js?v=13"></script>
 </body>
 </html>

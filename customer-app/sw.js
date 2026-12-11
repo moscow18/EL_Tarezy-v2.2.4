@@ -1,7 +1,7 @@
 // Offline shell. The page itself is fetched from the network first, and every
 // asset URL carries the build version, so a cached asset can never be paired
 // with markup from a different build. Data calls are never cached.
-var VERSION = '20';
+var VERSION = '22';
 var CACHE = 'eltarzy-shell-v' + VERSION;
 var SHELL = ['./', './index.html',
   './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './config.js?v=' + VERSION,

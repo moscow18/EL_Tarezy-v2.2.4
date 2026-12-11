@@ -349,7 +349,11 @@
   }
 
   function renderChat(rows) {
-    if (!rows || !rows.length) { $('chat-list').innerHTML = '<div class="empty">ابدأ محادثة مع المحل</div>'; return; }
+    if (!rows || !rows.length) {
+      $('chat-list').innerHTML = '<div class="empty-state"><div class="empty-mark">لسه مفيش كلام</div>' +
+        '<div class="empty-hint">ابعت للمحل من هنا، وردّه هيوصلك في نفس المكان.</div></div>';
+      return;
+    }
     rows = rows || [];
     var lastDay = null;
     $('chat-list').innerHTML = rows.map(function (m) {

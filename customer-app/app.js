@@ -212,6 +212,12 @@
       '<div class="money-cell' + (due > 0 ? ' due' : '') + '"><span class="money-label">المتبقي</span><span class="money-value">' + fmtMoney(due) + '</span></div>' +
       '</div>';
   }
+  function piecesInline(items) {
+    return (items || []).map(function (it) {
+      return esc(it.service_name) + (Number(it.quantity) > 1 ? ' × ' + esc(it.quantity) : '');
+    }).join(' · ');
+  }
+
   function piecesList(items) {
     return (items || []).map(function (it) {
       return '<div class="piece"><span>' + esc(it.service_name) + '</span><span class="piece-qty">× ' + esc(it.quantity) + '</span></div>';
@@ -235,17 +241,19 @@
           (st.whenShort ? '<span class="track-when">' + esc(st.whenShort) + '</span>' : '') + '</div>';
       }).join('');
       var now = stages[stageIndex(o)];
-      return '<div class="card order" data-idx="' + idx + '">' +
-        '<div class="order-top"><span class="order-no">' + esc(o.invoice_number) + '</span>' +
-        '<span class="order-date">' + esc(fmtDate(o.invoice_date)) + '</span></div>' +
-        '<div class="track">' + steps + '</div>' +
-        '<div class="now"><span class="now-dot"></span><span class="now-text">' + esc(now.hint) + '</span></div>' +
-        '<div class="order-items">' + piecesList(o.items) + '</div>' +
-        moneyRow(Number(o.net_total || 0), Number(o.remaining || 0)) +
-        (o.tailor_name ? '<div class="order-tailor">الترزي: ' + esc(o.tailor_name) + '</div>' : '') +
+      var at = stageIndex(o);
+      var pct = Math.round(((at + 1) / STAGES.length) * 100);
+      var due = Number(o.remaining || 0);
+      return '<div class="orow" data-idx="' + idx + '">' +
+        '<div class="orow-top"><span class="orow-no">' + esc(o.invoice_number) + '</span>' +
+        '<span class="orow-date">' + esc(fmtDate(o.invoice_date)) + '</span></div>' +
+        '<div class="orow-mid"><span class="orow-status">' + esc(o.status || now.label) + '</span>' +
+        (due > 0 ? '<span class="orow-due">' + esc(fmtMoney(due)) + '</span>' : '') + '</div>' +
+        '<div class="orow-meta">' + piecesInline(o.items) + '</div>' +
+        '<div class="orow-bar"><i class="' + (at >= STAGES.length - 1 ? 'done' : '') + '" style="width:' + pct + '%"></i></div>' +
         '</div>';
     }).join('');
-    Array.prototype.forEach.call($('orders-list').querySelectorAll('.order'), function (el) {
+    Array.prototype.forEach.call($('orders-list').querySelectorAll('.orow'), function (el) {
       el.addEventListener('click', function () { openDetail(rest[Number(el.getAttribute('data-idx'))]); });
     });
   }

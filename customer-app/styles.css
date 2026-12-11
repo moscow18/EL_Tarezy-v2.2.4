@@ -487,3 +487,17 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 #view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 200px); }
 #view-chat .chat { flex: 1 1 auto; min-height: 0; }
 #view-chat .chat-input { position: static; margin-top: auto; }
+
+/* orders list: flat rows, status first, one hairline each */
+.orow { padding: 16px 0; border-bottom: 1px solid var(--separator); cursor: pointer; }
+.orow:first-child { border-top: 1px solid var(--separator); }
+.orow:active { opacity: .6; }
+.orow-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--text-caption); color: var(--label-3); }
+.orow-no { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
+.orow-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; }
+.orow-status { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
+.orow-due { font-size: var(--text-footnote); color: var(--accent); font-variant-numeric: tabular-nums; }
+.orow-meta { margin-top: 4px; font-size: var(--text-subhead); color: var(--label-2); }
+.orow-bar { margin-top: 11px; height: 2px; background: var(--separator); border-radius: 2px; overflow: hidden; }
+.orow-bar i { display: block; height: 100%; background: var(--accent); }
+.orow-bar i.done { background: var(--label-3); }

@@ -170,6 +170,7 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .tiers { margin-top: 16px; border-top: 1px solid var(--separator); padding-top: 4px; }
 .points-card { text-align: center; }
 .points-next { margin-top: 10px; font-size: var(--text-subhead); color: var(--label-2); }
+.points-note { margin-top: 10px; color: var(--label-3); font-size: var(--text-caption); }
 .points-track { height: 2px; background: var(--separator); border-radius: 1px; margin-top: 14px; overflow: hidden; }
 .points-track span { display: block; height: 100%; width: 0; background: var(--accent); transition: width .35s ease; }
 .section-title-sm { font-size: var(--text-headline); }

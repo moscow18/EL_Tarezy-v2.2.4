@@ -288,7 +288,8 @@
       else if (!next) next = tiers[i];
     }
     $('points-balance').textContent = bal.toLocaleString('en-US');
-    $('points-caption').textContent = 'نقطة';
+    var level = p.level || (bal >= 1000 ? 'ذهبي' : (bal >= 500 ? 'فضي' : null));
+    $('points-caption').textContent = level ? 'نقطة · عضو ' + level : 'نقطة';
     var line;
     if (settings.enabled === false) line = 'برنامج النقاط متوقف دلوقتي في المحل.';
     else if (next) line = 'فاضل ' + (next.points_required - bal) + ' نقطة وتوصل لخصم ' + next.discount_percent + '%';
@@ -312,6 +313,8 @@
         '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + (t.points_required - bal) + ' نقطة') + '</span>' +
         '</div>';
     }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';
+    var months = Number((p.settings || {}).expiry_months) || 12;
+    $('points-tiers').innerHTML += '<div class="points-note">النقاط بتنتهي بعد ' + months + ' شهر من كسبها.</div>';
     var led = p.ledger || [];
     $('points-empty').hidden = led.length > 0;
     $('points-ledger').innerHTML = led.map(function (l) {

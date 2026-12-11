@@ -1359,7 +1359,7 @@ function setupIpcHandlers(ipcMain, app) {
         if (!invoiceData.is_held) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
           if (loy.redeemed) {
-            const t = db.prepare('SELECT discount_percent FROM loyalty_tiers WHERE points_required = ?').get(loy.redeemed);
+            const t = v14.allowedDiscount(db, loy.redeemed);
             const claimed = Number(invoiceData.loyalty_discount) || 0;
             if (claimed > (invoiceData.subtotal || 0) * (t.discount_percent / 100) + 0.01) throw new Error('خصم النقاط أكبر من المسموح');
             db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?').run(claimed, invoiceId);

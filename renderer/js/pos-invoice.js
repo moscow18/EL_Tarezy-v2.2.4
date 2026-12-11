@@ -394,7 +394,8 @@ async function updatePointsStrip() {
   const got = tiers.filter(t => bal >= t.points_required).pop();
   const nxt = tiers.find(t => bal < t.points_required);
   const tierTxt = got ? `يستحق خصم ${got.discount_percent}%` : (nxt ? `باقي ${nxt.points_required - bal} نقطة لخصم ${nxt.discount_percent}%` : '');
-  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn ? `<div class="pts-sub">هذه الفاتورة تكسب ${earn} نقطة</div>` : '');
+  const lvl = bal >= 1000 ? ' · ذهبي' : (bal >= 500 ? ' · فضي' : '');
+  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn ? `<div class="pts-sub">هذه الفاتورة تكسب ${earn} نقطة</div>` : '');
 }
 async function renderCheckoutPoints() {
   const box = document.getElementById('checkoutPointsBox'), sel = document.getElementById('checkoutRedeemSelect');

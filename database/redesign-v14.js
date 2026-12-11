@@ -89,15 +89,21 @@ function migrate(db, runSafe) {
       egp_per_point REAL DEFAULT 10       -- 1 point per 10 EGP (1000 EGP = 100 points)
     );
     INSERT OR IGNORE INTO loyalty_settings (id) VALUES (1);
-    INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (500, 10), (1000, 20);
+    INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (500, 10), (1000, 20), (2000, 30);
   `);
+  // Loyalty extras (Dec 11, 2026): a third tier, a cap on the discount, and an
+  // expiry window. Additive: shops that already have the two tiers get the third
+  // one added, and the settings columns default to 12 months and a 30% cap.
+  runSafe("ALTER TABLE loyalty_settings ADD COLUMN expiry_months INTEGER DEFAULT 12");
+  runSafe("ALTER TABLE loyalty_settings ADD COLUMN max_discount_percent REAL DEFAULT 30");
+  runSafe("INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (2000, 30)");
   // Existing tailors keep working in the app only after an admin enables them.
 }
 
 // ─── Loyalty ───────────────────────────────────────────────────────────────
 function getLoyaltySettings(db) {
   return {
-    ...db.prepare('SELECT enabled, egp_per_point FROM loyalty_settings WHERE id = 1').get(),
+    ...db.prepare('SELECT enabled, egp_per_point, expiry_months, max_discount_percent FROM loyalty_settings WHERE id = 1').get(),
     tiers: db.prepare('SELECT id, points_required, discount_percent FROM loyalty_tiers ORDER BY points_required').all()
   };
 }
@@ -108,10 +114,50 @@ function pointsForAmount(db, amount) {
   return Math.floor(Math.max(0, amount) / s.egp_per_point);
 }
 
-// Redeem a tier: returns discount percent for the chosen tier (points_required), validating balance.
-function tierFor(db, customerId, pointsRequired) {
+// The discount a tier actually pays: never more than the shop's cap, so a tier
+// edited to something wild cannot hand out half an invoice.
+function allowedDiscount(db, pointsRequired) {
   const tier = db.prepare('SELECT * FROM loyalty_tiers WHERE points_required = ?').get(pointsRequired);
   if (!tier) throw new Error('شريحة النقاط غير موجودة');
+  const cap = Number((db.prepare('SELECT max_discount_percent FROM loyalty_settings WHERE id = 1').get() || {}).max_discount_percent) || 30;
+  return { ...tier, discount_percent: Math.min(Number(tier.discount_percent) || 0, cap) };
+}
+
+// فضي من ٥٠٠ نقطة، ذهبي من ١٠٠٠. الاسم بيظهر للعميل جنب رصيده.
+const LOYALTY_LEVELS = [{ points: 1000, name: 'ذهبي' }, { points: 500, name: 'فضي' }];
+function levelFor(db, balance) {
+  const b = Number(balance) || 0;
+  const hit = LOYALTY_LEVELS.find(l => b >= l.points);
+  return hit ? hit.name : null;
+}
+
+// Points live for expiry_months (12 by default). Only points that a ledger row
+// says were earned before the window are written off, and a customer with a
+// balance but no ledger history (old shops, manual adjustments) is never
+// touched: we do not guess how old those points are. Idempotent, because the
+// expire rows record what has already been written off.
+function expirePoints(db, customerId) {
+  const s = db.prepare('SELECT expiry_months FROM loyalty_settings WHERE id = 1').get() || {};
+  const months = Math.max(1, Number(s.expiry_months) || 12);
+  const c = db.prepare('SELECT points_balance FROM customers WHERE id = ?').get(customerId);
+  if (!c) return 0;
+  const old = db.prepare(`SELECT COALESCE(SUM(points), 0) v FROM loyalty_ledger
+      WHERE customer_id = ? AND kind = 'earn' AND created_at < datetime('now', ?)`).get(customerId, '-' + months + ' months').v;
+  const written = -db.prepare("SELECT COALESCE(SUM(points), 0) v FROM loyalty_ledger WHERE customer_id = ? AND kind = 'expire'").get(customerId).v;
+  const expired = Math.max(0, Math.min(Number(c.points_balance) || 0, old - written));
+  if (expired <= 0) return 0;
+  db.transaction(() => {
+    db.prepare("INSERT INTO loyalty_ledger (customer_id, invoice_id, kind, points, note) VALUES (?,?,?,?,?)")
+      .run(customerId, null, 'expire', -expired, `انتهت صلاحية ${expired} نقطة`);
+    db.prepare('UPDATE customers SET points_balance = COALESCE(points_balance, 0) - ? WHERE id = ?').run(expired, customerId);
+  })();
+  return expired;
+}
+
+// Redeem a tier: returns discount percent for the chosen tier (points_required), validating balance.
+function tierFor(db, customerId, pointsRequired) {
+  expirePoints(db, customerId);
+  const tier = allowedDiscount(db, pointsRequired);
   const c = db.prepare('SELECT points_balance FROM customers WHERE id = ?').get(customerId);
   if (!c || (c.points_balance || 0) < tier.points_required) throw new Error('رصيد النقاط غير كاف');
   return tier;
@@ -308,6 +354,7 @@ function notifyReady(db, invoiceId) {
 module.exports = {
   createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger,
+  allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,
   grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
   ensureQrToken, scanInvoice, READY_STATUS
 };

@@ -35,6 +35,16 @@
     });
   }
 
+  var SKELETONS = { orders: 'orders-skeleton', notifications: 'notifications-skeleton',
+    chat: 'chat-skeleton', points: 'points-skeleton' };
+  function showSkel(view, on) {
+    var id = SKELETONS[view]; if (!id) return;
+    var el = $(id); if (el) el.hidden = !on;
+    // the points screen has real markup that shows zeros before the data lands;
+    // it stays out of the way until the numbers are real
+    if (view === 'points' && $('points-body')) $('points-body').hidden = on;
+  }
+
   var OFFLINE_TEXT = 'لا يوجد اتصال - بتشوف آخر بيانات متزامنة';
   function setOnline(on, text) {
     $('offline-bar').hidden = on;
@@ -119,6 +129,8 @@
       $('view-' + v).hidden = v !== view;
     });
     $('tabbar').hidden = view === 'detail';
+    // only the screen you are looking at keeps its skeleton
+    Object.keys(SKELETONS).forEach(function (v) { if (v !== view) showSkel(v, false); });
     window.scrollTo(0, 0);
     refresh();
   }
@@ -329,8 +341,13 @@
     if (!state.token) return;
     var view = state.view;
     var jobs = [];
-    if (view === 'orders' && !(state.data.orders && state.data.orders.length)) {
-      $('orders-skeleton').hidden = false;
+    // Skeleton for every screen that waits on the shop's server: the shape of
+    // what is coming, so the page does not jump when the data lands. A screen
+    // we already hold data for goes straight to the data.
+    var cached = state.data[view];
+    var hasCache = view === 'points' ? !!cached : !!(cached && cached.length);
+    showSkel(view, !hasCache);
+    if (view === 'orders') {
       $('orders-empty').hidden = true;
       $('orders-error').hidden = true;
     }
@@ -340,16 +357,17 @@
         $('hero-points').textContent = ((me && me.points_balance) || 0) + ' نقطة';
         store('me', me);
       }));
-      jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); }));
+      jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); showSkel('orders', false); }));
     } else if (view === 'notifications') {
-      jobs.push(call('cust_notifications', { p_mark_read: true }).then(function (rows) { store('notifications', rows); renderNotifications(rows); }));
+      jobs.push(call('cust_notifications', { p_mark_read: true }).then(function (rows) { state.data.notifications = rows; store('notifications', rows); renderNotifications(rows); showSkel('notifications', false); }));
     } else if (view === 'chat') {
-      jobs.push(call('cust_chat_list', {}).then(function (rows) { store('chat', rows); renderChat(rows); }));
+      jobs.push(call('cust_chat_list', {}).then(function (rows) { state.data.chat = rows; store('chat', rows); renderChat(rows); showSkel('chat', false); }));
     } else if (view === 'points') {
-      jobs.push(call('cust_points', {}).then(function (p) { store('points', p); renderPoints(p); }));
+      jobs.push(call('cust_points', {}).then(function (p) { state.data.points = p; store('points', p); renderPoints(p); showSkel('points', false); }));
     }
     return Promise.all(jobs).then(function () { setOnline(true); }).catch(function () {
       setOnline(false);
+      showSkel(view, false);
       // Offline: show the last data the phone saw.
       if (view === 'orders') {
         var cached = state.data.orders || load('orders');

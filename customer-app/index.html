@@ -6,11 +6,12 @@
 <meta name="theme-color" content="#111111">
 <title>الترزي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="styles.css?v=5">
+<link rel="stylesheet" href="styles.css?v=7">
 </head>
 <body>
 <div id="screen-auth" class="screen">
   <div class="brand">
+    <span class="brand-logo" role="img" aria-label="الترزي"></span>
     <div class="brand-mark">الترزي</div>
     <div class="brand-sub">تابع طلبك من الموبايل</div>
   </div>
@@ -30,7 +31,10 @@
 <div id="screen-app" class="screen" hidden>
   <header id="shophead" class="shophead">
     <div class="shophead-top">
-      <div class="shophead-mark">الترزي</div>
+      <div class="shophead-brand">
+        <span class="shophead-logo" role="img" aria-label="الترزي"></span>
+        <div class="shophead-mark">الترزي</div>
+      </div>
       <div class="shophead-me">
         <span id="hero-name" class="shophead-name">بيك</span>
         <span id="hero-points" class="shophead-points">0 نقطة</span>
@@ -72,6 +76,11 @@
 
     <section id="view-notifications" class="view" hidden>
       <div class="sectionhead"><h1 class="section-title">الإشعارات</h1></div>
+      <div id="notifications-skeleton" class="skel" hidden>
+        <div class="skel-card"><i style="width:52%"></i><i style="width:100%"></i><i style="width:64%"></i></div>
+        <div class="skel-card"><i style="width:40%"></i><i style="width:100%"></i><i style="width:48%"></i></div>
+        <div class="skel-card"><i style="width:58%"></i><i style="width:88%"></i></div>
+      </div>
       <div id="notif-list" class="list"></div>
       <div id="notif-empty" class="empty-state" hidden>
         <div class="empty-mark">مفيش إشعارات</div>
@@ -80,6 +89,12 @@
     </section>
 
     <section id="view-chat" class="view" hidden>
+      <div id="chat-skeleton" class="skel" hidden>
+        <div class="skel-bubble them" style="width:64%"></div>
+        <div class="skel-bubble me" style="width:46%"></div>
+        <div class="skel-bubble them" style="width:72%"></div>
+        <div class="skel-bubble me" style="width:38%"></div>
+      </div>
       <div id="chat-list" class="chat"></div>
       <div class="chat-input">
         <input id="chat-text" type="text" placeholder="اكتب رسالة للمحل">
@@ -89,6 +104,12 @@
 
     <section id="view-points" class="view" hidden>
       <div class="sectionhead"><h1 class="section-title">النقاط</h1></div>
+      <div id="points-skeleton" class="skel" hidden>
+        <div class="card points-card"><i class="skel-big" style="width:46%"></i><i style="width:26%"></i><i style="width:78%"></i></div>
+        <div class="card"><i style="width:100%"></i><i style="width:100%"></i><i style="width:100%"></i></div>
+        <div class="card"><i style="width:72%"></i><i style="width:92%"></i><i style="width:64%"></i></div>
+      </div>
+      <div id="points-body">
       <div class="card points-card">
         <div class="points-big" id="points-balance">0</div>
         <div class="muted" id="points-caption">نقطة</div>
@@ -100,6 +121,7 @@
       <div class="sectionhead"><h2 class="section-title section-title-sm">آخر الحركة</h2></div>
       <div id="points-ledger" class="list"></div>
       <div id="points-empty" class="empty" hidden>لسه مفيش نقاط. أول فاتورة من المحل بتحسبلك نقاط.</div>
+      </div>
     </section>
   </main>
 
@@ -111,7 +133,7 @@
   </nav>
 </div>
 
-<script src="config.js?v=5"></script>
-<script src="app.js?v=5"></script>
+<script src="config.js?v=7"></script>
+<script src="app.js?v=7"></script>
 </body>
 </html>

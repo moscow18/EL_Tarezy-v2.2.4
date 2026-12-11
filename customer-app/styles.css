@@ -68,6 +68,14 @@ body {
   display: flex; flex-direction: column; gap: 24px;
 }
 .brand { text-align: center; }
+/* العلامة: نفس صورة التطبيق مقصوصة على الماكينة، بتتلوّن بلون النص فتبقى
+   مسطحة على الفاتح والغامق من غير مربع ملوّن. */
+.brand-logo, .shophead-logo {
+  display: block; background-color: currentColor;
+  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
+  mask: url(logo-mark.png) no-repeat center / contain;
+}
+.brand-logo { width: 84px; height: 63px; margin: 0 auto 14px; color: var(--label); }
 .brand-mark { font-size: var(--text-large-title); font-weight: 700; letter-spacing: -0.02em; }
 .brand-sub { color: var(--label-2); margin-top: 6px; font-size: var(--text-subhead); }
 
@@ -220,6 +228,8 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   position: relative;
 }
 .shophead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
+.shophead-brand { display: flex; align-items: center; gap: 10px; }
+.shophead-logo { width: 34px; height: 26px; color: var(--on-brand-surface); }
 .shophead-mark { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
 .shophead-mark::after {
   content: ""; display: block; width: 30px; height: 3px; margin-top: 8px;
@@ -323,6 +333,10 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .btn.secondary { background: var(--fill); color: var(--label); }
 
 /* ── loading + empty ── */
+.skel i { display: block; height: 14px; border-radius: 7px; margin-bottom: 10px; background: linear-gradient(90deg, var(--fill) 25%, rgba(120,120,128,.06) 45%, var(--fill) 65%); background-size: 300% 100%; animation: skm 1.3s linear infinite; }
+.skel i:last-child { margin-bottom: 0; }
+.skel .skel-big { height: 34px; }
+.skel-bubble { height: 42px; border-radius: 16px; margin-bottom: 10px; background: linear-gradient(90deg, var(--fill) 25%, rgba(120,120,128,.06) 45%, var(--fill) 65%); background-size: 300% 100%; animation: skm 1.3s linear infinite; }
 .skel-card { background: var(--card); border-radius: var(--radius); padding: 16px; margin-bottom: 12px; }
 .skel-card i { display: block; height: 14px; border-radius: 7px; margin-bottom: 10px; background: linear-gradient(90deg, var(--fill) 25%, rgba(120,120,128,.06) 45%, var(--fill) 65%); background-size: 300% 100%; animation: skm 1.3s linear infinite; }
 .skel-card i:last-child { margin-bottom: 0; }

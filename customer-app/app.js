@@ -323,13 +323,20 @@
     $('detail-chat').addEventListener('click', function () { setView('chat'); });
   }
 
+  // أرقام الفواتير لاتينية وسط كلام عربي: نخليها كتلة واحدة ما تتقسمش على سطرين
+  function escNum(t) {
+    return esc(t).replace(/(INV-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
+  }
+
   function renderNotifications(rows) {
     rows = rows || [];
     $('notif-empty').hidden = rows.length > 0;
     $('notif-list').innerHTML = rows.map(function (n) {
-      return '<div class="card notif' + (n.read ? '' : ' unread') + '">' +
-        '<div class="notif-title">' + esc(n.title) + '</div>' +
-        '<div class="muted">' + esc(n.body) + '</div></div>';
+      return '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
+        '<div class="notif-head">' + (n.read ? '' : '<span class="notif-dot"></span>') +
+        '<span class="notif-title">' + escNum(n.title) + '</span>' +
+        (n.created_at ? '<span class="notif-time">' + esc(fmtDate(n.created_at)) + '</span>' : '') +
+        '</div><div class="notif-body">' + escNum(n.body) + '</div></div>';
     }).join('');
   }
 

@@ -154,8 +154,15 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .muted { color: var(--label-3); font-size: var(--text-footnote); }
 .empty { text-align: center; color: var(--label-2); padding: 48px 0; font-size: var(--text-subhead); }
 
-.notif.unread { border: 1px solid var(--accent); }
-.notif-title { font-weight: 600; margin-bottom: 4px; font-size: var(--text-body); }
+.notif-row { padding: 15px 0; border-bottom: 1px solid var(--separator); }
+.notif-row:first-child { border-top: 1px solid var(--separator); }
+.notif-head { display: flex; align-items: baseline; gap: 8px; }
+.notif-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--accent); flex: 0 0 auto; align-self: center; }
+.notif-title { font-weight: 600; font-size: var(--text-body); }
+.notif-time { margin-inline-start: auto; font-size: var(--text-caption); color: var(--label-3); font-variant-numeric: tabular-nums; }
+.num { white-space: nowrap; }
+.notif-body { margin-top: 5px; font-size: var(--text-subhead); color: var(--label-2); line-height: 1.5; }
+.notif-row:not(.unread) .notif-title { font-weight: 500; }
 
 .chat { display: flex; flex-direction: column; gap: 8px; min-height: 55vh; padding-bottom: 8px; }
 .bubble {

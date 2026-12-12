@@ -22,6 +22,19 @@ function digits(value) {
   return d || null;
 }
 
+// The same number can reach us as +201001234567, 00201001234567, 1001234567 or
+// 01001234567. The cloud folds all of them into 01XXXXXXXXX before matching a
+// signup to a customer row, so the local match has to fold them the same way or
+// the app account and the shop row would land on two different local customers.
+function normEg(value) {
+  let d = digits(value);
+  if (!d) return null;
+  if (d.indexOf('0020') === 0 && d.length >= 13) d = '0' + d.slice(4);
+  else if (d.indexOf('20') === 0 && d.length === 12) d = '0' + d.slice(2);
+  else if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+  return d;
+}
+
 // Local timestamps are 'YYYY-MM-DD HH:MM:SS' in shop time. The cloud wants ISO.
 function toIso(value) {
   if (!value) return null;
@@ -371,14 +384,17 @@ class CloudSync {
   // ── pull ──────────────────────────────────────────────────────────────────
 
   applyCustomer(row) {
-    const phone = digits(row.phone_norm || row.phone);
+    const phone = normEg(row.phone_norm || row.phone);
     if (!phone) return;
-    const existing = this.db.prepare(
-      "SELECT id, cloud_id, name FROM customers WHERE phone_norm = ? OR ifnull(phone, '') = ? LIMIT 1"
-    ).get(phone, phone);
+    // SQLite cannot fold phone formats, so compare in JS over the local rows:
+    // a shop holds hundreds of customers, not millions, and this runs per pull.
+    let existing = null;
+    for (const c of this.db.prepare("SELECT id, cloud_id, name, phone FROM customers WHERE ifnull(phone,'') != ''").all()) {
+      if (normEg(c.phone) === phone) { existing = c; break; }
+    }
     if (existing) {
       this.db.prepare(
-        'UPDATE customers SET cloud_id = ?, points_balance = ?, name = CASE WHEN ifnull(name,"") = "" THEN ? ELSE name END WHERE id = ?'
+        "UPDATE customers SET cloud_id = ?, points_balance = ?, name = CASE WHEN ifnull(name,'') = '' THEN ? ELSE name END WHERE id = ?"
       ).run(row.id, row.points_balance || 0, row.name || null, existing.id);
       return;
     }

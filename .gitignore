@@ -143,3 +143,4 @@ debug_*.txt
 *.tmp
 *.bak
 *.swp
+cloud-defaults.json

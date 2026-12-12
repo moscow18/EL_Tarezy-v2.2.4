@@ -80,6 +80,20 @@ function migrate(db, runSafe) {
   )`);
   runSafe('INSERT OR IGNORE INTO sync_guard (id, suppress) VALUES (1, 0)');
 
+  // A build made for one shop ships its cloud link in cloud-defaults.json next
+  // to the app. On a fresh install the sync settings are empty, so they are
+  // filled from that file once; anything the shopkeeper edits in settings
+  // afterwards wins, because this only writes when the row is missing.
+  // The file is not in git: the sync token travels inside the installer only.
+  try {
+    const empty = !db.prepare('SELECT value FROM sync_config WHERE key = ?').get('cloud_url');
+    if (empty) {
+      const defaults = JSON.parse(require('fs').readFileSync(require('path').join(__dirname, '..', 'cloud-defaults.json'), 'utf8'));
+      const put = db.prepare('INSERT INTO sync_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+      for (const [k, v] of Object.entries(defaults)) put.run(k, String(v));
+    }
+  } catch (e) { /* no defaults file, or a shop that already set its own */ }
+
   // 4. Triggers: every write path is captured without touching business code.
   const tableExists = (name) => !!db.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"

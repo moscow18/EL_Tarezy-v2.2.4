@@ -564,3 +564,12 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 }
 .push-btn:active { background: var(--fill); }
 .push-btn:disabled { color: var(--label-3); border-color: var(--separator); }
+
+/* Install prompt: same shape as the push row, one step above it. */
+.install-btn { margin-bottom: 8px; }
+.install-hint {
+  margin: 0 0 10px; padding: 12px 14px; border-radius: 12px;
+  background: var(--fill); color: var(--label-2);
+  font-size: var(--text-caption); line-height: 1.7;
+}
+.install-hint b { color: var(--label); font-weight: 600; }

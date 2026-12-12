@@ -353,6 +353,54 @@
   function pushSupported() {
     return !!VAPID_PUBLIC && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
   }
+  // ── Install to the phone ─────────────────────────────────────────────────
+  // Chrome fires beforeinstallprompt when the app meets the install criteria;
+  // we keep the event and hand it back on the button. iOS never fires it, so
+  // there the button explains the Share → Add to Home Screen route instead.
+  var deferredInstall = null;
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) ||
+      window.navigator.standalone === true;
+  }
+  function isIOS() {
+    var ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+  function refreshInstallButton() {
+    var b = $('install-btn'), hint = $('install-hint');
+    if (!b) return;
+    if (isStandalone()) { b.hidden = true; if (hint) hint.hidden = true; return; }
+    if (deferredInstall) { b.hidden = false; if (hint) hint.hidden = true; return; }
+    if (isIOS()) { b.hidden = false; return; }
+    // Chrome without the event yet: keep it out of the way until it is installable.
+    b.hidden = true;
+    if (hint) hint.hidden = true;
+  }
+  function installApp() {
+    var b = $('install-btn'), hint = $('install-hint');
+    if (deferredInstall) {
+      var p = deferredInstall;
+      deferredInstall = null;
+      p.prompt();
+      p.userChoice.then(function () { refreshInstallButton(); }).catch(function () { refreshInstallButton(); });
+      return;
+    }
+    if (isIOS() && hint) {
+      hint.hidden = false;
+      hint.innerHTML = 'من سفاري: دوس على زر المشاركة <b>⬆️</b> تحت، وبعدين <b>إضافة إلى الشاشة الرئيسية</b>، وبعدين <b>إضافة</b>.';
+      return;
+    }
+  }
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferredInstall = e;
+    refreshInstallButton();
+  });
+  window.addEventListener('appinstalled', function () {
+    deferredInstall = null;
+    refreshInstallButton();
+  });
+
   function refreshPushButton() {
     var b = $('push-btn');
     if (!b) return;
@@ -381,6 +429,7 @@
   function renderNotifications(rows) {
     rows = rows || [];
     refreshPushButton();
+    refreshInstallButton();
     $('notif-empty').hidden = rows.length > 0;
     $('notif-list').innerHTML = rows.map(function (n) {
       return '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
@@ -514,6 +563,7 @@
   }
 
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
+  if ($('install-btn')) $('install-btn').addEventListener('click', installApp);
   $('chat-send').addEventListener('click', function () {
     var text = $('chat-text').value.trim();
     if (!text) return;
@@ -553,6 +603,7 @@
   });
   }
 
+  refreshInstallButton();
   var saved = load('token');
   if (saved) { state.token = saved; start(); } else { showAuth(); }
 })();

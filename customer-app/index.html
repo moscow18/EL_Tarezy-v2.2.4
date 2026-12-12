@@ -6,8 +6,14 @@
 <meta name="theme-color" content="#111111">
 <title>الترزي</title>
 <link rel="manifest" href="manifest.webmanifest">
-<link rel="stylesheet" href="fonts/fonts.css?v=26">
-<link rel="stylesheet" href="styles.css?v=26">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الترزي">
+<link rel="stylesheet" href="fonts/fonts.css?v=29">
+<link rel="stylesheet" href="styles.css?v=29">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -94,6 +100,8 @@
         <div class="skel-card"><i style="width:40%"></i><i style="width:100%"></i><i style="width:48%"></i></div>
         <div class="skel-card"><i style="width:58%"></i><i style="width:88%"></i></div>
       </div>
+      <button id="install-btn" class="push-btn install-btn" type="button" hidden>ثبّت التطبيق</button>
+      <div id="install-hint" class="install-hint" hidden></div>
       <button id="push-btn" class="push-btn" type="button" hidden></button>
       <div id="notif-list" class="list"></div>
       <div id="notif-empty" class="empty-state" hidden>
@@ -155,7 +163,7 @@
   </nav>
 </div>
 
-<script src="config.js?v=26"></script>
-<script src="app.js?v=28"></script>
+<script src="config.js?v=29"></script>
+<script src="app.js?v=29"></script>
 </body>
 </html>

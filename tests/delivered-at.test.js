@@ -25,16 +25,19 @@ h.call('db:updateInvoiceStatus', id, 'جاهز للاستلام');
 const ready = db.prepare('SELECT ready_at, delivered_at FROM invoices WHERE id=?').get(id);
 assert.ok(ready.ready_at, 'ready_at not stamped');
 assert.strictEqual(ready.delivered_at, null, 'ready stamped delivered_at');
-const notif = () => db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(id).c;
-assert.strictEqual(notif(), 1, 'expected one ready notification');
+const notif = (title) => db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=? AND title=?').get(id, title).c;
+assert.strictEqual(notif('طلبك جاهز'), 1, 'expected one ready notification');
 h.call('db:updateInvoiceStatus', id, 'جاهز للاستلام');
-assert.strictEqual(notif(), 1, 'a second ready change duplicated the notification');
+assert.strictEqual(notif('طلبك جاهز'), 1, 'a second ready change duplicated the notification');
+assert.strictEqual(notif('طلبك اتسلم'), 0, 'delivered notification written before delivery');
+assert.strictEqual(notif('نقاطك زادت'), 1, 'expected one points notification for the earned points');
 
 h.call('db:updateInvoiceStatus', id, 'تم التسليم');
 const d1 = db.prepare('SELECT delivered_at FROM invoices WHERE id=?').get(id).delivered_at;
 assert.ok(d1, 'delivered_at not stamped on delivery');
 h.call('db:updateInvoiceStatus', id, 'تم التسليم');
 assert.strictEqual(db.prepare('SELECT delivered_at FROM invoices WHERE id=?').get(id).delivered_at, d1, 'delivered_at overwritten');
+assert.strictEqual(notif('طلبك اتسلم'), 1, 'expected one delivered notification, got ' + notif('طلبك اتسلم'));
 
 h.call('db:updateInvoiceStatus', id, 'تحت الشغل');
 assert.strictEqual(db.prepare('SELECT work_at FROM invoices WHERE id=?').get(id).work_at, workAt, 'work_at overwritten');

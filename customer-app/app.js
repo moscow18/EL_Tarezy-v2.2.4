@@ -448,8 +448,6 @@
         '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + ((t.points_required - bal) * (Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10)).toLocaleString('en-US') + ' ج.م') + '</span>' +
         '</div>';
     }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';
-    var months = Number((p.settings || {}).expiry_months) || 12;
-    $('points-tiers').innerHTML += '<div class="points-note">النقاط بتنتهي بعد ' + months + ' شهر من كسبها.</div>';
     var led = p.ledger || [];
     $('points-empty').hidden = led.length > 0;
     $('points-ledger').innerHTML = led.map(function (l) {

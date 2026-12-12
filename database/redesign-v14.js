@@ -172,6 +172,18 @@ function addLedger(db, customerId, invoiceId, kind, points, note) {
   db.prepare('INSERT INTO loyalty_ledger (customer_id, invoice_id, kind, points, note) VALUES (?,?,?,?,?)')
     .run(customerId, invoiceId || null, kind, points, note || null);
   db.prepare('UPDATE customers SET points_balance = COALESCE(points_balance,0) + ? WHERE id = ?').run(points, customerId);
+  // A change to the balance is something the customer should hear about on the
+  // phone, so it writes a notification like the order stages do. Expiry stays
+  // silent here: it is already shown in the ledger.
+  if (points > 0) {
+    const bal = db.prepare('SELECT points_balance FROM customers WHERE id = ?').get(customerId);
+    db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)')
+      .run(customerId, invoiceId || null, 'نقاطك زادت', `+${points} نقطة — رصيدك ${Number(bal && bal.points_balance) || 0} نقطة`);
+  } else if (points < 0 && kind === 'redeem') {
+    const bal = db.prepare('SELECT points_balance FROM customers WHERE id = ?').get(customerId);
+    db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)')
+      .run(customerId, invoiceId || null, 'استخدمت نقاطك', `${note || ''} — رصيدك ${Number(bal && bal.points_balance) || 0} نقطة`);
+  }
 }
 
 // Called inside the saveInvoice transaction after the invoice row exists.

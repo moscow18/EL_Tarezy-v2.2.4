@@ -138,9 +138,18 @@ const DELIVERED_STATUSES = ['تم التسليم'];
 
 function markDeliveredIfNeeded(db, invoiceId, status) {
   if (!DELIVERED_STATUSES.includes(String(status || '').trim())) return false;
-  const inv = db.prepare('SELECT id, delivered_at FROM invoices WHERE id = ?').get(invoiceId);
+  const inv = db.prepare('SELECT id, invoice_number, customer_id, delivered_at FROM invoices WHERE id = ?').get(invoiceId);
   if (!inv || inv.delivered_at) return false;
   db.prepare("UPDATE invoices SET delivered_at = datetime('now') WHERE id = ?").run(invoiceId);
+  // The handover is the customer's last notification on that order, so it gets
+  // one too, once per invoice, the same way the ready message works.
+  if (inv.customer_id) {
+    const seen = db.prepare("SELECT id FROM customer_notifications WHERE invoice_id = ? AND title = 'طلبك اتسلم'").get(inv.id);
+    if (!seen) {
+      db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?, ?, ?, ?)')
+        .run(inv.customer_id, inv.id, 'طلبك اتسلم', `فاتورة ${inv.invoice_number || ''} اتسلمت. شكراً لثقتك في المحل.`);
+    }
+  }
   return true;
 }
 

@@ -89,7 +89,7 @@ function migrate(db, runSafe) {
       egp_per_point REAL DEFAULT 10       -- 1 point per 10 EGP (1000 EGP = 100 points)
     );
     INSERT OR IGNORE INTO loyalty_settings (id) VALUES (1);
-    INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (500, 10), (1000, 20), (2000, 30);
+    INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (100, 10), (200, 20), (300, 30);
   `);
   // Loyalty extras (Dec 11, 2026): a third tier, a cap on the discount, and an
   // expiry window. Additive: shops that already have the two tiers get the third
@@ -97,6 +97,11 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE loyalty_settings ADD COLUMN expiry_months INTEGER DEFAULT 12");
   runSafe("ALTER TABLE loyalty_settings ADD COLUMN max_discount_percent REAL DEFAULT 30");
   runSafe("INSERT OR IGNORE INTO loyalty_tiers (points_required, discount_percent) VALUES (2000, 30)");
+  // القاعدة اللي قررها (Dec 12, 2026): الشرائح بتتحسب بالفلوس اللي اتصرفت،
+  // ١٠٠٠ جنيه = ١٠٪، ٢٠٠٠ = ٢٠٪، ٣٠٠٠ = ٣٠٪، و٣٠٪ آخر شريحة لحد ما يرفعها.
+  // النقاط بتتحسب أصلاً ١ نقطة لكل ١٠ جنيه، فـ ١٠٠٠ جنيه = ١٠٠ نقطة.
+  runSafe("DELETE FROM loyalty_tiers");
+  runSafe("INSERT INTO loyalty_tiers (points_required, discount_percent) VALUES (100, 10), (200, 20), (300, 30)");
   // Existing tailors keep working in the app only after an admin enables them.
 }
 

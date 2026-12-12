@@ -341,8 +341,46 @@
     return esc(t).replace(/(INV-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
   }
 
+  // ── إشعارات الموبايل (Web Push) ───────────────────────────────────────────
+  var VAPID_PUBLIC = (window.APP_CONFIG && window.APP_CONFIG.vapidPublicKey) || '';
+  function b64ToBytes(b64) {
+    var pad = '='.repeat((4 - b64.length % 4) % 4);
+    var raw = atob((b64 + pad).replace(/-/g, '+').replace(/_/g, '/'));
+    var arr = new Uint8Array(raw.length);
+    for (var i = 0; i < raw.length; i++) arr[i] = raw.charCodeAt(i);
+    return arr;
+  }
+  function pushSupported() {
+    return !!VAPID_PUBLIC && 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
+  }
+  function refreshPushButton() {
+    var b = $('push-btn');
+    if (!b) return;
+    if (!pushSupported()) { b.hidden = true; return; }
+    b.hidden = false;
+    var on = Notification.permission === 'granted';
+    b.textContent = on ? 'إشعارات الموبايل شغالة' : 'شغّل إشعارات الموبايل';
+    b.disabled = on;
+  }
+  function enablePush() {
+    if (!pushSupported()) return;
+    Notification.requestPermission().then(function (perm) {
+      if (perm !== 'granted') return null;
+      return navigator.serviceWorker.ready.then(function (reg) {
+        return reg.pushManager.getSubscription().then(function (sub) {
+          if (sub) return sub;
+          return reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToBytes(VAPID_PUBLIC) });
+        });
+      }).then(function (sub) {
+        var j = sub.toJSON();
+        return call('cust_push_subscribe', { p_endpoint: j.endpoint, p_p256dh: j.keys.p256dh, p_auth: j.keys.auth });
+      });
+    }).catch(function () {}).then(function () { refreshPushButton(); });
+  }
+
   function renderNotifications(rows) {
     rows = rows || [];
+    refreshPushButton();
     $('notif-empty').hidden = rows.length > 0;
     $('notif-list').innerHTML = rows.map(function (n) {
       return '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
@@ -385,7 +423,11 @@
     $('points-caption').textContent = level ? 'عضو ' + level : 'نقطة';
     var line;
     if (settings.enabled === false) line = 'برنامج النقاط متوقف دلوقتي في المحل.';
-    else if (next) line = 'فاضل ' + (next.points_required - bal) + ' نقطة وتوصل لخصم <span dir="ltr">' + next.discount_percent + '%</span>';
+    else if (next) {
+      var per = Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10;
+      var egpLeft = (next.points_required - bal) * per;
+      line = 'فاضل ' + egpLeft.toLocaleString('en-US') + ' ج.م وتوصل لخصم <span dir="ltr">' + next.discount_percent + '%</span>';
+    }
     else if (reached) line = 'وصلت لأعلى خصم: <span dir="ltr">' + reached.discount_percent + '%</span>';
     else line = 'أول ما تجمع نقاط هتلاقي الخصومات هنا.';
     $('points-next').innerHTML = line;
@@ -403,7 +445,7 @@
       var on = bal >= t.points_required;
       return '<div class="tier' + (on ? ' tier-on' : '') + '">' +
         '<span class="tier-name">خصم ' + esc(t.discount_percent) + '%</span>' +
-        '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + (t.points_required - bal) + ' نقطة') + '</span>' +
+        '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + ((t.points_required - bal) * (Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10)).toLocaleString('en-US') + ' ج.م') + '</span>' +
         '</div>';
     }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';
     var months = Number((p.settings || {}).expiry_months) || 12;
@@ -473,6 +515,7 @@
     });
   }
 
+  if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   $('chat-send').addEventListener('click', function () {
     var text = $('chat-text').value.trim();
     if (!text) return;

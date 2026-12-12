@@ -1,7 +1,7 @@
 // Offline shell. The page itself is fetched from the network first, and every
 // asset URL carries the build version, so a cached asset can never be paired
 // with markup from a different build. Data calls are never cached.
-var VERSION = '24';
+var VERSION = '26';
 var CACHE = 'eltarzy-shell-v' + VERSION;
 var SHELL = ['./', './index.html',
   './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './config.js?v=' + VERSION,
@@ -50,4 +50,37 @@ self.addEventListener('fetch', function (e) {
       });
     })
   );
+});
+
+// ── Web Push ───────────────────────────────────────────────────────────────
+// The payload carries what to show. The sound is the phone's own notification
+// sound: the Notifications standard has no sound field, so we set vibrate and
+// let Android/iOS play the channel sound the customer has chosen.
+self.addEventListener('push', function (e) {
+  var d = {};
+  try { d = e.data ? e.data.json() : {}; } catch (err) { d = { body: e.data && e.data.text() }; }
+  var title = d.title || 'الترزي';
+  var opts = {
+    body: d.body || '',
+    icon: './icon-192.png',
+    badge: './icon-192.png',
+    dir: 'rtl',
+    lang: 'ar',
+    tag: d.tag || 'eltarzy',
+    renotify: true,
+    vibrate: [180, 90, 180],
+    data: { url: d.url || './index.html' }
+  };
+  e.waitUntil(self.registration.showNotification(title, opts));
+});
+
+self.addEventListener('notificationclick', function (e) {
+  e.notification.close();
+  var url = (e.notification.data && e.notification.data.url) || './index.html';
+  e.waitUntil(self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then(function (list) {
+    for (var i = 0; i < list.length; i++) {
+      if (list[i].url.indexOf(self.registration.scope) === 0) return list[i].focus();
+    }
+    return self.clients.openWindow(url);
+  }));
 });

@@ -1,4 +1,5 @@
-// The loyalty extras he approved on Dec 11: a 2000 point tier at 30%, a cap on
+// His ladder (Dec 12): 1,000 EGP = 10%, 2,000 = 20%, 3,000 = 30% - 100/200/300
+// points at 10 EGP per point. A cap on
 // the discount, silver and gold levels, and points that expire after a year.
 const assert = require('assert'); const fs = require('fs'); const os = require('os'); const path = require('path');
 const load = require('./harness.js');
@@ -9,7 +10,7 @@ const runSafe = s => { try { db.exec(s); } catch (e) {} };
 v14.migrate(db, runSafe);
 
 const tiers = db.prepare('SELECT points_required, discount_percent FROM loyalty_tiers ORDER BY points_required').all();
-assert.deepStrictEqual(tiers.map(t => t.points_required + ':' + t.discount_percent), ['500:10', '1000:20', '2000:30'], 'tiers: ' + JSON.stringify(tiers));
+assert.deepStrictEqual(tiers.map(t => t.points_required + ':' + t.discount_percent), ['100:10', '200:20', '300:30'], 'tiers: ' + JSON.stringify(tiers));
 
 const st = v14.getLoyaltySettings(db);
 assert.strictEqual(st.expiry_months, 12, 'expiry default');
@@ -20,9 +21,9 @@ assert.strictEqual(v14.levelFor(db, 499), null);
 assert.strictEqual(v14.levelFor(db, 500), 'فضي');
 assert.strictEqual(v14.levelFor(db, 1000), 'ذهبي');
 
-db.prepare('UPDATE loyalty_tiers SET discount_percent = 60 WHERE points_required = 2000').run();
-assert.strictEqual(v14.allowedDiscount(db, 2000).discount_percent, 30, 'cap not applied');
-db.prepare('UPDATE loyalty_tiers SET discount_percent = 30 WHERE points_required = 2000').run();
+db.prepare('UPDATE loyalty_tiers SET discount_percent = 60 WHERE points_required = 300').run();
+assert.strictEqual(v14.allowedDiscount(db, 300).discount_percent, 30, 'cap not applied');
+db.prepare('UPDATE loyalty_tiers SET discount_percent = 30 WHERE points_required = 300').run();
 
 const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل نقاط','01000000000')").run().lastInsertRowid;
 v14.addLedger(db, cust, null, 'earn', 300, 'قديمة');

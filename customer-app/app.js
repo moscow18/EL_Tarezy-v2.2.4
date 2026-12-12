@@ -419,8 +419,8 @@
       else if (!next) next = tiers[i];
     }
     $('points-balance').textContent = bal.toLocaleString('en-US');
-    var level = p.level || (bal >= 1000 ? 'ذهبي' : (bal >= 500 ? 'فضي' : null));
-    $('points-caption').textContent = level ? 'عضو ' + level : 'نقطة';
+    var level = p.level || (bal >= 1000 ? 'عميل ذهبي' : (bal >= 500 ? 'عميل مميز' : null));
+    $('points-caption').textContent = level || 'نقطة';
     var line;
     if (settings.enabled === false) line = 'برنامج النقاط متوقف دلوقتي في المحل.';
     else if (next) {

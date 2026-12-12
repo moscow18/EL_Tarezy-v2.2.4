@@ -414,7 +414,7 @@ begin
   select shop_id, points_balance into s, bal from customers where id = cid;
   select jsonb_build_object(
     'balance', coalesce(bal, 0),
-    'level', case when coalesce(bal,0) >= 1000 then 'ذهبي' when coalesce(bal,0) >= 500 then 'فضي' else null end,
+    'level', case when coalesce(bal,0) >= 1000 then 'عميل ذهبي' when coalesce(bal,0) >= 500 then 'عميل مميز' else null end,
     'settings', coalesce((select jsonb_build_object('enabled', enabled, 'egp_per_point', egp_per_point,
                                                      'expiry_months', expiry_months, 'max_discount_percent', max_discount_percent)
                             from loyalty_settings where shop_id = s), '{}'::jsonb),

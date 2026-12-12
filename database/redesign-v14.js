@@ -128,8 +128,8 @@ function allowedDiscount(db, pointsRequired) {
   return { ...tier, discount_percent: Math.min(Number(tier.discount_percent) || 0, cap) };
 }
 
-// فضي من ٥٠٠ نقطة، ذهبي من ١٠٠٠. الاسم بيظهر للعميل جنب رصيده.
-const LOYALTY_LEVELS = [{ points: 1000, name: 'ذهبي' }, { points: 500, name: 'فضي' }];
+// مميز من ٥٠٠ نقطة (٥٠٠٠ ج.م)، ذهبي من ١٠٠٠ (١٠٠٠٠ ج.م). الاسم بيظهر للعميل جنب رصيده.
+const LOYALTY_LEVELS = [{ points: 1000, name: 'عميل ذهبي' }, { points: 500, name: 'عميل مميز' }];
 function levelFor(db, balance) {
   const b = Number(balance) || 0;
   const hit = LOYALTY_LEVELS.find(l => b >= l.points);

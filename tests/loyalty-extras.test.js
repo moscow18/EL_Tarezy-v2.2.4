@@ -18,8 +18,8 @@ assert.strictEqual(st.max_discount_percent, 30, 'cap default');
 
 assert.strictEqual(v14.levelFor(db, 0), null);
 assert.strictEqual(v14.levelFor(db, 499), null);
-assert.strictEqual(v14.levelFor(db, 500), 'فضي');
-assert.strictEqual(v14.levelFor(db, 1000), 'ذهبي');
+assert.strictEqual(v14.levelFor(db, 500), 'عميل مميز');
+assert.strictEqual(v14.levelFor(db, 1000), 'عميل ذهبي');
 
 db.prepare('UPDATE loyalty_tiers SET discount_percent = 60 WHERE points_required = 300').run();
 assert.strictEqual(v14.allowedDiscount(db, 300).discount_percent, 30, 'cap not applied');

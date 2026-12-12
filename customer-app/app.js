@@ -381,6 +381,11 @@
     if (deferredInstall) {
       var p = deferredInstall;
       deferredInstall = null;
+      // Hide it the moment Chrome takes the prompt: if he cancels, the button
+      // comes back only when Chrome offers the event again, which it does on
+      // the next qualifying visit.
+      if (b) b.hidden = true;
+      if (hint) hint.hidden = true;
       p.prompt();
       p.userChoice.then(function () { refreshInstallButton(); }).catch(function () { refreshInstallButton(); });
       return;

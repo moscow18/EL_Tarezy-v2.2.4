@@ -245,7 +245,11 @@ app.whenReady().then(() => {
   // ─── V15 cloud mirror: push/pull with Supabase ────────────────────────────
   try {
     const { getDb } = require('./database/db');
-    const cloudSync = require('./cloud-sync').create(getDb());
+    // The shop's own WhatsApp is what carries the password-reset code, so the
+    // sync loop is handed the sender the rest of the app already uses.
+    const cloudSync = require('./cloud-sync').create(getDb(), {
+      sendWhatsApp: (phone, text) => sendTextMessage(phone, text)
+    });
     global.__cloudSync = cloudSync;
     ipcMain.handle('sync:status', () => cloudSync.status());
     ipcMain.handle('sync:now', async () => {

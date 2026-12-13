@@ -69,9 +69,9 @@
     $('tab-login').classList.toggle('active', m === 'login');
     $('tab-signup').classList.toggle('active', m === 'signup');
     $('name-field').hidden = m !== 'signup';
-    $('email-field').hidden = m !== 'signup';
     $('forgot-btn').hidden = m !== 'login';
     $('forgot-panel').hidden = true;
+    $('code-panel').hidden = true;
     $('auth-submit').textContent = m === 'login' ? 'دخول' : 'إنشاء حساب';
   }
 
@@ -101,8 +101,7 @@
     var fn = mode === 'login' ? 'cust_login' : 'cust_signup';
     var args = mode === 'login'
       ? { p_shop: CFG.shopId, p_phone: phone, p_password: pass }
-      : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass,
-          p_email: ($('auth-email').value || '').trim() || null };
+      : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass };
     rpc(fn, args).then(function (res) {
       if (!res || res.error) { authMessage((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
       state.token = res.token;
@@ -111,62 +110,58 @@
     }).catch(function () { authMessage('مفيش اتصال، جرب تاني'); });
   });
 
-  // ── password reset ──────────────────────────────────────────────────────
-  // The token is made and mailed by the customer-auth function; this screen only
-  // asks for it and hands back the new password. The answer is always the same,
-  // whether or not the number or email belongs to an account.
-  var AUTH_FN = (CFG.supabaseUrl || '') + '/functions/v1/customer-auth';
-  function authCall(payload) {
-    return fetch(AUTH_FN, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: CFG.anonKey, Authorization: 'Bearer ' + CFG.anonKey },
-      body: JSON.stringify(payload)
-    }).then(function (r) { return r.json(); });
-  }
+  // ── password reset over WhatsApp ─────────────────────────────────────────
+  // The shop sends the code from its own WhatsApp when its PC picks the request
+  // up on the next sync, so the screen says "wait for the code" rather than
+  // pretending the mail is on its way. The answer is the same whether or not the
+  // number belongs to a customer.
+  var resetPhone = null;
+  function authMsg(el, text) { el.textContent = text || ''; el.hidden = !text; }
   $('forgot-btn').addEventListener('click', function () {
     $('forgot-panel').hidden = false;
+    $('code-panel').hidden = true;
     authMessage('');
   });
   $('forgot-cancel').addEventListener('click', function () { $('forgot-panel').hidden = true; });
   $('forgot-send').addEventListener('click', function () {
-    var id = ($('forgot-id').value || '').trim();
-    if (id.length < 5) { authMessage('اكتب رقم موبايلك أو إيميلك'); return; }
+    var phone = normPhone($('forgot-id').value);
+    if (!/^01[0125][0-9]{8}$/.test(phone)) { authMessage('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); return; }
+    resetPhone = phone;
     var btn = $('forgot-send');
     btn.disabled = true;
-    authCall({ action: 'request-reset', identifier: id }).then(function (res) {
+    rpc('cust_request_wa_code', { p_shop: CFG.shopId, p_phone: phone }).then(function () {
       btn.disabled = false;
       $('forgot-panel').hidden = true;
-      authMessage(res && res.sent
-        ? 'بعتنالك لينك على الإيميل. افتحه وهتختار كلمة مرور جديدة.'
-        : 'لو الرقم أو الإيميل ده مسجل عندنا، المحل هيتواصل معاك بتعيين كلمة المرور.');
+      $('code-panel').hidden = false;
+      authMessage('لو الرقم ده مسجل عند المحل، هيوصلك كود على واتساب خلال دقيقة.');
     }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
   });
-
-  function showReset(token) {
-    $('screen-auth').hidden = true;
-    $('screen-app').hidden = true;
-    $('screen-reset').hidden = false;
-    $('reset-submit').addEventListener('click', function () {
-      var a = $('reset-pass').value, b = $('reset-pass2').value;
-      var msg = $('reset-msg');
-      function say(t) { msg.textContent = t; msg.hidden = !t; }
-      if (a.length < 6) { say('كلمة المرور لازم 6 حروف على الأقل'); return; }
-      if (a !== b) { say('كلمتين المرور مش زي بعض'); return; }
-      say('');
-      authCall({ action: 'reset-password', token: token, password: a }).then(function (res) {
+  $('wa-back').addEventListener('click', function () {
+    $('code-panel').hidden = true;
+    $('forgot-panel').hidden = false;
+  });
+  $('wa-submit').addEventListener('click', function () {
+    var code = ($('wa-code').value || '').replace(/[^0-9]/g, '');
+    var pass = $('wa-pass').value;
+    if (code.length !== 6) { authMessage('الكود ٦ أرقام'); return; }
+    if (pass.length < 6) { authMessage('كلمة المرور لازم 6 حروف على الأقل'); return; }
+    var btn = $('wa-submit');
+    btn.disabled = true;
+    rpc('cust_reset_with_wa_code', { p_shop: CFG.shopId, p_phone: resetPhone, p_code: code, p_password: pass })
+      .then(function (res) {
+        btn.disabled = false;
         if (res && res.ok) {
-          say('تم. تقدر تدخل بكلمة المرور الجديدة.');
-          setTimeout(function () {
-            $('screen-reset').hidden = true;
-            showAuth();
-            authMessage('كلمة المرور اتغيرت، ادخل بيها.');
-          }, 1200);
+          $('code-panel').hidden = true;
+          $('auth-pass').value = '';
+          authMessage('تم. ادخل بكلمة المرور الجديدة.');
         } else {
-          say((res && res.error) || 'اللينك غير صحيح أو انتهت صلاحيته');
+          authMessage((res && res.error) || 'الكود غير صحيح');
         }
-      }).catch(function () { say('مفيش اتصال، جرب تاني'); });
-    });
-  }
+      }).catch(function (e) {
+        btn.disabled = false;
+        authMessage((e && e.message) || 'مفيش اتصال، جرب تاني');
+      });
+  });
 
   function signOut() {
     state.token = null;
@@ -670,11 +665,6 @@
   }
 
   refreshInstallButton();
-  var resetToken = (function () {
-    var m = /[?&]reset=([^&]+)/.exec(location.search || '');
-    return m ? decodeURIComponent(m[1]) : null;
-  })();
-  if (resetToken) { showReset(resetToken); return; }
   var saved = load('token');
   if (saved) { state.token = saved; start(); } else { showAuth(); }
 })();

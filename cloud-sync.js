@@ -55,6 +55,7 @@ class CloudSync {
     this.db = db;
     this.log = options.logger || console;
     this.intervalMs = options.intervalMs || 20000;
+    this.sendWhatsApp = options.sendWhatsApp || null;
     this.timer = null;
     this.busy = false;
     this.backoffIndex = 0;
@@ -462,6 +463,7 @@ class CloudSync {
         pass += 1;
       }
       const pulled = await this.pull();
+      try { await this.pullWaCodes(); } catch (e) { /* a reset code must never break the sync */ }
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
       this.backoffIndex = 0;
       this.nextAttemptAt = 0;
@@ -475,6 +477,32 @@ class CloudSync {
     } finally {
       this.busy = false;
     }
+  }
+
+  // ── password reset codes ──────────────────────────────────────────────────
+  // The customer asks in the app, we pick the request up here, make the code,
+  // send it from the shop's own WhatsApp and push back only its hash. The
+  // plaintext never leaves this machine.
+  async pullWaCodes() {
+    if (!this.sendWhatsApp) return { sent: 0 };
+    const cfg = this.config();
+    const res = await this.call('shop_pull_wa_codes', { p_shop: cfg.shop_id, p_token: cfg.sync_token });
+    if (!res || res.error) return { sent: 0 };
+    let sent = 0;
+    for (const row of res.codes || []) {
+      const code = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
+      const text = `كود استرجاع كلمة المرور في تطبيق الترزي: ${code}\nصالح ١٠ دقايق، ولو مش إنت اللي طلبته اتجاهله.`;
+      let ok = false;
+      try {
+        const r = await this.sendWhatsApp(row.phone, text);
+        ok = !!(r && r.success);
+      } catch (e) { ok = false; }
+      if (!ok) continue;
+      const hash = require('crypto').createHash('sha256').update(code).digest('hex');
+      await this.call('shop_set_wa_code', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_id: row.id, p_hash: hash });
+      sent += 1;
+    }
+    return { sent };
   }
 
   // ── backfill ──────────────────────────────────────────────────────────────

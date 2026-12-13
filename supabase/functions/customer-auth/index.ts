@@ -56,8 +56,13 @@ async function sendMail(to: string, link: string) {
     }),
   });
   if (!r.ok) {
-    console.error("resend failed", r.status, await r.text());
-    return { sent: false, reason: "send-failed" };
+    const text = await r.text();
+    console.error("resend failed", r.status, text);
+    // Resend does not queue or retry once a quota is reached: 429 with
+    // daily_quota_exceeded or monthly_quota_exceeded is a hard stop until the
+    // window resets, so say that plainly instead of a generic failure.
+    const quota = r.status === 429 || text.includes("quota_exceeded");
+    return { sent: false, reason: quota ? "quota-exceeded" : "send-failed" };
   }
   return { sent: true };
 }

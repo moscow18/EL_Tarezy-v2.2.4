@@ -12,8 +12,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="الترزي">
-<link rel="stylesheet" href="fonts/fonts.css?v=29">
-<link rel="stylesheet" href="styles.css?v=29">
+<link rel="stylesheet" href="fonts/fonts.css?v=30">
+<link rel="stylesheet" href="styles.css?v=30">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -29,9 +29,32 @@
     </div>
     <label class="field"><span>رقم الموبايل</span><input id="auth-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
     <label class="field" id="name-field" hidden><span>الاسم</span><input id="auth-name" type="text" autocomplete="name"></label>
+    <label class="field" id="email-field" hidden><span>الإيميل (اختياري)</span><input id="auth-email" type="email" inputmode="email" autocomplete="email" placeholder="name@example.com" dir="ltr"></label>
     <label class="field"><span>كلمة المرور</span><input id="auth-pass" type="password" autocomplete="current-password"></label>
     <button id="auth-submit" class="btn" type="button">دخول</button>
+    <button id="forgot-btn" class="link-btn" type="button">نسيت كلمة المرور؟</button>
     <div id="auth-msg" class="msg" hidden></div>
+    <div id="forgot-panel" hidden>
+      <div class="forgot-title">استرجاع كلمة المرور</div>
+      <div class="forgot-hint">اكتب رقم موبايلك أو الإيميل اللي سجلت بيه، وهنبعتلك لينك على الإيميل تختار منه كلمة مرور جديدة.</div>
+      <label class="field"><span>الموبايل أو الإيميل</span><input id="forgot-id" type="text" dir="ltr"></label>
+      <button id="forgot-send" class="btn" type="button">ابعتلي اللينك</button>
+      <button id="forgot-cancel" class="link-btn" type="button">رجوع</button>
+    </div>
+  </div>
+</div>
+
+<div id="screen-reset" class="screen" hidden>
+  <div class="ahero">
+    <span class="ahero-mark" role="img" aria-label="الترزي"></span>
+    <div class="ahero-title">الترزي</div>
+    <div class="ahero-sub">كلمة مرور جديدة</div>
+  </div>
+  <div class="auth-form">
+    <label class="field"><span>كلمة المرور الجديدة</span><input id="reset-pass" type="password" autocomplete="new-password"></label>
+    <label class="field"><span>تأكيد كلمة المرور</span><input id="reset-pass2" type="password" autocomplete="new-password"></label>
+    <button id="reset-submit" class="btn" type="button">حفظ كلمة المرور</button>
+    <div id="reset-msg" class="msg" hidden></div>
   </div>
 </div>
 
@@ -163,7 +186,7 @@
   </nav>
 </div>
 
-<script src="config.js?v=29"></script>
-<script src="app.js?v=29"></script>
+<script src="config.js?v=30"></script>
+<script src="app.js?v=30"></script>
 </body>
 </html>

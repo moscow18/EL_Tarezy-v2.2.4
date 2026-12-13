@@ -69,6 +69,9 @@
     $('tab-login').classList.toggle('active', m === 'login');
     $('tab-signup').classList.toggle('active', m === 'signup');
     $('name-field').hidden = m !== 'signup';
+    $('email-field').hidden = m !== 'signup';
+    $('forgot-btn').hidden = m !== 'login';
+    $('forgot-panel').hidden = true;
     $('auth-submit').textContent = m === 'login' ? 'دخول' : 'إنشاء حساب';
   }
 
@@ -98,7 +101,8 @@
     var fn = mode === 'login' ? 'cust_login' : 'cust_signup';
     var args = mode === 'login'
       ? { p_shop: CFG.shopId, p_phone: phone, p_password: pass }
-      : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass };
+      : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass,
+          p_email: ($('auth-email').value || '').trim() || null };
     rpc(fn, args).then(function (res) {
       if (!res || res.error) { authMessage((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
       state.token = res.token;
@@ -106,6 +110,63 @@
       start();
     }).catch(function () { authMessage('مفيش اتصال، جرب تاني'); });
   });
+
+  // ── password reset ──────────────────────────────────────────────────────
+  // The token is made and mailed by the customer-auth function; this screen only
+  // asks for it and hands back the new password. The answer is always the same,
+  // whether or not the number or email belongs to an account.
+  var AUTH_FN = (CFG.supabaseUrl || '') + '/functions/v1/customer-auth';
+  function authCall(payload) {
+    return fetch(AUTH_FN, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: CFG.anonKey, Authorization: 'Bearer ' + CFG.anonKey },
+      body: JSON.stringify(payload)
+    }).then(function (r) { return r.json(); });
+  }
+  $('forgot-btn').addEventListener('click', function () {
+    $('forgot-panel').hidden = false;
+    authMessage('');
+  });
+  $('forgot-cancel').addEventListener('click', function () { $('forgot-panel').hidden = true; });
+  $('forgot-send').addEventListener('click', function () {
+    var id = ($('forgot-id').value || '').trim();
+    if (id.length < 5) { authMessage('اكتب رقم موبايلك أو إيميلك'); return; }
+    var btn = $('forgot-send');
+    btn.disabled = true;
+    authCall({ action: 'request-reset', identifier: id }).then(function (res) {
+      btn.disabled = false;
+      $('forgot-panel').hidden = true;
+      authMessage(res && res.sent
+        ? 'بعتنالك لينك على الإيميل. افتحه وهتختار كلمة مرور جديدة.'
+        : 'لو الرقم أو الإيميل ده مسجل عندنا، المحل هيتواصل معاك بتعيين كلمة المرور.');
+    }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
+  });
+
+  function showReset(token) {
+    $('screen-auth').hidden = true;
+    $('screen-app').hidden = true;
+    $('screen-reset').hidden = false;
+    $('reset-submit').addEventListener('click', function () {
+      var a = $('reset-pass').value, b = $('reset-pass2').value;
+      var msg = $('reset-msg');
+      function say(t) { msg.textContent = t; msg.hidden = !t; }
+      if (a.length < 6) { say('كلمة المرور لازم 6 حروف على الأقل'); return; }
+      if (a !== b) { say('كلمتين المرور مش زي بعض'); return; }
+      say('');
+      authCall({ action: 'reset-password', token: token, password: a }).then(function (res) {
+        if (res && res.ok) {
+          say('تم. تقدر تدخل بكلمة المرور الجديدة.');
+          setTimeout(function () {
+            $('screen-reset').hidden = true;
+            showAuth();
+            authMessage('كلمة المرور اتغيرت، ادخل بيها.');
+          }, 1200);
+        } else {
+          say((res && res.error) || 'اللينك غير صحيح أو انتهت صلاحيته');
+        }
+      }).catch(function () { say('مفيش اتصال، جرب تاني'); });
+    });
+  }
 
   function signOut() {
     state.token = null;
@@ -609,6 +670,11 @@
   }
 
   refreshInstallButton();
+  var resetToken = (function () {
+    var m = /[?&]reset=([^&]+)/.exec(location.search || '');
+    return m ? decodeURIComponent(m[1]) : null;
+  })();
+  if (resetToken) { showReset(resetToken); return; }
   var saved = load('token');
   if (saved) { state.token = saved; start(); } else { showAuth(); }
 })();

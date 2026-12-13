@@ -573,3 +573,15 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   font-size: var(--text-caption); line-height: 1.7;
 }
 .install-hint b { color: var(--label); font-weight: 600; }
+
+/* Password reset: a plain text link under the sign-in button, and the panel
+   that replaces it. Same type scale as the rest of the auth screen. */
+.link-btn {
+  display: block; width: 100%; margin: 10px 0 0; padding: 8px;
+  background: none; border: 0; font: inherit; font-size: var(--text-caption);
+  color: var(--label-2); text-decoration: underline; text-underline-offset: 3px;
+}
+.link-btn:active { color: var(--label); }
+#forgot-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--separator); }
+.forgot-title { font-size: var(--text-subhead); font-weight: 600; color: var(--label); margin-bottom: 6px; }
+.forgot-hint { font-size: var(--text-caption); color: var(--label-2); line-height: 1.7; margin-bottom: 12px; }

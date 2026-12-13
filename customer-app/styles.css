@@ -585,3 +585,8 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 #forgot-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--separator); }
 .forgot-title { font-size: var(--text-subhead); font-weight: 600; color: var(--label); margin-bottom: 6px; }
 .forgot-hint { font-size: var(--text-caption); color: var(--label-2); line-height: 1.7; margin-bottom: 12px; }
+
+/* The "we sent a code if that number is ours" line is information, not an
+   error: it must not borrow the red the error messages use. */
+.msg.info { color: var(--label-2); }
+#code-panel { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--separator); }

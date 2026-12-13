@@ -79,6 +79,7 @@
     var el = $('auth-msg');
     el.textContent = text || '';
     el.hidden = !text;
+    el.classList.remove('info');
   }
 
   // Accepts what a phone actually types: +20, 20, spaces, dashes, or the bare
@@ -134,6 +135,7 @@
       $('forgot-panel').hidden = true;
       $('code-panel').hidden = false;
       authMessage('لو الرقم ده مسجل عند المحل، هيوصلك كود على واتساب خلال دقيقة.');
+      $('auth-msg').classList.add('info');
     }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
   });
   $('wa-back').addEventListener('click', function () {
@@ -154,6 +156,7 @@
           $('code-panel').hidden = true;
           $('auth-pass').value = '';
           authMessage('تم. ادخل بكلمة المرور الجديدة.');
+          $('auth-msg').classList.add('info');
         } else {
           authMessage((res && res.error) || 'الكود غير صحيح');
         }

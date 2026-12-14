@@ -1,6 +1,6 @@
 {
   "name": "el-tarzy",
-  "version": "2.2.9",
+  "version": "2.3.0",
   "description": "EL-TARZY",
   "main": "main.js",
   "scripts": {
@@ -70,7 +70,9 @@
       {
         "from": "bin/",
         "to": "bin/",
-        "filter": ["**/*"]
+        "filter": [
+          "**/*"
+        ]
       }
     ]
   }

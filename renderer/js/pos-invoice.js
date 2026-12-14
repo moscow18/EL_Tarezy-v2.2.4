@@ -1129,7 +1129,7 @@ function buildReceiptHTML(inv) {
 
   const receiptContent = `
     <div class="receipt" style="
-      width:68mm;
+      width:62mm;
       box-sizing:border-box;
       font-family:'Cairo',Arial,sans-serif;
       font-size:13px;

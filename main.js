@@ -474,6 +474,10 @@ ipcMain.handle('print', async (_, options) => {
     printBackground: true,
     color: false,
     margins: { marginType: 'none' },
+    // 80mm roll. Electron takes this object in MICRONS for print() (unlike
+    // printToPDF, which takes inches), so 80000 = 80mm and 297000 = 297mm. The
+    // receipt page also declares @page{size:80mm auto} so the two agree.
+    pageSize: { width: 80000, height: 297000 },
     ...options
   };
 

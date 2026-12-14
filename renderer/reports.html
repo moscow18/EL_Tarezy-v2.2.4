@@ -86,18 +86,21 @@
     .receipt-print { display: none; }
     @media print {
       html {
-        width: 72mm !important;
+        width: auto !important;
         min-height: 0 !important;
         height: auto !important;
         margin: 0 !important;
         padding: 0 !important;
       }
       body {
-        width: 72mm !important;
+        width: 66mm !important;
+        margin-left: auto !important;
+        margin-right: auto !important;
         min-height: 0 !important;
         height: auto !important;
         background: #fff !important;
-        margin: 0 !important;
+        margin-top: 0 !important;
+        margin-bottom: 0 !important;
         padding: 0 !important;
         overflow: visible !important;
       }
@@ -107,14 +110,14 @@
         position: static !important;
         top: 0 !important;
         right: 0 !important;
-        width: 72mm !important;
+        width: 66mm !important;
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
         direction: rtl !important;
         overflow: visible !important;
       }
-      @page { margin: 0; size: auto; }
+      @page { margin: 0; size: 80mm auto; }
     }
   </style>
   <script src="js/skeleton-v14.js"></script>

@@ -785,9 +785,23 @@ function openCheckoutModal(action) {
   document.getElementById('checkoutRemaining').textContent = fmt(netTotal) + ' جنيه';
   
   renderCheckoutPoints();
-  // Reset tailor select to default (a craftsman invoice keeps its tailor)
+  // Reset tailor select to default (a craftsman invoice keeps its tailor).
+  // An empty tailor used to block the whole save with a popup, so default it:
+  // the craftsman's tailor, else the tailor used last time, else the employee
+  // who is logged in, else the only tailor on the list.
   const tailorSel = document.getElementById('checkoutTailorSelect');
-  if (tailorSel) tailorSel.value = window._craftsmanTailor ? String(window._craftsmanTailor) : '';
+  if (tailorSel) {
+    const opts = Array.prototype.slice.call(tailorSel.options).filter(o => o.value);
+    let want = window._craftsmanTailor ? String(window._craftsmanTailor) : '';
+    if (!want) { try { want = localStorage.getItem('elTarzy_lastTailor') || ''; } catch (e) {} }
+    if (!want) {
+      const emp = sessionStorage.getItem('elTarzy_employeeId') || '';
+      if (emp && opts.some(o => o.value === String(emp))) want = String(emp);
+    }
+    if (!want && opts.length === 1) want = opts[0].value;
+    if (!want || !opts.some(o => o.value === want)) want = '';
+    tailorSel.value = want;
+  }
 
   // Default payment method: Cash
   selectPaymentMethodCard('نقدي');
@@ -863,8 +877,41 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
   const amtPaid = checkoutData.amount_paid;
   const remaining = Math.max(0, netTotal - amtPaid);
 
+  // A name typed into the customer box but never picked from the list used to be
+  // dropped silently: the invoice saved with no customer, no WhatsApp number and
+  // nothing for the customer app to show. Save the customer instead.
+  let custId = parseInt(document.getElementById('customerSelect').value) || null;
+  if (!custId) {
+    const typed = (document.getElementById('customerSearchInput').value || '').trim();
+    if (typed) {
+      const parts = typed.split(' - ');
+      const nameOnly = (parts[0] || '').trim();
+      const phonePart = parts.length > 1 ? parts.slice(1).join(' - ').trim() : '';
+      if (nameOnly) {
+        let found = (window.allCustomers || []).find(c => c.name === nameOnly && ((c.phone || '') === phonePart));
+        if (!found && phonePart) {
+          const hit = await window.db.queryOne('SELECT id, name, phone FROM customers WHERE phone = ? LIMIT 1', [phonePart]);
+          if (hit && hit.success && hit.data) found = hit.data;
+        }
+        if (found) {
+          custId = found.id;
+        } else {
+          const ins = await window.db.run('INSERT INTO customers (name, phone, opening_balance, current_balance) VALUES (?,?,0,0)', [nameOnly, phonePart]);
+          if (ins && ins.success && ins.lastInsertRowid) {
+            custId = ins.lastInsertRowid;
+            if (!window.allCustomers) window.allCustomers = [];
+            window.allCustomers.push({ id: custId, name: nameOnly, phone: phonePart });
+            const dl = document.getElementById('customersList');
+            if (dl) dl.innerHTML += '<option value="' + nameOnly + ' - ' + phonePart + '"></option>';
+          }
+        }
+        if (custId) document.getElementById('customerSelect').value = custId;
+      }
+    }
+  }
+
   const invoiceData = {
-    customer_id: parseInt(document.getElementById('customerSelect').value)||null,
+    customer_id: custId,
     employee_id: parseInt(document.getElementById('employeeSelect')?.value)||null,
     tailor_id: checkoutData.tailor_id || null,
     invoice_date: document.getElementById('invoiceDate').value,
@@ -887,6 +934,7 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
   const res = await window.db.saveInvoice(invoiceData, invoiceItems);
   if(res.success){
     window._fromCraftsman = null; window._craftsmanTailor = null; window._loyaltyDisc = 0; window._redeemPoints = null;
+    if (invoiceData.tailor_id) { try { localStorage.setItem('elTarzy_lastTailor', String(invoiceData.tailor_id)); } catch (e) {} }
     lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber, invoiceId:res.data.invoiceId };
     try { const q = await window.db.qrDataUrl(res.data.invoiceId); if (q.success) lastSavedInvoice.qrDataUrl = q.data; } catch (e) {}
 

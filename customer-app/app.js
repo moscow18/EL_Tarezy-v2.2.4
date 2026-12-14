@@ -112,7 +112,9 @@
         pendingPhone = phone;
         $('forgot-panel').hidden = true;
         $('code-panel').hidden = false;
+        $('code-panel').parentNode.classList.add('code-only');
         $('wa-pass').parentNode.hidden = true;
+        $('wa-submit').textContent = 'افتح حسابي';
         $('code-title').textContent = 'أكد رقمك';
         $('code-hint').textContent = 'هيوصلك كود على واتساب من المحل. اكتبه هنا وهيتفتح حسابك على طلباتك.';
         authMessage(res.message || 'هيوصلك كود على واتساب من المحل');
@@ -154,13 +156,16 @@
       btn.disabled = false;
       $('forgot-panel').hidden = true;
       $('code-panel').hidden = false;
+      $('code-panel').parentNode.classList.add('code-only');
       authMessage('لو الرقم ده مسجل عند المحل، هيوصلك كود على واتساب خلال دقيقة.');
       $('auth-msg').classList.add('info');
     }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
   });
   $('wa-back').addEventListener('click', function () {
     $('code-panel').hidden = true;
+    $('code-panel').parentNode.classList.remove('code-only');
     $('wa-pass').parentNode.hidden = false;
+    $('wa-submit').textContent = 'حفظ كلمة المرور';
     $('code-title').textContent = 'اكتب الكود';
     $('code-hint').textContent = 'الكود اللي وصلك على واتساب، وكلمة المرور الجديدة.';
     codeMode = 'reset';

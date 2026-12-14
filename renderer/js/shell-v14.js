@@ -50,7 +50,10 @@
     const t = document.createElement('div'); t.id = 'v14-top';
     t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b></div><div class="sp"></div>` + '<div class="pills">' + pills.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
     const c = document.createElement('div'); c.id = 'v14-content';
-    const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE');
+    const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && n.id !== 'receiptPrint');
+    // #receiptPrint stays a direct child of body on purpose: every receipt page
+    // hides the page with `body > *:not(.receipt-print)` when printing, and a
+    // receipt moved in here would be hidden with its wrapper - a blank sheet.
     const roots = kids.filter(n => !/modal|overlay|toast|swal/i.test(n.className + n.id) && getComputedStyle(n).position !== 'fixed');
     kids.forEach(n => c.appendChild(n));
     if (roots[0]) roots[0].classList.add('v14-root');

@@ -95,6 +95,14 @@ function migrateSchema() {
     try { db.exec(sql); } catch (e) { /* ignore if already applied */ }
   };
 
+  // Before any migration runs: a migration block that touches a column added to
+  // it later would throw on a database that already recorded its version (that
+  // is how "table invoices has no column named pickup_at" reached the shop).
+  // Additive only, and a no-op once the columns are there.
+  try {
+    require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
+  } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
+
   const migrations = [
     {
       version: 1,
@@ -330,6 +338,10 @@ function migrateSchema() {
     }
   ];
 
+  // Run in version order. The list is written by hand, and v22 sits above v21
+  // in it: a database coming from v20 used to jump to 22 and then skip 21.
+  migrations.sort((a, b) => a.version - b.version);
+
   for (const m of migrations) {
     if (m.version > currentVersion) {
       console.log(`[DB] Running migration v${m.version}...`);
@@ -337,6 +349,18 @@ function migrateSchema() {
       db.prepare('INSERT INTO schema_migrations (version) VALUES (?)').run(m.version);
     }
   }
+
+  // Every launch, not only on a version bump. A column added to an older
+  // migration block never reaches a shop whose database already recorded that
+  // version, which is exactly how "table invoices has no column named
+  // pickup_at" happened. Additive only: missing columns are added, nothing is
+  // dropped or rewritten.
+  try {
+    require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
+  } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
+  // Both are idempotent and own their indexes, triggers and extra tables.
+  try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
+  try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
 }
 
 function initSchema() {

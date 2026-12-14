@@ -1,7 +1,7 @@
 // V14 app shell for inner pages: right icon rail + top pill nav. Existing page content is moved, not rewritten.
 (function () {
   const page = (location.pathname.split('/').pop() || '').replace('.html', '');
-  const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['chat', 'chat'],
+  const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['appchat', 'appchat'],
     'reports': ['reports', 'reports'], 'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null], 'settings': ['set', null] };
   const act = map[page] || [null, null];
   const ic = {
@@ -11,13 +11,15 @@
     fin: '<path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
     svc: '<path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/>',
     chat: '<path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/>',
+    appchat: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
     hr: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     reports: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
     set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
   };
   const rail = [['home', 'الرئيسية', 'main-dashboard.html'], ['pos', 'نقطة البيع', 'pos-invoice.html'], ['customers', 'العملاء', 'customers.html'], ['fin', 'الحسابات', 'finance.html', 'fin'],
-    ['svc', 'الخدمات والأصناف', 'services.html', 'fin'], ['chat', 'المحادثات', 'whatsapp-chat.html'], ['hr', 'شئون الموظفين', 'hr.html', 'hr'], ['reports', 'التقارير', 'reports.html']];
-  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['التقارير', 'reports.html', 'reports']];
+    ['svc', 'الخدمات والأصناف', 'services.html', 'fin'], ['chat', 'المحادثات', 'whatsapp-chat.html'],
+    ['appchat', 'شات العملاء', 'app-chat.html'], ['hr', 'شئون الموظفين', 'hr.html', 'hr'], ['reports', 'التقارير', 'reports.html']];
+  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'chat'], ['التقارير', 'reports.html', 'reports']];
   const css = `
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:76px;background:#fff;border-left:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}

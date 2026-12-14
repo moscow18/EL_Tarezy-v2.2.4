@@ -595,3 +595,11 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
    one thing on screen, the field the customer has to fill. */
 .auth-form.code-only > :not(#code-panel):not(#auth-msg) { display: none !important; }
 .auth-form.code-only #code-panel { margin-top: 0; padding-top: 0; border-top: 0; }
+
+/* The number the shop already knows: the account is open, the orders stay shut
+   until the WhatsApp code proves the phone. Flat card, no colour tricks. */
+.claim { border: 1px solid var(--separator); border-radius: 14px; padding: 18px 16px; margin: 4px 0 18px; }
+.claim-title { font-size: 17px; font-weight: 700; margin-bottom: 6px; }
+.claim-hint { font-size: 13.5px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
+.claim .field { margin-bottom: 10px; }
+.claim .msg { margin-top: 10px; }

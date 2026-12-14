@@ -105,6 +105,20 @@
       : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass };
     rpc(fn, args).then(function (res) {
       if (!res || res.error) { authMessage((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
+      if (res.pending) {
+        // The shop already knows this number: it has to send a code before the
+        // account exists, so nobody can claim someone else's orders.
+        codeMode = 'signup';
+        pendingPhone = phone;
+        $('forgot-panel').hidden = true;
+        $('code-panel').hidden = false;
+        $('wa-pass').parentNode.hidden = true;
+        $('code-title').textContent = 'أكد رقمك';
+        $('code-hint').textContent = 'هيوصلك كود على واتساب من المحل. اكتبه هنا وهيتفتح حسابك على طلباتك.';
+        authMessage(res.message || 'هيوصلك كود على واتساب من المحل');
+        $('auth-msg').classList.add('info');
+        return;
+      }
       state.token = res.token;
       store('token', res.token);
       start();
@@ -117,8 +131,14 @@
   // pretending the mail is on its way. The answer is the same whether or not the
   // number belongs to a customer.
   var resetPhone = null;
+  var pendingPhone = null;
+  var codeMode = 'reset';
   function authMsg(el, text) { el.textContent = text || ''; el.hidden = !text; }
   $('forgot-btn').addEventListener('click', function () {
+    codeMode = 'reset';
+    $('wa-pass').parentNode.hidden = false;
+    $('code-title').textContent = 'اكتب الكود';
+    $('code-hint').textContent = 'الكود اللي وصلك على واتساب، وكلمة المرور الجديدة.';
     $('forgot-panel').hidden = false;
     $('code-panel').hidden = true;
     authMessage('');
@@ -140,12 +160,29 @@
   });
   $('wa-back').addEventListener('click', function () {
     $('code-panel').hidden = true;
-    $('forgot-panel').hidden = false;
+    $('wa-pass').parentNode.hidden = false;
+    $('code-title').textContent = 'اكتب الكود';
+    $('code-hint').textContent = 'الكود اللي وصلك على واتساب، وكلمة المرور الجديدة.';
+    codeMode = 'reset';
+    if (mode !== 'signup') $('forgot-panel').hidden = false;
   });
   $('wa-submit').addEventListener('click', function () {
     var code = ($('wa-code').value || '').replace(/[^0-9]/g, '');
     var pass = $('wa-pass').value;
     if (code.length !== 6) { authMessage('الكود ٦ أرقام'); return; }
+    if (codeMode === 'signup') {
+      var sb = $('wa-submit');
+      sb.disabled = true;
+      rpc('cust_verify_signup', { p_shop: CFG.shopId, p_phone: pendingPhone, p_code: code })
+        .then(function (res) {
+          sb.disabled = false;
+          if (!res || res.error) { authMessage((res && res.error) || 'الكود غير صحيح'); return; }
+          state.token = res.token;
+          store('token', res.token);
+          start();
+        }).catch(function (e) { sb.disabled = false; authMessage((e && e.message) || 'مفيش اتصال'); });
+      return;
+    }
     if (pass.length < 6) { authMessage('كلمة المرور لازم 6 حروف على الأقل'); return; }
     var btn = $('wa-submit');
     btn.disabled = true;

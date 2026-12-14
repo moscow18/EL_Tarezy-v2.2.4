@@ -491,7 +491,11 @@ class CloudSync {
     let sent = 0;
     for (const row of res.codes || []) {
       const code = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-      const text = `كود استرجاع كلمة المرور في تطبيق الترزي: ${code}\nصالح ١٠ دقايق، ولو مش إنت اللي طلبته اتجاهله.`;
+      // Two kinds of code leave this machine: a password reset and a signup
+      // that has to prove the phone belongs to the shop's customer.
+      const text = row.kind === 'signup'
+        ? `كود تأكيد رقمك في تطبيق الترزي: ${code}\nصالح ١٠ دقايق. لو مش إنت اللي سجلت، اتجاهل الرسالة.`
+        : `كود استرجاع كلمة المرور في تطبيق الترزي: ${code}\nصالح ١٠ دقايق، ولو مش إنت اللي طلبته اتجاهله.`;
       let ok = false;
       try {
         const r = await this.sendWhatsApp(row.phone, text);

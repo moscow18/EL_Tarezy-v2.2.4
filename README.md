@@ -193,11 +193,11 @@ npm run build:win7   # إعداد ويندوز 7 (Electron 22) في dist-win7/
 ## الفروع والإصدارات
 
 - `redesign-v14` هو فرع الشغل. `main` واقف عند نقطة أقدم.
-- الإصدار الحالي في `package.json`: **2.3.22**.
+- الإصدار الحالي في `package.json`: **2.3.24**.
 - نسخ الويندوز بتتنشر كـ GitHub Releases بوسم `win-2.3.x`، وكل نسخة معاها zip محمول:
-  - https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.22
-  - الملف: `El-Tarzy-2.3.22-win-x64.zip` (حوالي 140 ميجا)
-  - النسخة اللي قبلها: https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.19
+  - https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.24
+  - الملف: `El-Tarzy-2.3.24-win-x64.zip` (حوالي 140 ميجا)
+  - اللي قبلها: [win-2.3.23](https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.23) و [win-2.3.22](https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.22) و [win-2.3.19](https://github.com/moscow18/EL_Tarezy-v2.2.4/releases/tag/win-2.3.19)
 - النسخ المنشورة مفيهاش أي ملف إعدادات سحابة ولا قاعدة بيانات، فأول تشغيل على جهاز جديد بيدخل بيانات الربط بنفسه.
 - **تطبيق الصنايعي:** مش محتاج متجر ولا تسجيل دخول. بيتثبت من جهاز المحل نفسه: افتح `http://<عنوان-المحل>:3737/worker.html` على الموبايل واختار "إضافة إلى الشاشة الرئيسية". ولو حطيت ملف `El-Tarzy-Craftsman.apk` في فولدر `apk/` جوّه البرنامج (أو `resources/apk/` في النسخة المبنية)، السيرفر بيقدمه على `http://<عنوان-المحل>:3737/app.apk`.
 - **تطبيق العميل:** ملفاته في `customer-app/` وبيتنشر على Vercel، ومربوط بالمحل من `customer-app/config.js` (رابط السحابة، المفتاح العام، رقم المحل).

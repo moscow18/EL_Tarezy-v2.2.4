@@ -143,6 +143,10 @@ async function loadSettings() {
   if (document.getElementById('newTailorPin')) document.getElementById('newTailorPin').value = '';
   if (document.getElementById('confirmNewTailorPin')) document.getElementById('confirmNewTailorPin').value = '';
 
+  // Where the customer sends an express payment
+  if (document.getElementById('instapayIpa')) document.getElementById('instapayIpa').value = s.instapay_ipa || '';
+  if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '';
+
   // WhatsApp phones
   if (document.getElementById('waPhone1')) document.getElementById('waPhone1').value = s.wa_phone1 || '';
   if (document.getElementById('waPhone2')) document.getElementById('waPhone2').value = s.wa_phone2 || '';
@@ -237,6 +241,8 @@ async function saveSettings() {
     receipt_footer:            document.getElementById('receiptFooter').value.trim(),
     receipt_notes:             document.getElementById('receiptNotes').value.trim(),
     default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
+    instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
+    wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
     show_tailor_name:          document.getElementById('showTailorName').checked,
     show_customer_phone:       document.getElementById('showCustomerPhone').checked,
     prevent_cashier_price_edit:document.getElementById('preventCashierPriceEdit').checked,

@@ -135,6 +135,10 @@ function migrateSchema() {
         runSafe("ALTER TABLE company_settings ADD COLUMN show_tailor_name INTEGER DEFAULT 1");
         runSafe("ALTER TABLE company_settings ADD COLUMN show_customer_phone INTEGER DEFAULT 1");
         runSafe("ALTER TABLE company_settings ADD COLUMN logo_path TEXT");
+        // Where the customer sends an express payment. Empty until the shop
+        // fills it in: nothing in the customer app ever hard-codes it.
+        runSafe("ALTER TABLE company_settings ADD COLUMN instapay_ipa TEXT DEFAULT ''");
+        runSafe("ALTER TABLE company_settings ADD COLUMN wallet_number TEXT DEFAULT ''");
         runSafe("ALTER TABLE company_settings ADD COLUMN prevent_cashier_price_edit INTEGER DEFAULT 0");
       }
     },
@@ -1943,6 +1947,7 @@ function setupIpcHandlers(ipcMain, app) {
           report_save_path = ?,
           day_cutoff_hour = ?,
           default_turnaround_hours = ?,
+          instapay_ipa = ?, wallet_number = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
       `).run(
@@ -1968,6 +1973,8 @@ function setupIpcHandlers(ipcMain, app) {
         data.report_save_path || '',
         parseInt(data.day_cutoff_hour || 0, 10),
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
+        String(data.instapay_ipa || '').trim(),
+        String(data.wallet_number || '').trim(),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );
       logAudit('update_settings', 'company_settings', 1, null, data);

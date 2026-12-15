@@ -69,9 +69,6 @@
     $('tab-login').classList.toggle('active', m === 'login');
     $('tab-signup').classList.toggle('active', m === 'signup');
     $('name-field').hidden = m !== 'signup';
-    $('forgot-btn').hidden = m !== 'login';
-    $('forgot-panel').hidden = true;
-    $('code-panel').hidden = true;
     $('auth-submit').textContent = m === 'login' ? 'دخول' : 'إنشاء حساب';
   }
 
@@ -109,87 +106,6 @@
       store('token', res.token);
       start();
     }).catch(function () { authMessage('مفيش اتصال، جرب تاني'); });
-  });
-
-  // ── password reset over WhatsApp ─────────────────────────────────────────
-  // The shop sends the code from its own WhatsApp when its PC picks the request
-  // up on the next sync, so the screen says "wait for the code" rather than
-  // pretending the mail is on its way. The answer is the same whether or not the
-  // number belongs to a customer.
-  var resetPhone = null;
-  var pendingPhone = null;
-  var codeMode = 'reset';
-  function authMsg(el, text) { el.textContent = text || ''; el.hidden = !text; }
-  $('forgot-btn').addEventListener('click', function () {
-    codeMode = 'reset';
-    $('wa-pass').parentNode.hidden = false;
-    $('code-title').textContent = 'اكتب الكود';
-    $('code-hint').textContent = 'الكود اللي وصلك على واتساب، وكلمة المرور الجديدة.';
-    $('forgot-panel').hidden = false;
-    $('code-panel').hidden = true;
-    authMessage('');
-  });
-  $('forgot-cancel').addEventListener('click', function () { $('forgot-panel').hidden = true; });
-  $('forgot-send').addEventListener('click', function () {
-    var phone = normPhone($('forgot-id').value);
-    if (!/^01[0125][0-9]{8}$/.test(phone)) { authMessage('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); return; }
-    resetPhone = phone;
-    var btn = $('forgot-send');
-    btn.disabled = true;
-    rpc('cust_request_wa_code', { p_shop: CFG.shopId, p_phone: phone }).then(function () {
-      btn.disabled = false;
-      $('forgot-panel').hidden = true;
-      $('code-panel').hidden = false;
-      $('code-panel').parentNode.classList.add('code-only');
-      authMessage('لو الرقم ده مسجل عند المحل، هيوصلك كود على واتساب خلال دقيقة.');
-      $('auth-msg').classList.add('info');
-    }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
-  });
-  $('wa-back').addEventListener('click', function () {
-    $('code-panel').hidden = true;
-    $('code-panel').parentNode.classList.remove('code-only');
-    $('wa-pass').parentNode.hidden = false;
-    $('wa-submit').textContent = 'حفظ كلمة المرور';
-    $('code-title').textContent = 'اكتب الكود';
-    $('code-hint').textContent = 'الكود اللي وصلك على واتساب، وكلمة المرور الجديدة.';
-    codeMode = 'reset';
-    if (mode !== 'signup') $('forgot-panel').hidden = false;
-  });
-  $('wa-submit').addEventListener('click', function () {
-    var code = ($('wa-code').value || '').replace(/[^0-9]/g, '');
-    var pass = $('wa-pass').value;
-    if (code.length !== 6) { authMessage('الكود ٦ أرقام'); return; }
-    if (codeMode === 'signup') {
-      var sb = $('wa-submit');
-      sb.disabled = true;
-      rpc('cust_verify_signup', { p_shop: CFG.shopId, p_phone: pendingPhone, p_code: code })
-        .then(function (res) {
-          sb.disabled = false;
-          if (!res || res.error) { authMessage((res && res.error) || 'الكود غير صحيح'); return; }
-          state.token = res.token;
-          store('token', res.token);
-          start();
-        }).catch(function (e) { sb.disabled = false; authMessage((e && e.message) || 'مفيش اتصال'); });
-      return;
-    }
-    if (pass.length < 6) { authMessage('كلمة المرور لازم 6 حروف على الأقل'); return; }
-    var btn = $('wa-submit');
-    btn.disabled = true;
-    rpc('cust_reset_with_wa_code', { p_shop: CFG.shopId, p_phone: resetPhone, p_code: code, p_password: pass })
-      .then(function (res) {
-        btn.disabled = false;
-        if (res && res.ok) {
-          $('code-panel').hidden = true;
-          $('auth-pass').value = '';
-          authMessage('تم. ادخل بكلمة المرور الجديدة.');
-          $('auth-msg').classList.add('info');
-        } else {
-          authMessage((res && res.error) || 'الكود غير صحيح');
-        }
-      }).catch(function (e) {
-        btn.disabled = false;
-        authMessage((e && e.message) || 'مفيش اتصال، جرب تاني');
-      });
   });
 
   function signOut() {

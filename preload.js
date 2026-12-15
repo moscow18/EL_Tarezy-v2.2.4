@@ -94,7 +94,6 @@ contextBridge.exposeInMainWorld('db', {
   // Settings
   getSettings: () => ipcRenderer.invoke('db:getSettings'),
   updateSettings: (data) => ipcRenderer.invoke('db:updateSettings', data),
-  waCodeLink: (customerId) => ipcRenderer.invoke('customers:waCodeLink', customerId),
   releasePhone: (customerId) => ipcRenderer.invoke('customers:releasePhone', customerId),
   payPending: () => ipcRenderer.invoke('pay:pending'),
   payConfirm: (invoiceCloudId) => ipcRenderer.invoke('pay:confirm', invoiceCloudId),

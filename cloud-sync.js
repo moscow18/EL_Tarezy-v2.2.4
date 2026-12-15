@@ -567,7 +567,6 @@ class CloudSync {
         pass += 1;
       }
       const pulled = await this.pull();
-      try { await this.pullWaCodes(); } catch (e) { /* a reset code must never break the sync */ }
       try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
       try { await this.pushLadder(); } catch (e) { /* nor the discount ladder */ }
       try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
@@ -586,62 +585,6 @@ class CloudSync {
     } finally {
       this.busy = false;
     }
-  }
-
-  // ── password reset codes ──────────────────────────────────────────────────
-  // The customer asks in the app, we pick the request up here, make the code,
-  // send it from the shop's own WhatsApp and push back only its hash. The
-  // plaintext never leaves this machine.
-  async pullWaCodes() {
-    if (!this.sendWhatsApp) return { sent: 0 };
-    const cfg = this.config();
-    const res = await this.call('shop_pull_wa_codes', { p_shop: cfg.shop_id, p_token: cfg.sync_token });
-    if (!res || res.error) return { sent: 0 };
-    let sent = 0;
-    for (const row of res.codes || []) {
-      const code = String(Math.floor(Math.random() * 1000000)).padStart(6, '0');
-      // Two kinds of code leave this machine: a password reset and a signup
-      // that has to prove the phone belongs to the shop's customer.
-      const text = row.kind === 'signup'
-        ? `كود تأكيد رقمك في تطبيق الترزي: ${code}\nصالح ١٠ دقايق. لو مش إنت اللي سجلت، اتجاهل الرسالة.`
-        : `كود استرجاع كلمة المرور في تطبيق الترزي: ${code}\nصالح ١٠ دقايق، ولو مش إنت اللي طلبته اتجاهله.`;
-      // Keep the code on the shop's own machine first, next to the customer it
-      // belongs to, and tell the cloud its hash. If the automatic send fails the
-      // shopkeeper can still tap once and send it from wa.me.
-      const outbox = require('./database/wa-code-outbox');
-      let kept = null;
-      try {
-        kept = outbox.remember(this.db, { customer_id: row.customer_id, phone: row.phone, code, kind: row.kind || 'signup', cloud_code_id: row.id });
-      } catch (e) { kept = null; }
-      let ok = false;
-      try {
-        const r = await this.sendWhatsApp(row.phone, text);
-        ok = !!(r && r.success);
-      } catch (e) { ok = false; }
-      // A code that was never delivered must not become verifiable in the cloud:
-      // the hash goes up only once the message actually left this machine.
-      if (!ok) continue;
-      await this.call('shop_set_wa_code', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_id: row.id, p_hash: require('crypto').createHash('sha256').update(code).digest('hex') });
-      if (kept) { try { outbox.markDelivered(this.db, kept.id); } catch (e) {} }
-      sent += 1;
-    }
-    return { sent };
-  }
-
-  // The shop sent a code by hand from wa.me, so the cloud needs its hash now,
-  // otherwise the code the customer received would not verify.
-  async pushWaCodeHash(codeRow) {
-    if (!codeRow || !codeRow.cloud_code_id) return { success: false, error: 'الكود مش مربوط بطلب في السحابة' };
-    const cfg = this.config();
-    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
-    try {
-      const res = await this.call('shop_set_wa_code', {
-        p_shop: cfg.shop_id, p_token: cfg.sync_token, p_id: codeRow.cloud_code_id,
-        p_hash: require('crypto').createHash('sha256').update(String(codeRow.code)).digest('hex')
-      });
-      if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل' };
-      return { success: true };
-    } catch (e) { return { success: false, error: e.message }; }
   }
 
   // A number claimed by the wrong person: the shop releases it, the customer

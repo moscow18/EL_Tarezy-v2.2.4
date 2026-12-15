@@ -364,16 +364,29 @@ grant execute on function cust_pay_claim(text, uuid, text) to anon, authenticate
 -- The sync token is 32 random bytes, so it is not guessable; this only stops a
 -- leaked token (or a bug) from turning into a write loop. 240 a minute is far
 -- above what the shop PC does.
-create or replace function shop_push(p_shop uuid, p_token text, p_batch jsonb, p_seq bigint default 0)
-returns jsonb language plpgsql security definer set search_path = public, extensions, pg_temp as $fn$
-declare item jsonb; applied int := 0; r jsonb; ex_id uuid; inv_id uuid; remap jsonb := '[]'::jsonb;
+--
+-- NOTE (applied version): the live shop_push is newer than the definition in
+-- the handed-over file - it adopts ids for restored backups and claims the row
+-- a customer's signup already made, and it sets claim_unverified. Replacing it
+-- with the file's older body would have lost that, so the limit below is added
+-- on top of the live definition instead, which is otherwise untouched.
+CREATE OR REPLACE FUNCTION public.shop_push(p_shop uuid, p_token text, p_batch jsonb, p_seq bigint DEFAULT 0)
+ RETURNS jsonb
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO 'public', 'extensions', 'pg_temp'
+AS $function$ 
+declare item jsonb; applied int := 0; r jsonb; ex_id uuid; inv_id uuid; remap jsonb := '[]'::jsonb; adopted boolean := false;
 begin
   if not shop_ok(p_shop, p_token) then
     return jsonb_build_object('error', 'unauthorized');
   end if;
+  -- v15-016: a leaked token (or a bug) cannot become a write loop.
   if not rl_allow('shop_push', p_shop::text, 240, interval '1 minute') then
     return jsonb_build_object('error', 'too many pushes, slow down');
   end if;
+  -- Rows written by the shop are logged as 'shop' so the shop does not pull
+  -- its own writes back.
   perform set_config('app.sync_source', 'shop', true);
 
   for item in select * from jsonb_array_elements(p_batch) loop
@@ -381,9 +394,23 @@ begin
     case item->>'table'
 
     when 'customers' then
+      -- A restored backup or a fresh copy of the same shop data arrives with new
+      -- uuids but the same local_id. Adopt the id the cloud already knows and tell
+      -- the client, instead of failing on the (shop_id, local_id) unique key.
       ex_id := null;
       if (r->>'local_id') is not null then
         select id into ex_id from customers where shop_id = p_shop and local_id = (r->>'local_id')::int;
+      end if;
+      -- The customer signed up in the app before this shop ever pushed them, so
+      -- the cloud made a row with no local_id. Claim that row instead of making a
+      -- second one, or the app account would sit on a record with no orders.
+      if ex_id is null and (r->>'local_id') is not null then
+        select id into ex_id from customers
+         where shop_id = p_shop and local_id is null and is_deleted = false
+           and norm_phone_eg(phone) = norm_phone_eg(r->>'phone')
+         order by updated_at asc
+         limit 1;
+        if ex_id is not null then adopted := true; end if;
       end if;
       if ex_id is null then ex_id := (r->>'id')::uuid;
       elsif ex_id <> (r->>'id')::uuid then
@@ -394,8 +421,18 @@ begin
               norm_phone(r->>'phone'), coalesce((r->>'points_balance')::int,0),
               coalesce((r->>'is_deleted')::boolean,false), now())
       on conflict (id) do update set
+        -- The adopted row keeps the local_id it was just given, so the next push
+        -- finds it by local_id instead of matching the phone again.
+        local_id = coalesce(excluded.local_id, customers.local_id),
         name = excluded.name, phone = excluded.phone, phone_norm = excluded.phone_norm,
         points_balance = excluded.points_balance, is_deleted = excluded.is_deleted, updated_at = now();
+      -- This row was made by a signup in the app, before this shop ever knew the
+      -- number. Now that real orders are about to attach to it, the account has
+      -- to prove the phone or anyone who typed that number first would see them.
+      if adopted and not coalesce((select phone_verified from customers where id = ex_id), false) then
+        update customers set claim_unverified = true where id = ex_id;
+      end if;
+      adopted := false;
 
     when 'invoices' then
       ex_id := null;
@@ -408,7 +445,7 @@ begin
       end if;
       insert into invoices (id, shop_id, local_id, invoice_number, customer_id, tailor_name,
         invoice_date, status, qr_token, work_at, ready_at, delivered_at, net_total, amount_paid, remaining,
-        is_held, needs_pricing, points_earned, points_redeemed, is_deleted, updated_at)
+        is_held, needs_pricing, points_earned, points_redeemed, express_percent, is_deleted, updated_at)
       values (ex_id, p_shop, (r->>'local_id')::int, r->>'invoice_number',
         coalesce(
           (select c.id from customers c where c.shop_id = p_shop and c.local_id = nullif(r->>'customer_local_id','')::int),
@@ -418,7 +455,8 @@ begin
         coalesce((r->>'net_total')::numeric,0), coalesce((r->>'amount_paid')::numeric,0),
         coalesce((r->>'remaining')::numeric,0), coalesce((r->>'is_held')::boolean,false),
         coalesce((r->>'needs_pricing')::boolean,false), coalesce((r->>'points_earned')::int,0),
-        coalesce((r->>'points_redeemed')::int,0), coalesce((r->>'is_deleted')::boolean,false), now())
+        coalesce((r->>'points_redeemed')::int,0), coalesce((r->>'express_percent')::numeric,0),
+        coalesce((r->>'is_deleted')::boolean,false), now())
       on conflict (id) do update set
         invoice_number = excluded.invoice_number, customer_id = excluded.customer_id,
         tailor_name = excluded.tailor_name, invoice_date = excluded.invoice_date,
@@ -426,10 +464,13 @@ begin
         net_total = excluded.net_total, amount_paid = excluded.amount_paid,
         remaining = excluded.remaining, is_held = excluded.is_held,
         needs_pricing = excluded.needs_pricing, points_earned = excluded.points_earned,
-        points_redeemed = excluded.points_redeemed, is_deleted = excluded.is_deleted,
+        points_redeemed = excluded.points_redeemed, express_percent = excluded.express_percent,
+        is_deleted = excluded.is_deleted,
         updated_at = now();
 
     when 'invoice_items' then
+      -- position is the local item id, so one row per item per invoice: a re-copied
+      -- database replaces the item instead of adding a second copy of it.
       delete from invoice_items
        where shop_id = p_shop
          and invoice_id = coalesce(
@@ -449,12 +490,17 @@ begin
         position = excluded.position;
 
     when 'customer_notifications' then
+      -- The invoice may already be in the cloud under an id the client has not
+      -- adopted yet (restored backup, fresh copy of the same shop data), so the
+      -- local invoice id wins over the uuid the client invented for it.
       inv_id := nullif(r->>'invoice_id','')::uuid;
       if nullif(r->>'invoice_local_id','') is not null then
         select i.id into ex_id from invoices i
          where i.shop_id = p_shop and i.local_id = (r->>'invoice_local_id')::int;
         if ex_id is not null then inv_id := ex_id; end if;
       end if;
+      -- One notification per invoice and title: a re-run or a restored backup
+      -- replaces it instead of stacking a second identical one in the app.
       delete from customer_notifications
        where shop_id = p_shop
          and title = r->>'title'
@@ -516,7 +562,8 @@ begin
 
   perform set_config('app.sync_source', '', true);
   return jsonb_build_object('applied', applied, 'remap', remap);
-end $fn$;
+end  $function$
+;
 revoke all on function shop_push(uuid, text, jsonb, bigint) from public;
 grant execute on function shop_push(uuid, text, jsonb, bigint) to anon;
 

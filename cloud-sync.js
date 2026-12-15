@@ -569,6 +569,7 @@ class CloudSync {
       const pulled = await this.pull();
       try { await this.pullWaCodes(); } catch (e) { /* a reset code must never break the sync */ }
       try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
+      try { await this.pushLadder(); } catch (e) { /* nor the discount ladder */ }
       try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
       try { await this.pullExpressRequests(); } catch (e) { /* nor the express requests */ }
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
@@ -710,6 +711,30 @@ class CloudSync {
       await this.pullPendingPayments().catch(() => {});
       return { success: true };
     } catch (e) { return { success: false, error: e.message }; }
+  }
+
+  // ── the discount ladder ───────────────────────────────────────────────────
+  // The rung is the customer's use count, and the customer's own screen has to
+  // say it was used, so the count travels to the cloud with the customer.
+  async pushLadder() {
+    if (!this.isEnabled()) return { success: false };
+    const cfg = this.config();
+    let rows = [];
+    try {
+      rows = this.db.prepare(`SELECT cloud_id, loyalty_use_count FROM customers
+        WHERE cloud_id IS NOT NULL AND COALESCE(loyalty_use_count,0) > 0`).all();
+    } catch (e) { return { success: false, error: e.message }; }
+    let pushed = 0;
+    for (const r of rows) {
+      try {
+        const res = await this.call('shop_set_ladder', {
+          p_shop: cfg.shop_id, p_token: cfg.sync_token,
+          p_customer: r.cloud_id, p_uses: Number(r.loyalty_use_count) || 0
+        });
+        if (res && res.ok) pushed += 1;
+      } catch (e) { /* one customer must not stop the sync */ }
+    }
+    return { success: true, pushed };
   }
 
   // ── express requests ──────────────────────────────────────────────────────

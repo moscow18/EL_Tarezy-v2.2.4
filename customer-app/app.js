@@ -675,6 +675,15 @@
     }
     else if (reached) line = 'وصلت لأعلى خصم: <span dir="ltr">' + reached.discount_percent + '%</span>';
     else line = 'أول ما تجمع نقاط هتلاقي الخصومات هنا.';
+    // His ladder, in his own words on the customer's screen: the discount he
+    // used, that his points stayed put, and which rung comes next.
+    var meL = (state.data && state.data.me) || {};
+    if (meL.ladder) {
+      var used = Number(meL.loyalty_use_count) || 0;
+      line += used > 0
+        ? '<div style="margin-top:6px">استخدمت خصمك ' + used + ' مرة، ونقاطك زي ما هي. خصمك الجاي <span dir="ltr">' + meL.ladder.current_percent + '%</span>.</div>'
+        : '<div style="margin-top:6px">خصمك الجاي <span dir="ltr">' + meL.ladder.current_percent + '%</span> (استخدام ' + meL.ladder.rung + ' من ' + meL.ladder.of + ').</div>';
+    }
     $('points-next').innerHTML = line;
     var track = $('points-track');
     if (tiers.length && settings.enabled !== false) {

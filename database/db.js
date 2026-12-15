@@ -143,6 +143,10 @@ function migrateSchema() {
         // His printer cut the right edge of every line off an 80mm page, so the
         // width is his to pick and everything printed follows it.
         runSafe("ALTER TABLE company_settings ADD COLUMN paper_width_mm INTEGER DEFAULT 82");
+        // The width the slip is actually drawn at. An 80mm roll prints about
+        // 72mm, so drawing 78mm lost the right edge of every line. 0 means the
+        // app picks the safe width for the chosen roll.
+        runSafe("ALTER TABLE company_settings ADD COLUMN print_width_mm INTEGER DEFAULT 0");
         runSafe("ALTER TABLE company_settings ADD COLUMN prevent_cashier_price_edit INTEGER DEFAULT 0");
       }
     },
@@ -1956,7 +1960,7 @@ function setupIpcHandlers(ipcMain, app) {
           report_save_path = ?,
           day_cutoff_hour = ?,
           default_turnaround_hours = ?,
-          instapay_ipa = ?, wallet_number = ?, paper_width_mm = ?,
+          instapay_ipa = ?, wallet_number = ?, paper_width_mm = ?, print_width_mm = ?,
           receipt_printer = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
@@ -1986,6 +1990,7 @@ function setupIpcHandlers(ipcMain, app) {
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
         ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 80),
+        Math.min(78, Math.max(0, parseInt(data.print_width_mm, 10) || 0)),
         String(data.receipt_printer || '').trim(),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );

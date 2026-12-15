@@ -524,63 +524,21 @@ ipcMain.handle('print:getPrinters', async () => {
   }
 });
 
-ipcMain.handle('print:receipt', async (_, payload) => {
-  const html = (payload && payload.html) ? String(payload.html) : '';
+async function printSlip(rawHtml, payload) {
+  const html = rawHtml ? String(rawHtml) : '';
   if (!html) return { success: false, error: 'Empty receipt HTML' };
 
-  const paperMM = [58, 80, 82].includes(parseInt(payload.paperWidthMM, 10))
-    ? parseInt(payload.paperWidthMM, 10)
-    : 80;
-  // His slip fills the paper: an 82mm roll prints on an 80mm page with 78mm of
-  // drawn content, 2mm of margin each side, the way his own printout looks.
-  // A 58mm roll keeps its 48mm head.
-  const pageW = paperMM <= 58 ? 48 : paperMM - 2;
-  const contentW = paperMM <= 58 ? 46 : pageW - 2;
-  const winW = Math.round((pageW / 25.4) * 96);
+  // The page is drawn at the printer's safe width, not the paper's width: an
+  // 80mm roll only prints about 72mm, so anything wider loses its right edge
+  // whatever the Windows driver claims. receipt-doc.js owns those numbers so
+  // the same ones can be measured afterwards.
+  const geo = require('./receipt-doc').geometry(payload.paperWidthMM, payload.printWidthMM);
+  const pageW = geo.pageW;
+  const contentW = geo.contentW;
+  const winW = geo.winW;
 
   const fontDir = path.join(__dirname, 'renderer', 'fonts').replace(/\\/g, '/');
-  const docHtml = `<!DOCTYPE html>
-<html lang="ar" dir="ltr">
-<head>
-  <meta charset="UTF-8" />
-  <style>
-    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; src: url('file:///${fontDir}/Cairo-Regular.ttf') format('truetype'); }
-    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; src: url('file:///${fontDir}/Cairo-SemiBold.ttf') format('truetype'); }
-    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; src: url('file:///${fontDir}/Cairo-Bold.ttf') format('truetype'); }
-    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 900; src: url('file:///${fontDir}/Cairo-Black.ttf') format('truetype'); }
-    * { box-sizing: border-box; margin: 0; padding: 0; }
-    html, body {
-      width: ${pageW}mm;
-      margin: 0;
-      padding: 0;
-      background: #ffffff;
-      color: #000000;
-      direction: ltr;
-      overflow: hidden;
-      -webkit-print-color-adjust: exact;
-      print-color-adjust: exact;
-    }
-    #receiptRoot {
-      width: ${contentW}mm;
-      margin: 0 auto;
-      padding: 1.5mm 1mm 2.5mm 1mm;
-      direction: rtl;
-      font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
-      color: #000000;
-    }
-    #receiptRoot .receipt {
-      width: 100% !important;
-      max-width: 100% !important;
-      margin: 0 !important;
-      padding: 0 !important;
-    }
-    img { max-width: 100%; }
-  </style>
-</head>
-<body>
-  <div id="receiptRoot">${html}</div>
-</body>
-</html>`;
+  const docHtml = require('./receipt-doc').document(html, pageW, contentW, fontDir);
 
   const tmpFile = path.join(app.getPath('temp'), `eltarzy-receipt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.html`);
   fs.writeFileSync(tmpFile, docHtml, 'utf8');
@@ -663,7 +621,18 @@ ipcMain.handle('print:receipt', async (_, payload) => {
     }
     setTimeout(() => { try { fs.unlinkSync(tmpFile); } catch (e) {} }, 2000);
   }
+}
+
+ipcMain.handle('print:receipt', (_, payload) => printSlip(payload && payload.html, payload || {}));
+
+// The ruler slip: the shop prints it on real paper to see where the head stops,
+// then sets the width in بيانات المحل to match. Same print path as the invoice.
+ipcMain.handle('print:ruler', async (_, payload) => {
+  const p = payload || {};
+  const g = require('./receipt-doc').geometry(p.paperWidthMM, p.printWidthMM);
+  return printSlip(require('./receipt-doc').rulerHTML(g.contentW, g.pageW), p);
 });
+
 
 ipcMain.handle('print', async (_, options) => {
   if (!mainWindow) return false;

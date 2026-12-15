@@ -1523,6 +1523,7 @@ async function directPrintReceipt(withWhatsApp = false) {
 
     // Refresh printer & paper width settings from SQLite
     let paperMM = parseInt(settings.paper_width_mm, 10) || 80;
+    let printMM = parseInt(settings.print_width_mm, 10) || 0;
     let deviceName = settings.receipt_printer || '';
     try {
       const stRes = await window.db.getSettings();
@@ -1530,6 +1531,7 @@ async function directPrintReceipt(withWhatsApp = false) {
         settings = { ...settings, ...stRes.data };
         const pw = parseInt(stRes.data.paper_width_mm, 10);
         if ([58, 80, 82].indexOf(pw) >= 0) paperMM = pw;
+        printMM = parseInt(stRes.data.print_width_mm, 10) || 0;
         deviceName = stRes.data.receipt_printer || '';
       }
     } catch (e) {}
@@ -1540,6 +1542,7 @@ async function directPrintReceipt(withWhatsApp = false) {
       const res = await window.electron.printReceipt({
         html: receiptHTML,
         paperWidthMM: paperMM,
+        printWidthMM: printMM,
         deviceName
       });
       if (res && res.success === false && res.error) {

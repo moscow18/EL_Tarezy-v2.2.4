@@ -76,6 +76,8 @@ const COLUMNS = {
     ['cashier_hide_finance', "INTEGER DEFAULT 0"],
     ['cashier_prevent_discount', "INTEGER DEFAULT 0"],
     ['cashier_prevent_settings', "INTEGER DEFAULT 0"],
+    ['paper_width_mm', 'INTEGER DEFAULT 82'],
+    ['print_width_mm', 'INTEGER DEFAULT 0'],
     ['wa_phone1', "TEXT DEFAULT ''"],
     ['wa_phone2', "TEXT DEFAULT ''"],
     ['wa_tpl_invoice_confirm', "TEXT DEFAULT ''"],

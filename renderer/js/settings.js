@@ -152,6 +152,12 @@ async function loadSettings() {
     const pw = parseInt(s.paper_width_mm, 10);
     document.getElementById('paperWidth').value = String([58, 80, 82].indexOf(pw) >= 0 ? pw : 80);
   }
+  if (document.getElementById('printWidth')) {
+    const w = parseInt(s.print_width_mm, 10) || 0;
+    const sel = document.getElementById('printWidth');
+    const known = [0, 78, 76, 74, 72, 70, 68, 66, 48].indexOf(w) >= 0;
+    sel.value = String(known ? w : 0);
+  }
   if (document.getElementById('receiptPrinter') && window.electron && typeof window.electron.getPrinters === 'function') {
     try {
       const printers = await window.electron.getPrinters();
@@ -218,6 +224,7 @@ async function saveCashierPermissions() {
       instapay_ipa:              s.instapay_ipa || '',
       wallet_number:             s.wallet_number || '',
       paper_width_mm:            s.paper_width_mm || 80,
+      print_width_mm:            parseInt(s.print_width_mm, 10) || 0,
       receipt_printer:           s.receipt_printer || '',
       show_tailor_name:          s.show_tailor_name !== 0,
       show_customer_phone:       s.show_customer_phone !== 0,
@@ -263,6 +270,7 @@ async function saveSettings() {
     default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
     instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
     wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
+    print_width_mm:            Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0)),
     paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
                                  ? parseInt(document.getElementById('paperWidth').value, 10) : 80),
     receipt_printer:           document.getElementById('receiptPrinter')?.value.trim() || '',
@@ -302,6 +310,22 @@ async function saveSettings() {
   }
 }
 
+// The ruler slip: printed on real paper so the shop can see where the head
+// stops, then set the width above to match. Same print path as the invoice.
+async function printRulerSlip() {
+  try {
+    const paperWidthMM = parseInt(document.getElementById('paperWidth')?.value, 10) || 80;
+    const printWidthMM = Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0));
+    const deviceName = document.getElementById('receiptPrinter')?.value.trim() || '';
+    if (!window.electron || typeof window.electron.printRuler !== 'function') {
+      showToast('الطباعة مش متاحة هنا', 'error'); return;
+    }
+    const r = await window.electron.printRuler({ paperWidthMM, printWidthMM, deviceName });
+    if (r && r.success) showToast('اتطبع اختبار المقاس، شوف الرقم الأخير على الورق', 'success');
+    else showToast('فشلت الطباعة: ' + ((r && r.error) || ''), 'error');
+  } catch (e) { showToast('خطأ: ' + e.message, 'error'); }
+}
+
 async function testPrintReceipt() {
   try {
     const shop = document.getElementById('companyName')?.value.trim() || 'الترزي';
@@ -328,7 +352,8 @@ async function testPrintReceipt() {
         </div>
         <div style="text-align:center;font-size:10px;font-weight:700;margin-top:4px;">الطباعة مضبوطة بالكامل ✓</div>
       </div>`;
-    const r = await window.electron.printReceipt({ html, paperWidthMM, deviceName });
+    const printWidthMM = Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0));
+    const r = await window.electron.printReceipt({ html, paperWidthMM, printWidthMM, deviceName });
     if (r && r.success) showToast('تم إرسال الفاتورة التجريبية للطباعة', 'success');
     else showToast('فشلت الطباعة التجريبية: ' + (r?.error || ''), 'error');
   } catch (e) {

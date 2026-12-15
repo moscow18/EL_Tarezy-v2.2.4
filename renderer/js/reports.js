@@ -751,9 +751,10 @@ async function reprintPastInvoice(inv) {
     }).then(async (result) => {
       if (result.isConfirmed) {
         const pw = parseInt(settings.paper_width_mm, 10) || 80;
+        const printW = parseInt(settings.print_width_mm, 10) || 0;
         const deviceName = settings.receipt_printer || '';
         if (window.electron && typeof window.electron.printReceipt === 'function') {
-          await window.electron.printReceipt({ html: receiptHTML, paperWidthMM: pw, deviceName });
+          await window.electron.printReceipt({ html: receiptHTML, paperWidthMM: pw, printWidthMM: printW, deviceName });
         } else {
           document.documentElement.style.setProperty('--print-w', (pw <= 58 ? 48 : 70) + 'mm');
           document.getElementById('receiptPrint').innerHTML = receiptHTML;

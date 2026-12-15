@@ -410,8 +410,9 @@
     wrap.hidden = false;
   }
 
-  function openDetail(o) {
+  function openDetail(o, fromRefresh) {
     if (!o) return;
+    state.detailId = o.id;
     var at = stageIndex(o);
     var stages = stagesFor(o);
     var timeline = stages.map(function (st, i) {
@@ -445,7 +446,9 @@
         (canAskExpress ? '<button class="btn exp-action-btn" id="detail-express" type="button">⚡ طلب تحويل لإكسبريس (مستعجل)</button>' : '') +
         '<button class="btn secondary" id="detail-chat" type="button">كلّم المحل</button>' +
       '</div>';
-    setView('detail');
+    // A re-render from refresh() is already on the detail screen; switching to it
+    // again would call refresh() and come straight back here.
+    if (!fromRefresh) setView('detail');
     $('detail-back').addEventListener('click', function () { setView('orders'); });
     $('detail-chat').addEventListener('click', function () { setView('chat'); });
     if ($('detail-paid')) {
@@ -750,6 +753,14 @@
       jobs.push(call('cust_chat_list', {}).then(function (rows) { state.data.chat = rows; store('chat', rows); renderChat(rows); showSkel('chat', false); }));
     } else if (view === 'points') {
       jobs.push(call('cust_points', {}).then(function (p) { state.data.points = p; store('points', p); renderPoints(p); showSkel('points', false); }));
+    } else if (view === 'detail' && state.detailId) {
+      // The detail screen has to redraw itself: after دفعت or an express request
+      // the customer is still looking at it, and the answer is on that card.
+      jobs.push(call('cust_orders', {}).then(function (rows) {
+        state.data.orders = rows; store('orders', rows);
+        var cur = (rows || []).filter(function (r) { return r.id === state.detailId; })[0];
+        if (cur) openDetail(cur, true);
+      }));
     }
     return Promise.all(jobs).then(function () { setOnline(true); }).catch(function () {
       setOnline(false);

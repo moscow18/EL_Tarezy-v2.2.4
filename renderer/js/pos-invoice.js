@@ -1327,6 +1327,7 @@ function buildReceiptHTML(inv) {
       ${row('المجموع', `${fmt(inv.subtotal||0)} ${cur}`)}
       ${row('الخصم', `${fmt(Number(inv.discount_amount||0) + Number(inv.loyalty_discount||0))} ${cur}`)}
       ${row('الصافي', `${fmt(inv.net_total||0)} ${cur}`, true)}
+      <div style="border-top:1px dashed #000;margin:3px 0 2px;"></div>
       ${row('المدفوع', `${fmt(inv.amount_paid||0)} ${cur}`)}
       ${row('المتبقي', `${fmt(inv.remaining||0)} ${cur}`, true)}
       ${invoiceNotesHTML}

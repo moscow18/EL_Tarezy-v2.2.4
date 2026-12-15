@@ -64,6 +64,15 @@ function createHandler(db, opts = {}) {
     try {
       const url = new URL(req.url, 'http://x');
       const p = url.pathname;
+      // The installed craftsman app runs from https://localhost and calls this
+      // server on the shop's LAN, so it is a cross-origin request by definition.
+      // No cookies are used: the token rides in a header, so a wildcard origin
+      // does not expose anything a browser session could leak.
+      res.setHeader('Access-Control-Allow-Origin', '*');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
+      res.setHeader('Access-Control-Max-Age', '600');
+      if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
       if (!p.startsWith('/api/')) {
         const rel = p === '/' ? '/index.html' : p;
         const f = path.normalize(path.join(appsDir, rel));

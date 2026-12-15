@@ -326,4 +326,4 @@ scripts/                    أدوات البناء والتفعيل وفتح ا
 
 ## الترخيص
 
-MIT، حسب `package.json`. صاحب البرنامج: Dev Blue Tech.
+MIT، حسب `package.json`. صاحب البرنامج: DRT Solutions.

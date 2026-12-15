@@ -76,7 +76,7 @@ async function loadStats() {
 async function openWhatsApp() {
   const result = await Swal.fire({
     title: 'الدعم الفني',
-    text: 'اختر رقم الدعم الفني للتواصل معنا عبر واتساب (Dev Blue Tech):',
+    text: 'اختر رقم الدعم الفني للتواصل معنا عبر واتساب (DRT Solutions):',
     icon: 'info',
     showCancelButton: true,
     showDenyButton: true,

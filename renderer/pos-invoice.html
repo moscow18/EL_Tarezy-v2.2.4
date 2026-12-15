@@ -267,7 +267,7 @@
         padding: 0 !important;
       }
       body {
-        width: 66mm !important;
+        width: 80mm !important;
         margin-left: auto !important;
         margin-right: auto !important;
         min-height: 0 !important;
@@ -281,15 +281,24 @@
       body > *:not(.receipt-print) { display: none !important; }
       .receipt-print {
         display: block !important;
-        position: static !important;
+        position: absolute !important;
         top: 0 !important;
-        right: 0 !important;
-        width: 66mm !important;
+        left: 0 !important;
+        right: auto !important;
+        width: 80mm !important;
+        max-width: 80mm !important;
         margin: 0 !important;
         padding: 0 !important;
         box-sizing: border-box !important;
         direction: rtl !important;
         overflow: visible !important;
+      }
+      .receipt-print .receipt {
+        width: 100% !important;
+        max-width: 80mm !important;
+        margin: 0 !important;
+        padding: 0 2mm !important;
+        box-sizing: border-box !important;
       }
       @page { margin: 0; size: 80mm auto; }
     }
@@ -475,7 +484,13 @@
       color: #64748b;
       pointer-events: none;
     }
-  </style>
+    /* The slip's typeface: Amiri, the closest free match to his own invoice's
+     naskh. Embedded, so a shop PC without the font still prints the same. */
+  @font-face { font-family: 'Amiri Slip'; font-style: normal; font-weight: 400;
+    src: url('fonts/amiri/Amiri-Regular.ttf') format('truetype'); }
+  @font-face { font-family: 'Amiri Slip'; font-style: normal; font-weight: 700;
+    src: url('fonts/amiri/Amiri-Bold.ttf') format('truetype'); }
+</style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>

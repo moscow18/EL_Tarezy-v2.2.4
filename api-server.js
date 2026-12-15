@@ -137,7 +137,7 @@ function createHandler(db, opts = {}) {
         if (p === '/api/tailor/services') {
           return send(res, 200, db.prepare(`SELECT s.id, s.name, coalesce(c.name, '') AS category_name
             FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
-            ORDER BY coalesce(c.name, ''), s.name LIMIT 500`).all());
+            ORDER BY coalesce(c.name, ''), s.name`).all());
         }
         if (p === '/api/tailor/invoice' && req.method === 'POST') {
           const created = v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes, {

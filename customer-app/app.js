@@ -426,7 +426,9 @@
     }).join('');
     var total = Number(o.net_total || 0), due = Number(o.remaining || 0);
     var atWhen = stages[at].when;
-    var canAskExpress = !isReturned(o) && !isExpress(o) && at < 2;
+    // while a request is waiting for the shop, asking again does nothing useful
+    var expressWaiting = !!(o.express_requested_at && !o.express_declined_at);
+    var canAskExpress = !isReturned(o) && !isExpress(o) && !expressWaiting && at < 2;
     $('view-detail').innerHTML =
       '<div class="dhero">' +
         '<div class="dhero-top"><button class="back" id="detail-back" type="button">' +
@@ -756,7 +758,12 @@
     } else if (view === 'detail' && state.detailId) {
       // The detail screen has to redraw itself: after دفعت or an express request
       // the customer is still looking at it, and the answer is on that card.
-      jobs.push(call('cust_orders', {}).then(function (rows) {
+      // me first: the pay card needs the shop's address, and on the first open
+      // that call may not have landed yet
+      jobs.push(call('cust_me', {}).then(function (me) {
+        state.data.me = me; store('me', me);
+        return call('cust_orders', {});
+      }).then(function (rows) {
         state.data.orders = rows; store('orders', rows);
         var cur = (rows || []).filter(function (r) { return r.id === state.detailId; })[0];
         if (cur) openDetail(cur, true);

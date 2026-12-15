@@ -17,7 +17,8 @@ function ensure(db) {
     kind TEXT DEFAULT 'signup',
     created_at TEXT DEFAULT (datetime('now')),
     expires_at TEXT NOT NULL,
-    delivered_at TEXT
+    delivered_at TEXT,
+    cloud_code_id TEXT
   )`);
 }
 
@@ -44,11 +45,12 @@ function buildLink(phone, code, kind) {
   return 'https://wa.me/' + n + '?text=' + encodeURIComponent(messageFor(code, kind));
 }
 
-function remember(db, { customer_id, phone, code, kind }) {
+function remember(db, { customer_id, phone, code, kind, cloud_code_id }) {
   ensure(db);
   const expires = new Date(Date.now() + TTL_MINUTES * 60 * 1000).toISOString().replace('T', ' ').slice(0, 19);
-  const info = db.prepare('INSERT INTO wa_code_outbox (customer_id, phone, code, kind, expires_at) VALUES (?,?,?,?,?)')
-    .run(customer_id == null ? null : Number(customer_id), String(phone || ''), String(code), kind || 'signup', expires);
+  const info = db.prepare('INSERT INTO wa_code_outbox (customer_id, phone, code, kind, expires_at, cloud_code_id) VALUES (?,?,?,?,?,?)')
+    .run(customer_id == null ? null : Number(customer_id), String(phone || ''), String(code), kind || 'signup', expires,
+         cloud_code_id == null ? null : String(cloud_code_id));
   return { id: info.lastInsertRowid, code, expires_at: expires };
 }
 

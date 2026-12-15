@@ -1931,7 +1931,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   // The code the shop generated for this customer, as a wa.me link the
   // shopkeeper taps. Never another customer's code: the lookup filters on the id.
-  ipcMain.handle('customers:waCodeLink', (_, customerId) => {
+  ipcMain.handle('customers:waCodeLink', async (_, customerId) => {
     try {
       const outbox = require('./wa-code-outbox');
       const cust = db.prepare('SELECT id, name, phone FROM customers WHERE id = ?').get(Number(customerId));
@@ -1940,6 +1940,15 @@ function setupIpcHandlers(ipcMain, app) {
       if (!row) return { success: false, error: 'مفيش كود شغال للعميل ده. اطلبه من التطبيق تاني.' };
       const url = outbox.buildLink(cust.phone || row.phone, row.code, row.kind);
       if (!url) return { success: false, error: 'رقم العميل غير صالح' };
+      // Sent by hand now, so the cloud has to know the hash before the customer
+      // types it: without this the code the shop just sent would not verify.
+      try {
+        const sync = global.__cloudSync;
+        if (sync && sync.pushWaCodeHash) {
+          const r = await sync.pushWaCodeHash(row);
+          if (!r || !r.success) return { success: false, error: (r && r.error) || 'تعذر تجهيز الكود' };
+        }
+      } catch (e) {}
       return { success: true, url, code: row.code, expires_at: row.expires_at, name: cust.name };
     } catch (err) {
       return { success: false, error: err.message };

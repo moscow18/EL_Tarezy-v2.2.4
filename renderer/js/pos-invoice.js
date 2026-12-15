@@ -1340,7 +1340,12 @@ function buildReceiptHTML(inv) {
     ? `<div style="text-align:center;margin:3px 0;"><span style="display:inline-block;font-size:11px;font-weight:900;letter-spacing:1.5px;border:1.5px solid #000;padding:1px 7px;">EXPRESS · مستعجل</span></div>` : '';
 
   const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
-  const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:2px;"><img src="${safeLogo}" style="max-width:60%;max-height:38px;object-fit:contain;display:block;margin:0 auto;"></div>` : '';
+  // His own artwork ships with the app, so the slip carries the shop's mark on a
+  // fresh install with no logo path set. A logo he picks in settings still wins.
+  // Absolute file:// URL: the receipt is printed from a temp document, so a
+  // relative path would resolve against the temp folder and show a broken image.
+  const logoSrc = safeLogo || new URL('assets/el-tarzy-logo.jpg', document.baseURI).href;
+  const logoHTML = `<div style="text-align:center;margin-bottom:3px;"><img src="${logoSrc}" style="width:${safeLogo ? '60%' : '66%'};max-height:${safeLogo ? '38px' : '26mm'};object-fit:contain;display:block;margin:0 auto;"></div>`;
 
   const shopTitle = (settings.company_name && String(settings.company_name).trim()) ? String(settings.company_name).trim() : 'الترزي';
   const phones = [...new Set([settings.phone, settings.wa_phone1, settings.wa_phone2].map(x => (x || '').trim()).filter(Boolean))];

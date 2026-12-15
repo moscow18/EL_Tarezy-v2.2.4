@@ -359,7 +359,7 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .detail-actions .btn { flex: 1; min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 12px; }
 /* the two actions and the pay button are the main tap targets on this screen */
 .pay-card .btn { min-height: 56px; font-size: 17px; font-weight: 700; border-radius: 12px; }
-.pay-method-logo { height: 15px; width: auto; margin-inline-end: 6px; vertical-align: -2px; }
+.pay-method-logo { height: 20px; width: auto; margin-inline-end: 6px; vertical-align: -2px; }
 .btn.secondary { background: var(--fill); color: var(--label); }
 
 /* ── loading + empty ── */

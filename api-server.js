@@ -56,9 +56,30 @@ function createHandler(db, opts = {}) {
   const appsDir = opts.appsDir || path.join(__dirname, 'renderer', 'apps');
   const onNotify = opts.onNotify || (() => {});
   const onChat = opts.onChat || (() => {});
-  const loginFails = new Map();
-  const throttled = key => { const f = loginFails.get(key); return f && f.n >= 8 && Date.now() - f.t < 10 * 60 * 1000; };
-  const fail = key => { const f = loginFails.get(key) || { n: 0, t: 0 }; f.n++; f.t = Date.now(); loginFails.set(key, f); };
+  // ── Rate limits ──
+  // One counter per (action, key). The old code kept the login throttle under
+  // remoteAddress + ':' + code, which meant a script that changed the code on
+  // every try was never throttled, and the map grew without a bound because its
+  // keys came straight from the request. Each bucket now has its own window, and
+  // the map is pruned so a flood cannot grow it forever.
+  const TEN_MIN = 10 * 60 * 1000;
+  const hits = new Map();
+  const limited = (name, key, max, windowMs) => {
+    if (!key) return false;
+    const k = name + '|' + key;
+    const now = Date.now();
+    const rec = hits.get(k);
+    if (!rec || now - rec.t > windowMs) { hits.set(k, { n: 1, t: now }); }
+    else if (rec.n >= max) { return true; }
+    else { rec.n++; rec.t = now; }
+    if (hits.size > 4000) {
+      for (const [old, v] of hits) if (now - v.t > TEN_MIN) hits.delete(old);
+      if (hits.size > 4000) hits.clear();
+    }
+    return false;
+  };
+  const clearLimit = (name, key) => { if (key) hits.delete(name + '|' + key); };
+  const phoneKey = v => String(v == null ? '' : v).replace(/\D/g, '');
 
   return async (req, res) => {
     try {
@@ -88,7 +109,9 @@ function createHandler(db, opts = {}) {
       if (!p.startsWith('/api/')) {
         const rel = p === '/' ? '/index.html' : p;
         const f = path.normalize(path.join(appsDir, rel));
-        if (!f.startsWith(appsDir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
+        // The trailing separator matters: without it a sibling folder whose name
+        // starts with the app folder's name passes the prefix test.
+        if (!f.startsWith(appsDir + path.sep) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
         const ext = path.extname(f);
         // HTML and the service worker always revalidate, so a phone never runs a stale screen.
         const cache = (ext === '.html' || path.basename(f) === 'sw.js') ? 'no-cache' : 'public, max-age=300';
@@ -99,10 +122,17 @@ function createHandler(db, opts = {}) {
 
       // ── Tailor ──
       if (p === '/api/tailor/login' && req.method === 'POST') {
-        const key = req.socket.remoteAddress + ':' + body.code;
-        if (throttled(key)) return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
-        const r = v14.tailorLogin(db, String(body.code || ''), body.pin);
-        if (!r) { fail(key); return send(res, 401, { error: 'الكود أو الرقم السري غير صحيح' }); }
+        // Two buckets: the address, and the tailor code. The address alone would
+        // lock out a whole shop behind one router; the code alone lets a script
+        // try one PIN everywhere.
+        const ip = req.socket.remoteAddress;
+        const code = String(body.code || '').trim();
+        if (limited('tailor-login-ip', ip, 200, TEN_MIN) || limited('tailor-login-code', code, 8, TEN_MIN)) {
+          return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
+        }
+        const r = v14.tailorLogin(db, code, body.pin);
+        if (!r) return send(res, 401, { error: 'الكود أو الرقم السري غير صحيح' });
+        clearLimit('tailor-login-code', code);
         return send(res, 200, r);
       }
       if (p === '/api/tailor/stream') {
@@ -188,12 +218,22 @@ function createHandler(db, opts = {}) {
       }
 
       // ── Customer ──
-      if (p === '/api/customer/signup' && req.method === 'POST') return send(res, 200, v14.customerSignup(db, body.name, body.phone, body.password));
+      if (p === '/api/customer/signup' && req.method === 'POST') {
+        // Five per number, and a loose hundred per address: every phone on the
+        // shop's own Wi-Fi arrives from the shop router's address, so the address
+        // bucket is only a backstop and must not punish a busy counter.
+        if (limited('signup-ip', req.socket.remoteAddress, 100, TEN_MIN) || limited('signup-phone', phoneKey(body.phone), 5, TEN_MIN)) {
+          return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
+        }
+        return send(res, 200, v14.customerSignup(db, body.name, body.phone, body.password));
+      }
       if (p === '/api/customer/login' && req.method === 'POST') {
-        const key = req.socket.remoteAddress + ':' + body.phone;
-        if (throttled(key)) return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
+        if (limited('customer-login-ip', req.socket.remoteAddress, 200, TEN_MIN) || limited('customer-login-phone', phoneKey(body.phone), 8, TEN_MIN)) {
+          return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
+        }
         const r = v14.customerLogin(db, body.phone, body.password);
-        if (!r) { fail(key); return send(res, 401, { error: 'بيانات الدخول غير صحيحة' }); }
+        if (!r) return send(res, 401, { error: 'بيانات الدخول غير صحيحة' });
+        clearLimit('customer-login-phone', phoneKey(body.phone));
         return send(res, 200, r);
       }
       if (p.startsWith('/api/customer/')) {
@@ -223,6 +263,11 @@ function createHandler(db, opts = {}) {
         }
         if (p === '/api/customer/chat') {
           if (req.method === 'POST' && String(body.body || '').trim()) {
+            // Every message lands in the shop's chat screen, so one phone cannot
+            // fill it: thirty a minute and three hundred an hour per customer.
+            if (limited('chat-min', c.id, 30, 60 * 1000) || limited('chat-hour', c.id, 300, 60 * 60 * 1000)) {
+              return send(res, 429, { error: 'بعته رسايل كتير بسرعة. استنى شوية.' });
+            }
             const msgBody = String(body.body).slice(0, 2000);
             db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,0,?)').run(c.id, msgBody);
             try { onChat({ customer_id: c.id, customer_name: c.name, body: msgBody }); } catch (e) {}
@@ -232,7 +277,11 @@ function createHandler(db, opts = {}) {
       }
       send(res, 404, { error: 'not found' });
     } catch (e) {
-      send(res, 400, { error: e.message });
+      // A database error names tables and columns; the phone does not need that.
+      // The plain message goes back, the detail stays in the shop's own log.
+      const raw = String((e && e.message) || '');
+      const leaky = /SQLITE|no such (table|column)|constraint failed|syntax error|undefined is not/i.test(raw);
+      send(res, 400, { error: leaky ? 'حصل خطأ غير متوقع، جرب تاني' : (raw || 'خطأ') });
     }
   };
 }

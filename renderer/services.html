@@ -43,6 +43,7 @@
     .cat-item:hover { background: var(--bg); border-color: var(--border); }
     .cat-item.active { background: var(--accent-light); border-color: var(--accent); color: var(--accent); font-weight: 700; }
     .cat-item-name { font-size: 13px; font-weight: 600; }
+    .cat-thumb { width: 40px; height: 40px; border-radius: 8px; object-fit: cover; display: block; margin-bottom: 6px; background: #f2f2f2; }
     .cat-item-actions { display: flex; gap: 4px; opacity: 0; transition: opacity var(--transition); }
     .cat-item:hover .cat-item-actions { opacity: 1; }
     
@@ -245,6 +246,17 @@ async function loadCategories() {
   }
 }
 
+// The same six pictures the craftsman's app uses, so a category looks the same
+// on both screens. A name that matches nothing keeps a plain row.
+const CAT_IMG=[
+ [/بدل|سوت|suit/i,'cat-suit.jpg'],
+ [/قميص|قمصان|shirt/i,'cat-shirt.jpg'],
+ [/بنطلون|بناطيل|trousers|pants/i,'cat-trousers.jpg'],
+ [/جاكيت|بليزر|jacket|blazer/i,'cat-jacket.jpg'],
+ [/جلاب|عباي|galab/i,'cat-galabeya.jpg'],
+ [/تيشرت|تيشيرت|تى ?شيرت|t-?shirt/i,'cat-tshirt.jpg']
+];
+function catImg(name){for(const [re,f] of CAT_IMG){if(re.test(String(name||'')))return f}return ''}
 function renderCategories() {
   const container = document.getElementById('categoryList');
   let html = `
@@ -255,6 +267,7 @@ function renderCategories() {
   categories.forEach(c => {
     html += `
       <div class="cat-item ${currentCategoryId===c.id?'active':''}" onclick="selectCategory(${c.id}, '${c.name.replace(/'/g,"\\'")}')">
+        ${catImg(c.name)?`<img class="cat-thumb" src="apps/img/${catImg(c.name)}" alt="">`:''}
         <div class="cat-item-name">${c.name}</div>
         <div class="cat-item-actions">
           <button class="btn btn-sm btn-danger" style="padding:0 6px;height:22px;font-size:10px;" onclick="event.stopPropagation();deleteCategory(${c.id})">✕</button>

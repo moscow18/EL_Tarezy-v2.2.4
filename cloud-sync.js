@@ -785,6 +785,11 @@ class CloudSync {
           // the same total the shop's own receipt now shows.
           this.db.prepare('UPDATE invoices SET express_percent = ?, net_total = ?, remaining = MAX(0, ? - COALESCE(amount_paid,0)) WHERE id = ?')
             .run(pct, net, net, inv.id);
+          // The craftsman's phone learns at once: the order just became urgent,
+          // and it now sits at the top of his list with the express mark.
+          try {
+            if (inv.tailor_id) require('./api-server').pushTailor(inv.tailor_id, 'invoice', { invoice_number: inv.invoice_number, express_percent: pct });
+          } catch (e) { /* his phone catches up on its next refresh */ }
         }
       }
       await this.pullExpressRequests().catch(() => {});

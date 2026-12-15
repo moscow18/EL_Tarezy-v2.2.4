@@ -94,9 +94,9 @@ body {
 .tab.active { background: var(--card); box-shadow: 0 1px 3px rgba(0,0,0,.12); }
 
 .field { display: block; margin-bottom: 16px; }
-.field span { display: block; font-size: var(--text-footnote); color: var(--label-2); margin-bottom: 6px; }
+.field span { display: block; font-size: var(--text-body); font-weight: 700; color: var(--label); margin-bottom: 8px; }
 .field input, .chat-input input {
-  width: 100%; min-height: var(--tap); padding: 12px;
+  width: 100%; min-height: 56px; padding: 14px;
   border: 1px solid var(--separator); border-radius: 9px;
   font: inherit; font-size: var(--text-body); background: var(--card); color: var(--label);
 }
@@ -249,9 +249,11 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .shophead-name { font-size: var(--text-subhead); font-weight: 600; }
 .shophead-points { font-size: var(--text-caption); color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
 .shophead-out {
-  position: absolute; left: var(--gutter); bottom: 16px;
-  border: 0; background: transparent; color: rgba(255,255,255,.55);
-  font: inherit; font-size: var(--text-caption); padding: 6px 0;
+  position: absolute; left: var(--gutter); bottom: 14px;
+  border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08);
+  color: #fff; border-radius: 999px;
+  font: inherit; font-size: var(--text-footnote); font-weight: 700;
+  padding: 8px 14px; min-height: 36px;
 }
 
 /* ── section heading ── */

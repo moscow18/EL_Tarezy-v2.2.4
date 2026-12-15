@@ -1393,11 +1393,10 @@ function setupIpcHandlers(ipcMain, app) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
           pointsEarned = loy.earned || 0;
           pointsRedeemed = loy.redeemed || 0;
-          if (loy.redeemed) {
-            const t = v14.allowedDiscount(db, loy.redeemed);
+          if (loy.ladderPercent) {
             const claimed = Number(invoiceData.loyalty_discount) || 0;
             const maxBase = (invoiceData.subtotal || 0) + (invoiceData.express_amount || 0);
-            if (claimed > maxBase * (t.discount_percent / 100) + 0.01) throw new Error('خصم النقاط أكبر من المسموح');
+            if (claimed > maxBase * (loy.ladderPercent / 100) + 0.01) throw new Error('خصم الولاء أكبر من المسموح');
             db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?').run(claimed, invoiceId);
           }
         }
@@ -1540,6 +1539,12 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('v14:appQr', async (_, which) => {
     try { const i = appHostInfo(); return { success: true, data: await require('qrcode').toDataURL(i.url + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) }; }
     catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:loyaltyLadder', (_, customerId) => {
+    try {
+      const lad = v14.ladderFor(getDb(appRef), Number(customerId));
+      return { success: true, data: lad };
+    } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:loyaltyGet', () => {
     try { return { success: true, data: require('./redesign-v14').getLoyaltySettings(db) }; }

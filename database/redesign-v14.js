@@ -27,6 +27,9 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN source TEXT");            // 'craftsman' for phone-created invoices
   runSafe("ALTER TABLE invoices ADD COLUMN needs_pricing INTEGER DEFAULT 0");
   runSafe("ALTER TABLE customers ADD COLUMN points_balance INTEGER DEFAULT 0");
+  // The discount ladder: 10% then 20% then 30% then back to 10%, one rung per
+  // use. Using it never spends points, so the balance is not the ladder.
+  runSafe("ALTER TABLE customers ADD COLUMN loyalty_use_count INTEGER DEFAULT 0");
 
   // Pickup appointment (موعد الاستلام). Internal: printed on the receipt and
   // used by the shop, never mirrored to the customer app.
@@ -186,19 +189,47 @@ function addLedger(db, customerId, invoiceId, kind, points, note) {
   }
 }
 
+// The rung this customer is on right now. The ladder is his own rule: 10%, then
+// 20%, then 30%, then it starts again at 10%, and using it never spends a point.
+// The first rung still needs its points, so the ladder belongs to customers who
+// earned it.
+function ladderFor(db, customerId) {
+  const s = getLoyaltySettings(db);
+  if (!s.enabled) return null;
+  const tiers = (s.tiers || []).slice().sort((a, b) => a.points_required - b.points_required);
+  if (!tiers.length) return null;
+  expirePoints(db, customerId);
+  const c = db.prepare('SELECT points_balance, COALESCE(loyalty_use_count,0) AS uses FROM customers WHERE id = ?').get(customerId);
+  if (!c) return null;
+  const uses = Number(c.uses) || 0;
+  const entry = tiers[0];
+  const eligible = (Number(c.points_balance) || 0) >= Number(entry.points_required);
+  const tier = tiers[uses % tiers.length];
+  return {
+    uses, eligible,
+    rung: (uses % tiers.length) + 1,
+    of: tiers.length,
+    points_required: Number(tier.points_required),
+    discount_percent: Math.min(Number(tier.discount_percent) || 0, Number(s.max_discount_percent) || 30)
+  };
+}
+
 // Called inside the saveInvoice transaction after the invoice row exists.
+// Using the ladder advances it and never touches the balance.
 function applyInvoiceLoyalty(db, invoiceId, customerId, netTotal, redeemTier) {
-  if (!customerId) return { earned: 0, redeemed: 0 };
-  let redeemed = 0;
+  if (!customerId) return { earned: 0, redeemed: 0, ladderPercent: 0 };
+  let ladderPercent = 0;
   if (redeemTier) {
-    const tier = tierFor(db, customerId, Number(redeemTier));
-    redeemed = tier.points_required;
-    addLedger(db, customerId, invoiceId, 'redeem', -redeemed, `خصم ${tier.discount_percent}%`);
+    const lad = ladderFor(db, customerId);
+    if (!lad || !lad.eligible) throw new Error('رصيد النقاط لا يكفي لبدء خصم الولاء');
+    ladderPercent = lad.discount_percent;
+    db.prepare('UPDATE customers SET loyalty_use_count = COALESCE(loyalty_use_count,0) + 1 WHERE id = ?').run(customerId);
+    addLedger(db, customerId, invoiceId, 'ladder', 0, `خصم ولاء ${ladderPercent}% (استخدام رقم ${lad.uses + 1})`);
   }
   const earned = pointsForAmount(db, netTotal);
   if (earned > 0) addLedger(db, customerId, invoiceId, 'earn', earned, 'نقاط فاتورة');
-  db.prepare('UPDATE invoices SET points_earned=?, points_redeemed=? WHERE id=?').run(earned, redeemed, invoiceId);
-  return { earned, redeemed };
+  db.prepare('UPDATE invoices SET points_earned=?, points_redeemed=? WHERE id=?').run(earned, 0, invoiceId);
+  return { earned, redeemed: 0, ladderPercent };
 }
 
 // ─── Tailor app access ─────────────────────────────────────────────────────
@@ -372,7 +403,7 @@ function notifyReady(db, invoiceId) {
 
 module.exports = {
   createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
-  migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger,
+  migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger, ladderFor,
   allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,
   grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
   ensureQrToken, scanInvoice, READY_STATUS

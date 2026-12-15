@@ -77,6 +77,7 @@ contextBridge.exposeInMainWorld('db', {
     return () => ipcRenderer.removeListener('app-chat:new-message', h);
   },
   loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
+  loyaltyLadder: (customerId) => ipcRenderer.invoke('v14:loyaltyLadder', customerId),
   loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),
 
   // Returns

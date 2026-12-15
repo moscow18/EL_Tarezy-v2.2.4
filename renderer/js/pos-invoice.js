@@ -510,17 +510,28 @@ async function renderCheckoutPoints() {
   const nxt = tiers.find(t => freshBal < t.points_required);
   box.style.display = '';
   document.getElementById('checkoutPointsBal').textContent = `(الرصيد الحالي: ${freshBal} نقطة${nxt && !ok.length ? ` — متبقي ${nxt.points_required - freshBal} نقطة لخصم ${nxt.discount_percent}%` : ''})`;
-  if (ok.length) {
+  // His ladder, applied by itself: 10% then 20% then 30% then back to 10%, one
+  // rung per use, and the points are never spent. The first rung still needs its
+  // points. The cashier can switch it off for this invoice.
+  const ladRes = await window.db.loyaltyLadder(c.id).catch(() => null);
+  const lad = ladRes && ladRes.success ? ladRes.data : null;
+  if (lad && lad.eligible) {
     sel.disabled = false;
-    sel.innerHTML = '<option value="">بدون استبدال نقاط</option>' + ok.map(t => `<option value="${t.points_required}" data-pct="${t.discount_percent}">استبدال ${t.points_required} نقطة = خصم ${t.discount_percent}%</option>`).join('');
+    sel.innerHTML = `<option value="ladder" data-pct="${lad.discount_percent}">خصم ولاء ${lad.discount_percent}% (استخدام ${lad.rung} من ${lad.of})</option>`
+      + '<option value="">بدون خصم على الفاتورة دي</option>';
+    if (!window._ladderOff) { sel.value = 'ladder'; }
+    else { sel.value = ''; }
+    if (!window._ladderInit) { window._ladderInit = true; onRedeemChange(); }
   } else {
     sel.disabled = true;
-    sel.innerHTML = `<option value="">الرصيد لا يكفي للاستبدال بعد (${freshBal} نقطة)</option>`;
+    sel.innerHTML = `<option value="">${lad ? `الرصيد لا يكفي لبدء خصم الولاء (${freshBal} نقطة)` : 'خصم الولاء مش مفعّل'}</option>`;
+    if (window._redeemPoints) { window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals(); }
   }
   updateCheckoutEarnPreview(freshBal);
 }
 function onRedeemChange() {
   const sel = document.getElementById('checkoutRedeemSelect'), opt = sel.selectedOptions[0];
+  window._ladderOff = !sel.value;
   window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals();
   if (sel.value && opt && opt.dataset.pct) {
     const base = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
@@ -905,6 +916,8 @@ async function openCheckoutModal(action) {
   showCheckoutError('');
   window._loyaltyDisc = 0;
   window._redeemPoints = null;
+  window._ladderOff = false;
+  window._ladderInit = false;
   recalcTotals();
 
   pendingAction = action;

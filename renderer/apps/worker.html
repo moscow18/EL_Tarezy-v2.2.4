@@ -71,9 +71,9 @@ async function tasks(){
         <span style="font-size:12px;font-weight:700">${esc(i.status||'')}</span>
       </div>
       ${i.pickup_at?`<div class="pickup-line${urgent?' urgent':''}"><span>📅 موعد الاستلام</span><span>${esc(fmtPickup(i.pickup_at))}</span></div>`:''}
-      <div class="mute" style="margin:6px 0">${esc(i.customer_name||'عميل نقدي')} · ${i.items.map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
+      <div class="mute" style="margin:6px 0">${i.items.map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
       ${i.notes?`<div class="mute" style="color:#444;margin-bottom:6px">📝 ${esc(i.notes)}</div>`:''}
-      <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','${esc(i.customer_name||'')}')">QR الفاتورة</button>
+      <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
     </div>`;
   }).join('')||'<div class="card mute">لا يوجد شغل</div>'}
   <div class="tabs"><button class="on">شغلي</button><button onclick="newInv()">فاتورة جديدة</button><button onclick="scan()">سكان</button></div>`;
@@ -150,7 +150,7 @@ async function scanDone(raw){
   const v=String(raw||'').trim();if(!v)return;
   const m=v.match(/[?&]scan=([^&\s]+)/);const q=m?decodeURIComponent(m[1]):v;
   try{const r=await api('scan',{qr:q});
-    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name)}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div><div class="mute">${r.notified?'تم إرسال إشعار للعميل':'العميل متبلغ قبل كده'}</div></div><button onclick="tasks()">رجوع لشغلي</button>`;
+    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div></div><button onclick="tasks()">رجوع لشغلي</button>`;
     if(navigator.vibrate)navigator.vibrate(60);
   }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
 }

@@ -129,7 +129,7 @@ function createHandler(db, opts = {}) {
           // No prices are ever returned to the craftsman.
           // Order: active work first -> Express (higher % first) -> earliest pickup_at -> oldest id.
           const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.pickup_at,
-              COALESCE(i.express_percent, 0) AS express_percent, i.status, i.notes, i.qr_token, c.name AS customer_name
+              COALESCE(i.express_percent, 0) AS express_percent, i.status, i.notes, i.qr_token
             FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
             WHERE i.tailor_id=?
             ORDER BY
@@ -170,7 +170,7 @@ function createHandler(db, opts = {}) {
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {
           // Step 1: verify the invoice/customer match. Nothing changes yet.
-          const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, c.name customer_name FROM invoices i
+          const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id FROM invoices i
             LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(tokenFromQr(body.qr), t.id);
           if (!inv) return send(res, 404, { error: 'QR غير مطابق لفاتورة هذا الصنايعي' });
           if (body.customer_id && Number(body.customer_id) !== inv.customer_id) return send(res, 409, { error: 'العميل لا يطابق الفاتورة' });
@@ -179,7 +179,8 @@ function createHandler(db, opts = {}) {
           let notified = false;
           if (!r.alreadyReady) { v14.notifyReady(db, r.id); notified = true; onNotify(r); }
           pushTailor(t.id, 'scan', { invoice_number: r.invoice_number, status: r.status });
-          return send(res, 200, { invoice_number: r.invoice_number, customer_name: r.customer_name, status: r.status, notified });
+          // No customer on the craftsman's screen: he hands the work to the shop.
+          return send(res, 200, { invoice_number: r.invoice_number, status: r.status, notified });
         }
         return send(res, 404, { error: 'not found' });
       }

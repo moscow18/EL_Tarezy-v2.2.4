@@ -139,6 +139,10 @@ function migrateSchema() {
         // fills it in: nothing in the customer app ever hard-codes it.
         runSafe("ALTER TABLE company_settings ADD COLUMN instapay_ipa TEXT DEFAULT ''");
         runSafe("ALTER TABLE company_settings ADD COLUMN wallet_number TEXT DEFAULT ''");
+        // The roll in the printer. 80 is the wide paper; 58 is the narrow one.
+        // His printer cut the right edge of every line off an 80mm page, so the
+        // width is his to pick and everything printed follows it.
+        runSafe("ALTER TABLE company_settings ADD COLUMN paper_width_mm INTEGER DEFAULT 80");
         runSafe("ALTER TABLE company_settings ADD COLUMN prevent_cashier_price_edit INTEGER DEFAULT 0");
       }
     },
@@ -1973,7 +1977,7 @@ function setupIpcHandlers(ipcMain, app) {
           report_save_path = ?,
           day_cutoff_hour = ?,
           default_turnaround_hours = ?,
-          instapay_ipa = ?, wallet_number = ?,
+          instapay_ipa = ?, wallet_number = ?, paper_width_mm = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
       `).run(
@@ -2001,6 +2005,7 @@ function setupIpcHandlers(ipcMain, app) {
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
+        (parseInt(data.paper_width_mm, 10) === 58 ? 58 : 80),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );
       logAudit('update_settings', 'company_settings', 1, null, data);

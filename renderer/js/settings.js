@@ -148,6 +148,7 @@ async function loadSettings() {
   // His invoice header already carries this number, so it is the default he
   // edits rather than a blank field. Saving makes it the stored value.
   if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '01016860665';
+  if (document.getElementById('paperWidth')) document.getElementById('paperWidth').value = String(parseInt(s.paper_width_mm, 10) === 58 ? 58 : 80);
 
   // WhatsApp phones
   if (document.getElementById('waPhone1')) document.getElementById('waPhone1').value = s.wa_phone1 || '';
@@ -245,6 +246,7 @@ async function saveSettings() {
     default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
     instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
     wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
+    paper_width_mm:            parseInt(document.getElementById('paperWidth')?.value, 10) === 58 ? 58 : 80,
     show_tailor_name:          document.getElementById('showTailorName').checked,
     show_customer_phone:       document.getElementById('showCustomerPhone').checked,
     prevent_cashier_price_edit:document.getElementById('preventCashierPriceEdit').checked,

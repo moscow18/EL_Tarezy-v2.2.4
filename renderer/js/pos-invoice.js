@@ -1405,7 +1405,15 @@ async function directPrintReceipt(withWhatsApp = false) {
     // feeds one slip, not a 297mm strip with a second copy on it.
     await new Promise(r => setTimeout(r, 120));
     const mm = Math.ceil(measureReceiptMM(receiptHTML)) + 4;
-    await window.electron.print({ pageSize: { width: 80000, height: Math.max(60000, Math.min(400000, mm * 1000)) } });
+    // The roll in his printer, not an assumption: 80 or 58 mm. The page and the
+    // receipt both take it, so nothing is printed past the paper's edge.
+    let paperMM = 80;
+    try {
+      const st = await window.electron.getSettings();
+      if (parseInt(st && st.paper_width_mm, 10) === 58) paperMM = 58;
+    } catch (e) { paperMM = 80; }
+    document.documentElement.style.setProperty('--paper-w', paperMM + 'mm');
+    await window.electron.print({ pageSize: { width: paperMM * 1000, height: Math.max(60000, Math.min(400000, mm * 1000)) } });
     await new Promise(r => setTimeout(r, 500));
 
     if (withWhatsApp) {

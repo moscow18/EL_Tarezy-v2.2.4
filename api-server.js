@@ -73,6 +73,18 @@ function createHandler(db, opts = {}) {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      // The craftsman app installs from the shop's own server: he opens
+      // http://<shop-lan>:3737/app.apk on the phone and taps install.
+      if (p === '/app.apk') {
+        const apk = opts.apkPath;
+        if (!apk || !fs.existsSync(apk)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('تطبيق الصنايعي مش موجود على الجهاز'); }
+        res.writeHead(200, {
+          'Content-Type': 'application/vnd.android.package-archive',
+          'Content-Disposition': 'attachment; filename="El-Tarzy-Craftsman.apk"',
+          'Content-Length': fs.statSync(apk).size
+        });
+        return fs.createReadStream(apk).pipe(res);
+      }
       if (!p.startsWith('/api/')) {
         const rel = p === '/' ? '/index.html' : p;
         const f = path.normalize(path.join(appsDir, rel));

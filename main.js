@@ -208,7 +208,17 @@ function createWindow() {
           onChat: (msg) => {
             try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app-chat:new-message', msg); } catch (e) {}
           },
-          port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })()
+          port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })(),
+          // The craftsman app he installs on the phone, served from the shop PC.
+          apkPath: (() => {
+            try {
+              const candidates = [
+                path.join(process.resourcesPath || '', 'apk', 'El-Tarzy-Craftsman.apk'),
+                path.join(__dirname, 'apk', 'El-Tarzy-Craftsman.apk')
+              ];
+              return candidates.find(f => f && fs.existsSync(f)) || null;
+            } catch (e) { return null; }
+          })()
         });
       } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }

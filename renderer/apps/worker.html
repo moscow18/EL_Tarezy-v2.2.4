@@ -94,7 +94,11 @@ async function scan(){
   const say=t=>{const el=$('#m');if(el)el.textContent=t};
   const hideV=()=>{const v=$('#v');if(v)v.style.display='none'};
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
-    hideV();return say('المتصفح بيمنع الكاميرا على العنوان ده (لازم https أو localhost). صوّر الـ QR بكاميرا الموبايل، أو اكتب الكود تحت.');}
+    hideV();
+    const m=document.getElementById('m');
+    if(m)m.innerHTML='المتصفح بيمنع الكاميرا على العنوان ده (محتاج https). الاسكان بالكاميرا شغال في تطبيق الصنايعي، أو اكتب كود الـ QR تحت.'
+      +'<div style="margin-top:10px"><a class="ghost" style="display:inline-block;text-decoration:none" href="/app.apk">نزّل تطبيق الصنايعي</a></div>';
+    return;}
   let st;
   try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});}
   catch(e){hideV();return say('مش قادر أفتح الكاميرا: '+((e&&e.message)||'مرفوض')+' — اكتب كود الـ QR تحت.');}

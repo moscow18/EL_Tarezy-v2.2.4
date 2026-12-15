@@ -93,6 +93,7 @@ contextBridge.exposeInMainWorld('db', {
   // Settings
   getSettings: () => ipcRenderer.invoke('db:getSettings'),
   updateSettings: (data) => ipcRenderer.invoke('db:updateSettings', data),
+  waCodeLink: (customerId) => ipcRenderer.invoke('customers:waCodeLink', customerId),
   copyLogo: (sourcePath) => ipcRenderer.invoke('settings:copyLogo', sourcePath),
 
   // Backup (legacy)

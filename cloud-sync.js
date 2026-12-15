@@ -601,14 +601,23 @@ class CloudSync {
       const text = row.kind === 'signup'
         ? `كود تأكيد رقمك في تطبيق الترزي: ${code}\nصالح ١٠ دقايق. لو مش إنت اللي سجلت، اتجاهل الرسالة.`
         : `كود استرجاع كلمة المرور في تطبيق الترزي: ${code}\nصالح ١٠ دقايق، ولو مش إنت اللي طلبته اتجاهله.`;
+      // Keep the code on the shop's own machine first, next to the customer it
+      // belongs to, and tell the cloud its hash. If the automatic send fails the
+      // shopkeeper can still tap once and send it from wa.me.
+      const outbox = require('./database/wa-code-outbox');
+      let kept = null;
+      try {
+        kept = outbox.remember(this.db, { customer_id: row.customer_id, phone: row.phone, code, kind: row.kind || 'signup' });
+      } catch (e) { kept = null; }
+      const hash = require('crypto').createHash('sha256').update(code).digest('hex');
+      await this.call('shop_set_wa_code', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_id: row.id, p_hash: hash });
       let ok = false;
       try {
         const r = await this.sendWhatsApp(row.phone, text);
         ok = !!(r && r.success);
       } catch (e) { ok = false; }
       if (!ok) continue;
-      const hash = require('crypto').createHash('sha256').update(code).digest('hex');
-      await this.call('shop_set_wa_code', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_id: row.id, p_hash: hash });
+      if (kept) { try { outbox.markDelivered(this.db, kept.id); } catch (e) {} }
       sent += 1;
     }
     return { sent };

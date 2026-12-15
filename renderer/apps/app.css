@@ -30,6 +30,11 @@ video{width:100%;border-radius:16px;background:#111}
 .cats{display:flex;gap:16px;overflow-x:auto;border-bottom:1px solid var(--line);margin:2px 0 12px;padding-bottom:0}
 .cats button{width:auto;padding:8px 2px;margin:0;background:none;color:var(--mute);border-radius:0;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:2px solid transparent}
 .cats button.on{color:var(--ink);border-bottom-color:var(--ink)}
+/* A picture on the category: the garment is recognised before the word is read. */
+.cats .cat{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:76px;padding:6px 4px}
+.cats .cat img{width:64px;height:64px;object-fit:cover;border-radius:12px;background:#f2f2f2;display:block}
+.cats .cat span{font-size:13px;line-height:1.2;max-width:78px;overflow:hidden;text-overflow:ellipsis}
+.cats .cat.on img{outline:2px solid var(--ink);outline-offset:2px}
 #svcs button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:right;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 8px;font-weight:600}
 #svcs button:active{background:#f1f1f1}
 .qty{display:flex;align-items:center;gap:10px}

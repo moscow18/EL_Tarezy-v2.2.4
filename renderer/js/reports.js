@@ -128,7 +128,7 @@ async function loadSalesReport() {
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
         <td style="font-weight:700;color:var(--primary);cursor:pointer;" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="اضغط لتغيير الخياط المسندة إليه الفاتورة">
-          <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(37,99,235,0.06);padding:3px 8px;border-radius:6px;border:1px dashed rgba(37,99,235,0.25);font-size:12px;">
+          <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,0.04);padding:3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,0.07);font-size:12px;">
             ✂️ ${r.tailor_name || 'غير محدد'} <small style="color:var(--primary);font-size:11px;">✎</small>
           </span>
         </td>

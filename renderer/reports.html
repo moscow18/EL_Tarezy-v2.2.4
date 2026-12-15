@@ -217,6 +217,16 @@
         </div>
       </div>
 
+      <style>
+        .table-wrapper table th:last-child,
+        .table-wrapper table td:last-child {
+          position: sticky;
+          left: 0;
+          z-index: 2;
+          background: var(--card);
+          box-shadow: 6px 0 10px -10px rgba(0,0,0,0.35);
+        }
+      </style>
       <div class="table-container">
         <div class="table-wrapper">
           <table>

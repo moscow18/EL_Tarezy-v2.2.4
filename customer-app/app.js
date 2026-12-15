@@ -274,12 +274,23 @@
     { key: 'ready', short: 'جاهز',       label: 'جاهز للاستلام', hint: 'الطلب جاهز، تقدر تستلمه من المحل', field: 'ready_at' },
     { key: 'done',  short: 'تم التسليم', label: 'تم التسليم',    hint: 'استلمت الطلب. شكرًا ليك',          field: 'delivered_at' }
   ];
+  // The shop's own status words, not ours. 'في انتظار الاستلام' is the shop
+  // saying the order is ready and waiting for the customer, so it belongs with
+  // 'جاهز للاستلام'; before this the tracker sat on the first step while the
+  // headline said waiting for pickup.
   function stageIndex(o) {
     var st = String(o.status || '');
+    if (/مرتجع|ملغي|ملغى/.test(st)) return 0;
     if (st.indexOf('تسليم') >= 0 || st.indexOf('مستلم') >= 0) return 3;
-    if (st.indexOf('جاهز') >= 0) return 2;
-    if (st.indexOf('شغل') >= 0 || st.indexOf('تنفيذ') >= 0) return 1;
+    if (st.indexOf('جاهز') >= 0 || st.indexOf('انتظار الاستلام') >= 0 || st.indexOf('وصل') >= 0) return 2;
+    if (st.indexOf('شغل') >= 0 || st.indexOf('تنفيذ') >= 0 || st.indexOf('خياط') >= 0 || st.indexOf('قص') >= 0) return 1;
     return 0;
+  }
+  // What the headline says is the stage, never the shop's raw wording, so the
+  // big line and the tracker can never disagree.
+  function headlineFor(o) {
+    if (isReturned(o)) return String(o.status || 'مرتجع');
+    return STAGES[stageIndex(o)].label;
   }
   // The one place that decides what the track shows. Both screens read this,
   // so a stage can never be filled on one and "لسه" on the other.
@@ -384,7 +395,7 @@
     var stages = stagesFor(o);
     var at = stageIndex(o);
     var now = stages[at];
-    $('hero-status').innerHTML = esc(o.status || STAGES[at].label) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS</span>' : '');
+    $('hero-status').innerHTML = esc(headlineFor(o)) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS</span>' : '');
     var line = o.invoice_number;
     var nextDate = stages[at + 1] && stages[at + 1].when;
     if (nextDate) line += ' · ' + stages[at + 1].label + ' ' + nextDate;
@@ -433,7 +444,7 @@
         '<div class="dhero-top"><button class="back" id="detail-back" type="button">' +
           '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +
           '<span class="dhero-no">' + esc(o.invoice_number) + '</span></div>' +
-        '<div class="dhero-status">' + esc(o.status || 'جديدة') + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS مستعجل</span>' : '') + '</div>' +
+        '<div class="dhero-status">' + esc(headlineFor(o)) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS مستعجل</span>' : '') + '</div>' +
         '<div class="dhero-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
         (due > 0 ? '<div class="dhero-due">المتبقي ' + fmtMoney(due) + '</div>' : '') +
       '</div>' +

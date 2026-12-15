@@ -1284,7 +1284,7 @@ function buildReceiptHTML(inv) {
   const receiptContent = `
     <div class="receipt" style="
       width:100%;
-      max-width:80mm;
+      max-width:calc(var(--paper-w, 82mm) - 6mm);
       box-sizing:border-box;
       font-family:'Amiri Slip','Amiri','Cairo',Arial,sans-serif;
       font-size:12px;
@@ -1346,7 +1346,8 @@ function buildReceiptHTML(inv) {
 // receipt prints one short slip instead of a long strip with a repeat on it.
 function measureReceiptMM(html) {
   const box = document.createElement('div');
-  box.style.cssText = 'position:absolute;left:-10000px;top:0;width:80mm;direction:rtl;font-family:\'Amiri Slip\',Amiri,Cairo,Arial,sans-serif;';
+  const paperMM = Number((getComputedStyle(document.documentElement).getPropertyValue('--paper-w') || '82mm').replace('mm', '')) || 82;
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;width:' + Math.max(40, paperMM - 6) + 'mm;direction:rtl;font-family:\'Amiri Slip\',Amiri,Cairo,Arial,sans-serif;';
   box.innerHTML = html;
   document.body.appendChild(box);
   const mm = box.getBoundingClientRect().height / (96 / 25.4);
@@ -1404,15 +1405,18 @@ async function directPrintReceipt(withWhatsApp = false) {
     // Print directly. The page is cut to the receipt's own height so the roll
     // feeds one slip, not a 297mm strip with a second copy on it.
     await new Promise(r => setTimeout(r, 120));
-    const mm = Math.ceil(measureReceiptMM(receiptHTML)) + 4;
-    // The roll in his printer, not an assumption: 80 or 58 mm. The page and the
-    // receipt both take it, so nothing is printed past the paper's edge.
-    let paperMM = 80;
+    // The paper in his printer, not an assumption: 82mm is his model. The page
+    // and the slip both take it, and the slip keeps 3mm off each edge, so
+    // nothing can be printed past the paper's edge.
+    let paperMM = 82;
     try {
       const st = await window.electron.getSettings();
-      if (parseInt(st && st.paper_width_mm, 10) === 58) paperMM = 58;
-    } catch (e) { paperMM = 80; }
+      const pw = parseInt(st && st.paper_width_mm, 10);
+      if ([58, 80, 82].indexOf(pw) >= 0) paperMM = pw;
+    } catch (e) { paperMM = 82; }
     document.documentElement.style.setProperty('--paper-w', paperMM + 'mm');
+    // measured after the width is set, in the same column that will print
+    const mm = Math.ceil(measureReceiptMM(receiptHTML)) + 4;
     await window.electron.print({ pageSize: { width: paperMM * 1000, height: Math.max(60000, Math.min(400000, mm * 1000)) } });
     await new Promise(r => setTimeout(r, 500));
 

@@ -142,7 +142,7 @@ function migrateSchema() {
         // The roll in the printer. 80 is the wide paper; 58 is the narrow one.
         // His printer cut the right edge of every line off an 80mm page, so the
         // width is his to pick and everything printed follows it.
-        runSafe("ALTER TABLE company_settings ADD COLUMN paper_width_mm INTEGER DEFAULT 80");
+        runSafe("ALTER TABLE company_settings ADD COLUMN paper_width_mm INTEGER DEFAULT 82");
         runSafe("ALTER TABLE company_settings ADD COLUMN prevent_cashier_price_edit INTEGER DEFAULT 0");
       }
     },
@@ -2005,7 +2005,7 @@ function setupIpcHandlers(ipcMain, app) {
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
-        (parseInt(data.paper_width_mm, 10) === 58 ? 58 : 80),
+        ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 82),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );
       logAudit('update_settings', 'company_settings', 1, null, data);

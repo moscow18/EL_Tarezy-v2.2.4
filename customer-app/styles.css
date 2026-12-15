@@ -622,3 +622,10 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .pay-row b{font-family:monospace;font-weight:700}
 .pay-card .btn{margin-top:10px}
+
+/* The receipt link: one card, one field, one button. Nothing to wait for. */
+.link-panel{padding:18px 16px;margin:12px 0}
+.link-head{font-size:17px;font-weight:800;margin-bottom:6px}
+.link-note{font-size:13.5px;line-height:1.7;color:var(--mute);margin-bottom:12px}
+.link-input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;margin-bottom:10px;background:#fff}
+.link-msg{font-size:13px;color:#c0392b;margin-top:8px}

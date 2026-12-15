@@ -13,7 +13,7 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="الترزي">
 <link rel="stylesheet" href="fonts/fonts.css?v=35">
-<link rel="stylesheet" href="styles.css?v=39">
+<link rel="stylesheet" href="styles.css?v=40">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -91,6 +91,16 @@
       <div id="orders-skeleton" class="skel" hidden>
         <div class="skel-card"><i style="width:45%"></i><i style="width:100%;height:34px"></i><i style="width:70%"></i></div>
         <div class="skel-card"><i style="width:45%"></i><i style="width:100%;height:34px"></i><i style="width:70%"></i></div>
+      </div>
+
+      <!-- The number is already the shop's customer, so the account starts empty
+           until the receipt in his hand says whose it is. One action, no waiting. -->
+      <div id="link-panel" class="card link-panel" hidden>
+        <div class="link-head">الرقم ده مسجل عند المحل</div>
+        <div class="link-note">عشان تشوف طلباتك، امسح كود الفاتورة اللي معاك، أو اكتب رقم الفاتورة.</div>
+        <input id="link-code" class="link-input" inputmode="text" placeholder="كود الفاتورة أو رقمها" />
+        <button class="btn" id="link-go" type="button">ربط طلباتي</button>
+        <div class="link-msg" id="link-msg" hidden></div>
       </div>
 
       <div id="orders-list" class="list"></div>
@@ -179,8 +189,8 @@
   </nav>
 </div>
 
-<script src="config.js?v=39"></script>
-<script src="realtime.js?v=39"></script>
-<script src="app.js?v=39"></script>
+<script src="config.js?v=40"></script>
+<script src="realtime.js?v=40"></script>
+<script src="app.js?v=40"></script>
 </body>
 </html>

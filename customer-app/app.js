@@ -333,7 +333,10 @@
     rows = rows || [];
     state.data.orders = rows;
     $('orders-skeleton').hidden = true;
-    $('orders-empty').hidden = rows.length > 0;
+    // An account waiting for its receipt is not an empty account: it must not be
+    // told it has no orders while the link card is the thing on screen.
+    var waitingLink = !!(state.data.me && state.data.me.pending_link);
+    $('orders-empty').hidden = rows.length > 0 || waitingLink;
     $('orders-count').textContent = rows.length ? rows.length + (rows.length === 1 ? ' طلب' : ' طلبات') : '';
     var heroOrder = renderHero(rows);
     var rest = rows.filter(function (o) { return o !== heroOrder; });
@@ -732,8 +735,13 @@
         $('hero-points').textContent = ((me && me.points_balance) || 0) + ' نقطة';
         store('me', me);
         state.data.me = me;
-        // No code step: the account opens on the shop's own data, and what it
-        // reads is scoped to its own phone. Nothing to unlock here.
+        // No code step. When the switch is on and this number is already the
+        // shop's customer, the account is empty until the receipt in his hand
+        // says whose it is: one card, one field, one button.
+        var pending = !!(me && me.pending_link);
+        if ($('link-panel')) $('link-panel').hidden = !pending;
+        if ($('orders-list')) $('orders-list').hidden = pending;
+        if ($('orders-empty')) $('orders-empty').hidden = true;
       }));
       jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); showSkel('orders', false); }));
     } else if (view === 'notifications') {
@@ -825,6 +833,25 @@
 
   window.addEventListener('online', function () { refresh(); });
   window.addEventListener('offline', function () { setOnline(false); });
+  if ($('link-go')) {
+    $('link-go').addEventListener('click', function () {
+      var code = ($('link-code').value || '').trim();
+      var msg = $('link-msg');
+      if (!code) { msg.hidden = false; msg.textContent = 'اكتب كود الفاتورة أو رقمها'; return; }
+      $('link-go').disabled = true;
+      call('cust_link_receipt', { p_code: code }).then(function () {
+        $('link-go').disabled = false;
+        msg.hidden = true;
+        $('link-panel').hidden = true;
+        $('orders-list').hidden = false;
+        refresh();
+      }).catch(function (e) {
+        $('link-go').disabled = false;
+        msg.hidden = false;
+        msg.textContent = (e && e.message) || 'مش لاقي فاتورة بالكود ده';
+      });
+    });
+  }
   if ($('orders-retry')) {
     $('orders-retry').addEventListener('click', function () {
       $('orders-error').hidden = true;

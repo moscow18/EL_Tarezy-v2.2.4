@@ -16,7 +16,8 @@
     }
     /* Sidebar panel for categories and services */
     .sidebar-panel {
-      width: 440px;
+      /* Narrow enough to leave the cart the room it needs on a 1366 laptop. */
+      width: 340px;
       background: var(--bg-secondary);
       border-left: 1px solid var(--border);
       display: flex;
@@ -176,7 +177,8 @@
 
     /* Invoice Table */
     .invoice-table-area {
-      flex: 1;
+      flex: 1 1 auto;
+      min-height: 190px;      /* a working cart, not a sliver */
       overflow-y: auto;
       background: var(--card);
     }
@@ -255,6 +257,28 @@
       gap: 8px;
     }
     .action-bar .btn { height: 36px; font-size: 12px; padding: 0 14px; }
+
+    /* A 1366x768 laptop has about 740px of height to give. The header and the
+       payment panel get tighter there, so the cart keeps its room and the
+       buttons stay inside the window instead of hanging off the bottom. */
+    @media (max-width: 1400px) {
+      .sidebar-panel { width: 300px; }
+    }
+    @media (max-height: 820px) {
+      .pos-header { padding: 6px 12px; gap: 8px; row-gap: 6px; }
+      .pos-header-field input, .pos-header-field select { height: 28px; }
+      .pos-header .logo-icon { width: 30px; height: 30px; font-size: 15px; }
+      .item-entry-bar { padding: 6px 12px; }
+      .item-entry-bar .form-control { height: 30px; }
+      .payment-panel { padding: 8px 12px; }
+      .total-strip { padding: 6px 12px; margin-bottom: 6px; gap: 10px; }
+      .total-item-value { font-size: 13px; }
+      .total-item-value.accent { font-size: 16px; }
+      .payment-grid { margin-bottom: 6px; gap: 8px; }
+      .payment-panel .form-control { height: 30px; }
+      .action-bar .btn { height: 32px; font-size: 11.5px; padding: 0 10px; }
+      .invoice-table-area { min-height: 150px; }
+    }
 
     /* Receipt hidden until print */
     .receipt-print { display: none; }

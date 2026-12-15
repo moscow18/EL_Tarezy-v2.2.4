@@ -619,6 +619,49 @@ async function saveAdvance() {
   }
 }
 
+// ─── Expense (مصروف) ──────────────────────────────────────────────────────────
+// Same table الحسابات writes to, and the same treasury entry, so a مصروف recorded
+// from the main screen shows up in the finance screen and in the drawer balance.
+async function showExpenseModal() {
+  openModal('expenseModal');
+  const sel = document.getElementById('expTypeId');
+  sel.innerHTML = '<option value="">اختر النوع</option>';
+  try {
+    const res = await window.db.query('SELECT id, name FROM expense_types ORDER BY name', []);
+    if (res.success) res.data.forEach(t => { sel.innerHTML += `<option value="${t.id}">${hesc(t.name)}</option>`; });
+    if (!res.success || !res.data.length) {
+      sel.innerHTML += '<option value="__new">مصروف عام</option>';
+    }
+  } catch (e) { sel.innerHTML += '<option value="__new">مصروف عام</option>'; }
+}
+
+async function saveQuickExpense() {
+  const sel = document.getElementById('expTypeId');
+  const typeVal = sel.value;
+  const amount = parseFloat(document.getElementById('expAmount').value);
+  const note = document.getElementById('expNote').value.trim();
+  const source = document.getElementById('expSource').value || 'الخزينة';
+  if (!typeVal || !amount || amount <= 0) { showToast('يرجى اختيار النوع وإدخال المبلغ', 'error'); return; }
+  const typeName = typeVal === '__new' ? 'مصروف عام' : (sel.options[sel.selectedIndex]?.text || '').trim();
+  const today = getLocalISODate();
+  const time = new Date().toTimeString().slice(0, 5);
+  const shiftId = sessionStorage.getItem('elTarzy_shiftId');
+  const res = await window.db.run(
+    'INSERT INTO expenses (type_id,type_name,amount,description,payment_source,date,time,shift_id) VALUES (?,?,?,?,?,?,?,?)',
+    [typeVal === '__new' ? null : parseInt(typeVal, 10), typeName, amount, note, source, today, time, shiftId ? parseInt(shiftId, 10) : null]
+  );
+  if (res.success) {
+    await window.db.addTreasuryEntry('مصروف', typeName + (note ? ': ' + note : ''), amount, source);
+    showToast('تم تسجيل المصروف ', 'success');
+    closeModal('expenseModal');
+    document.getElementById('expAmount').value = '';
+    document.getElementById('expNote').value = '';
+    loadStats();
+  } else {
+    showToast('حدث خطأ: ' + res.error, 'error');
+  }
+}
+
 // ─── Partners ─────────────────────────────────────────────────────────────────
 async function showPartnersModal() {
   openModal('partnersModal');

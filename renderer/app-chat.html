@@ -88,7 +88,6 @@
 <script>
 let cur = 0, curName = '', curPhone = '';
 let threads = [], allCusts = [];
-const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
 async function updateSyncBadge() {
   const pill = document.getElementById('syncStatus');
@@ -161,12 +160,59 @@ async function openT(id, name, phone) {
   const r = await window.db.appChatMessages(id);
   const m = (r && r.success && r.data) || [];
   const box = document.getElementById('msgs');
-  box.innerHTML = m.map(x => {
+  box.innerHTML = (m.map(x => {
     const isExp = !x.from_shop && /إكسبريس|اكسبريس|مستعجل|express/i.test(x.body || '');
     return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}">${esc(x.body)}<small>${esc(x.created_at || '')}</small></div>`;
-  }).join('') || '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة للعميل بالأسفل.</div>';
+  }).join('') || '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة للعميل بالأسفل.</div>') + await threadActions(phone, name);
   box.scrollTop = box.scrollHeight;
   renderSidebar();
+}
+
+// What the customer is waiting on, inside the conversation he reads: an express
+// request to answer, and a payment claim with the handle, the number and the
+// amount the app told him to send to. Both confirm from here.
+function samePhone(a, b) {
+  const d = (v) => String(v || '').replace(/[^0-9]/g, '').replace(/^0020/, '').replace(/^20/, '0');
+  return !!d(a) && d(a) === d(b);
+}
+
+async function shopPayDetails() {
+  try {
+    const st = await window.db.getSettings();
+    const d = (st && st.success && st.data) || {};
+    return { ipa: d.instapay_ipa || '', wallet: d.wallet_number || '' };
+  } catch (e) { return { ipa: '', wallet: '' }; }
+}
+
+async function threadActions(phone, name) {
+  let claims = [], express = [], pay = { ipa: '', wallet: '' };
+  try { claims = (await window.db.payPending()) || []; } catch (e) { claims = []; }
+  try { express = (await window.db.expressPending()) || []; } catch (e) { express = []; }
+  if (!claims.length && !express.length) return '';
+  pay = await shopPayDetails();
+  const mine = (r) => samePhone(r.customer_phone, phone) || (!phone && String(r.customer_name || '') === String(name || ''));
+  const claimCards = claims.filter(mine).map(r => {
+    const method = r.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي';
+    const target = r.pay_method === 'wallet' ? (pay.wallet || 'غير مظبوط في الإعدادات') : (pay.ipa || 'غير مظبوط في الإعدادات');
+    return `<div class="m cust claim">
+      <div style="font-weight:900;margin-bottom:2px;">العميل بيقول إنه حوّل ${esc(String(r.net_total || 0))} ج.م</div>
+      <div style="font-size:11px;line-height:1.6;">الفاتورة: <b>${esc(r.invoice_number || '')}</b><br>
+        الطريقة: <b>${esc(method)}</b><br>
+        اتحوّل على: <b dir="ltr">${esc(target)}</b><br>
+        ${r.pay_claimed_at ? 'وقت الإبلاغ: ' + esc(String(r.pay_claimed_at).replace('T', ' ').slice(0, 16)) : ''}</div>
+      <button class="btn btn-sm" style="margin-top:6px;" onclick="confirmPay('${esc(r.invoice_cloud_id)}')">تم استلام الدفع</button>
+    </div>`;
+  }).join('');
+  const expCards = express.filter(mine).map(r => `
+    <div class="m cust exp">
+      <div style="font-weight:900;margin-bottom:2px;">⚡ طلب إكسبريس — فاتورة ${esc(r.invoice_number || '')}</div>
+      <div style="font-size:11px;line-height:1.6;">العميل عايز الطلب مستعجل. القيمة الحالية: <b>${esc(String(r.net_total || 0))} ج.م</b>${r.note ? '<br>ملاحظة: ' + esc(r.note) : ''}</div>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button class="btn btn-sm" onclick="acceptExpress('${esc(r.invoice_cloud_id)}')">موافقة</button>
+        <button class="btn btn-sm btn-outline" onclick="refuseExpress('${esc(r.invoice_cloud_id)}')">رفض</button>
+      </div>
+    </div>`).join('');
+  return claimCards + expCards;
 }
 
 async function send() {

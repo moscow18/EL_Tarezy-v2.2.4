@@ -349,7 +349,12 @@ function renderServicesTable() {
     );
   }
   
-  document.getElementById('servicesCount').textContent = `${filtered.length} خدمة`;
+  // His question was "are all my pieces in the system": the total is always on
+  // screen, and when he filters it says how many of the whole he is looking at.
+  const totalAll = (allServices || []).length;
+  document.getElementById('servicesCount').textContent = filtered.length === totalAll
+    ? `${totalAll} صنف`
+    : `${filtered.length} من ${totalAll} صنف`;
   
   if(!filtered.length){
     tbody.innerHTML = '<tr><td colspan="7" class="table-empty">لا توجد خدمات مطابقة</td></tr>';

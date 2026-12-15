@@ -136,12 +136,10 @@ async function loadSalesReport() {
         <td>${statusBadge}</td>
         <td><span class="badge ${r.payment_method==='أجل'?'badge-warning':'badge-success'}">${r.payment_method}</span></td>
         <td>${fmt(r.subtotal)}</td>
-        <td style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</td>
-        <td>${Number(r.express_percent) > 0 ? '+' + r.express_percent + '%' : '—'}</td>
+        <td style="white-space:nowrap;"><span style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</span>${Number(r.express_percent) > 0 ? ` <span style="color:var(--warning);font-weight:700;">+${r.express_percent}%</span>` : ''}</td>
         <td style="font-weight:700;color:var(--accent);">${fmt(r.dynamic_net_total)}</td>
-        <td style="color:var(--success);">${fmt(r.amount_paid)}</td>
-        <td style="color:var(--danger);">${fmt(r.remaining)}</td>
-        <td style="display:flex;gap:4px;flex-wrap:nowrap;">
+        <td style="white-space:nowrap;"><span style="color:var(--success);">${fmt(r.amount_paid)}</span> <span style="color:var(--danger);">/ ${fmt(r.remaining)}</span></td>
+        <td style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
           <button class="btn btn-sm btn-outline" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه الفاتورة" style="border-color:var(--primary);color:var(--primary);">✂️ الخياط</button>
           ${r.remaining > 0 && !r.is_returned ? `<button class="btn btn-sm btn-success" onclick="payInvoiceDebt(${r.id}, ${r.remaining})">تسديد</button>` : ''}
           ${(r.amount_paid > 0 && sessionStorage.getItem('elTarzy_role') === 'admin') ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع تسديد</button>` : ''}

@@ -7,266 +7,154 @@
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
   <style>
+    /* Dark shop login: two flat panels, one red accent, no floating shapes and
+       no glow. Built from what the dark login references actually do: a brand
+       side that carries the name, and a single column form with labelled
+       fields, one wide button and the version at the foot. */
     body {
-      background: #111111;
-      display: flex;
-      align-items: center;
-      justify-content: center;
+      background: #0e0e0e;
       min-height: 100vh;
-      overflow: hidden;
+      margin: 0;
+      display: grid;
+      grid-template-columns: 1.05fr 1fr;
+      color: #fff;
+      font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
     }
 
-    .login-container {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 32px;
-    }
+    .login-container { display: contents; }
+    .bg-circle { display: none !important; }
 
-    /* Animated background circles */
-    .bg-circle {
-      position: fixed;
-      border-radius: 50%;
-      opacity: 0.06;
-      pointer-events: none;
-    }
-    .bg-circle-1 { width: 600px; height: 600px; background: var(--accent); top: -200px; right: -100px; }
-    .bg-circle-2 { width: 400px; height: 400px; background: #111111; bottom: -100px; left: -80px; }
-    .bg-circle-3 { width: 300px; height: 300px; background: var(--accent); bottom: 100px; right: 200px; animation: float 8s ease-in-out infinite; }
-
-    @keyframes float {
-      0%, 100% { transform: translateY(0); }
-      50% { transform: translateY(-30px); }
-    }
-
-    /* Logo area */
+    /* ── brand side ── */
     .login-logo {
-      text-align: center;
+      grid-column: 1;
       display: flex;
       flex-direction: column;
-      align-items: center;
-      gap: 12px;
+      justify-content: center;
+      align-items: flex-start;
+      gap: 14px;
+      padding: 0 8vw;
+      background: #111111;
+      border-left: 1px solid rgba(255,255,255,.07);
+      text-align: right;
     }
-
     .login-logo-icon {
-      width: 80px;
-      height: 80px;
-      background: #111111;
-      border-radius: 20px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 40px;
-      font-weight: 900;
-      color: #fff;
-      box-shadow: 0 8px 32px rgba(201,168,76,0.35);
-      animation: logoGlow 3s ease-in-out infinite;
+      width: 64px; height: 64px; border-radius: 16px;
+      background: #E05252; color: #fff;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 30px; font-weight: 900;
+      box-shadow: none; animation: none;
     }
-
-    .login-logo-img {
-      width: 80px;
-      height: 80px;
-      border-radius: 20px;
-      object-fit: cover;
-      box-shadow: 0 8px 32px rgba(201,168,76,0.35);
-    }
-
-    @keyframes logoGlow {
-      0%, 100% { box-shadow: 0 8px 32px rgba(201,168,76,0.35); }
-      50% { box-shadow: 0 8px 48px rgba(201,168,76,0.55); }
-    }
-
     .login-title {
-      font-size: 28px;
-      font-weight: 900;
-      color: #fff;
-      letter-spacing: -0.5px;
+      font-size: 46px; font-weight: 900; line-height: 1.05; letter-spacing: -0.5px;
+      margin-top: 6px;
     }
-
-    .login-subtitle {
-      font-size: 14px;
-      color: rgba(255,255,255,0.5);
-      font-weight: 400;
+    .login-title::after {
+      content: ''; display: block; width: 64px; height: 4px;
+      background: #E05252; border-radius: 2px; margin-top: 14px;
     }
+    .login-subtitle { font-size: 14px; color: rgba(255,255,255,.55); font-weight: 600; letter-spacing: .2px; }
+    .login-brand-points { margin-top: 26px; display: grid; gap: 10px; font-size: 13px; color: rgba(255,255,255,.45); font-weight: 600; }
+    .login-brand-points span { display: flex; align-items: center; gap: 8px; }
+    .login-brand-points i { width: 6px; height: 6px; border-radius: 50%; background: #E05252; display: inline-block; }
 
-    /* Card */
+    /* ── form side ── */
     .login-card {
-      background: rgba(255,255,255,0.97);
-      border-radius: 20px;
-      padding: 36px 32px;
-      width: 380px;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.3);
-      backdrop-filter: blur(20px);
-    }
-
-    .login-card-title {
-      font-size: 18px;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 24px;
-      text-align: center;
-    }
-
-    .login-field {
-      margin-bottom: 18px;
-    }
-
-    .login-field label {
-      display: block;
-      font-size: 13px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      margin-bottom: 6px;
-    }
-
-    .login-field input {
+      grid-column: 2;
+      align-self: center;
+      justify-self: center;
       width: 100%;
-      height: 44px;
-      padding: 0 16px;
-      border: 2px solid var(--border);
-      border-radius: 10px;
-      font-family: var(--font);
-      font-size: 14px;
-      color: var(--text-primary);
-      background: #fff;
-      transition: all 0.2s ease;
+      max-width: 380px;
+      background: transparent;
+      border: 0;
+      box-shadow: none;
+      padding: 0 24px;
     }
-
-    .login-field input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(201,168,76,0.15);
-    }
-
-    .login-field input.error {
-      border-color: var(--danger);
-      box-shadow: 0 0 0 4px rgba(224,82,82,0.12);
-    }
-
-    .login-btn {
-      width: 100%;
-      height: 48px;
-      background: #111111;
-      border: none;
-      border-radius: 10px;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 16px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
-    .login-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(201,168,76,0.4);
-    }
-
-    .login-btn:active {
-      transform: translateY(0);
-    }
-
-    .login-btn:disabled {
-      opacity: 0.6;
-      cursor: not-allowed;
-      transform: none;
-    }
+    .login-card-title { font-size: 24px; font-weight: 900; margin-bottom: 4px; }
+    .login-card-sub { font-size: 13px; color: rgba(255,255,255,.45); font-weight: 600; margin-bottom: 26px; }
 
     .login-error {
-      background: var(--danger-light);
-      color: var(--danger);
-      padding: 10px 14px;
-      border-radius: 8px;
-      font-size: 13px;
-      font-weight: 600;
-      margin-bottom: 16px;
       display: none;
-      text-align: center;
+      background: rgba(224,82,82,.12);
+      border: 1px solid rgba(224,82,82,.45);
+      color: #ff9b9b;
+      font-size: 13px; font-weight: 700;
+      padding: 10px 12px; border-radius: 10px; margin-bottom: 14px;
     }
+    .login-error.show { display: block; }
 
-    .login-error.show {
-      display: block;
-      animation: shake 0.4s ease;
+    .login-field { margin-bottom: 16px; }
+    .login-field label { display: block; font-size: 13px; font-weight: 700; color: rgba(255,255,255,.65); margin-bottom: 7px; }
+    .login-field input {
+      width: 100%; height: 52px; padding: 0 14px;
+      background: #161616; color: #fff;
+      border: 1px solid rgba(255,255,255,.10); border-radius: 12px;
+      font: inherit; font-size: 15px; font-weight: 600;
+      transition: border-color .15s ease, box-shadow .15s ease;
     }
+    .login-field input::placeholder { color: rgba(255,255,255,.28); font-weight: 500; }
+    .login-field input:focus {
+      outline: none; border-color: #E05252; box-shadow: 0 0 0 3px rgba(224,82,82,.18);
+    }
+    .password-wrapper { position: relative; }
+    .password-wrapper input { padding-left: 46px; }
+    .password-toggle {
+      position: absolute; left: 6px; top: 50%; transform: translateY(-50%);
+      width: 40px; height: 40px; border: 0; border-radius: 10px;
+      background: transparent; color: rgba(255,255,255,.5); cursor: pointer; font-size: 15px;
+    }
+    .password-toggle:hover { background: rgba(255,255,255,.06); color: #fff; }
 
-    @keyframes shake {
-      0%, 100% { transform: translateX(0); }
-      25% { transform: translateX(-8px); }
-      75% { transform: translateX(8px); }
+    .login-btn {
+      width: 100%; height: 52px; margin-top: 8px;
+      display: flex; align-items: center; justify-content: center; gap: 10px;
+      background: #E05252; color: #fff; border: 0; border-radius: 12px;
+      font: inherit; font-size: 16px; font-weight: 800; cursor: pointer;
+      transition: background .15s ease;
     }
+    .login-btn:hover { background: #cf4646; }
+    .login-btn:disabled { opacity: .7; cursor: default; }
+    .login-btn::after { content: '←'; font-size: 18px; line-height: 1; }
+    .login-spinner { display: none; width: 18px; height: 18px; border-radius: 50%; border: 2px solid rgba(255,255,255,.35); border-top-color: #fff; animation: spin .7s linear infinite; }
+    .login-btn.loading .login-spinner { display: block; }
+    .login-btn.loading::after { display: none; }
+    @keyframes spin { to { transform: rotate(360deg); } }
 
     .login-footer {
-      text-align: center;
-      color: rgba(255,255,255,0.3);
-      font-size: 12px;
+      position: fixed; left: 24px; bottom: 18px;
+      font-size: 11.5px; color: rgba(255,255,255,.3); font-weight: 600;
+      text-align: left; direction: ltr;
     }
+    .login-version { margin-top: 2px; }
 
-    .login-version {
-      font-size: 11px;
-      color: rgba(255,255,255,0.2);
+    @media (max-width: 900px) {
+      body { grid-template-columns: 1fr; }
+      .login-logo { grid-column: 1; padding: 40px 24px 24px; border-left: 0; border-bottom: 1px solid rgba(255,255,255,.07); }
+      .login-title { font-size: 34px; }
+      .login-card { grid-column: 1; padding: 28px 24px 80px; }
     }
-
-    /* Loading spinner */
-    .login-spinner {
-      width: 18px;
-      height: 18px;
-      border: 2px solid rgba(255,255,255,0.3);
-      border-top-color: #fff;
-      border-radius: 50%;
-      animation: spin 0.7s linear infinite;
-      display: none;
-    }
-
-    .login-btn.loading .login-spinner { display: block; }
-    .login-btn.loading .login-btn-text { display: none; }
-
-    /* Password toggle */
-    .password-wrapper {
-      position: relative;
-    }
-
-    .password-toggle {
-      position: absolute;
-      left: 12px;
-      top: 50%;
-      transform: translateY(-50%);
-      background: none;
-      border: none;
-      color: var(--text-muted);
-      cursor: pointer;
-      font-size: 18px;
-      padding: 4px;
-    }
-
-    .password-toggle:hover { color: var(--accent); }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
 
-<div class="bg-circle bg-circle-1"></div>
-<div class="bg-circle bg-circle-2"></div>
-<div class="bg-circle bg-circle-3"></div>
-
 <div class="login-container">
 
-  <!-- Logo -->
+  <!-- Brand side -->
   <div class="login-logo">
-    <div class="login-logo-icon" id="logoIcon">T</div>
-    <div class="login-title" id="loginTitle">EL-TARZY</div>
-    <div class="login-subtitle">نظام إدارة محل الترزي</div>
+    <div class="login-logo-icon" id="logoIcon">ت</div>
+    <div class="login-title" id="loginTitle">الترزي</div>
+    <div class="login-subtitle">EL-TARZY — نظام إدارة المحل</div>
+    <div class="login-brand-points">
+      <span><i></i> الكاشير والفواتير</span>
+      <span><i></i> الصنايعية والشغل المستعجل</span>
+      <span><i></i> الخزينة والتقارير</span>
+    </div>
   </div>
 
   <!-- Login Card -->
   <div class="login-card">
     <div class="login-card-title">تسجيل الدخول</div>
+    <div class="login-card-sub">ادخل ببيانات حسابك في المحل</div>
 
     <div class="login-error" id="loginError"></div>
 

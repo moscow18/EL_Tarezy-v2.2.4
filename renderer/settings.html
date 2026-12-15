@@ -268,10 +268,21 @@
           </div>
 
           <div class="form-group mb-3">
+            <label class="form-label">طابعة الفواتير</label>
+            <div style="display:flex;gap:8px;align-items:center;">
+              <select id="receiptPrinter" class="form-control" style="flex:1;">
+                <option value="">الطابعة الافتراضية للويندوز</option>
+              </select>
+              <button type="button" class="btn btn-outline btn-sm" onclick="testPrintReceipt()" style="white-space:nowrap;">طباعة تجريبية</button>
+            </div>
+            <small class="text-muted">اختار طابعة الفواتير الحرارية (مثل Xprinter XP-80) لو عندك أكتر من طابعة متوصلة.</small>
+          </div>
+
+          <div class="form-group mb-3">
             <label class="form-label">عرض ورق الطابعة</label>
-            <select id="paperWidth" class="form-select">
+            <select id="paperWidth" class="form-control">
+              <option value="80">80 مم (طابعة فواتير قياسية)</option>
               <option value="82">82 مم (طابعة الترزي)</option>
-              <option value="80">80 مم</option>
               <option value="58">58 مم (ورق ضيق)</option>
             </select>
             <small class="text-muted">لو الفاتورة بتطلع ناقصة من ناحية، اختار عرض الورق اللي في الطابعة.</small>

@@ -87,7 +87,8 @@ const COLUMNS = {
     ['report_save_path', "TEXT DEFAULT ''"],
     ['day_cutoff_hour', "INTEGER DEFAULT 0"],
     ['tailor_change_pin', "TEXT DEFAULT '123456'"],
-    ['default_turnaround_hours', "INTEGER DEFAULT 48"]
+    ['default_turnaround_hours', "INTEGER DEFAULT 48"],
+    ['receipt_printer', "TEXT DEFAULT ''"]
   ],
   "custody": [
     ['employee_id', "INTEGER"],

@@ -1983,6 +1983,7 @@ function setupIpcHandlers(ipcMain, app) {
           day_cutoff_hour = ?,
           default_turnaround_hours = ?,
           instapay_ipa = ?, wallet_number = ?, paper_width_mm = ?,
+          receipt_printer = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
       `).run(
@@ -2010,7 +2011,8 @@ function setupIpcHandlers(ipcMain, app) {
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
-        ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 82),
+        ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 80),
+        String(data.receipt_printer || '').trim(),
         data.tailor_change_pin ? String(data.tailor_change_pin).trim() : null
       );
       logAudit('update_settings', 'company_settings', 1, null, data);

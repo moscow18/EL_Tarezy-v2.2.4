@@ -150,7 +150,17 @@ async function loadSettings() {
   if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '01016860665';
   if (document.getElementById('paperWidth')) {
     const pw = parseInt(s.paper_width_mm, 10);
-    document.getElementById('paperWidth').value = String([58, 80, 82].indexOf(pw) >= 0 ? pw : 82);
+    document.getElementById('paperWidth').value = String([58, 80, 82].indexOf(pw) >= 0 ? pw : 80);
+  }
+  if (document.getElementById('receiptPrinter') && window.electron && typeof window.electron.getPrinters === 'function') {
+    try {
+      const printers = await window.electron.getPrinters();
+      const sel = document.getElementById('receiptPrinter');
+      const savedPrinter = s.receipt_printer || '';
+      sel.innerHTML = '<option value="">الطابعة الافتراضية للويندوز</option>' +
+        (printers || []).map(p => `<option value="${String(p.name).replace(/"/g, '&quot;')}">${p.displayName || p.name}${p.isDefault ? ' (الافتراضية)' : ''}</option>`).join('');
+      sel.value = savedPrinter;
+    } catch (e) {}
   }
 
   // WhatsApp phones
@@ -205,6 +215,10 @@ async function saveCashierPermissions() {
       receipt_footer:            s.receipt_footer || '',
       receipt_notes:             s.receipt_notes || '',
       default_turnaround_hours:  s.default_turnaround_hours || 48,
+      instapay_ipa:              s.instapay_ipa || '',
+      wallet_number:             s.wallet_number || '',
+      paper_width_mm:            s.paper_width_mm || 80,
+      receipt_printer:           s.receipt_printer || '',
       show_tailor_name:          s.show_tailor_name !== 0,
       show_customer_phone:       s.show_customer_phone !== 0,
       currency:                  s.currency || 'جنيه',
@@ -250,7 +264,8 @@ async function saveSettings() {
     instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
     wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
     paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
-                                 ? parseInt(document.getElementById('paperWidth').value, 10) : 82),
+                                 ? parseInt(document.getElementById('paperWidth').value, 10) : 80),
+    receipt_printer:           document.getElementById('receiptPrinter')?.value.trim() || '',
     show_tailor_name:          document.getElementById('showTailorName').checked,
     show_customer_phone:       document.getElementById('showCustomerPhone').checked,
     prevent_cashier_price_edit:document.getElementById('preventCashierPriceEdit').checked,
@@ -284,6 +299,40 @@ async function saveSettings() {
     if (data.company_name) document.getElementById('sidebarShopName').textContent = data.company_name;
   } else {
     showToast('خطأ في حفظ الإعدادات: ' + res.error, 'error');
+  }
+}
+
+async function testPrintReceipt() {
+  try {
+    const shop = document.getElementById('companyName')?.value.trim() || 'الترزي';
+    const addr = document.getElementById('address')?.value.trim() || '';
+    const phone = document.getElementById('phone')?.value.trim() || '';
+    const cur = document.getElementById('currency')?.value.trim() || 'ج.م';
+    const paperWidthMM = parseInt(document.getElementById('paperWidth')?.value, 10) || 80;
+    const deviceName = document.getElementById('receiptPrinter')?.value.trim() || '';
+    const now = new Date();
+    const html = `
+      <div class="receipt" style="width:100%;font-family:'Cairo',Tahoma,Arial,sans-serif;font-size:10.5px;line-height:1.3;color:#000;direction:rtl;">
+        <div style="text-align:center;font-size:15px;font-weight:900;">${shop}</div>
+        ${addr ? `<div style="text-align:center;font-size:9.5px;">${addr}</div>` : ''}
+        ${phone ? `<div style="text-align:center;font-size:9.5px;" dir="ltr">${phone}</div>` : ''}
+        <div style="border-top:1px dashed #000;margin:4px 0;"></div>
+        <div style="display:flex;justify-content:space-between;"><span><b>فاتورة تجريبية</b></span><span dir="ltr">${now.toLocaleTimeString('ar-EG-u-nu-latn', { hour:'2-digit', minute:'2-digit' })}</span></div>
+        <div style="border-top:1px dashed #000;margin:4px 0;"></div>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;table-layout:fixed;">
+          <thead><tr style="border-bottom:1.5px solid #000;"><th style="width:10%;text-align:right;padding:2px;">#</th><th style="width:44%;text-align:right;padding:2px;">الصنف</th><th style="width:12%;text-align:center;padding:2px;">ك</th><th style="width:16%;text-align:center;padding:2px;">سعر</th><th style="width:18%;text-align:center;padding:2px;">إجمالي</th></tr></thead>
+          <tbody><tr><td style="padding:2px;">1</td><td style="padding:2px;">تقصير بنطلون (تجربة)</td><td style="text-align:center;padding:2px;">1</td><td style="text-align:center;padding:2px;">50</td><td style="text-align:center;padding:2px;">50</td></tr></tbody>
+        </table>
+        <div style="border-top:1px solid #000;border-bottom:1px solid #000;padding:3px 0;margin:4px 0;display:flex;justify-content:space-between;font-size:13px;font-weight:900;">
+          <span>الصافي:</span><span>50.00 ${cur}</span>
+        </div>
+        <div style="text-align:center;font-size:10px;font-weight:700;margin-top:4px;">الطباعة مضبوطة بالكامل ✓</div>
+      </div>`;
+    const r = await window.electron.printReceipt({ html, paperWidthMM, deviceName });
+    if (r && r.success) showToast('تم إرسال الفاتورة التجريبية للطباعة', 'success');
+    else showToast('فشلت الطباعة التجريبية: ' + (r?.error || ''), 'error');
+  } catch (e) {
+    showToast('خطأ: ' + e.message, 'error');
   }
 }
 

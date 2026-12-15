@@ -1,5 +1,15 @@
 'use strict';
 
+function esc(s) {
+  return String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({
+    '&': '&amp;',
+    '<': '&lt;',
+    '>': '&gt;',
+    '"': '&quot;',
+    "'": '&#39;'
+  }[c]));
+}
+
 /**
  * دالة مشتركة لإظهار التنبيهات المنبثقة
  * @param {string} msg الرسالة

@@ -689,18 +689,17 @@ async function reprintPastInvoice(inv) {
 
     const receiptHTML = `
       <div class="receipt" style="
-        width:62mm;
+        width:100%;
+        max-width:var(--print-w, 70mm);
         box-sizing:border-box;
         font-family:'IBM Plex Sans Arabic','Tahoma',Arial,sans-serif;
         font-size:10.5px;
         font-weight:600;
-        line-height:1.28;
+        line-height:1.25;
         color:#000;
         direction:rtl;
-        padding:1mm 2mm;
-        margin:0 auto;
-        -webkit-print-color-adjust:exact;
-        print-color-adjust:exact;
+        padding:0 1mm;
+        margin:0;
       ">
         ${logoHTML}
         <div style="text-align:center;font-size:15px;font-weight:700;line-height:1.15;margin-bottom:1px;">${settings.company_name || 'EL-Tarzy'}</div>
@@ -753,10 +752,17 @@ async function reprintPastInvoice(inv) {
       width: 'auto'
     }).then(async (result) => {
       if (result.isConfirmed) {
-        document.getElementById('receiptPrint').innerHTML = receiptHTML;
-        await new Promise(r => setTimeout(r, 120));
-        await window.electron.print();
-        await new Promise(r => setTimeout(r, 500));
+        const pw = parseInt(settings.paper_width_mm, 10) || 80;
+        const deviceName = settings.receipt_printer || '';
+        if (window.electron && typeof window.electron.printReceipt === 'function') {
+          await window.electron.printReceipt({ html: receiptHTML, paperWidthMM: pw, deviceName });
+        } else {
+          document.documentElement.style.setProperty('--print-w', (pw <= 58 ? 48 : 70) + 'mm');
+          document.getElementById('receiptPrint').innerHTML = receiptHTML;
+          await new Promise(r => setTimeout(r, 120));
+          await window.electron.print();
+          await new Promise(r => setTimeout(r, 500));
+        }
       }
     });
   } catch (err) {

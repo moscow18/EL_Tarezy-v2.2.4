@@ -128,6 +128,8 @@ contextBridge.exposeInMainWorld('electron', {
 
   // Printing & Cash Drawer
   print: (options) => ipcRenderer.invoke('print', options),
+  printReceipt: (payload) => ipcRenderer.invoke('print:receipt', payload),
+  getPrinters: () => ipcRenderer.invoke('print:getPrinters'),
   openCashDrawer: () => ipcRenderer.invoke('app:openCashDrawer'),
 
   // Dialogs

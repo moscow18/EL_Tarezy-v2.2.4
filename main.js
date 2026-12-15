@@ -510,19 +510,171 @@ ipcMain.handle('app:openCashDrawer', async () => {
   return await openCashDrawer();
 });
 
+ipcMain.handle('print:getPrinters', async () => {
+  try {
+    if (!mainWindow || mainWindow.isDestroyed()) return [];
+    const list = await mainWindow.webContents.getPrintersAsync();
+    return list.map(p => ({
+      name: p.name,
+      displayName: p.displayName || p.name,
+      isDefault: !!p.isDefault
+    }));
+  } catch (e) {
+    return [];
+  }
+});
+
+ipcMain.handle('print:receipt', async (_, payload) => {
+  const html = (payload && payload.html) ? String(payload.html) : '';
+  if (!html) return { success: false, error: 'Empty receipt HTML' };
+
+  const paperMM = [58, 80, 82].includes(parseInt(payload.paperWidthMM, 10))
+    ? parseInt(payload.paperWidthMM, 10)
+    : 80;
+  // Standard 80/82mm thermal head printable width is 72mm; 58mm head is 48mm.
+  // Keep 1mm horizontal breathing room on each side inside a clean LTR page
+  // wrapper so RTL text never shifts left or clips on Windows 125%/150% DPI.
+  const pageW = paperMM <= 58 ? 48 : 72;
+  const contentW = paperMM <= 58 ? 46 : 70;
+  const winW = Math.round((pageW / 25.4) * 96);
+
+  const fontDir = path.join(__dirname, 'renderer', 'fonts').replace(/\\/g, '/');
+  const docHtml = `<!DOCTYPE html>
+<html lang="ar" dir="ltr">
+<head>
+  <meta charset="UTF-8" />
+  <style>
+    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; src: url('file:///${fontDir}/Cairo-Regular.ttf') format('truetype'); }
+    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; src: url('file:///${fontDir}/Cairo-SemiBold.ttf') format('truetype'); }
+    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; src: url('file:///${fontDir}/Cairo-Bold.ttf') format('truetype'); }
+    @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 900; src: url('file:///${fontDir}/Cairo-Black.ttf') format('truetype'); }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html, body {
+      width: ${pageW}mm;
+      margin: 0;
+      padding: 0;
+      background: #ffffff;
+      color: #000000;
+      direction: ltr;
+      overflow: hidden;
+      -webkit-print-color-adjust: exact;
+      print-color-adjust: exact;
+    }
+    #receiptRoot {
+      width: ${contentW}mm;
+      margin: 0 auto;
+      padding: 1.5mm 1mm 2.5mm 1mm;
+      direction: rtl;
+      font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
+      color: #000000;
+    }
+    #receiptRoot .receipt {
+      width: 100% !important;
+      max-width: 100% !important;
+      margin: 0 !important;
+      padding: 0 !important;
+    }
+    img { max-width: 100%; }
+  </style>
+</head>
+<body>
+  <div id="receiptRoot">${html}</div>
+</body>
+</html>`;
+
+  const tmpFile = path.join(app.getPath('temp'), `eltarzy-receipt-${Date.now()}-${Math.random().toString(36).slice(2, 7)}.html`);
+  fs.writeFileSync(tmpFile, docHtml, 'utf8');
+
+  let printWin = null;
+  try {
+    printWin = new BrowserWindow({
+      show: false,
+      width: winW,
+      height: 800,
+      useContentSize: true,
+      backgroundColor: '#ffffff',
+      webPreferences: {
+        nodeIntegration: false,
+        contextIsolation: true,
+        zoomFactor: 1.0
+      }
+    });
+
+    await printWin.loadFile(tmpFile);
+    printWin.webContents.setZoomFactor(1.0);
+    printWin.webContents.setZoomLevel(0);
+
+    // Wait for local fonts & all images (logo + QR) to finish decoding
+    const measuredPx = await printWin.webContents.executeJavaScript(`
+      (async () => {
+        try { if (document.fonts && document.fonts.ready) await document.fonts.ready; } catch (e) {}
+        const imgs = Array.from(document.querySelectorAll('img'));
+        await Promise.all(imgs.map(img => img.complete ? Promise.resolve() : new Promise(res => {
+          img.onload = res; img.onerror = res; setTimeout(res, 1500);
+        })));
+        await new Promise(r => setTimeout(r, 60));
+        const root = document.getElementById('receiptRoot');
+        return Math.ceil(root ? root.getBoundingClientRect().height : document.body.scrollHeight);
+      })()
+    `);
+
+    const heightMM = Math.max(48, Math.ceil((Number(measuredPx || 320) / 96) * 25.4) + 5);
+
+    // Inject exact @page size matching measured receipt slip height
+    await printWin.webContents.insertCSS(`@page { size: ${pageW}mm ${heightMM}mm; margin: 0; }`);
+    await new Promise(r => setTimeout(r, 40));
+
+    const printOptions = {
+      silent: true,
+      printBackground: true,
+      color: false,
+      scaleFactor: 100,
+      margins: { marginType: 'none' },
+      pageSize: {
+        width: pageW * 1000,
+        height: heightMM * 1000
+      }
+    };
+
+    const requestedPrinter = payload.deviceName ? String(payload.deviceName).trim() : '';
+    if (requestedPrinter) {
+      try {
+        const printers = await printWin.webContents.getPrintersAsync();
+        if (printers.some(p => p.name === requestedPrinter)) {
+          printOptions.deviceName = requestedPrinter;
+        }
+      } catch (e) {}
+    }
+
+    const ok = await new Promise((resolve) => {
+      printWin.webContents.print(printOptions, (success, failureReason) => {
+        if (!success) console.error('[PrintReceipt] failed:', failureReason);
+        resolve(!!success);
+      });
+    });
+
+    return { success: ok, widthMM: pageW, heightMM };
+  } catch (err) {
+    console.error('[PrintReceipt] error:', err);
+    return { success: false, error: err.message };
+  } finally {
+    if (printWin && !printWin.isDestroyed()) {
+      try { printWin.close(); } catch (e) {}
+    }
+    setTimeout(() => { try { fs.unlinkSync(tmpFile); } catch (e) {} }, 2000);
+  }
+});
+
 ipcMain.handle('print', async (_, options) => {
   if (!mainWindow) return false;
-  
+
   const printOptions = {
     silent: true,
-    printBackground: true,
+    printBackground: false,
     color: false,
+    scaleFactor: 100,
     margins: { marginType: 'none' },
-    // 80mm roll. Electron takes this object in MICRONS for print() (unlike
-    // printToPDF, which takes inches), so 80000 = 80mm and 297000 = 297mm. The
-    // receipt page also declares @page{size:80mm auto} so the two agree.
-    pageSize: { width: 80000, height: 297000 },
-    ...options
+    ...(options || {})
   };
 
   return new Promise((resolve) => {

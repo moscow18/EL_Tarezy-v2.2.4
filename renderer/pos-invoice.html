@@ -7,331 +7,750 @@
   <link rel="stylesheet" href="../styles/v14.css" />
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
-    body { overflow: hidden; }
-    .pos-layout {
-      display: flex;
-      height: 100vh;
-      flex-direction: row-reverse;
-      background: var(--bg);
-    }
-    /* Sidebar panel for categories and services */
-    .sidebar-panel {
-      /* Narrow enough to leave the cart the room it needs on a 1366 laptop. */
-      width: 340px;
-      background: var(--bg-secondary);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      flex-shrink: 0;
-    }
-    .cat-list {
-      display: flex;
-      gap: 6px;
-      padding: 10px;
-      background: var(--primary-dark);
-      overflow-x: auto;
-      flex-shrink: 0;
-    }
-    .cat-list::-webkit-scrollbar { height: 6px; }
-    .cat-list::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 4px; }
-    .cat-btn {
-      flex: 0 0 auto;
-      padding: 8px 16px;
-      background: rgba(255,255,255,0.06);
-      border: 1px solid rgba(255,255,255,0.08);
-      border-radius: 6px;
-      color: rgba(255,255,255,0.7);
-      font-family: var(--font);
-      font-size: 11px;
-      font-weight: 600;
-      cursor: pointer;
-      text-align: center;
-      transition: all var(--transition);
-      line-height: 1.3;
-    }
-    .cat-btn:hover { background: rgba(0,0,0,0.2); color: var(--accent); border-color: var(--accent); }
-    .cat-btn.active { background: var(--accent); color: #fff; border-color: transparent; }
+    body { overflow: hidden; background: #f4f5f7 !important; }
 
-    .svc-grid {
-      flex: 1;
-      padding: 10px;
-      display: grid;
-      grid-template-columns: repeat(3, 1fr);
-      grid-auto-rows: min-content;
-      gap: 8px;
-      overflow-y: auto;
+    /* ── Modern 2-Column Split POS Shell (immune to v14.css overrides) ── */
+    .pos2-shell {
+      display: flex;
+      flex-direction: row;
+      height: 100%;
+      width: 100%;
+      background: #f4f5f7;
+      overflow: hidden;
+      gap: 0;
     }
-    .svc-grid::-webkit-scrollbar { width: 6px; }
-    .svc-grid::-webkit-scrollbar-thumb { background: var(--border-hover); border-radius: 4px; }
-    .svc-btn {
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: 6px;
-      padding: 12px 6px;
-      text-align: center;
-      cursor: pointer;
+
+    /* RIGHT COLUMN: Visual Product Catalog */
+    .pos2-catalog {
+      flex: 1 1 0;
+      min-width: 0;
       display: flex;
       flex-direction: column;
-      justify-content: center;
+      height: 100%;
+      overflow: hidden;
+      padding: 12px 14px 12px 10px;
+      gap: 10px;
+    }
+
+    /* Top Toolbar inside Catalog */
+    .pos2-toolbar {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: nowrap;
+      background: #ffffff;
+      border: 1px solid #e7e9ee;
+      border-radius: 14px;
+      padding: 8px 10px;
+      flex-shrink: 0;
+    }
+    .pos2-search-box {
+      position: relative;
+      flex: 1 1 200px;
+      min-width: 140px;
+      display: flex;
+      align-items: center;
+    }
+    .pos2-search-box svg {
+      position: absolute;
+      right: 11px;
+      width: 15px;
+      height: 15px;
+      color: #94a3b8;
+      pointer-events: none;
+    }
+    .pos2-search-box input {
+      width: 100%;
+      height: 36px;
+      padding: 0 34px 0 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #111;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 600;
+      outline: none;
+      transition: border-color .15s, background .15s;
+    }
+    .pos2-search-box input:focus {
+      background: #fff;
+      border-color: #111;
+    }
+    .pos2-barcode-box {
+      width: 155px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      position: relative;
+    }
+    .pos2-barcode-box input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 10px;
+      background: #f8fafc;
+      color: #111;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+    }
+    .pos2-barcode-box input:focus { background: #fff; border-color: #f26b3a; }
+
+    .pos2-tools-group {
+      display: flex;
       align-items: center;
       gap: 6px;
-      transition: all var(--transition);
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+      flex-shrink: 0;
     }
-    .svc-btn:hover { border-color: var(--accent); transform: translateY(-2px); box-shadow: var(--shadow); }
-    .svc-btn .s-name { font-size: 11px; font-weight: 700; color: var(--text); line-height: 1.3; }
-    .svc-btn .s-price { font-size: 11px; font-weight: 800; color: var(--success); }
+    .pos2-chip-btn {
+      height: 34px;
+      padding: 0 11px;
+      border-radius: 10px;
+      border: 1px solid #e5e7eb;
+      background: #f8fafc;
+      color: #1f2937;
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .15s;
+    }
+    .pos2-chip-btn:hover { background: #111; color: #fff; border-color: #111; }
+    .pos2-chip-btn.warn { background: #fff7ed; border-color: #fed7aa; color: #c2410c; }
+    .pos2-chip-btn.warn:hover { background: #ea580c; color: #fff; border-color: #ea580c; }
+    .pos2-chip-badge {
+      background: #ea580c;
+      color: #fff;
+      border-radius: 999px;
+      padding: 1px 6px;
+      font-size: 10.5px;
+      font-weight: 800;
+      line-height: 1.4;
+    }
+    .pos2-chip-btn.warn:hover .pos2-chip-badge { background: #fff; color: #ea580c; }
 
-    /* Main POS area */
-    .pos-main {
-      flex: 1;
+    /* Visual Category Pills Strip */
+    .pos2-cats {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      overflow-x: auto;
+      padding: 2px 2px 4px;
+      flex-shrink: 0;
+      scrollbar-width: thin;
+    }
+    .pos2-cats::-webkit-scrollbar { height: 5px; }
+    .pos2-cats::-webkit-scrollbar-thumb { background: #d4d7de; border-radius: 999px; }
+
+    .pos2-cat-pill {
+      flex: 0 0 auto;
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 5px 12px 5px 14px;
+      background: #ffffff;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 999px;
+      color: #374151;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 700;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: all .15s ease;
+    }
+    .pos2-cat-pill img {
+      width: 28px;
+      height: 28px;
+      border-radius: 50%;
+      object-fit: cover;
+      background: #f2f2f2;
+      border: 1px solid #e5e7eb;
+      flex-shrink: 0;
+    }
+    .pos2-cat-pill:hover {
+      border-color: #111;
+      color: #111;
+    }
+    .pos2-cat-pill.active {
+      background: #111111;
+      border-color: #111111;
+      color: #ffffff;
+    }
+    .pos2-cat-pill.active img {
+      border-color: rgba(255,255,255,0.35);
+    }
+
+    /* Visual Product Cards Grid */
+    .pos2-grid {
+      flex: 1 1 0;
+      min-height: 0;
+      overflow-y: auto;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+      grid-auto-rows: max-content;
+      gap: 10px;
+      padding: 2px 2px 10px;
+      align-content: start;
+    }
+    .pos2-grid::-webkit-scrollbar { width: 6px; }
+    .pos2-grid::-webkit-scrollbar-thumb { background: #d4d7de; border-radius: 999px; }
+
+    .pos2-card {
+      position: relative;
+      background: #ffffff;
+      border: 1.5px solid #e9ebef;
+      border-radius: 16px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      cursor: pointer;
+      user-select: none;
+      transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+    }
+    .pos2-card:hover {
+      border-color: #111111;
+      transform: translateY(-2px);
+      box-shadow: 0 8px 20px rgba(17,17,17,0.08);
+    }
+    .pos2-card:active {
+      transform: scale(0.98);
+    }
+    .pos2-card.in-cart {
+      border-color: #f26b3a;
+      box-shadow: 0 0 0 2px rgba(242,107,58,0.14);
+    }
+    .pos2-card-qty {
+      position: absolute;
+      top: 12px;
+      left: 12px;
+      min-width: 24px;
+      height: 24px;
+      padding: 0 6px;
+      border-radius: 999px;
+      background: #f26b3a;
+      color: #fff;
+      font-size: 11.5px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 3px 8px rgba(242,107,58,0.35);
+      z-index: 2;
+    }
+    .pos2-card-img-wrap {
+      width: 100%;
+      aspect-ratio: 4 / 3;
+      border-radius: 11px;
+      overflow: hidden;
+      background: #f2f2f2;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+    .pos2-card-img-wrap img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      transition: transform .22s ease;
+    }
+    .pos2-card:hover .pos2-card-img-wrap img {
+      transform: scale(1.04);
+    }
+    .pos2-card-title {
+      font-size: 12.5px;
+      font-weight: 800;
+      color: #111827;
+      line-height: 1.3;
+      min-height: 32px;
+      display: -webkit-box;
+      -webkit-line-clamp: 2;
+      -webkit-box-orient: vertical;
+      overflow: hidden;
+      padding: 0 2px;
+    }
+    .pos2-card-foot {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      padding: 0 2px 2px;
+      margin-top: auto;
+    }
+    .pos2-card-cat {
+      font-size: 10.5px;
+      font-weight: 600;
+      color: #6b7280;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      max-width: 58%;
+    }
+    .pos2-card-price {
+      font-size: 13px;
+      font-weight: 900;
+      color: #f26b3a;
+      white-space: nowrap;
+    }
+
+    /* LEFT COLUMN: Clean Invoice Cart & Checkout Dock */
+    .pos2-cart {
+      width: 475px;
+      flex-shrink: 0;
+      height: 100%;
+      background: #ffffff;
+      border-right: 1px solid #e5e7eb;
       display: flex;
       flex-direction: column;
       overflow: hidden;
     }
 
-    /* POS Header */
-    .pos-header {
-      background: var(--primary);
-      padding: 10px 16px;
+    /* Cart Top Meta Header (2 neat structured rows, zero overlap) */
+    .pos2-cart-head {
+      padding: 10px 14px;
+      border-bottom: 1px solid #eef0f4;
+      background: #ffffff;
       display: flex;
-      align-items: center;
-      flex-wrap: wrap;
-      gap: 12px;
+      flex-direction: column;
+      gap: 8px;
       flex-shrink: 0;
     }
-    .pos-header-field { display: flex; flex-direction: column; gap: 2px; }
-    .pos-header-field label { font-size: 10px; color: rgba(255,255,255,0.5); font-weight: 600; }
-    .pos-header-field input,
-    .pos-header-field select {
-      height: 32px;
+    .pos2-meta-row1 {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .pos2-inv-pill {
+      background: #111111;
+      color: #ffffff;
+      padding: 5px 11px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 800;
+      letter-spacing: 0.3px;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .pos2-meta-row1 select,
+    .pos2-meta-row1 input[type="date"] {
+      height: 31px;
       padding: 0 8px;
-      border: 1px solid rgba(255,255,255,0.2);
-      border-radius: 5px;
-      background: rgba(255,255,255,0.1);
-      color: #fff;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #111;
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      outline: none;
+    }
+    .pos2-meta-row1 select { flex: 1; min-width: 105px; }
+    .pos2-meta-row1 input[type="date"] { width: 124px; flex-shrink: 0; }
+    .pos2-meta-row1 select:focus,
+    .pos2-meta-row1 input:focus { border-color: #111; background: #fff; }
+
+    .pos2-meta-row2 {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 8px;
+      align-items: end;
+    }
+    .pos2-field {
+      display: flex;
+      flex-direction: column;
+      gap: 3px;
+      min-width: 0;
+    }
+    .pos2-field label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6b7280;
+    }
+    .pos2-cust-wrap {
+      display: flex;
+      gap: 6px;
+      align-items: center;
+    }
+    .pos2-cust-wrap input {
+      flex: 1;
+      min-width: 0;
+      height: 33px;
+      padding: 0 10px;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #111;
       font-family: var(--font);
       font-size: 12px;
       font-weight: 600;
-      min-width: 140px;
+      outline: none;
     }
-    .pos-header-field input::placeholder { color: rgba(255,255,255,0.4); }
-    .pos-header-field input:focus,
-    .pos-header-field select:focus { outline: none; border-color: var(--accent); background: rgba(255,255,255,0.15); }
-    .pos-header-field select option { background: var(--primary); color: #fff; }
-    .inv-number-badge {
-      background: var(--accent);
-      color: #fff;
-      padding: 4px 14px;
-      border-radius: 20px;
-      font-size: 13px;
-      font-weight: 700;
-      white-space: nowrap;
-    }
-    .new-customer-btn {
-      height: 32px;
+    .pos2-cust-wrap input:focus { background: #fff; border-color: #111; }
+    .pos2-add-cust-btn {
+      height: 33px;
       padding: 0 10px;
-      background: var(--success);
       border: none;
-      border-radius: 5px;
+      border-radius: 9px;
+      background: #16a34a;
       color: #fff;
       font-family: var(--font);
-      font-size: 11px;
-      font-weight: 700;
+      font-size: 11.5px;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
-      transition: all var(--transition);
+      flex-shrink: 0;
     }
-    .new-customer-btn:hover { background: #111111; }
+    .pos2-add-cust-btn:hover { background: #15803d; }
 
-    /* Item Entry Bar */
-    .item-entry-bar {
-      background: var(--card);
-      border-bottom: 2px solid var(--border);
-      padding: 8px 14px;
+    .pos2-pickup-wrap {
       display: flex;
-      align-items: flex-end;
-      flex-wrap: wrap;
-      gap: 10px;
-      flex-shrink: 0;
+      gap: 4px;
+      align-items: center;
     }
-    .item-entry-bar .form-control { height: 34px; font-size: 12px; }
-    .item-entry-bar .form-group { margin: 0; }
-    .item-entry-bar label { font-size: 10px; font-weight: 600; color: var(--text-muted); margin-bottom: 3px; display: block; }
-    .add-item-btn {
-      height: 34px;
-      padding: 0 18px;
-      background: var(--accent);
-      border: none;
-      border-radius: var(--radius-sm);
-      color: #fff;
+    .pos2-pickup-wrap input {
+      height: 33px;
+      padding: 0 6px;
+      border: 1px solid #e5e7eb;
+      border-radius: 9px;
+      background: #f8fafc;
+      color: #111;
       font-family: var(--font);
-      font-size: 12px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all var(--transition);
-      white-space: nowrap;
-      flex-shrink: 0;
-    }
-    .add-item-btn:hover { background: var(--accent-hover); }
-
-    /* Invoice Table */
-    .invoice-table-area {
-      flex: 1 1 auto;
-      min-height: 190px;      /* a working cart, not a sliver */
-      overflow-y: auto;
-      background: var(--card);
-    }
-    .invoice-table-area table thead th {
-      background: var(--primary);
       font-size: 11px;
-      padding: 8px 10px;
+      font-weight: 700;
+      outline: none;
+    }
+    .pos2-pickup-wrap input[type="date"] { width: 115px; }
+    .pos2-pickup-wrap input[type="time"] { width: 82px; }
+    .pos2-pickup-wrap input:focus { background: #fff; border-color: #111; }
+
+    #pointsStrip:not(:empty) {
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      border-radius: 10px;
+      padding: 5px 10px !important;
+      color: #9a3412;
+      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0 !important;
+    }
+    #pointsStrip .pts-bal { display: flex; align-items: center; gap: 6px; font-size: 11px; color: #9a3412; }
+    #pointsStrip .pts-bal b { font-size: 13px; color: #111; }
+    #pointsStrip .pts-sub { font-size: 10.5px; color: #9a3412; margin: 0; }
+
+    /* Cart Table Area */
+    .pos2-table-wrap {
+      flex: 1 1 0;
+      min-height: 150px;
+      overflow-y: auto;
+      background: #ffffff;
+    }
+    .pos2-table-wrap::-webkit-scrollbar { width: 5px; }
+    .pos2-table-wrap::-webkit-scrollbar-thumb { background: #d4d7de; border-radius: 999px; }
+
+    .pos2-table {
+      width: 100%;
+      border-collapse: collapse;
+      table-layout: fixed;
+    }
+    .pos2-table thead th {
       position: sticky;
       top: 0;
       z-index: 5;
+      background: #f8fafc !important;
+      color: #6b7280 !important;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 8px 6px;
+      border-bottom: 1px solid #e5e7eb;
+      text-align: right;
     }
-    .invoice-table-area table td {
-      padding: 7px 10px;
+    .pos2-table tbody td {
+      padding: 7px 6px;
       font-size: 12px;
+      border-bottom: 1px solid #f1f3f6;
       vertical-align: middle;
     }
-    .qty-input {
-      width: 60px;
+    .pos2-table tbody tr:hover { background: #fafafa; }
+
+    .pos2-num-input {
+      width: 100%;
+      max-width: 58px;
       height: 28px;
-      border: 1px solid var(--border);
-      border-radius: 4px;
+      border: 1px solid #e5e7eb;
+      border-radius: 7px;
       text-align: center;
       font-family: var(--font);
       font-size: 12px;
-      padding: 0 4px;
+      font-weight: 700;
+      color: #111;
+      background: #f9fafb;
+      padding: 0 3px;
+      outline: none;
     }
-    .qty-input:focus { outline: none; border-color: var(--accent); }
-    .delete-row-btn {
-      width: 26px; height: 26px;
+    .pos2-num-input:focus { border-color: #111; background: #fff; }
+
+    .pos2-qty-ctrl {
+      display: inline-flex;
+      align-items: center;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      overflow: hidden;
+      background: #f9fafb;
+    }
+    .pos2-qty-ctrl button {
+      width: 24px;
+      height: 26px;
       border: none;
-      background: var(--danger-light);
-      color: var(--danger);
-      border-radius: 4px;
-      cursor: pointer;
+      background: transparent;
+      color: #111;
+      font-weight: 900;
       font-size: 14px;
-      display: flex; align-items: center; justify-content: center;
-      transition: all var(--transition);
-    }
-    .delete-row-btn:hover { background: var(--danger); color: #fff; }
-
-    /* Payment Section */
-    .payment-panel {
-      background: var(--card);
-      border-top: 2px solid var(--border);
-      padding: 10px 16px;
-      flex-shrink: 0;
-    }
-    .payment-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr 1fr 1fr 1fr;
-      gap: 10px;
-      align-items: end;
-      margin-bottom: 10px;
-    }
-    .payment-panel .form-control { height: 34px; font-size: 12px; }
-    .payment-panel label { font-size: 10px; font-weight: 600; color: var(--text-muted); display: block; margin-bottom: 3px; }
-
-    .total-strip {
+      line-height: 1;
+      cursor: pointer;
       display: flex;
       align-items: center;
-      gap: 16px;
-      background: var(--primary);
-      border-radius: var(--radius-sm);
-      padding: 8px 16px;
-      margin-bottom: 10px;
+      justify-content: center;
     }
-    .total-item { display: flex; flex-direction: column; align-items: center; }
-    .total-item-label { font-size: 9px; color: rgba(255,255,255,0.5); font-weight: 600; }
-    .total-item-value { font-size: 14px; font-weight: 700; color: #fff; }
-    .total-item-value.accent { color: var(--accent); font-size: 18px; }
-    .total-sep { color: rgba(255,255,255,0.2); font-size: 20px; }
+    .pos2-qty-ctrl button:hover { background: #e5e7eb; }
+    .pos2-qty-ctrl input {
+      width: 28px;
+      height: 26px;
+      border: none;
+      border-left: 1px solid #e5e7eb;
+      border-right: 1px solid #e5e7eb;
+      text-align: center;
+      font-size: 12px;
+      font-weight: 800;
+      background: #fff;
+      color: #111;
+      outline: none;
+      -moz-appearance: textfield;
+    }
+    .pos2-qty-ctrl input::-webkit-inner-spin-button,
+    .pos2-qty-ctrl input::-webkit-outer-spin-button { -webkit-appearance: none; margin: 0; }
 
-    /* Action Buttons */
-    .action-bar {
+    .pos2-del-btn {
+      width: 26px;
+      height: 26px;
+      border: none;
+      border-radius: 7px;
+      background: #fef2f2;
+      color: #dc2626;
+      font-size: 12px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      transition: all .14s;
+    }
+    .pos2-del-btn:hover { background: #dc2626; color: #fff; }
+
+    .pos2-empty {
+      text-align: center;
+      padding: 40px 16px !important;
+      color: #9ca3af;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    /* Cart Bottom Checkout Dock */
+    .pos2-dock {
+      border-top: 1px solid #e5e7eb;
+      background: #fbfbfc;
+      padding: 10px 14px 12px;
       display: flex;
+      flex-direction: column;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+    .pos2-adjust-row {
+      display: grid;
+      grid-template-columns: 74px 86px 1fr;
+      gap: 7px;
+      align-items: end;
+    }
+    .pos2-adjust-row label {
+      font-size: 10px;
+      font-weight: 700;
+      color: #6b7280;
+      display: block;
+      margin-bottom: 2px;
+    }
+    .pos2-adjust-row input {
+      width: 100%;
+      height: 31px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+      padding: 0 8px;
+      font-family: var(--font);
+      font-size: 12px;
+      font-weight: 700;
+      color: #111;
+      outline: none;
+    }
+    .pos2-adjust-row input:focus { border-color: #111; }
+
+    .pos2-express-seg {
+      display: flex;
+      gap: 4px;
+    }
+    .pos2-express-seg button {
+      flex: 1;
+      height: 31px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+      color: #374151;
+      font-family: var(--font);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all .14s;
+    }
+    .pos2-express-seg button.is-on {
+      background: #111 !important;
+      color: #fff !important;
+      border-color: #111 !important;
+    }
+
+    .pos2-notes-input {
+      width: 100%;
+      height: 31px;
+      border: 1px solid #e5e7eb;
+      border-radius: 8px;
+      background: #fff;
+      padding: 0 10px;
+      font-family: var(--font);
+      font-size: 12px;
+      color: #111;
+      outline: none;
+    }
+    .pos2-notes-input:focus { border-color: #111; }
+
+    /* High-Contrast Totals Bar */
+    .pos2-totals {
+      background: #111111;
+      color: #ffffff;
+      border-radius: 13px;
+      padding: 9px 14px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
       gap: 8px;
     }
-    .action-bar .btn { height: 36px; font-size: 12px; padding: 0 14px; }
-
-    /* A 1366x768 laptop has about 740px of height to give. The header and the
-       payment panel get tighter there, so the cart keeps its room and the
-       buttons stay inside the window instead of hanging off the bottom. */
-    @media (max-width: 1400px) {
-      .sidebar-panel { width: 300px; }
+    .pos2-tot-cell {
+      display: flex;
+      flex-direction: column;
+      align-items: flex-start;
     }
-    @media (max-height: 820px) {
-      .pos-header { padding: 6px 12px; gap: 8px; row-gap: 6px; }
-      .pos-header-field input, .pos-header-field select { height: 28px; }
-      .pos-header .logo-icon { width: 30px; height: 30px; font-size: 15px; }
-      .item-entry-bar { padding: 6px 12px; }
-      .item-entry-bar .form-control { height: 30px; }
-      .payment-panel { padding: 8px 12px; }
-      .total-strip { padding: 6px 12px; margin-bottom: 6px; gap: 10px; }
-      .total-item-value { font-size: 13px; }
-      .total-item-value.accent { font-size: 16px; }
-      .payment-grid { margin-bottom: 6px; gap: 8px; }
-      .payment-panel .form-control { height: 30px; }
-      .action-bar .btn { height: 32px; font-size: 11.5px; padding: 0 10px; }
-      .invoice-table-area { min-height: 150px; }
+    .pos2-tot-lbl {
+      font-size: 9.5px;
+      color: rgba(255,255,255,0.62);
+      font-weight: 600;
+    }
+    .pos2-tot-val {
+      font-size: 14px;
+      font-weight: 800;
+      color: #ffffff;
+      line-height: 1.2;
+    }
+    .pos2-tot-val.net {
+      font-size: 21px;
+      font-weight: 900;
+      color: #ff7a49;
     }
 
-    /* Receipt hidden until print */
+    /* Primary & Secondary Action Buttons */
+    .pos2-actions-main {
+      display: grid;
+      grid-template-columns: 1.25fr 1.25fr 0.85fr;
+      gap: 7px;
+    }
+    .pos2-btn {
+      height: 40px;
+      border-radius: 11px;
+      border: none;
+      font-family: var(--font);
+      font-size: 12.5px;
+      font-weight: 800;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      white-space: nowrap;
+      transition: opacity .14s, transform .1s;
+    }
+    .pos2-btn:active { transform: scale(0.98); }
+    .pos2-btn-print { background: #f26b3a; color: #ffffff; }
+    .pos2-btn-print:hover { background: #e05a2b; }
+    .pos2-btn-wa { background: #16a34a; color: #ffffff; }
+    .pos2-btn-wa:hover { background: #15803d; }
+    .pos2-btn-save { background: #111111; color: #ffffff; }
+    .pos2-btn-save:hover { background: #262626; }
+
+    .pos2-actions-sub {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 6px;
+    }
+    .pos2-sub-btn {
+      height: 31px;
+      border-radius: 9px;
+      border: 1px solid #e5e7eb;
+      background: #ffffff;
+      color: #374151;
+      font-family: var(--font);
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      white-space: nowrap;
+      transition: all .14s;
+    }
+    .pos2-sub-btn:hover { background: #f3f4f6; border-color: #cbd5e1; color: #111; }
+    .pos2-sub-btn.danger { color: #dc2626; border-color: #fecaca; background: #fef2f2; }
+    .pos2-sub-btn.danger:hover { background: #dc2626; color: #fff; }
+
+    /* Responsive laptop tuning (1366x768) */
+    @media (max-width: 1420px) {
+      .pos2-cart { width: 430px; }
+      .pos2-grid { grid-template-columns: repeat(auto-fill, minmax(128px, 1fr)); }
+      .pos2-barcode-box { width: 125px; }
+    }
+    @media (max-height: 800px) {
+      .pos2-catalog { padding: 8px 10px 8px 8px; gap: 7px; }
+      .pos2-cart-head { padding: 8px 12px; gap: 6px; }
+      .pos2-dock { padding: 8px 12px 9px; gap: 6px; }
+      .pos2-totals { padding: 7px 12px; }
+      .pos2-tot-val.net { font-size: 19px; }
+      .pos2-btn { height: 36px; font-size: 12px; }
+      .pos2-sub-btn { height: 28px; }
+    }
+
+    /* Hidden fallback receipt container */
     .receipt-print { display: none; }
-    @media print {
-      html {
-        width: auto !important;
-        min-height: 0 !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-      }
-      body {
-        width: var(--paper-w, 82mm) !important;
-        margin-left: auto !important;
-        margin-right: auto !important;
-        min-height: 0 !important;
-        height: auto !important;
-        background: #fff !important;
-        margin-top: 0 !important;
-        margin-bottom: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      body > *:not(.receipt-print) { display: none !important; }
-      .receipt-print {
-        display: block !important;
-        position: absolute !important;
-        top: 0 !important;
-        left: 0 !important;
-        right: auto !important;
-        width: var(--paper-w, 82mm) !important;
-        max-width: var(--paper-w, 82mm) !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box !important;
-        direction: rtl !important;
-        overflow: visible !important;
-      }
-      .receipt-print .receipt {
-        width: 100% !important;
-        max-width: calc(var(--paper-w, 82mm) - 6mm) !important;
-        margin: 0 auto !important;
-        padding: 0 1mm !important;
-        box-sizing: border-box !important;
-      }
-      @page { margin: 0; size: var(--paper-w, 82mm) auto; }
-    }
 
     /* ── High-End Payment Checkout Modal ── */
-    #checkoutModal {
-      z-index: 1200;
-      padding: 12px;
-    }
+    #checkoutModal { z-index: 1200; padding: 12px; }
     #checkoutModal .modal {
       border-radius: 20px;
       overflow: hidden;
@@ -344,20 +763,9 @@
       border: 1px solid rgba(226, 232, 240, 0.8);
       background: #ffffff;
     }
-    #checkoutModal .modal-header {
-      flex-shrink: 0;
-      padding: 14px 20px;
-    }
-    #checkoutModal .modal-body {
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow-y: auto;
-      padding: 14px 20px !important;
-    }
-    #checkoutModal .modal-footer {
-      flex-shrink: 0;
-      padding: 12px 20px !important;
-    }
+    #checkoutModal .modal-header { flex-shrink: 0; padding: 14px 20px; }
+    #checkoutModal .modal-body { flex: 1 1 auto; min-height: 0; overflow-y: auto; padding: 14px 20px !important; }
+    #checkoutModal .modal-footer { flex-shrink: 0; padding: 12px 20px !important; }
     .checkout-summary-box {
       background: #111111;
       color: #fff;
@@ -367,7 +775,6 @@
       justify-content: space-between;
       align-items: center;
       margin-bottom: 12px;
-      box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.15);
       position: relative;
       overflow: hidden;
     }
@@ -395,16 +802,6 @@
       font-weight: 700;
       margin-bottom: 10px;
     }
-    .checkout-summary-box::after {
-      content: '';
-      position: absolute;
-      top: -50%;
-      right: -20%;
-      width: 150px;
-      height: 150px;
-      background: radial-gradient(circle, rgba(0,0,0,0.15) 0%, transparent 70%);
-      pointer-events: none;
-    }
     .pay-methods-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
@@ -422,346 +819,218 @@
       justify-content: center;
       gap: 6px;
       cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+      transition: all 0.2s ease;
       position: relative;
       user-select: none;
     }
-    .pay-method-card:hover {
-      border-color: #cbd5e1;
-      background: #ffffff;
-      transform: translateY(-2px);
-      box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.05);
-    }
-    .pay-method-card.active {
-      border-color: #111111;
-      background: #f1f1f1;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-    }
-    .pay-method-card img {
-      width: 100%;
-      height: 40px;
-      object-fit: contain;
-      filter: drop-shadow(0 2px 4px rgba(0,0,0,0.04));
-      transition: transform 0.2s ease;
-    }
-    .pay-method-card:hover img {
-      transform: scale(1.04);
-    }
-    .pay-method-card .method-name {
-      font-weight: 800;
-      font-size: 13px;
-      color: #334155;
-      text-align: center;
-    }
-    .pay-method-card.active .method-name {
-      color: #111111;
-    }
+    .pay-method-card:hover { border-color: #cbd5e1; background: #fff; transform: translateY(-2px); }
+    .pay-method-card.active { border-color: #111111; background: #f1f1f1; box-shadow: 0 0 0 3px rgba(17,17,17,0.12); }
+    .pay-method-card img { width: 100%; height: 40px; object-fit: contain; }
+    .pay-method-card .method-name { font-weight: 800; font-size: 13px; color: #334155; text-align: center; }
+    .pay-method-card.active .method-name { color: #111111; }
     .pay-method-card .check-circle {
-      position: absolute;
-      top: 8px;
-      left: 8px;
-      width: 18px;
-      height: 18px;
-      border-radius: 50%;
-      border: 2px solid #cbd5e1;
-      background: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 10px;
-      font-weight: 900;
-      color: transparent;
-      transition: all 0.2s ease;
+      position: absolute; top: 8px; left: 8px; width: 18px; height: 18px; border-radius: 50%;
+      border: 2px solid #cbd5e1; background: #fff; display: flex; align-items: center; justify-content: center;
+      font-size: 10px; font-weight: 900; color: transparent;
     }
-    .pay-method-card.active .check-circle {
-      background: #111111;
-      border-color: #111111;
-      color: #fff;
-    }
-    .paid-input-wrapper {
-      position: relative;
-      display: flex;
-      align-items: center;
-    }
+    .pay-method-card.active .check-circle { background: #111111; border-color: #111111; color: #fff; }
+    .paid-input-wrapper { position: relative; display: flex; align-items: center; }
     .paid-input-wrapper input {
-      height: 52px !important;
-      font-size: 22px !important;
-      font-weight: 900 !important;
-      color: #111111 !important;
-      background: #f8fafc !important;
-      border: 2px solid #e2e8f0 !important;
-      border-radius: 12px !important;
-      padding-right: 16px !important;
-      padding-left: 55px !important;
-      transition: all 0.2s ease !important;
+      height: 52px !important; font-size: 22px !important; font-weight: 900 !important;
+      color: #111111 !important; background: #f8fafc !important; border: 2px solid #e2e8f0 !important;
+      border-radius: 12px !important; padding-right: 16px !important; padding-left: 55px !important;
     }
-    .paid-input-wrapper input:focus {
-      background: #ffffff !important;
-      border-color: #111111 !important;
-      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.15) !important;
-    }
-    .paid-input-wrapper .currency-badge {
-      position: absolute;
-      left: 14px;
-      font-size: 14px;
-      font-weight: 800;
-      color: #64748b;
-      pointer-events: none;
-    }
-    /* The slip's typeface: Amiri, the closest free match to his own invoice's
-     naskh. Embedded, so a shop PC without the font still prints the same. */
-  @font-face { font-family: 'Amiri Slip'; font-style: normal; font-weight: 400;
-    src: url('fonts/amiri/Amiri-Regular.ttf') format('truetype'); }
-  @font-face { font-family: 'Amiri Slip'; font-style: normal; font-weight: 700;
-    src: url('fonts/amiri/Amiri-Bold.ttf') format('truetype'); }
-</style>
+    .paid-input-wrapper input:focus { background: #fff !important; border-color: #111 !important; }
+    .paid-input-wrapper .currency-badge { position: absolute; left: 14px; font-size: 14px; font-weight: 800; color: #64748b; pointer-events: none; }
+  </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
-<div class="pos-layout">
+<div class="pos2-shell">
 
-  <!-- Sidebar Panel (rightmost) -->
-  <div class="sidebar-panel">
-    <!-- Fix 4: Product search field -->
-    <div style="padding:8px 10px 4px; background:var(--primary-dark); flex-shrink:0;">
-      <input type="text" id="svcSearchInput" class="form-control"
-        placeholder="بحث بالاسم أو الكود..."
-        oninput="filterServicesBySearch(this.value)"
-        style="width:100%; height:30px; font-size:12px; background:rgba(255,255,255,0.12); border:1px solid rgba(255,255,255,0.2); color:#fff; border-radius:5px; padding:0 8px;"
-      />
-    </div>
-    <div class="cat-list" id="categoryBtns">
-      <div class="cat-btn active" onclick="selectCategory(0, this)">الكل</div>
-    </div>
-    <div class="svc-grid" id="servicesGrid">
-      <!-- Service buttons injected here -->
-    </div>
-  </div>
+  <!-- RIGHT PANEL: Visual Services & Categories Catalog -->
+  <section class="pos2-catalog">
 
-  <!-- Main POS Area -->
-  <div class="pos-main">
-
-    <!-- POS Header -->
-    <div class="pos-header">
-      <!-- Back -->
-      <button style="background:transparent;border:none;color:rgba(255,255,255,0.7);cursor:pointer;font-size:20px;padding:0 6px;" onclick="goBack()" title="رجوع">←</button>
-      
-      <div id="posLogoContainer" class="sidebar-logo" style="margin:0; padding:0; border:none; background:transparent;">
-        <div class="logo-icon" id="posLogoIcon" style="width:36px; height:36px; font-size:18px;">T</div>
-        <div>
-          <div class="logo-text" style="font-size:16px;">EL-TARZY</div>
-          <div class="logo-sub" style="font-size:10px;">نظام إدارة محل الترزي</div>
-        </div>
+    <!-- Unified Search, Barcode & Quick Utilities Bar -->
+    <div class="pos2-toolbar">
+      <div class="pos2-search-box">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
+        <input type="text" id="svcSearchInput" placeholder="ابحث عن خدمة أو صنف بالاسم..." oninput="filterServicesBySearch(this.value)" />
       </div>
 
-      <button class="btn btn-sm btn-outline" style="margin-right:8px;" onclick="openCraftsmanModal()">من الصنايعية</button>
-      <button class="btn btn-sm btn-outline" onclick="openWorkerAppQrModal()" title="رابط و QR تطبيق الصنايعي للموبايل">تطبيق الصنايعي</button>
-      <!-- Suspended Invoices -->
-      <button style="background:var(--warning);border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;margin-right:8px;" onclick="openSuspendedModal()">المعلقة <span id="suspendedCountBadge" style="background:#fff;color:var(--warning);border-radius:10px;padding:2px 6px;margin-right:4px;">0</span></button>
+      <div class="pos2-barcode-box">
+        <input type="text" id="itemBarcode" placeholder="باركود + Enter" onkeydown="if(event.key==='Enter') lookupBarcode()" />
+      </div>
 
-      <!-- Invoices History -->
-      <button style="background:var(--accent);border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;" onclick="openHistoryModal()">سجل الفواتير</button>
+      <div class="pos2-tools-group">
+        <button type="button" class="pos2-chip-btn" onclick="openCraftsmanModal()" title="فواتير واردة من الصنايعية">من الصنايعية</button>
+        <button type="button" class="pos2-chip-btn" onclick="openWorkerAppQrModal()" title="رابط و QR تطبيق الصنايعي">تطبيق الصنايعي</button>
+        <button type="button" class="pos2-chip-btn warn" onclick="openSuspendedModal()">
+          المعلقة <span class="pos2-chip-badge" id="suspendedCountBadge">0</span>
+        </button>
+        <button type="button" class="pos2-chip-btn" onclick="openHistoryModal()">سجل الفواتير</button>
+        <button type="button" class="pos2-chip-btn" id="posHeaderOpenDrawerBtn" onclick="handleOpenCashDrawer()" title="فتح درج النقدية (Tab)">فتح الدرج</button>
+      </div>
+    </div>
 
-      <!-- Open Cash Drawer -->
-      <button id="posHeaderOpenDrawerBtn" style="background:#111111;border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;display:flex;align-items:center;gap:6px;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية المتصل بالطابعة (Tab)">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
-        فتح الدرج
+    <!-- Visual Category Strip with Real Studio Thumbnails -->
+    <div class="pos2-cats" id="categoryBtns">
+      <button type="button" class="pos2-cat-pill cat-btn active" onclick="selectCategory(0, this)">
+        <img src="apps/img/cat-tailor.jpg" alt="" />
+        <span>الكل</span>
       </button>
+    </div>
 
-      <!-- Invoice Number -->
-      <div class="pos-header-field">
-        <label>رقم الفاتورة</label>
-        <div class="inv-number-badge" id="invoiceNumberDisplay">INV-2026-0000</div>
+    <!-- Visual Product Cards Grid -->
+    <div class="pos2-grid" id="servicesGrid">
+      <!-- Populated dynamically with studio product photos -->
+    </div>
+
+    <!-- Legacy hidden helpers kept intact for barcode/price logic -->
+    <div style="display:none;" aria-hidden="true">
+      <div id="posLogoContainer"><div id="posLogoIcon">T</div><div class="logo-text">EL-TARZY</div></div>
+      <select id="itemCategory" onchange="loadCategoryServices()"><option value="">الكل</option></select>
+      <select id="itemService" onchange="onServiceSelect()"><option value="">اختر الخدمة</option></select>
+      <input type="number" id="itemPrice" step="0.5" />
+      <input type="number" id="itemQty" value="1" min="1" />
+      <input type="number" id="itemDiscount" value="0" />
+      <span id="paidDisplay">0.00</span>
+      <span id="remainingDisplay">0.00</span>
+      <input type="hidden" id="amountPaid" value="0" />
+    </div>
+  </section>
+
+  <!-- LEFT PANEL: Active Invoice Cart & Checkout -->
+  <aside class="pos2-cart">
+
+    <!-- Invoice Meta Header -->
+    <div class="pos2-cart-head">
+      <div class="pos2-meta-row1">
+        <div class="pos2-inv-pill" id="invoiceNumberDisplay">INV-2026-0000</div>
+        <select id="employeeSelect" title="الكاشير"></select>
+        <input type="date" id="invoiceDate" title="تاريخ الفاتورة" />
       </div>
 
-      <!-- Date -->
-      <div class="pos-header-field">
-        <label>التاريخ</label>
-        <input type="date" id="invoiceDate" style="min-width:130px;" />
-      </div>
+      <div class="pos2-meta-row2">
+        <div class="pos2-field">
+          <label>العميل</label>
+          <div class="pos2-cust-wrap">
+            <input list="customersList" id="customerSearchInput" placeholder="ابحث بالاسم أو الموبايل..." oninput="handleCustomerSelect()" onchange="handleCustomerSelect()" />
+            <datalist id="customersList"></datalist>
+            <input type="hidden" id="customerSelect" value="" />
+            <button type="button" class="pos2-add-cust-btn" onclick="openNewCustomerModal()">+ عميل</button>
+          </div>
+        </div>
 
-      <!-- Pickup appointment (internal, printed on the receipt) -->
-      <div class="pos-header-field">
-        <label>موعد الاستلام</label>
-        <div style="display:flex;gap:6px;align-items:center;">
-          <input type="date" id="pickupDate" style="min-width:130px;" />
-          <input type="time" id="pickupTime" style="min-width:96px;" />
+        <div class="pos2-field">
+          <label>موعد الاستلام</label>
+          <div class="pos2-pickup-wrap">
+            <input type="date" id="pickupDate" />
+            <input type="time" id="pickupTime" />
+          </div>
         </div>
       </div>
 
-      <!-- Customer -->
-      <div class="pos-header-field" style="min-width:180px; position:relative;">
-        <label>العميل</label>
-        <input list="customersList" id="customerSearchInput" class="form-control" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" placeholder="بحث بالاسم أو الرقم..." oninput="handleCustomerSelect()" onchange="handleCustomerSelect()">
-        <datalist id="customersList"></datalist>
-        <input type="hidden" id="customerSelect" value="">
-      </div>
-      <button class="new-customer-btn" onclick="openNewCustomerModal()">+ عميل</button>
-      <div id="pointsStrip" style="font-size:12px;opacity:.85;align-self:flex-end;padding-bottom:6px;"></div>
-
-      <!-- Employee (Cashier) -->
-      <div class="pos-header-field" style="min-width:140px;">
-        <label>الكاشير</label>
-        <select id="employeeSelect" style="min-width:140px;"></select>
-      </div>
+      <div id="pointsStrip"></div>
     </div>
 
-    <!-- Item Entry Bar -->
-    <div class="item-entry-bar">
-      <div class="form-group" style="display:none;">
-        <label>القسم</label>
-        <select id="itemCategory" class="form-control" onchange="loadCategoryServices()">
-          <option value="">الكل</option>
-        </select>
-      </div>
-      <div class="form-group" style="display:none;">
-        <label>الخدمة / الصنف</label>
-        <select id="itemService" class="form-control" onchange="onServiceSelect()">
-          <option value="">اختر الخدمة</option>
-        </select>
-      </div>
-      <div class="form-group" style="width:180px;">
-        <label>البحث بالباركود</label>
-        <input type="text" id="itemBarcode" class="form-control" placeholder="امسح أو اكتب" onkeydown="if(event.key==='Enter') lookupBarcode()" />
-      </div>
-      <!-- We leave these hidden but available for lookupBarcode logic to work -->
-      <div class="form-group" style="display:none;">
-        <input type="number" id="itemPrice" class="form-control" placeholder="0.00" step="0.5" />
-        <input type="number" id="itemQty" class="form-control" value="1" min="1" />
-        <input type="number" id="itemDiscount" class="form-control" placeholder="0" value="0" />
-      </div>
-      <button class="add-item-btn" onclick="lookupBarcode()" style="margin-right:auto;">إضافة بالباركود</button>
-    </div>
-
-    <!-- Invoice Items Table -->
-    <div class="invoice-table-area">
-      <table>
+    <!-- Invoice Cart Items Table -->
+    <div class="pos2-table-wrap">
+      <table class="pos2-table">
         <thead>
           <tr>
-            <th style="width:32px;">#</th>
-            <th>القسم</th>
+            <th style="width:24px;text-align:center;">#</th>
             <th>الخدمة</th>
-            <th>الكود</th>
-            <th>السعر</th>
-            <th style="width:80px;">الكمية</th>
-            <th>خصم</th>
-            <th>الإجمالي</th>
-            <th style="width:40px;"></th>
+            <th style="width:66px;text-align:center;">السعر</th>
+            <th style="width:82px;text-align:center;">الكمية</th>
+            <th style="width:58px;text-align:center;">خصم</th>
+            <th style="width:68px;text-align:center;">الإجمالي</th>
+            <th style="width:32px;text-align:center;"></th>
           </tr>
         </thead>
         <tbody id="invoiceItemsBody">
           <tr id="emptyRow">
-            <td colspan="9" class="table-empty">
-              <div style="font-size:32px;margin-bottom:8px;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--accent);"><path d="M9 12h6M9 16h6M17 21H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg></div>
-              ابدأ بإضافة خدمات للفاتورة
+            <td colspan="7" class="pos2-empty">
+              اختر الخدمات من القائمة لإضافتها للفاتورة
             </td>
           </tr>
         </tbody>
       </table>
     </div>
 
-    <!-- Payment Panel -->
-    <div class="payment-panel">
-      <!-- Totals Strip -->
-      <div class="total-strip">
-        <div class="total-item">
-          <div class="total-item-label">عدد الأصناف</div>
-          <div class="total-item-value" id="totalQtyDisplay">0</div>
-        </div>
-        <div class="total-sep">|</div>
-        <div class="total-item">
-          <div class="total-item-label">الإجمالي قبل الخصم</div>
-          <div class="total-item-value" id="subtotalDisplay">0.00</div>
-        </div>
-        <div class="total-sep">|</div>
-        <div class="total-item">
-          <div class="total-item-label">الخصم</div>
-          <div class="total-item-value" style="color:#b42318;" id="discountDisplay">0.00</div>
-        </div>
-        <div class="total-sep" id="expressSep" style="display:none;">|</div>
-        <div class="total-item" id="expressItem" style="display:none;">
-          <div class="total-item-label">مستعجل</div>
-          <div class="total-item-value" id="expressDisplay" style="color:var(--accent);">0.00</div>
-        </div>
-        <div class="total-sep">|</div>
-        <div class="total-item">
-          <div class="total-item-label">الصافي</div>
-          <div class="total-item-value accent" id="netTotalDisplay">0.00</div>
-        </div>
-        <div class="total-sep" style="display:none;">|</div>
-        <div class="total-item" style="display:none;">
-          <div class="total-item-label">المدفوع</div>
-          <div class="total-item-value" style="color:#111111;" id="paidDisplay">0.00</div>
-        </div>
-        <div class="total-sep" style="display:none;">|</div>
-        <div class="total-item" style="display:none;">
-          <div class="total-item-label">الباقي</div>
-          <div class="total-item-value" style="color:#f26b3a;" id="remainingDisplay">0.00</div>
-        </div>
-      </div>
-
-      <!-- Payment Fields -->
-      <div class="payment-grid" style="grid-template-columns: 110px 130px 186px 1fr;">
+    <!-- Checkout Dock -->
+    <div class="pos2-dock">
+      <div class="pos2-adjust-row">
         <div>
           <label>خصم %</label>
-          <input type="number" id="discountPercent" class="form-control" placeholder="0" value="0" min="0" max="100" oninput="recalcTotals()" />
+          <input type="number" id="discountPercent" placeholder="0" value="0" min="0" max="100" oninput="recalcTotals()" />
         </div>
         <div>
           <label>خصم (جنيه)</label>
-          <input type="number" id="discountAmount" class="form-control" placeholder="0" value="0" min="0" oninput="recalcTotals()" />
+          <input type="number" id="discountAmount" placeholder="0" value="0" min="0" oninput="recalcTotals()" />
         </div>
         <div>
-          <label>مستعجل</label>
-          <div id="expressSeg" style="display:flex;gap:4px;">
-            <button type="button" data-pct="0" onclick="setExpress(0)" style="flex:1;padding:8px 4px;border:1px solid var(--accent);background:transparent;color:var(--accent);font-weight:800;border-radius:4px;font-size:12px;cursor:pointer;">عادي</button>
-            <button type="button" data-pct="50" onclick="setExpress(50)" style="flex:1;padding:8px 4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font-weight:600;border-radius:4px;font-size:12px;cursor:pointer;">+50%</button>
-            <button type="button" data-pct="100" onclick="setExpress(100)" style="flex:1;padding:8px 4px;border:1px solid var(--border);background:transparent;color:var(--text-primary);font-weight:600;border-radius:4px;font-size:12px;cursor:pointer;">+100%</button>
+          <label>مستعجل (Express)</label>
+          <div id="expressSeg" class="pos2-express-seg">
+            <button type="button" class="is-on" data-pct="0" onclick="setExpress(0)">عادي</button>
+            <button type="button" data-pct="50" onclick="setExpress(50)">+50%</button>
+            <button type="button" data-pct="100" onclick="setExpress(100)">+100%</button>
           </div>
         </div>
-        <div>
-          <label>ملاحظات الفاتورة</label>
-          <input type="text" id="invoiceNotes" class="form-control" placeholder="أي ملاحظات..." />
-        </div>
-        <!-- Hidden amountPaid for backwards compatibility & sync -->
-        <input type="hidden" id="amountPaid" value="0" />
       </div>
 
-      <!-- Action Buttons -->
-      <div class="action-bar">
-        <button class="btn btn-success" onclick="saveInvoice()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-          حفظ
-        </button>
-        <button class="btn btn-primary" onclick="saveAndPrint()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
+      <input type="text" id="invoiceNotes" class="pos2-notes-input" placeholder="ملاحظات على الفاتورة (تُطبع على الإيصال)..." />
+
+      <!-- Totals Strip -->
+      <div class="pos2-totals">
+        <div class="pos2-tot-cell">
+          <span class="pos2-tot-lbl">القطع</span>
+          <span class="pos2-tot-val" id="totalQtyDisplay">0</span>
+        </div>
+        <div class="pos2-tot-cell">
+          <span class="pos2-tot-lbl">قبل الخصم</span>
+          <span class="pos2-tot-val" id="subtotalDisplay">0.00</span>
+        </div>
+        <div class="pos2-tot-cell">
+          <span class="pos2-tot-lbl">الخصم</span>
+          <span class="pos2-tot-val" style="color:#f87171;" id="discountDisplay">0.00</span>
+        </div>
+        <div class="pos2-tot-cell" id="expressItem" style="display:none;">
+          <span class="pos2-tot-lbl">مستعجل</span>
+          <span class="pos2-tot-val" style="color:#fbbf24;" id="expressDisplay">0.00</span>
+          <span id="expressSep" style="display:none;"></span>
+        </div>
+        <div class="pos2-tot-cell" style="align-items:flex-end;">
+          <span class="pos2-tot-lbl">الصافي المطلوب</span>
+          <span class="pos2-tot-val net" id="netTotalDisplay">0.00</span>
+        </div>
+      </div>
+
+      <!-- Main Save & Print CTAs -->
+      <div class="pos2-actions-main">
+        <button type="button" class="pos2-btn pos2-btn-print" onclick="saveAndPrint()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg>
           حفظ وطباعة
         </button>
-        <button class="btn" style="background:#111111;color:#fff;" onclick="savePrintAndWhatsApp()">
+        <button type="button" class="pos2-btn pos2-btn-wa" onclick="savePrintAndWhatsApp()">
           <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-          حفظ وطباعة وواتساب
+          طباعة وواتساب
         </button>
-        <button class="btn btn-warning" onclick="resetInvoice()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
-          جديد
-        </button>
-        <button class="btn btn-info" onclick="suspendInvoice()">
-          تعليق الفاتورة
-        </button>
-        <button class="btn" id="posActionOpenDrawerBtn" style="background:#111111;color:#fff;" onclick="handleOpenCashDrawer()" title="فتح درج النقدية (Tab)">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="4" width="20" height="16" rx="2"/><line x1="2" y1="12" x2="22" y2="12"/><circle cx="12" cy="16" r="1.5" fill="currentColor"/></svg>
-          فتح الدرج (Tab)
-        </button>
-        <button class="btn btn-danger" onclick="deleteInvoice()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg>
-          حذف
-        </button>
-        <button class="btn btn-outline" onclick="goBack()">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
-          رجوع
+        <button type="button" class="pos2-btn pos2-btn-save" onclick="saveInvoice()">
+          حفظ فقط
         </button>
       </div>
+
+      <!-- Secondary Actions -->
+      <div class="pos2-actions-sub">
+        <button type="button" class="pos2-sub-btn" onclick="suspendInvoice()">تعليق</button>
+        <button type="button" class="pos2-sub-btn" onclick="resetInvoice()">جديد</button>
+        <button type="button" class="pos2-sub-btn" id="posActionOpenDrawerBtn" onclick="handleOpenCashDrawer()">فتح الدرج</button>
+        <button type="button" class="pos2-sub-btn danger" onclick="deleteInvoice()">إلغاء</button>
+      </div>
     </div>
-  </div>
+  </aside>
+
 </div>
 
 <!-- Toast Container -->
@@ -801,7 +1070,6 @@
   </div>
 </div>
 
-<!-- Saved Invoice Success Modal -->
 <!-- Payment & Checkout Modal -->
 <div class="modal-overlay" id="checkoutModal">
   <div class="modal" style="max-width:520px;">
@@ -813,8 +1081,6 @@
       <button class="modal-close" onclick="closeModal('checkoutModal')">✕</button>
     </div>
     <div class="modal-body" style="padding:20px 24px;">
-      
-      <!-- Invoice Summary Box -->
       <div class="checkout-summary-box">
         <div>
           <div style="font-size:12px;opacity:0.8;">صافي الفاتورة المطلوب</div>
@@ -826,16 +1092,13 @@
         </div>
       </div>
 
-      <!-- Inline Validation Error -->
       <div class="checkout-err-box" id="checkoutErrorBox"></div>
 
-      <!-- Points Earn Preview -->
       <div class="checkout-earn-pill" id="checkoutEarnPreview">
         <span id="checkoutEarnText">سيكسب العميل 0 نقطة</span>
         <span id="checkoutBalText" style="font-weight:800;"></span>
       </div>
 
-      <!-- Select Tailor / Craftsman -->
       <div class="form-group mb-3">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
           ✂️ اختيار الخياط / الصنايعي المنفذ *
@@ -845,42 +1108,35 @@
         </select>
       </div>
 
-      <!-- V14 loyalty points -->
       <div class="form-group mb-3" id="checkoutPointsBox" style="display:none;">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">نقاط الولاء <span id="checkoutPointsBal" style="font-weight:400;color:var(--text-muted);"></span></label>
         <select id="checkoutRedeemSelect" class="form-control" style="height:42px;font-size:14px;" onchange="onRedeemChange()"></select>
       </div>
 
-      <!-- Payment Method Selection Cards -->
       <div class="form-group mb-3">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
           💳 طريقة الدفع *
         </label>
         <div class="pay-methods-grid">
-          <!-- Cash -->
           <div class="pay-method-card active" id="methodCard-cash" onclick="selectPaymentMethodCard('نقدي')">
             <div class="check-circle">✓</div>
             <img src="assets/pay_cash.png" alt="نقدي (كاش)" />
             <div class="method-name">نقدي (كاش)</div>
           </div>
-          <!-- Vodafone Cash -->
           <div class="pay-method-card" id="methodCard-vodafone" onclick="selectPaymentMethodCard('فودافون كاش')">
             <div class="check-circle">✓</div>
             <img src="assets/pay_vodafone.png" alt="فودافون كاش" />
             <div class="method-name">فودافون كاش</div>
           </div>
-          <!-- InstaPay -->
           <div class="pay-method-card" id="methodCard-instapay" onclick="selectPaymentMethodCard('إنستا باي')">
             <div class="check-circle">✓</div>
             <img src="assets/pay_instapay.png" alt="إنستا باي" />
             <div class="method-name">إنستا باي</div>
           </div>
         </div>
-        <!-- Hidden input storing chosen method -->
         <input type="hidden" id="selectedPaymentMethod" value="نقدي" />
       </div>
 
-      <!-- Paid Amount & Quick Buttons -->
       <div class="form-group mb-2">
         <div class="flex justify-between items-center mb-1">
           <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">المبلغ المدفوع الآن *</label>
@@ -895,7 +1151,6 @@
           <span class="currency-badge">جنيه</span>
         </div>
       </div>
-
     </div>
     <div class="modal-footer" style="padding:14px 24px;background:#f8fafc;border-top:1px solid var(--border);display:flex;justify-content:space-between;">
       <button class="btn btn-outline" onclick="closeModal('checkoutModal')">إلغاء</button>
@@ -906,10 +1161,11 @@
   </div>
 </div>
 
+<!-- Saved Invoice Success Modal -->
 <div class="modal-overlay" id="savedModal">
   <div class="modal modal-sm">
     <div class="modal-header">
-      <div class="modal-title" style="color:var(--success);"> تم حفظ الفاتورة</div>
+      <div class="modal-title" style="color:var(--success);">تم حفظ الفاتورة</div>
       <button class="modal-close" onclick="closeModal('savedModal')">✕</button>
     </div>
     <div class="modal-body" style="text-align:center;">
@@ -920,13 +1176,11 @@
     <div class="modal-footer" style="justify-content:center;gap:8px;">
       <button class="btn btn-primary" onclick="printAndReset()">طباعة وفاتورة جديدة</button>
       <button class="btn btn-success" onclick="newInvoice()">فاتورة جديدة</button>
-      <button class="btn btn-outline" id="savedModalWaBtn" onclick="sendWhatsApp()" style="background:#111111;color:#fff;border-color:#111111;">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor" style="margin-left:4px;"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-        واتساب
-      </button>
+      <button class="btn btn-outline" id="savedModalWaBtn" onclick="sendWhatsApp()" style="background:#111111;color:#fff;border-color:#111111;">واتساب</button>
     </div>
   </div>
 </div>
+
 <!-- Invoices History Modal -->
 <div class="modal-overlay" id="historyModal">
   <div class="modal modal-md">
@@ -955,13 +1209,12 @@
             <th style="padding:12px; font-size:12px; text-align:center;">إجراء</th>
           </tr>
         </thead>
-        <tbody id="historyTableBody">
-          <!-- Populated via JS -->
-        </tbody>
+        <tbody id="historyTableBody"></tbody>
       </table>
     </div>
   </div>
 </div>
+
 <!-- Suspended Invoices Modal -->
 <div class="modal-overlay" id="suspendedModal">
   <div class="modal modal-md">
@@ -980,14 +1233,13 @@
             <th style="padding:12px; font-size:12px; text-align:center;">إجراء</th>
           </tr>
         </thead>
-        <tbody id="suspendedTableBody">
-        </tbody>
+        <tbody id="suspendedTableBody"></tbody>
       </table>
     </div>
   </div>
 </div>
 
-<!-- 80mm Receipt (hidden, shown on print) -->
+<!-- Hidden legacy container -->
 <div class="receipt-print" id="receiptPrint"></div>
 
 <script src="js/shared/common.js"></script>

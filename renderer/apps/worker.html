@@ -88,7 +88,10 @@ const qs=s=>encodeURIComponent(String(s==null?'':s));
 const catsOf=()=>[...new Set(catalog.map(s=>s.category_name||'بدون تصنيف'))];
 function drawCats(){const el=$('#cats');if(!el)return;el.innerHTML=catsOf().map(c=>`<button class="${c===curCat?'on':''}" onclick="pickCat(decodeURIComponent('${qs(c)}'))">${esc(c)}</button>`).join('')||'<div class="mute">مفيش أصناف متسجلة عند صاحب المحل.</div>'}
 function pickCat(c){curCat=c;drawCats();drawSvcs()}
-function drawSvcs(){const el=$('#svcs');if(!el)return;const list=catalog.filter(s=>(s.category_name||'بدون تصنيف')===curCat);
+let svcQ='';
+function setSvcQ(v){svcQ=String(v||'').trim();drawSvcs()}
+function drawSvcs(){const el=$('#svcs');if(!el)return;
+ const list=catalog.filter(s=>(svcQ?String(s.name||'').includes(svcQ):((s.category_name||'بدون تصنيف')===curCat)));
  el.innerHTML=list.map(s=>`<button onclick="addItem(decodeURIComponent('${qs(s.name)}'))">${esc(s.name)}<span class="mute">+</span></button>`).join('')||'<div class="mute">مفيش قطع في التصنيف ده.</div>'}
 function addItem(name){const f=items.find(i=>i.service_name===name);if(f)f.quantity++;else items.push({service_name:name,quantity:1});drawPicked()}
 function changeQty(name,d){const f=items.find(i=>i.service_name===name);if(!f)return;f.quantity+=d;if(f.quantity<1)items=items.filter(i=>i!==f);drawPicked()}
@@ -103,10 +106,11 @@ async function newInv(){
     <div class="card"><label class="mute">العميل</label><select id="cu">${cs.map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?' ('+esc(c.phone)+')':''}</option>`).join('')}</select>
     <label class="mute">موعد الاستلام</label><div style="display:flex;gap:8px"><input id="pd" type="date" value="${defDate}"><input id="pt" type="time" value="${defTime}"></div>
     <label class="mute">الأولوية</label><div class="exp-toggle" id="exSeg"><button type="button" class="on" data-v="0">عادي</button><button type="button" data-v="50">⚡ مستعجل +50%</button><button type="button" data-v="100">🔥 فوري +100%</button></div></div>
-    <div class="card"><h2>القطع</h2><div class="cats" id="cats"></div><div id="svcs"></div><div id="its"></div><button class="ghost" id="add">+ قطعة مش في القائمة</button></div>
+    <div class="card"><h2>القطع</h2><input id="svcQ" placeholder="دوّر على القطعة بالاسم" oninput="setSvcQ(this.value)"><div class="cats" id="cats"></div><div id="svcs"></div><div id="its"></div><button class="ghost" id="add">+ قطعة مش في القائمة</button></div>
     <div class="card mute">الأسعار بيحددها صاحب المحل. الفاتورة هتتبعت لشاشة البيع كفاتورة معلقة.</div>
     <div class="err" id="e"></div><button id="save">حفظ وإرسال للكاشير</button>`;
   drawCats();drawSvcs();drawPicked();
+  const qEl=$('#svcQ'); if(qEl) qEl.oninput=()=>setSvcQ(qEl.value);
   document.querySelectorAll('#exSeg button').forEach(b=>b.onclick=()=>{newExp=Number(b.dataset.v)||0;document.querySelectorAll('#exSeg button').forEach(x=>x.classList.toggle('on',x===b));});
   $('#add').onclick=()=>{const n=prompt('اسم القطعة');if(n&&n.trim())addItem(n.trim())};
   $('#save').onclick=async()=>{try{if(!items.length)throw new Error('اختار قطعة واحدة على الأقل');const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:+$('#cu').value,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,$('#cu').selectedOptions[0].text)}catch(e){$('#e').textContent=e.message}};

@@ -272,6 +272,10 @@ app.whenReady().then(() => {
       } catch (e) {}
     };
     ipcMain.handle('sync:status', () => cloudSync.status());
+    ipcMain.handle('customers:releasePhone', async (_, customerId) => {
+      try { return await cloudSync.releasePhone(customerId); }
+      catch (err) { return { success: false, error: err.message }; }
+    });
     ipcMain.handle('sync:now', async () => {
       try { return { success: true, ...(await cloudSync.syncNow()) }; }
       catch (err) { return { success: false, error: err.message }; }

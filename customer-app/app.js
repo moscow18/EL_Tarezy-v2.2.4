@@ -105,22 +105,6 @@
       : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass };
     rpc(fn, args).then(function (res) {
       if (!res || res.error) { authMessage((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
-      if (res.pending) {
-        // The shop already knows this number: it has to send a code before the
-        // account exists, so nobody can claim someone else's orders.
-        codeMode = 'signup';
-        pendingPhone = phone;
-        $('forgot-panel').hidden = true;
-        $('code-panel').hidden = false;
-        $('code-panel').parentNode.classList.add('code-only');
-        $('wa-pass').parentNode.hidden = true;
-        $('wa-submit').textContent = 'افتح حسابي';
-        $('code-title').textContent = 'أكد رقمك';
-        $('code-hint').textContent = 'هيوصلك كود على واتساب من المحل. اكتبه هنا وهيتفتح حسابك على طلباتك.';
-        authMessage(res.message || 'هيوصلك كود على واتساب من المحل');
-        $('auth-msg').classList.add('info');
-        return;
-      }
       state.token = res.token;
       store('token', res.token);
       start();
@@ -672,12 +656,8 @@
         $('hero-points').textContent = ((me && me.points_balance) || 0) + ' نقطة';
         store('me', me);
         state.data.me = me;
-        // A number the shop already knows opens the account but not the orders
-        // until the WhatsApp code proves the phone. Say that, do not show a
-        // dead end that looks like "no orders".
-        var unverified = !!(me && me.unverified);
-        $('claim-banner').hidden = !unverified;
-        if (unverified) { $('claim-step1').hidden = false; $('claim-step2').hidden = true; }
+        // No code step: the account opens on the shop's own data, and what it
+        // reads is scoped to its own phone. Nothing to unlock here.
       }));
       jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); showSkel('orders', false); }));
     } else if (view === 'notifications') {
@@ -713,42 +693,6 @@
       if (view === 'points') renderPoints(load('points'));
     });
   }
-
-  // ── the number the shop knows: unlock it with the WhatsApp code ───────────
-  var claimPhone = null;
-  function claimMsg(text) {
-    var el = $('claim-msg');
-    el.hidden = !text;
-    el.textContent = text || '';
-  }
-  if ($('claim-btn')) $('claim-btn').addEventListener('click', function () {
-    var me = state.data.me || load('me');
-    claimPhone = (me && me.phone) || null;
-    if (!claimPhone) { claimMsg('مفيش رقم على الحساب، سجل خروج وادخل تاني'); return; }
-    var btn = $('claim-btn');
-    btn.disabled = true;
-    rpc('cust_request_wa_code', { p_shop: CFG.shopId, p_phone: claimPhone }).then(function (res) {
-      btn.disabled = false;
-      if (res && res.error) { claimMsg(res.error); return; }
-      $('claim-step1').hidden = true;
-      $('claim-step2').hidden = false;
-      claimMsg('لو المحل فاتح، الكود هيوصلك على واتساب خلال دقيقة. لو مجالكش، استنى المحل يفتح واطلبه تاني.');
-    }).catch(function () { btn.disabled = false; claimMsg('مفيش اتصال، جرب تاني'); });
-  });
-  if ($('claim-verify')) $('claim-verify').addEventListener('click', function () {
-    var code = ($('claim-code').value || '').replace(/[^0-9]/g, '');
-    if (code.length !== 6) { claimMsg('الكود ٦ أرقام'); return; }
-    var btn = $('claim-verify');
-    btn.disabled = true;
-    rpc('cust_verify_signup', { p_shop: CFG.shopId, p_phone: claimPhone, p_code: code }).then(function (res) {
-      btn.disabled = false;
-      if (!res || res.error) { claimMsg((res && res.error) || 'الكود غير صحيح'); return; }
-      if (res.token) { state.token = res.token; store('token', res.token); }
-      $('claim-code').value = '';
-      claimMsg('');
-      refresh();
-    }).catch(function () { btn.disabled = false; claimMsg('مفيش اتصال، جرب تاني'); });
-  });
 
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   if ($('install-btn')) $('install-btn').addEventListener('click', installApp);

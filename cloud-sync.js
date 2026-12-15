@@ -623,6 +623,23 @@ class CloudSync {
     return { sent };
   }
 
+  // A number claimed by the wrong person: the shop releases it, the customer
+  // row and its invoices stay, and the right person can register again.
+  async releasePhone(customerId) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة على الجهاز ده' };
+    const local = this.db.prepare('SELECT id, name, cloud_id FROM customers WHERE id = ?').get(Number(customerId));
+    if (!local) return { success: false, error: 'العميل غير موجود' };
+    if (!local.cloud_id) return { success: false, error: 'العميل لسه ماتزامنش مع السحابة' };
+    const cfg = this.config();
+    try {
+      const res = await this.call('shop_release_phone', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_customer: local.cloud_id });
+      if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل تحرير الرقم' };
+      return { success: true, released: !!res.released };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
   // ── backfill ──────────────────────────────────────────────────────────────
 
   backfill() {

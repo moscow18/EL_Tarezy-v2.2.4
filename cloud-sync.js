@@ -570,6 +570,7 @@ class CloudSync {
       try { await this.pullWaCodes(); } catch (e) { /* a reset code must never break the sync */ }
       try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
       try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
+      try { await this.pullExpressRequests(); } catch (e) { /* nor the express requests */ }
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
       this.backoffIndex = 0;
       this.nextAttemptAt = 0;
@@ -707,6 +708,61 @@ class CloudSync {
       const res = await this.call('shop_confirm_pay', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_invoice: invoiceCloudId });
       if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل تأكيد الدفع' };
       await this.pullPendingPayments().catch(() => {});
+      return { success: true };
+    } catch (e) { return { success: false, error: e.message }; }
+  }
+
+  // ── express requests ──────────────────────────────────────────────────────
+  // The customer asks for a rush, and the request waits for the shop. Accepting
+  // sets the premium here on the shop's own invoice and pushes the new total,
+  // so the customer's price and the shop's price are the same number.
+  async pullExpressRequests() {
+    if (!this.isEnabled()) return [];
+    const cfg = this.config();
+    this.db.exec(`CREATE TABLE IF NOT EXISTS express_waiting (
+      invoice_cloud_id TEXT PRIMARY KEY, invoice_number TEXT, customer_name TEXT,
+      customer_phone TEXT, net_total REAL, note TEXT, requested_at TEXT)`);
+    const res = await this.call('shop_pending_express', { p_shop: cfg.shop_id, p_token: cfg.sync_token });
+    if (!Array.isArray(res)) return [];
+    const ins = this.db.prepare(`INSERT OR REPLACE INTO express_waiting
+      (invoice_cloud_id, invoice_number, customer_name, customer_phone, net_total, note, requested_at)
+      VALUES (?,?,?,?,?,?,?)`);
+    this.db.transaction(() => {
+      this.db.prepare('DELETE FROM express_waiting').run();
+      for (const r of res) ins.run(r.invoice_id, r.invoice_number, r.customer_name, r.customer_phone, r.net_total, r.note, r.requested_at);
+    })();
+    return res;
+  }
+
+  expressRequests() {
+    try { return this.db.prepare('SELECT * FROM express_waiting ORDER BY requested_at').all(); }
+    catch (e) { return []; }
+  }
+
+  // Accepting or refusing. Accepting takes the percent, writes it on the local
+  // invoice (so the receipt and the totals move here too) and pushes the row.
+  async decideExpress(invoiceCloudId, accept, percent) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    const cfg = this.config();
+    try {
+      const pct = Math.max(0, Math.min(200, Number(percent) || 0));
+      const res = await this.call('shop_express_decide', {
+        p_shop: cfg.shop_id, p_token: cfg.sync_token, p_invoice: invoiceCloudId,
+        p_accept: !!accept, p_percent: pct
+      });
+      if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل تسجيل القرار' };
+      if (accept) {
+        const inv = this.db.prepare('SELECT * FROM invoices WHERE cloud_id = ?').get(invoiceCloudId);
+        if (inv) {
+          const base = Number(inv.subtotal || 0) || Number(inv.net_total || 0);
+          const net = Math.round((base * (1 + pct / 100)) * 100) / 100;
+          // The sync triggers queue this update themselves, so the cloud gets
+          // the same total the shop's own receipt now shows.
+          this.db.prepare('UPDATE invoices SET express_percent = ?, net_total = ?, remaining = MAX(0, ? - COALESCE(amount_paid,0)) WHERE id = ?')
+            .run(pct, net, net, inv.id);
+        }
+      }
+      await this.pullExpressRequests().catch(() => {});
       return { success: true };
     } catch (e) { return { success: false, error: e.message }; }
   }

@@ -62,6 +62,7 @@
       </div>
       <input class="ac-search" id="custSearch" placeholder="ابحث عن عميل بالاسم أو الموبايل..." oninput="renderSidebar()" />
       <div id="payStrip" class="pay-strip" hidden></div>
+      <div id="expStrip" class="pay-strip" hidden></div>
     </div>
     <div class="ac-list" id="list"></div>
   </div>
@@ -242,10 +243,47 @@ async function confirmPay(id) {
   else showToast('تعذر التأكيد: ' + ((r && r.error) || 'خطأ'), 'error');
 }
 
-function redraw() { loadList(); loadPayStrip(); if (cur) openT(cur, curName, curPhone); }
+// Orders where the customer asked for إكسبريس: the request is a decision for the
+// shop, not a message that sits in a chat.
+async function loadExpStrip() {
+  const box = document.getElementById('expStrip');
+  if (!box || !window.db || !window.db.expressPending) return;
+  let rows = [];
+  try { rows = (await window.db.expressPending()) || []; } catch (e) { rows = []; }
+  if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="pay-title">طلبات إكسبريس مستنية الموافقة</div>' + rows.map(r => `
+    <div class="pay-item">
+      <div><b>${esc(r.invoice_number || '')}</b> · ${esc(r.customer_name || '')}
+        <span class="mute">${esc(String(r.net_total || 0))} ج.م${r.note ? ' · ' + esc(r.note) : ''}</span></div>
+      <button class="btn btn-sm" onclick="acceptExpress('${esc(r.invoice_cloud_id)}')">موافقة</button>
+      <button class="btn btn-sm btn-outline" onclick="refuseExpress('${esc(r.invoice_cloud_id)}')">رفض</button>
+    </div>`).join('');
+}
+async function acceptExpress(id) {
+  const r = await Swal.fire({ title: 'نسبة الإكسبريس', input: 'number', inputValue: 25,
+    inputLabel: 'نسبة الزيادة على الفاتورة %', showCancelButton: true,
+    confirmButtonText: 'موافقة', cancelButtonText: 'إلغاء', confirmButtonColor: '#111111' });
+  if (!r.isConfirmed) return;
+  const pct = Number(r.value);
+  if (!(pct >= 0) || pct > 200) { showToast('النسبة غلط', 'error'); return; }
+  const res = await window.db.expressDecide(id, true, pct);
+  if (res && res.success) { showToast('تم تحويل الطلب لإكسبريس', 'success'); loadExpStrip(); }
+  else showToast('تعذر: ' + ((res && res.error) || 'خطأ'), 'error');
+}
+async function refuseExpress(id) {
+  const ok = await Swal.fire({ title: 'رفض طلب الإكسبريس؟', icon: 'question', showCancelButton: true,
+    confirmButtonText: 'رفض', cancelButtonText: 'رجوع', confirmButtonColor: '#111111' });
+  if (!ok.isConfirmed) return;
+  const res = await window.db.expressDecide(id, false, 0);
+  if (res && res.success) { showToast('تم رفض الطلب', 'success'); loadExpStrip(); }
+  else showToast('تعذر: ' + ((res && res.error) || 'خطأ'), 'error');
+}
+
+function redraw() { loadList(); loadPayStrip(); loadExpStrip(); if (cur) openT(cur, curName, curPhone); }
 if (window.cloudSync && window.cloudSync.onChange) window.cloudSync.onChange(redraw);
 
-syncAndReload(false); loadPayStrip();
+syncAndReload(false); loadPayStrip(); loadExpStrip();
 setInterval(() => syncAndReload(false), 6000);
 setInterval(() => { if (!document.hidden) redraw(); }, 3000);
 </script>

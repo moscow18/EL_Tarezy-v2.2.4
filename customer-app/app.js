@@ -437,6 +437,7 @@
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
+      expressStateHTML(o) +
       '<div class="detail-actions">' +
         (canAskExpress ? '<button class="btn exp-action-btn" id="detail-express" type="button">⚡ طلب تحويل لإكسبريس (مستعجل)</button>' : '') +
         '<button class="btn secondary" id="detail-chat" type="button">كلّم المحل</button>' +
@@ -461,17 +462,37 @@
       $('detail-express').addEventListener('click', function () {
         var btn = $('detail-express');
         btn.disabled = true;
-        var text = '⚡ أرغب في تحويل الطلب رقم ' + o.invoice_number + ' إلى إكسبريس (مستعجل)';
-        var clientId = 'exp' + Date.now() + Math.random().toString(16).slice(2);
-        call('cust_chat_send', { p_body: text, p_client_id: clientId }).then(function () {
-          setView('chat');
-        }).catch(function () {
+        call('cust_express_request', { p_invoice: o.id, p_note: null }).then(function () {
+          refresh();
+        }).catch(function (e) {
           btn.disabled = false;
-          setView('chat');
-          $('chat-text').value = text;
+          var m = $('exp-msg');
+          if (m) { m.hidden = false; m.textContent = (e && e.message) || 'حصلت مشكلة، جرب تاني'; }
         });
       });
     }
+  }
+
+  // ── what happened to the express request ─────────────────────────────────
+  // The shop answers: waiting, confirmed with its premium, or refused. The words
+  // come from the request's own timestamps, never from a guess.
+  function expressStateHTML(o) {
+    var pct = Number(o.express_percent || 0);
+    if (o.express_confirmed_at && pct > 0) {
+      return '<div class="card detail-card pay-card"><div class="pay-head pay-ok">تم تأكيد الإكسبريس</div>' +
+        '<div class="pay-note">المحل وافق على استلام الطلب مستعجل بزيادة ' + pct + '٪ على الفاتورة.</div></div>';
+    }
+    if (o.express_requested_at && !o.express_declined_at) {
+      return '<div class="card detail-card pay-card"><div class="pay-head">طلب الإكسبريس في انتظار موافقة المحل</div>' +
+        '<div class="pay-note">المحل هيرد على طلبك، وهتلاقي الرد هنا وفي الإشعارات.</div>' +
+        '<div class="pay-note" id="exp-msg" hidden></div></div>';
+    }
+    if (o.express_declined_at) {
+      return '<div class="card detail-card pay-card"><div class="pay-head">المحل رفض طلب الإكسبريس</div>' +
+        '<div class="pay-note">الطلب ماشي في موعده العادي. لو عايز تحاول تاني، اضغط الزرار تحت.</div>' +
+        '<div class="pay-note" id="exp-msg" hidden></div></div>';
+    }
+    return '<div class="pay-note" id="exp-msg" hidden></div>';
   }
 
   // ── the express payment step ──────────────────────────────────────────────

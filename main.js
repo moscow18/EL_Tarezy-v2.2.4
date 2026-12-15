@@ -283,6 +283,11 @@ app.whenReady().then(() => {
     };
     ipcMain.handle('sync:status', () => cloudSync.status());
     ipcMain.handle('pay:pending', () => cloudSync.pendingPayments());
+    ipcMain.handle('express:pending', () => cloudSync.expressRequests());
+    ipcMain.handle('express:decide', async (_, invoiceCloudId, accept, percent) => {
+      try { return await cloudSync.decideExpress(invoiceCloudId, accept, percent); }
+      catch (e) { return { success: false, error: e.message }; }
+    });
     ipcMain.handle('pay:confirm', async (_, invoiceCloudId) => {
       try { return await cloudSync.confirmPayment(invoiceCloudId); }
       catch (err) { return { success: false, error: err.message }; }

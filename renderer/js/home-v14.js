@@ -12,6 +12,13 @@ function greet() {
 function dayStr(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return getLocalISODate(d); }
 
 async function loadHomeV14() {
+  // One refresh at a time: the timer below can fire while a slow read is still
+  // running, and two runs would fight over the same elements.
+  if (window.__homeBusy) return;
+  window.__homeBusy = true;
+  try { await loadHomeV14Once(); } finally { window.__homeBusy = false; }
+}
+async function loadHomeV14Once() {
   greet();
   // hero: vs yesterday + target (target = average of last 7 days, or setting daily_sales_target)
   const t = await hqo(`SELECT COALESCE(SUM(net_total),0) s FROM invoices WHERE invoice_date=? AND is_returned=0`, [dayStr(0)]);
@@ -90,6 +97,17 @@ window.addEventListener('DOMContentLoaded', () => {
   setTimeout(loadHomeV14, 400);
   refreshAppChatBadge();
   setInterval(refreshAppChatBadge, 15000);
+  // These numbers used to be read once, 400ms after the page opened, and never
+  // again: a new invoice, a scan or a price change did not move the hero, the
+  // chart or the latest invoices until the whole window was reloaded. Re-read on
+  // a slow beat, and at once when the cloud sync says something changed. Six
+  // queries cost about 5ms on a shop with a year of history.
+  setInterval(() => { if (!document.hidden) loadHomeV14(); }, 30000);
+  try {
+    if (window.cloudSync && typeof window.cloudSync.onChange === 'function') {
+      window.cloudSync.onChange(() => { if (!document.hidden) loadHomeV14(); });
+    }
+  } catch (e) {}
   if (window.db && typeof window.db.onAppChatMessage === 'function') {
     window.db.onAppChatMessage(() => refreshAppChatBadge());
   }

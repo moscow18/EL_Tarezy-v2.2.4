@@ -1467,9 +1467,9 @@ function setupIpcHandlers(ipcMain, app) {
       return { success: true, data: rows.map(r => ({ ...r, items: it.all(r.id) })) };
     } catch (err) { return { success: false, error: err.message }; }
   });
-  ipcMain.handle('v14:craftsmanPrice', (_, id, prices) => {
+  ipcMain.handle('v14:craftsmanPrice', (_, id, prices, customerId) => {
     try {
-      const data = require('./redesign-v14').priceCraftsmanInvoice(db, id, prices || {});
+      const data = require('./redesign-v14').priceCraftsmanInvoice(db, Number(id), prices || {}, customerId);
       // The craftsman's phone shows the priced invoice without a refresh.
       try {
         const row = db.prepare('SELECT tailor_id, invoice_number FROM invoices WHERE id = ?').get(id);

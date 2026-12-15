@@ -321,7 +321,9 @@ function scanInvoice(db, qrToken) {
 
 // ─── Craftsman invoices (no prices; owner prices them) ────────────────────
 function createCraftsmanInvoice(db, tailorId, customerId, items, notes, opts = {}) {
-  if (!customerId) throw new Error('اختر العميل');
+  // The craftsman does not create customers and does not type a customer
+  // number: the shop attaches the customer when it prices the invoice.
+  if (customerId === undefined) customerId = null;
   if (!Array.isArray(items) || !items.length) throw new Error('أضف صنفا واحدا على الأقل');
   const pickupAt = (opts && opts.pickup_at) ? String(opts.pickup_at).trim() : null;
   const expressPct = (opts && Number(opts.express_percent) > 0) ? Number(opts.express_percent) : 0;
@@ -340,10 +342,17 @@ function createCraftsmanInvoice(db, tailorId, customerId, items, notes, opts = {
 }
 
 // Owner prices a craftsman invoice: becomes a normal held invoice.
-function priceCraftsmanInvoice(db, invoiceId, prices) {
+function priceCraftsmanInvoice(db, invoiceId, prices, customerId) {
   return db.transaction(() => {
-    const inv = db.prepare('SELECT id, needs_pricing FROM invoices WHERE id = ?').get(invoiceId);
+    const inv = db.prepare('SELECT id, needs_pricing, customer_id FROM invoices WHERE id = ?').get(invoiceId);
     if (!inv || !inv.needs_pricing) throw new Error('الفاتورة غير موجودة أو مسعرة بالفعل');
+    // An invoice with no customer belongs to nobody: the shop names the customer
+    // here, because the craftsman is not allowed to.
+    if (!inv.customer_id) {
+      const cid = Number(customerId) || 0;
+      if (!cid || !db.prepare('SELECT 1 FROM customers WHERE id = ?').get(cid)) throw new Error('اختر عميل الفاتورة');
+      db.prepare('UPDATE invoices SET customer_id = ? WHERE id = ?').run(cid, invoiceId);
+    }
     const items = db.prepare('SELECT id, quantity FROM invoice_items WHERE invoice_id = ?').all(invoiceId);
     let sub = 0;
     for (const it of items) {

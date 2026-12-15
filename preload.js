@@ -61,7 +61,7 @@ contextBridge.exposeInMainWorld('db', {
   tailorGrant: (id) => ipcRenderer.invoke('v14:tailorGrant', id),
   tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
   craftsmanList: () => ipcRenderer.invoke('v14:craftsmanList'),
-  craftsmanPrice: (id, prices) => ipcRenderer.invoke('v14:craftsmanPrice', id, prices),
+  craftsmanPrice: (id, prices, customerId) => ipcRenderer.invoke('v14:craftsmanPrice', id, prices, customerId),
   qrDataUrl: (id) => ipcRenderer.invoke('v14:qrDataUrl', id),
   appConfigGet: () => ipcRenderer.invoke('v14:appConfigGet'),
   appConfigSet: (c) => ipcRenderer.invoke('v14:appConfigSet', c),

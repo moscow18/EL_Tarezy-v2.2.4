@@ -71,7 +71,8 @@ async function tasks(){
         <span style="font-size:12px;font-weight:700">${esc(i.status||'')}</span>
       </div>
       ${i.pickup_at?`<div class="pickup-line${urgent?' urgent':''}"><span>📅 موعد الاستلام</span><span>${esc(fmtPickup(i.pickup_at))}</span></div>`:''}
-      <div class="mute" style="margin:6px 0">${i.items.map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
+      ${(i.customer_name||i.customer_phone)?`<div class="mute" style="margin:6px 0 2px">${esc(i.customer_name||'')}${i.customer_phone?' · '+esc(i.customer_phone):''}</div>`:''}
+      <div class="mute" style="margin:2px 0 6px">${i.items.map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
       ${i.notes?`<div class="mute" style="color:#444;margin-bottom:6px">📝 ${esc(i.notes)}</div>`:''}
       <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
     </div>`;
@@ -98,13 +99,12 @@ function changeQty(name,d){const f=items.find(i=>i.service_name===name);if(!f)re
 function drawPicked(){const el=$('#its');if(!el)return;el.innerHTML=items.length?items.map(i=>`<div class="row"><span>${esc(i.service_name)}</span><span class="qty"><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),-1)">−</button><b>${i.quantity}</b><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),1)">+</button></span></div>`).join(''):'<div class="mute">لسه مختارتش قطع.</div>'}
 async function newInv(){
   view='new';
-  const cs=await api('customers?q=');catalog=(await api('services'))||[];items=[];newExp=0;
+  catalog=(await api('services'))||[];items=[];newExp=0;
   curCat=(catalog[0]&&(catalog[0].category_name||'بدون تصنيف'))||'';
   const d=new Date(Date.now()+48*3600*1000),pad=n=>String(n).padStart(2,'0');
   const defDate=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,defTime=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
   app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>فاتورة جديدة</h1>
-    <div class="card"><label class="mute">العميل</label><select id="cu">${cs.map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?' ('+esc(c.phone)+')':''}</option>`).join('')}</select>
-    <label class="mute">موعد الاستلام</label><div style="display:flex;gap:8px"><input id="pd" type="date" value="${defDate}"><input id="pt" type="time" value="${defTime}"></div>
+    <div class="card"><label class="mute">موعد الاستلام</label><div style="display:flex;gap:8px"><input id="pd" type="date" value="${defDate}"><input id="pt" type="time" value="${defTime}"></div>
     <label class="mute">الأولوية</label><div class="exp-toggle" id="exSeg"><button type="button" class="on" data-v="0">عادي</button><button type="button" data-v="50">⚡ مستعجل +50%</button><button type="button" data-v="100">🔥 فوري +100%</button></div></div>
     <div class="card"><h2>القطع</h2><input id="svcQ" placeholder="دوّر على القطعة بالاسم" oninput="setSvcQ(this.value)"><div class="cats" id="cats"></div><div id="svcs"></div><div id="its"></div><button class="ghost" id="add">+ قطعة مش في القائمة</button></div>
     <div class="card mute">الأسعار بيحددها صاحب المحل. الفاتورة هتتبعت لشاشة البيع كفاتورة معلقة.</div>
@@ -113,7 +113,7 @@ async function newInv(){
   const qEl=$('#svcQ'); if(qEl) qEl.oninput=()=>setSvcQ(qEl.value);
   document.querySelectorAll('#exSeg button').forEach(b=>b.onclick=()=>{newExp=Number(b.dataset.v)||0;document.querySelectorAll('#exSeg button').forEach(x=>x.classList.toggle('on',x===b));});
   $('#add').onclick=()=>{const n=prompt('اسم القطعة');if(n&&n.trim())addItem(n.trim())};
-  $('#save').onclick=async()=>{try{if(!items.length)throw new Error('اختار قطعة واحدة على الأقل');const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:+$('#cu').value,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,$('#cu').selectedOptions[0].text)}catch(e){$('#e').textContent=e.message}};
+  $('#save').onclick=async()=>{try{if(!items.length)throw new Error('اختار قطعة واحدة على الأقل');const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:null,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,'')}catch(e){$('#e').textContent=e.message}};
 }
 async function scan(){
   view='scan';
@@ -154,7 +154,7 @@ async function scanDone(raw){
   const v=String(raw||'').trim();if(!v)return;
   const m=v.match(/[?&]scan=([^&\s]+)/);const q=m?decodeURIComponent(m[1]):v;
   try{const r=await api('scan',{qr:q});
-    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div></div><button onclick="tasks()">رجوع لشغلي</button>`;
+    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name||'')}${r.customer_phone?' · '+esc(r.customer_phone):''}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div></div><button onclick="tasks()">رجوع لشغلي</button>`;
     if(navigator.vibrate)navigator.vibrate(60);
   }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
 }

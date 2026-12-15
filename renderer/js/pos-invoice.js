@@ -401,7 +401,8 @@ async function openCraftsmanModal() {
   const list = r.success ? r.data : [];
   d.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-header"><div class="modal-title">فواتير الصنايعية</div><button class="modal-close" onclick="closeModal('craftsmanModal')">✕</button></div>
     <div class="modal-body">${list.map(i => `<div style="border-bottom:1px solid var(--border);padding:12px 0;">
-      <div style="display:flex;justify-content:space-between;"><b>${i.invoice_number}</b><span>${i.customer_name || '—'} · الترزي: ${i.tailor_name || '—'}</span></div>
+      <div style="display:flex;justify-content:space-between;"><b>${i.invoice_number}</b><span>${i.customer_name || 'من غير عميل'} · الترزي: ${i.tailor_name || '—'}</span></div>
+      ${i.needs_pricing && !i.customer_id ? `<select class="form-control" id="craftCust${i.id}" style="margin-top:8px;"><option value="">اختر عميل الفاتورة</option>${(window.allCustomers||[]).map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?' - '+esc(c.phone):''}</option>`).join('')}</select>` : ''}
       ${i.items.map(it => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;"><span>${it.service_name} × ${it.quantity}</span>${i.needs_pricing ? `<input type="number" min="0" class="form-control" style="width:110px;" data-price="${i.id}:${it.id}" placeholder="السعر">` : `<span>${fmt(it.sell_price)}</span>`}</div>`).join('')}
       ${i.needs_pricing ? `<button class="btn btn-sm btn-primary" onclick="saveCraftsmanPrices(${i.id})">حفظ الأسعار</button>` : `<button class="btn btn-sm btn-primary" onclick="openCraftsmanInPos(${i.id})">فتح في شاشة البيع</button>`}
     </div>`).join('') || '<div style="padding:20px;color:var(--text-muted);">لا توجد فواتير من الصنايعية</div>'}</div></div>`;
@@ -410,7 +411,9 @@ async function openCraftsmanModal() {
 async function saveCraftsmanPrices(id) {
   const prices = {};
   document.querySelectorAll(`[data-price^="${id}:"]`).forEach(el => { prices[el.dataset.price.split(':')[1]] = el.value; });
-  const r = await window.db.craftsmanPrice(id, prices);
+  const custEl = document.getElementById('craftCust' + id);
+  const customerId = custEl ? parseInt(custEl.value, 10) || 0 : null;
+  const r = await window.db.craftsmanPrice(id, prices, customerId);
   if (!r.success) { showToast(r.error, 'error'); return; }
   showToast('تم التسعير', 'success'); openCraftsmanModal();
 }

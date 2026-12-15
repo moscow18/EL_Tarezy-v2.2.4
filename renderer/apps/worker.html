@@ -6,7 +6,7 @@ const $=s=>document.querySelector(s),app=$('#app');let T=localStorage.wtoken||''
 // the installed app the page runs from https://localhost, so it needs the
 // shop's address; the first run asks for it and remembers it.
 const API=(localStorage.getItem('apiBase')||'').replace(/\/+$/,'');
-const isApp=!!(window.Capacitor&&window.Capacitor.isNativePlatform&&window.Capacitor.isNativePlatform());
+const isApp=!!(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():window.Capacitor.platform));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function fmtPickup(v){
   if(!v)return '';
@@ -21,16 +21,40 @@ function isUrgentPickup(v){
   if(isNaN(d.getTime()))return false;
   return d.getTime()-Date.now()<6*3600*1000;
 }
+// A phone that cannot reach the shop must be told so in words it can act on:
+// which address was tried, and that it has to be the same Wi-Fi.
+function netError(e){
+  const where=API||'العنوان اللي فوق';
+  if(e&&/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||'')))
+    return new Error('مش قادر أوصل للمحل على '+where+' — اتأكد إن الموبايل على نفس شبكة المحل، وإن العنوان مكتوب صح (تجيبه من شاشة المحل: زر تطبيق الصنايعي).');
+  return e;
+}
 async function api(p,body){
-  const r=await fetch(API+'/api/tailor/'+p,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:body?JSON.stringify(body):undefined});
+  let r;
+  try{ r=await fetch(API+'/api/tailor/'+p,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:body?JSON.stringify(body):undefined}); }
+  catch(e){ throw netError(e); }
   const j=await r.json().catch(()=>({}));
   if(r.status===401&&j.revoked){T='';localStorage.removeItem('wtoken');login('تم إيقاف حسابك. تواصل مع صاحب المحل.');throw new Error('revoked');}
   if(!r.ok)throw new Error(j.error||'خطأ');
   return j;
 }
 function login(msg){
-  app.innerHTML=`<h1>دخول الصنايعي</h1><div class="card"><label class="mute">الكود</label><input id="c" inputmode="numeric"><label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric"><div class="err" id="e">${esc(msg||'')}</div><button id="go">دخول</button></div>`;
-  $('#go').onclick=async()=>{try{const r=await fetch(API+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#c').value.trim(),pin:$('#p').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error);T=j.token;localStorage.wtoken=T;startStream();const q=takePending();q?scanDone(q):tasks()}catch(e){$('#e').textContent=e.message}};
+  app.innerHTML=`<h1>دخول الصنايعي</h1><div class="card"><label class="mute">الكود</label><input id="c" inputmode="numeric"><label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric"><label class="mute">عنوان جهاز المحل</label><input id="b" inputmode="url" placeholder="192.168.1.20:3737" value="${esc(API)}"><div class="mute" style="margin-top:-4px">زي 192.168.1.20:3737 — بتلاقيه في شاشة المحل من زر «تطبيق الصنايعي»</div><div class="err" id="e">${esc(msg||'')}</div><button id="go">دخول</button></div>`;
+  $('#go').onclick=async()=>{
+    const box=$('#b'); let base=(box&&box.value||'').trim();
+    if(!base){$('#e').textContent='اكتب عنوان جهاز المحل الأول';return;}
+    if(!/^https?:\/\//.test(base))base='http://'+base;
+    base=base.replace(/\/+$/,'');
+    localStorage.setItem('apiBase',base);
+    try{
+      let r;
+      try{ r=await fetch(base+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#c').value.trim(),pin:$('#p').value.trim()})}); }
+      catch(e){ throw netError(e); }
+      const j=await r.json().catch(()=>({}));
+      if(!r.ok)throw new Error(j.error||'الكود أو الرقم السري مش صح');
+      T=j.token;localStorage.wtoken=T;location.replace('/worker.html');
+    }catch(e){$('#e').textContent=e.message}
+  };
 }
 async function tasks(){
   view='tasks';

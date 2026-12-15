@@ -531,11 +531,11 @@ ipcMain.handle('print:receipt', async (_, payload) => {
   const paperMM = [58, 80, 82].includes(parseInt(payload.paperWidthMM, 10))
     ? parseInt(payload.paperWidthMM, 10)
     : 80;
-  // Standard 80/82mm thermal head printable width is 72mm; 58mm head is 48mm.
-  // Keep 1mm horizontal breathing room on each side inside a clean LTR page
-  // wrapper so RTL text never shifts left or clips on Windows 125%/150% DPI.
-  const pageW = paperMM <= 58 ? 48 : 72;
-  const contentW = paperMM <= 58 ? 46 : 70;
+  // His slip fills the paper: an 82mm roll prints on an 80mm page with 78mm of
+  // drawn content, 2mm of margin each side, the way his own printout looks.
+  // A 58mm roll keeps its 48mm head.
+  const pageW = paperMM <= 58 ? 48 : paperMM - 2;
+  const contentW = paperMM <= 58 ? 46 : pageW - 2;
   const winW = Math.round((pageW / 25.4) * 96);
 
   const fontDir = path.join(__dirname, 'renderer', 'fonts').replace(/\\/g, '/');

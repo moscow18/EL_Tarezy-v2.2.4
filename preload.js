@@ -95,6 +95,8 @@ contextBridge.exposeInMainWorld('db', {
   updateSettings: (data) => ipcRenderer.invoke('db:updateSettings', data),
   waCodeLink: (customerId) => ipcRenderer.invoke('customers:waCodeLink', customerId),
   releasePhone: (customerId) => ipcRenderer.invoke('customers:releasePhone', customerId),
+  payPending: () => ipcRenderer.invoke('pay:pending'),
+  payConfirm: (invoiceCloudId) => ipcRenderer.invoke('pay:confirm', invoiceCloudId),
   copyLogo: (sourcePath) => ipcRenderer.invoke('settings:copyLogo', sourcePath),
 
   // Backup (legacy)

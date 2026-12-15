@@ -433,6 +433,7 @@
         (due > 0 ? '<div class="dhero-due">المتبقي ' + fmtMoney(due) + '</div>' : '') +
       '</div>' +
       (isReturned(o) ? '' : '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>') +
+      payCard(o) +
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
@@ -443,6 +444,19 @@
     setView('detail');
     $('detail-back').addEventListener('click', function () { setView('orders'); });
     $('detail-chat').addEventListener('click', function () { setView('chat'); });
+    if ($('detail-paid')) {
+      $('detail-paid').addEventListener('click', function () {
+        var btn = $('detail-paid');
+        btn.disabled = true;
+        call('cust_pay_claim', { p_invoice: o.id, p_method: 'instapay' }).then(function () {
+          refresh();
+        }).catch(function (e) {
+          btn.disabled = false;
+          var m = $('pay-msg');
+          if (m) { m.hidden = false; m.textContent = (e && e.message) || 'حصلت مشكلة، جرب تاني'; }
+        });
+      });
+    }
     if ($('detail-express')) {
       $('detail-express').addEventListener('click', function () {
         var btn = $('detail-express');
@@ -458,6 +472,38 @@
         });
       });
     }
+  }
+
+  // ── the express payment step ──────────────────────────────────────────────
+  // The amount shown is the order's own total, premium included, and the address
+  // comes from the shop's setting through cust_me. Nothing here decides that
+  // money arrived: the customer says they paid, the shop confirms it.
+  function payCard(o) {
+    var shop = (state.data.me && state.data.me.shop) || {};
+    var ipa = shop.instapay_ipa || '';
+    var wallet = shop.wallet_number || '';
+    var st = String(o.pay_state || 'none');
+    if (st === 'waiting') {
+      return '<div class="card detail-card pay-card"><div class="pay-head">في انتظار تأكيد الدفع</div>' +
+        '<div class="pay-note">المحل هيراجع التحويل ويأكد الاستلام. لو حوّلت بالفعل، استنى شوية ومفيش حاجة تانية تعملها.</div></div>';
+    }
+    if (st === 'paid') {
+      return '<div class="card detail-card pay-card"><div class="pay-head pay-ok">تم استلام الدفع</div></div>';
+    }
+    if (!ipa && !wallet) return '';
+    var due = Number(o.remaining || 0);
+    var amount = due > 0 ? due : Number(o.net_total || 0);
+    if (amount <= 0) return '';
+    var lines = [];
+    if (ipa) lines.push('<div class="pay-row"><span>إنستا باي</span><b dir="ltr">' + esc(ipa) + '</b></div>');
+    if (wallet) lines.push('<div class="pay-row"><span>فودافون كاش</span><b dir="ltr">' + esc(wallet) + '</b></div>');
+    return '<div class="card detail-card pay-card">' +
+      '<div class="pay-head">ادفع ' + fmtMoney(amount) + '</div>' +
+      '<div class="pay-note">حوّل المبلغ على العنوان ده، وبعدين اضغط دفعت. المحل هو اللي بيأكد الاستلام.</div>' +
+      lines.join('') +
+      '<button class="btn" id="detail-paid" type="button">دفعت</button>' +
+      '<div class="pay-note" id="pay-msg" hidden></div>' +
+      '</div>';
   }
 
   // أرقام الفواتير لاتينية وسط كلام عربي: نخليها كتلة واحدة ما تتقسمش على سطرين

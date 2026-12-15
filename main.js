@@ -272,6 +272,11 @@ app.whenReady().then(() => {
       } catch (e) {}
     };
     ipcMain.handle('sync:status', () => cloudSync.status());
+    ipcMain.handle('pay:pending', () => cloudSync.pendingPayments());
+    ipcMain.handle('pay:confirm', async (_, invoiceCloudId) => {
+      try { return await cloudSync.confirmPayment(invoiceCloudId); }
+      catch (err) { return { success: false, error: err.message }; }
+    });
     ipcMain.handle('customers:releasePhone', async (_, customerId) => {
       try { return await cloudSync.releasePhone(customerId); }
       catch (err) { return { success: false, error: err.message }; }

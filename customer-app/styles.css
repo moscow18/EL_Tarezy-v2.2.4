@@ -614,3 +614,11 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .orow-express { border-inline-start: 3px solid #f26b3a; padding-inline-start: 10px; }
 .detail-actions { display: flex; flex-direction: column; gap: 8px; }
 .exp-action-btn { background: #f26b3a; color: #fff; border: 0; }
+/* ── express payment card (detail screen) ───────────────────────────────── */
+.pay-card{border:1px solid var(--line)}
+.pay-head{font-weight:800;font-size:17px;margin-bottom:6px}
+.pay-head.pay-ok{color:#0b7a3b}
+.pay-note{color:var(--mute);font-size:13px;line-height:1.7;margin-bottom:8px}
+.pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
+.pay-row b{font-family:monospace;font-weight:700}
+.pay-card .btn{margin-top:10px}

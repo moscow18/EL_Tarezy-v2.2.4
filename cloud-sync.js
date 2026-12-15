@@ -568,6 +568,8 @@ class CloudSync {
       }
       const pulled = await this.pull();
       try { await this.pullWaCodes(); } catch (e) { /* a reset code must never break the sync */ }
+      try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
+      try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
       this.backoffIndex = 0;
       this.nextAttemptAt = 0;
@@ -655,6 +657,58 @@ class CloudSync {
     } catch (e) {
       return { success: false, error: e.message };
     }
+  }
+
+  // ── express payments ──────────────────────────────────────────────────────
+  // The customer sends the money to the address in the shop's own settings, and
+  // the shop is the only one who can say it arrived.
+  async pushPayDetails() {
+    if (!this.isEnabled()) return { success: false };
+    const cfg = this.config();
+    let row = {};
+    try { row = this.db.prepare('SELECT instapay_ipa, wallet_number FROM company_settings WHERE id = 1').get() || {}; } catch (e) { row = {}; }
+    try {
+      const res = await this.call('shop_set_pay_details', {
+        p_shop: cfg.shop_id, p_token: cfg.sync_token,
+        p_instapay: row.instapay_ipa || '', p_wallet: row.wallet_number || ''
+      });
+      return { success: !!(res && res.ok) };
+    } catch (e) { return { success: false, error: e.message }; }
+  }
+
+  async pullPendingPayments() {
+    if (!this.isEnabled()) return [];
+    const cfg = this.config();
+    this.db.exec(`CREATE TABLE IF NOT EXISTS pay_waiting (
+      invoice_cloud_id TEXT PRIMARY KEY, invoice_number TEXT, customer_name TEXT,
+      customer_phone TEXT, net_total REAL, pay_method TEXT, pay_claimed_at TEXT)`);
+    const res = await this.call('shop_pending_payments', { p_shop: cfg.shop_id, p_token: cfg.sync_token });
+    if (!Array.isArray(res)) return [];
+    const ins = this.db.prepare(`INSERT OR REPLACE INTO pay_waiting
+      (invoice_cloud_id, invoice_number, customer_name, customer_phone, net_total, pay_method, pay_claimed_at)
+      VALUES (?,?,?,?,?,?,?)`);
+    const tx = this.db.transaction(() => {
+      this.db.prepare('DELETE FROM pay_waiting').run();
+      for (const r of res) ins.run(r.id, r.invoice_number, r.customer_name, r.customer_phone, r.net_total, r.pay_method, r.pay_claimed_at);
+    });
+    tx();
+    return res;
+  }
+
+  pendingPayments() {
+    try { return this.db.prepare('SELECT * FROM pay_waiting ORDER BY pay_claimed_at').all(); }
+    catch (e) { return []; }
+  }
+
+  async confirmPayment(invoiceCloudId) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    const cfg = this.config();
+    try {
+      const res = await this.call('shop_confirm_pay', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_invoice: invoiceCloudId });
+      if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل تأكيد الدفع' };
+      await this.pullPendingPayments().catch(() => {});
+      return { success: true };
+    } catch (e) { return { success: false, error: e.message }; }
   }
 
   // ── backfill ──────────────────────────────────────────────────────────────

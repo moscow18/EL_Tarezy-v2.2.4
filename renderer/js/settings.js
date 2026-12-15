@@ -145,7 +145,9 @@ async function loadSettings() {
 
   // Where the customer sends an express payment
   if (document.getElementById('instapayIpa')) document.getElementById('instapayIpa').value = s.instapay_ipa || '';
-  if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '';
+  // His invoice header already carries this number, so it is the default he
+  // edits rather than a blank field. Saving makes it the stored value.
+  if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '01016860665';
 
   // WhatsApp phones
   if (document.getElementById('waPhone1')) document.getElementById('waPhone1').value = s.wa_phone1 || '';

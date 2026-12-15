@@ -45,6 +45,10 @@
   .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 24px;font-weight:700;cursor:pointer;font-size:13.5px}
   .ac-send button:disabled{opacity:.4;cursor:not-allowed}
   .empty{padding:40px 20px;text-align:center;color:#9a9a9a;font-size:13px;line-height:1.8}
+  .pay-strip{margin-top:10px;background:#fff;border:1px solid #ececec;border-radius:12px;padding:10px}
+  .pay-title{font-weight:800;font-size:13px;margin-bottom:6px}
+  .pay-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f1f1f1;font-size:12.5px}
+  .pay-item .mute{color:#8a8a8a;font-weight:600;display:block}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -57,6 +61,7 @@
         <button class="ac-sync-btn" id="syncBtn" onclick="syncAndReload(true)">تحديث ↻</button>
       </div>
       <input class="ac-search" id="custSearch" placeholder="ابحث عن عميل بالاسم أو الموبايل..." oninput="renderSidebar()" />
+      <div id="payStrip" class="pay-strip" hidden></div>
     </div>
     <div class="ac-list" id="list"></div>
   </div>
@@ -212,10 +217,35 @@ if (window.db && typeof window.db.onAppChatMessage === 'function') {
 // Two ears, one screen: the shop's own database pushes a message the moment it
 // lands, and the sync's live socket pulls in what the cloud has and redraws.
 // The slow sync below is only a safety net for when that socket is down.
-function redraw() { loadList(); if (cur) openT(cur, curName, curPhone); }
+// Orders where the customer pressed دفعت: the shop is the only one who can say
+// the money arrived, so it sits above the conversations until it is confirmed.
+async function loadPayStrip() {
+  const box = document.getElementById('payStrip');
+  if (!box || !window.db || !window.db.payPending) return;
+  let rows = [];
+  try { rows = (await window.db.payPending()) || []; } catch (e) { rows = []; }
+  if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
+  box.hidden = false;
+  box.innerHTML = '<div class="pay-title">مدفوعات مستنية التأكيد</div>' + rows.map(r => `
+    <div class="pay-item">
+      <div><b>${esc(r.invoice_number || '')}</b> · ${esc(r.customer_name || '')}
+        <span class="mute">${esc(r.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي')} · ${esc(String(r.net_total || 0))} ج.م</span></div>
+      <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}')">تم استلام الدفع</button>
+    </div>`).join('');
+}
+async function confirmPay(id) {
+  const ok = await Swal.fire({ title: 'تم استلام الدفع؟', text: 'اتأكد إن التحويل وصلك فعلاً قبل التأكيد.', icon: 'question',
+    showCancelButton: true, confirmButtonText: 'تم الاستلام', cancelButtonText: 'لسه', confirmButtonColor: '#111111' });
+  if (!ok.isConfirmed) return;
+  const r = await window.db.payConfirm(id);
+  if (r && r.success) { showToast('تم تأكيد استلام الدفع', 'success'); loadPayStrip(); }
+  else showToast('تعذر التأكيد: ' + ((r && r.error) || 'خطأ'), 'error');
+}
+
+function redraw() { loadList(); loadPayStrip(); if (cur) openT(cur, curName, curPhone); }
 if (window.cloudSync && window.cloudSync.onChange) window.cloudSync.onChange(redraw);
 
-syncAndReload(false);
+syncAndReload(false); loadPayStrip();
 setInterval(() => syncAndReload(false), 6000);
 setInterval(() => { if (!document.hidden) redraw(); }, 3000);
 </script>

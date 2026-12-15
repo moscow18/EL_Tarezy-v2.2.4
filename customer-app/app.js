@@ -524,7 +524,7 @@
     var amount = due > 0 ? due : Number(o.net_total || 0);
     if (amount <= 0) return '';
     var lines = [];
-    if (ipa) lines.push('<div class="pay-row"><span>إنستا باي</span><b dir="ltr">' + esc(ipa) + '</b></div>');
+    if (ipa) lines.push('<div class="pay-row"><span><img class="pay-method-logo" src="instapay-wordmark.png" alt="InstaPay">إنستا باي</span><b dir="ltr">' + esc(ipa) + '</b></div>');
     if (wallet) lines.push('<div class="pay-row"><span>فودافون كاش</span><b dir="ltr">' + esc(wallet) + '</b></div>');
     return '<div class="card detail-card pay-card">' +
       '<div class="pay-head">ادفع ' + fmtMoney(amount) + '</div>' +

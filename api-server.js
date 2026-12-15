@@ -21,12 +21,35 @@ function readBody(req) {
 }
 const bearer = req => (req.headers.authorization || '').replace(/^Bearer /, '');
 
-function qrSvg(res, row) {
+// A printed QR carries a URL so any phone camera can open it: browsers refuse
+// the camera on a plain-http page, so a bare token cannot be scanned by the
+// phone's own camera app. Scanners strip the URL back to the token.
+function qrPayload(token, origin) {
+  return origin ? origin + '/worker.html?scan=' + encodeURIComponent(token) : token;
+}
+function tokenFromQr(raw) {
+  const v = String(raw || '').trim();
+  const m = v.match(/[?&]scan=([^&\s]+)/);
+  return m ? decodeURIComponent(m[1]) : v;
+}
+function qrSvg(res, row, origin) {
   if (!row || !row.qr_token) return send(res, 404, { error: 'not found' });
-  require('qrcode').toString(row.qr_token, { type: 'svg', margin: 1 }, (err, svg) => {
+  require('qrcode').toString(qrPayload(row.qr_token, origin), { type: 'svg', margin: 1 }, (err, svg) => {
     if (err) return send(res, 500, { error: 'qr' });
     res.writeHead(200, { 'Content-Type': 'image/svg+xml', 'Cache-Control': 'no-store' }); res.end(svg);
   });
+}
+
+// Live pushes to the craftsman app on the shop LAN. One Set per tailor, keyed
+// by the tailor's id, so a phone that is closed costs nothing and a phone that
+// is open hears about a new task or a priced invoice without pulling.
+const tailorStreams = new Map();
+function pushTailor(tailorId, event, data) {
+  const set = tailorStreams.get(Number(tailorId));
+  if (!set || !set.size) return 0;
+  const frame = 'event: ' + event + '\ndata: ' + JSON.stringify(data || {}) + '\n\n';
+  for (const res of set) { try { res.write(frame); } catch (e) { set.delete(res); } }
+  return set.size;
 }
 
 function createHandler(db, opts = {}) {
@@ -61,11 +84,26 @@ function createHandler(db, opts = {}) {
         if (!r) { fail(key); return send(res, 401, { error: 'الكود أو الرقم السري غير صحيح' }); }
         return send(res, 200, r);
       }
+      if (p === '/api/tailor/stream') {
+        // EventSource cannot set a header, so the token rides in the query. This
+        // is checked before the bearer guard below for that reason.
+        const st = v14.tailorFromToken(db, url.searchParams.get('token') || '');
+        if (!st) return send(res, 401, { error: 'الوصول غير مسموح', revoked: true });
+        res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
+        res.write('retry: 4000\n\n');
+        const set = tailorStreams.get(Number(st.id)) || new Set();
+        set.add(res); tailorStreams.set(Number(st.id), set);
+        const hb = setInterval(() => { try { res.write(': ping\n\n'); } catch (e) {} }, 25000);
+        const done = () => { clearInterval(hb); set.delete(res); if (!set.size) tailorStreams.delete(Number(st.id)); };
+        req.on('close', done); res.on('close', done);
+        return;
+      }
       if (p.startsWith('/api/tailor/')) {
         const t = v14.tailorFromToken(db, bearer(req));
         if (!t) return send(res, 401, { error: 'الوصول غير مسموح', revoked: true });
         if (p === '/api/tailor/me') return send(res, 200, t);
-        if (p === '/api/tailor/qrsvg') return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND tailor_id=?').get(Number(url.searchParams.get('invoice')), t.id));
+        const origin = 'http://' + (req.headers.host || 'localhost:3737');
+        if (p === '/api/tailor/qrsvg') return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND tailor_id=?').get(Number(url.searchParams.get('invoice')), t.id), origin);
         if (p === '/api/tailor/tasks') {
           // No prices are ever returned to the craftsman.
           // Order: active work first -> Express (higher % first) -> earliest pickup_at -> oldest id.
@@ -97,24 +135,29 @@ function createHandler(db, opts = {}) {
             .all('%' + (url.searchParams.get('q') || '') + '%', '%' + (url.searchParams.get('q') || '') + '%'));
         }
         if (p === '/api/tailor/services') {
-          return send(res, 200, db.prepare('SELECT id, name FROM services ORDER BY name LIMIT 300').all());
+          return send(res, 200, db.prepare(`SELECT s.id, s.name, coalesce(c.name, '') AS category_name
+            FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
+            ORDER BY coalesce(c.name, ''), s.name LIMIT 500`).all());
         }
         if (p === '/api/tailor/invoice' && req.method === 'POST') {
-          return send(res, 200, v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes, {
+          const created = v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes, {
             pickup_at: body.pickup_at || null,
             express_percent: Number(body.express_percent) || 0
-          }));
+          });
+          pushTailor(t.id, 'invoice', { invoice_number: created && created.invoiceNumber });
+          return send(res, 200, created);
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {
           // Step 1: verify the invoice/customer match. Nothing changes yet.
           const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, c.name customer_name FROM invoices i
-            LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(String(body.qr || ''), t.id);
+            LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(tokenFromQr(body.qr), t.id);
           if (!inv) return send(res, 404, { error: 'QR غير مطابق لفاتورة هذا الصنايعي' });
           if (body.customer_id && Number(body.customer_id) !== inv.customer_id) return send(res, 409, { error: 'العميل لا يطابق الفاتورة' });
           // Step 2: scan moves the order to waiting for pickup.
-          const r = v14.scanInvoice(db, String(body.qr));
+          const r = v14.scanInvoice(db, tokenFromQr(body.qr));
           let notified = false;
           if (!r.alreadyReady) { v14.notifyReady(db, r.id); notified = true; onNotify(r); }
+          pushTailor(t.id, 'scan', { invoice_number: r.invoice_number, status: r.status });
           return send(res, 200, { invoice_number: r.invoice_number, customer_name: r.customer_name, status: r.status, notified });
         }
         return send(res, 404, { error: 'not found' });
@@ -175,4 +218,4 @@ function startApiServer(db, opts = {}) {
   server.listen(opts.port || 3737, opts.host || '0.0.0.0');
   return server;
 }
-module.exports = { createHandler, startApiServer };
+module.exports = { createHandler, startApiServer, pushTailor };

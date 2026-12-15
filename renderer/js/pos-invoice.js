@@ -1216,37 +1216,39 @@ async function sendWhatsAppFromHistory(inv) {
 
 // ─── Print Receipt ────────────────────────────────────────────────────────────
 function buildReceiptHTML(inv) {
-  const itemsList = inv.items || invoiceItems;
-  const itemsRows = itemsList.map((item, i) => `
-    <tr style="border-bottom:1px dotted #555;">
-      <td style="padding:2px 1px;font-weight:700;">${i + 1}</td>
-      <td style="padding:2px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
-      <td style="text-align:center;padding:2px 1px;font-weight:700;">${item.quantity}</td>
-      <td style="text-align:center;padding:2px 1px;font-weight:600;">${fmt(item.sell_price)}</td>
-      <td style="text-align:center;padding:2px 1px;font-weight:700;">${fmt(item.total)}</td>
+  const cur = settings.currency || 'جنيه';
+  const itemsRows = (inv.items||invoiceItems).map((item,i)=>`
+    <tr>
+      <td style="border:1px solid #000;padding:3px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
+      <td style="border:1px solid #000;text-align:center;padding:3px 2px;font-weight:700;">${item.quantity}</td>
+      <td style="border:1px solid #000;text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.sell_price)}</td>
+      <td style="border:1px solid #000;text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.total)}</td>
     </tr>
   `).join('');
 
   const invNum = inv.invoiceNumber || inv.invoice_number || currentInvoiceNumber;
-  const date = inv.invoice_date || new Date().toLocaleDateString('ar-EG-u-nu-latn');
+  const rawDate = inv.invoice_date || inv.created_at || new Date().toISOString();
+  const d = new Date(String(rawDate).length <= 10 ? rawDate + 'T' + (inv.invoice_time || '00:00') : rawDate);
+  const date = isNaN(d) ? String(rawDate) : d.toLocaleDateString('ar-EG-u-nu-latn');
+  const time = inv.invoice_time || (isNaN(d) ? '' : d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
   const pickupAt = inv.pickup_at || (typeof readPickupAt === 'function' ? readPickupAt() : null);
-  const pickupHTML = pickupAt ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الاستلام:</span><span style="font-weight:700;">${fmtPickup(pickupAt)}</span></div>` : '';
-  const subtotalNum = Number(inv.subtotal || 0);
-  const discountNum = Number(inv.discount_amount || 0) + Number(inv.loyalty_discount || 0);
-  const subtotal = fmt(subtotalNum);
-  const discount = fmt(discountNum);
-  const net = fmt(inv.net_total || 0);
-  const cur = settings.currency || 'ج.م';
+
+  const row = (label, value, strong) => `<div style="display:flex;justify-content:space-between;margin-bottom:2px;"><span>${label}</span><span style="font-weight:${strong?'900':'700'};">${value}</span></div>`;
+
+  // Express invoices carry a plain English label at the top. No percentage and
+  // no surcharge line: the total already includes the increase.
   const expressLabel = Number(inv.express_percent || 0) > 0
-    ? `<div style="text-align:center;font-size:12px;font-weight:700;letter-spacing:2px;border:1.5px solid #000;padding:1px 6px;margin:2px auto;display:inline-block;">EXPRESS · مستعجل</div>` : '';
-  const paid = fmt(inv.amount_paid || 0);
-  const remaining = fmt(inv.remaining || 0);
-  const totalQty = itemsList.reduce((s, i) => s + Number(i.quantity || 1), 0);
+    ? `<div style="text-align:center;font-size:14px;font-weight:900;letter-spacing:3px;margin:2px 0 3px;">EXPRESS</div>` : '';
 
   const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
-  const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:2px;"><img src="${safeLogo}" style="max-width:75%;max-height:50px;object-fit:contain;"></div>` : '';
-  const contactParts = [settings.address, settings.phone].filter(Boolean);
-  const contactHTML = contactParts.length ? `<div style="text-align:center;font-size:9.5px;font-weight:600;line-height:1.25;margin-bottom:2px;">${contactParts.join(' · ')}</div>` : '';
+  const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:3px;"><img src="${safeLogo}" style="width:100%;max-height:120px;object-fit:contain;"></div>` : '';
+
+  // The header reads like his own invoice: the Arabic name big, the English
+  // name under it, then the shop, the branch address and the phones.
+  const nameAr = (settings.company_name && /[\u0600-\u06FF]/.test(settings.company_name)) ? settings.company_name : 'الترزي';
+  const phones = [...new Set([settings.phone, settings.wa_phone1, settings.wa_phone2].map(x => (x || '').trim()).filter(Boolean))];
+  const addressHTML = settings.address ? `<div style="text-align:center;font-size:11px;margin-bottom:1px;">${settings.address}</div>` : '';
+  const phonesHTML = phones.length ? `<div style="text-align:center;font-size:11px;margin-bottom:1px;">ت: ${phones.join(' - ')}</div>` : '';
 
   const tailorSelect = document.getElementById('checkoutTailorSelect') || document.getElementById('tailorSelect');
   const custSelect = document.getElementById('customerSelect');
@@ -1258,7 +1260,7 @@ function buildReceiptHTML(inv) {
   if (!tailorName && tailorSelect && tailorSelect.selectedIndex >= 0) {
     tailorName = tailorSelect.options[tailorSelect.selectedIndex]?.text;
   }
-  const hasTailor = settings.show_tailor_name && tailorName && tailorName !== 'اختر الخياط...' && tailorName !== 'بدون خياط' && !tailorName.includes('--');
+  const tailorHTML = (settings.show_tailor_name && tailorName && tailorName !== 'اختر الخياط...' && tailorName !== 'بدون خياط' && !tailorName.includes('--')) ? row('الخياط', tailorName) : '';
 
   let custName = 'عميل نقدي';
   let custPhone = '';
@@ -1272,74 +1274,79 @@ function buildReceiptHTML(inv) {
     const c = window.allCustomers.find(x => x.id == custSelect.value);
     if (c) { custName = c.name; custPhone = c.phone || ''; }
   }
-  const hasPhone = custPhone && custPhone !== 'null' && custPhone !== '';
-  const custLineHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>العميل: <b>${custName}</b></span>${hasPhone ? `<span dir="ltr" style="font-weight:600;">${custPhone}</span>` : ''}</div>`;
-  const tailorHTML = hasTailor ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الخياط:</span><span style="font-weight:700;">${tailorName}</span></div>` : '';
+  const custPhoneHTML = (custPhone && custPhone !== 'null') ? row('تليفون', custPhone) : '';
 
-  const notesStr = inv.notes || (document.getElementById('invoiceNotes') && document.getElementById('invoiceNotes').value) || '';
-  const invoiceNotesHTML = notesStr ? `<div style="margin-top:3px;font-size:10px;font-weight:600;border:1px dashed #000;padding:2px 4px;line-height:1.25;">ملاحظات: ${notesStr}</div>` : '';
-  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:9.5px;margin-top:1px;font-weight:600;">${settings.receipt_notes}</div>` : '';
-
-  const discountRowHTML = discountNum > 0
-    ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الإجمالي: ${subtotal}</span><span>الخصم: -${discount}</span></div>`
-    : '';
+  const notesStr = inv.notes || (document.getElementById('invoiceNotes') ? document.getElementById('invoiceNotes').value : '') || '';
+  const invoiceNotesHTML = notesStr ? `<div style="margin-top:4px;font-size:11px;border:1px dashed #000;padding:3px;">ملاحظات: ${notesStr}</div>` : '';
+  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:11px;margin-top:3px;">${settings.receipt_notes}</div>` : '';
 
   const receiptContent = `
     <div class="receipt" style="
       width:62mm;
       box-sizing:border-box;
-      font-family:'IBM Plex Sans Arabic','Tahoma',Arial,sans-serif;
-      font-size:10.5px;
-      font-weight:600;
-      line-height:1.28;
+      font-family:'Cairo',Arial,sans-serif;
+      font-size:12px;
+      font-weight:700;
       color:#000;
       direction:rtl;
-      padding:1mm 2mm;
+      padding:2mm;
       margin:0 auto;
       -webkit-print-color-adjust:exact;
       print-color-adjust:exact;
     ">
       ${logoHTML}
-      <div style="text-align:center;font-size:15px;font-weight:700;line-height:1.15;margin-bottom:1px;">${settings.company_name || 'EL-Tarzy'}</div>
-      ${expressLabel ? `<div style="text-align:center;">${expressLabel}</div>` : ''}
-      ${contactHTML}
-      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>فاتورة: <b dir="ltr">${invNum}</b></span><span>${date}</span></div>
-      ${pickupHTML}
-      ${custLineHTML}
+      <div style="text-align:center;font-size:22px;font-weight:900;line-height:1.15;">${nameAr}</div>
+      <div style="text-align:center;font-size:12px;font-weight:700;letter-spacing:1.5px;">EL-Tarzy</div>
+      <div style="text-align:center;font-size:11px;margin-bottom:2px;">محل الترزي</div>
+      ${expressLabel}
+      ${addressHTML}
+      ${phonesHTML}
+      <div style="border-top:1px dashed #000;margin:4px 0;"></div>
+      ${row('رقم الفاتورة', invNum, true)}
+      ${row('التاريخ', date)}
+      ${time ? row('الوقت', time) : ''}
+      ${row('العميل', custName)}
+      ${custPhoneHTML}
       ${tailorHTML}
-      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
-      <table style="width:100%;border-collapse:collapse;font-size:10px;font-weight:600;table-layout:fixed;line-height:1.22;">
-        <colgroup>
-          <col style="width:8%;">
-          <col style="width:42%;">
-          <col style="width:11%;">
-          <col style="width:18%;">
-          <col style="width:21%;">
-        </colgroup>
-        <thead><tr style="border-bottom:1.5px solid #000;">
-          <th style="text-align:right;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">#</th>
-          <th style="text-align:right;padding:2px 2px;font-weight:700;background:#fff !important;color:#000 !important;">الصنف</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">ك</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">سعر</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">إجمالي</th>
+      ${pickupAt ? row('موعد الاستلام', fmtPickup(pickupAt), true) : ''}
+      <div style="border-top:1px dashed #000;margin:4px 0;"></div>
+      <table style="width:100%;border-collapse:collapse;font-size:11px;font-weight:700;table-layout:fixed;">
+        <colgroup><col style="width:40%;"><col style="width:14%;"><col style="width:21%;"><col style="width:25%;"></colgroup>
+        <thead><tr>
+          <th style="border:1px solid #000;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">الصنف</th>
+          <th style="border:1px solid #000;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">الكمية</th>
+          <th style="border:1px solid #000;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">السعر</th>
+          <th style="border:1px solid #000;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">الإجمالي</th>
         </tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
-      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
-      ${discountRowHTML}
-      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;margin:2px 0;">
-        <span>الصافي (${totalQty} ق):</span><span>${net} ${cur}</span>
-      </div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>المدفوع: <b>${paid}</b></span><span>الباقي: <b>${remaining} ${cur}</b></span></div>
+      <div style="border-top:1px solid #000;margin:4px 0 3px;"></div>
+      ${row('الخصم', `${fmt(Number(inv.discount_amount||0) + Number(inv.loyalty_discount||0))} ${cur}`)}
+      ${row('الصافي', `${fmt(inv.net_total||0)} ${cur}`, true)}
+      ${row('المدفوع', `${fmt(inv.amount_paid||0)} ${cur}`)}
+      ${row('المتبقي', `${fmt(inv.remaining||0)} ${cur}`, true)}
       ${invoiceNotesHTML}
-      ${inv.qrDataUrl ? `<div style="text-align:center;margin:3px 0 2px;"><img src="${inv.qrDataUrl}" style="width:64px;height:64px;display:block;margin:0 auto;"></div>` : ''}
-      <div style="border-top:1px dashed #000;margin:3px 0 2px;"></div>
-      <div style="text-align:center;font-weight:700;font-size:10.5px;">${settings.receipt_footer || 'شكراً لزيارتكم'}</div>
+      <div style="border-top:1px dashed #000;margin:5px 0 3px;"></div>
+      <div style="text-align:center;font-weight:900;font-size:12px;">${settings.receipt_footer||'شكراً لزيارتكم'}</div>
+      <div style="text-align:center;font-size:10px;margin-top:1px;">برجاء الاحتفاظ بالفاتورة لاستلام الطلب</div>
       ${settingsNotesHTML}
+      ${inv.qrDataUrl ? `<div style="text-align:center;margin-top:4px;"><img src="${inv.qrDataUrl}" style="width:38mm;height:38mm;display:block;margin:0 auto;"></div>` : ''}
     </div>`;
 
   return receiptContent;
+}
+
+// Height of the receipt in millimetres, measured in the same 66mm column the
+// print stylesheet uses. The printer page is cut to this height, so a short
+// receipt prints one short slip instead of a long strip with a repeat on it.
+function measureReceiptMM(html) {
+  const box = document.createElement('div');
+  box.style.cssText = 'position:absolute;left:-10000px;top:0;width:66mm;direction:rtl;font-family:Cairo,Arial,sans-serif;';
+  box.innerHTML = html;
+  document.body.appendChild(box);
+  const mm = box.getBoundingClientRect().height / (96 / 25.4);
+  box.remove();
+  return mm;
 }
 
 async function reversePaymentPrompt(invoiceId, amountPaid) {
@@ -1384,22 +1391,28 @@ async function directPrintReceipt(withWhatsApp = false) {
       amount_paid: parseFloat(document.getElementById('amountPaid').value) || 0,
       remaining: parseFloat(document.getElementById('remainingDisplay').textContent) || 0
     };
+    if (window._printInFlight) return;   // one slip per invoice, never two
+    window._printInFlight = true;
     const receiptHTML = buildReceiptHTML(inv);
     document.getElementById('receiptPrint').innerHTML = receiptHTML;
-    
-    // Print directly
+
+    // Print directly. The page is cut to the receipt's own height so the roll
+    // feeds one slip, not a 297mm strip with a second copy on it.
     await new Promise(r => setTimeout(r, 120));
-    await window.electron.print();
+    const mm = Math.ceil(measureReceiptMM(receiptHTML)) + 4;
+    await window.electron.print({ pageSize: { width: 80000, height: Math.max(60000, Math.min(400000, mm * 1000)) } });
     await new Promise(r => setTimeout(r, 500));
-    
+
     if (withWhatsApp) {
       await sendWhatsApp();
     }
-    
+
     // Start fresh invoice after direct printing/messaging
     newInvoice();
   } catch (err) {
     showToast('حدث خطأ في الطباعة: ' + err.message, 'error');
+  } finally {
+    window._printInFlight = false;
   }
 }
 

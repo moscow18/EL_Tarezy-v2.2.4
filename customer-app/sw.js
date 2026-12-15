@@ -4,7 +4,7 @@
 var VERSION = '35';
 var CACHE = 'eltarzy-shell-v' + VERSION;
 var SHELL = ['./', './index.html',
-  './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './config.js?v=' + VERSION,
+  './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './realtime.js?v=' + VERSION, './config.js?v=' + VERSION,
   './manifest.webmanifest', './logo-mark.png?v=' + VERSION, './fonts/fonts.css?v=' + VERSION,
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 

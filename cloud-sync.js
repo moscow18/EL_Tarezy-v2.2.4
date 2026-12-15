@@ -464,6 +464,92 @@ class CloudSync {
     return { pulled: (res.customers || []).length + (res.app_chat || []).length };
   }
 
+  // ── live channel ─────────────────────────────────────────────────────────
+  // One socket per shop. The shop hears a customer's message the moment the
+  // app sends it (instead of waiting for the timer), and tells the app when the
+  // shop changes something. If the socket cannot be reached the timer below
+  // still syncs, so nothing depends on it.
+  liveTopic() {
+    const cfg = this.config();
+    return cfg.shop_id ? 'realtime:shop:' + cfg.shop_id : null;
+  }
+
+  startLive() {
+    if (this.ws || !this.isEnabled()) return;
+    const cfg = this.config();
+    if (!cfg.cloud_url || !cfg.anon_key || !cfg.shop_id) return;
+    let WebSocket;
+    try { WebSocket = require('ws'); } catch (e) { return; }
+    const base = String(cfg.cloud_url).replace(/^http/, 'ws').replace(/\/+$/, '');
+    const topic = this.liveTopic();
+    let ref = 0;
+    let ws;
+    try { ws = new WebSocket(base + '/realtime/v1/websocket?apikey=' + encodeURIComponent(cfg.anon_key) + '&vsn=1.0.0'); }
+    catch (e) { return; }
+    this.ws = ws;
+    ws.on('open', () => {
+      try {
+        ws.send(JSON.stringify({
+          topic, event: 'phx_join', ref: String(++ref),
+          payload: {
+            config: { broadcast: { self: false, ack: false }, presence: { key: '' }, postgres_changes: [] },
+            private: false, access_token: cfg.anon_key
+          }
+        }));
+      } catch (e) {}
+      this.heartbeat = setInterval(() => {
+        try { ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); } catch (e) {}
+      }, 25000);
+      if (this.heartbeat.unref) this.heartbeat.unref();
+    });
+    ws.on('message', (raw) => {
+      let msg; try { msg = JSON.parse(String(raw)); } catch (e) { return; }
+      if (msg.event !== 'broadcast') return;
+      const payload = (msg.payload && msg.payload.payload) || {};
+      try { if (this.onLiveChange) this.onLiveChange(payload); } catch (e) {}
+      // Something changed in the cloud: pull it now rather than on the timer.
+      this.kick(400);
+    });
+    const drop = () => {
+      if (this.heartbeat) { clearInterval(this.heartbeat); this.heartbeat = null; }
+      if (this.ws === ws) this.ws = null;
+      if (this.liveRetry) return;
+      this.liveRetry = setTimeout(() => { this.liveRetry = null; this.startLive(); }, 5000);
+      if (this.liveRetry.unref) this.liveRetry.unref();
+    };
+    ws.on('close', drop);
+    ws.on('error', () => { try { ws.close(); } catch (e) {} });
+  }
+
+  stopLive() {
+    if (this.heartbeat) { clearInterval(this.heartbeat); this.heartbeat = null; }
+    if (this.liveRetry) { clearTimeout(this.liveRetry); this.liveRetry = null; }
+    const ws = this.ws; this.ws = null;
+    if (ws) { try { ws.close(); } catch (e) {} }
+  }
+
+  // A pull now instead of at the next tick, coalesced so a burst is one pull.
+  kick(ms) {
+    if (this.kickTimer) return;
+    this.kickTimer = setTimeout(() => { this.kickTimer = null; this.tick(); }, ms || 400);
+    if (this.kickTimer.unref) this.kickTimer.unref();
+  }
+
+  // Tell the customer app something changed. Only a hint: the app re-reads its
+  // own data through the shop's functions. Returns false when the socket is
+  // down, which is not an error, the app catches up when it next opens.
+  broadcast(kind) {
+    const ws = this.ws;
+    if (!ws || ws.readyState !== 1) return false;
+    try {
+      ws.send(JSON.stringify({
+        topic: this.liveTopic(), event: 'broadcast', ref: 'b' + Date.now(),
+        payload: { type: 'broadcast', event: 'change', payload: { kind: kind || 'change' } }
+      }));
+      return true;
+    } catch (e) { return false; }
+  }
+
   // ── one pass ──────────────────────────────────────────────────────────────
 
   async syncNow() {
@@ -485,6 +571,7 @@ class CloudSync {
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
       this.backoffIndex = 0;
       this.nextAttemptAt = 0;
+      if (pushed > 0 || pulled.pulled > 0) { this.broadcast('change'); }
       return { pushed, pulled: pulled.pulled };
     } catch (err) {
       const message = err && err.message ? err.message : String(err);
@@ -564,6 +651,7 @@ class CloudSync {
 
   start() {
     if (this.timer) return;
+    this.startLive();
     this.timer = setInterval(() => this.tick(), this.intervalMs);
     if (this.timer.unref) this.timer.unref();
     const kick = setTimeout(() => this.tick(), 5000);
@@ -573,6 +661,7 @@ class CloudSync {
   stop() {
     if (this.timer) clearInterval(this.timer);
     this.timer = null;
+    this.stopLive();
   }
 }
 

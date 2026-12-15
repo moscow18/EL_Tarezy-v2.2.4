@@ -22,9 +22,19 @@ server.listen(0, async () => {
     const inv = await call('POST', '/api/tailor/invoice', { customer_id: cust, items: [{ service_name: 'تفصيل بدلة', quantity: 1 }] }, tk); assert.strictEqual(inv.s, 200);
     const svg = await new Promise(ok=>http.get({port:server.address().port,path:'/api/tailor/qrsvg?invoice='+inv.j.invoiceId,headers:{Authorization:'Bearer '+tk}},r=>{let d='';r.on('data',c=>d+=c);r.on('end',()=>ok(d))})); assert.ok(svg.includes('<svg'));
     const pg = await new Promise(ok=>http.get({port:server.address().port,path:'/worker.html'},r=>ok(r.statusCode))); assert.strictEqual(pg,200);
-    for (const f of ['/manifest-worker.webmanifest','/manifest-customer.webmanifest','/sw.js','/icon-worker-512.png','/install.js']) {
+    for (const f of ['/manifest-worker.webmanifest','/manifest-customer.webmanifest','/sw.js','/icon-worker-512.png','/install.js','/jsQR.js','/app.css']) {
       const code = await new Promise(ok=>http.get({port:server.address().port,path:f},r=>{r.resume();ok(r.statusCode)})); assert.strictEqual(code,200,f);
     }
+    // The craftsman picks from the shop's own catalog, grouped by category, and
+    // never sees a price.
+    db.prepare("INSERT INTO service_categories (name) VALUES ('بنطلون')").run();
+    const catId = db.prepare("SELECT id FROM service_categories WHERE name='بنطلون'").get().id;
+    db.prepare("INSERT INTO services (name, category_id) VALUES ('تقصير بنطلون', ?)").run(catId);
+    const svc = await call('GET', '/api/tailor/services', null, tk);
+    assert.strictEqual(svc.s, 200);
+    const shorts = svc.j.find(x => x.name === 'تقصير بنطلون');
+    assert.ok(shorts && shorts.category_name === 'بنطلون', 'services must carry their category: ' + JSON.stringify(svc.j).slice(0, 200));
+    assert.ok(!JSON.stringify(svc.j).includes('sell_price') && !JSON.stringify(svc.j).includes('price'), 'services must not leak a price');
     const tasks = await call('GET', '/api/tailor/tasks', null, tk); assert.ok(!JSON.stringify(tasks.j).includes('net_total') && !JSON.stringify(tasks.j).includes('sell_price'));
     const row = db.prepare('SELECT * FROM invoices WHERE id=?').get(inv.j.invoiceId); assert.strictEqual(row.needs_pricing, 1); assert.strictEqual(row.tailor_id, emp);
     const item = db.prepare('SELECT id FROM invoice_items WHERE invoice_id=?').get(inv.j.invoiceId);
@@ -33,7 +43,13 @@ server.listen(0, async () => {
     const su = await call('POST', '/api/customer/signup', { name: 'x', phone: '01012345678', password: '1234' }); assert.strictEqual(su.s, 200);
     // wrong customer scan rejected
     assert.strictEqual((await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: 9999 }, tk)).s, 409);
-    const sc = await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: cust }, tk); assert.strictEqual(sc.j.status, 'جاهز للاستلام'); assert.strictEqual(sc.j.notified, true);
+    // The printed QR carries a URL, so the phone's own camera opens it; the
+    // scanner still has to accept that form.
+    const scanned = await call('POST', '/api/tailor/scan', { qr: 'http://192.168.1.9:3737/worker.html?scan=' + encodeURIComponent(row.qr_token), customer_id: cust }, tk);
+    assert.strictEqual(scanned.s, 200, 'a URL-shaped QR must scan: ' + JSON.stringify(scanned.j));
+    assert.strictEqual(scanned.j.status, 'جاهز للاستلام');
+    assert.strictEqual(scanned.j.notified, true, 'the URL-shaped scan must notify the customer');
+    const sc = await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: cust }, tk); assert.strictEqual(sc.j.status, 'جاهز للاستلام'); assert.strictEqual(sc.j.notified, false);
     assert.strictEqual((await call('POST', '/api/tailor/scan', { qr: row.qr_token }, tk)).j.notified, false);
     const notes = await call('POST', '/api/customer/notifications', {}, su.j.token); assert.strictEqual(notes.j.length, 1);
     const ords = await call('GET', '/api/customer/orders', null, su.j.token); assert.strictEqual(ords.j.length, 1); assert.ok(ords.j[0].tailor_name);

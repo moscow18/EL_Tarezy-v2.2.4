@@ -1461,7 +1461,15 @@ function setupIpcHandlers(ipcMain, app) {
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:craftsmanPrice', (_, id, prices) => {
-    try { return { success: true, data: require('./redesign-v14').priceCraftsmanInvoice(db, id, prices || {}) }; }
+    try {
+      const data = require('./redesign-v14').priceCraftsmanInvoice(db, id, prices || {});
+      // The craftsman's phone shows the priced invoice without a refresh.
+      try {
+        const row = db.prepare('SELECT tailor_id, invoice_number FROM invoices WHERE id = ?').get(id);
+        if (row && row.tailor_id) require('../api-server').pushTailor(row.tailor_id, 'invoice', { invoice_number: row.invoice_number, priced: true });
+      } catch (e) {}
+      return { success: true, data };
+    }
     catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:qrDataUrl', async (_, invoiceId) => {
@@ -1469,7 +1477,11 @@ function setupIpcHandlers(ipcMain, app) {
       const r = db.prepare('SELECT qr_token FROM invoices WHERE id = ?').get(invoiceId);
       if (!r) return { success: false, error: 'not found' };
       const token = r.qr_token || require('./redesign-v14').ensureQrToken(db, invoiceId);
-      return { success: true, data: await require('qrcode').toDataURL(token, { margin: 1, width: 180 }) };
+      // The printed QR carries a URL, not a bare token: a phone camera outside
+      // the app can open it, which is the only way to scan without a secure
+      // origin (browsers refuse the camera on plain http).
+      const payload = appHostInfo().url + '/worker.html?scan=' + encodeURIComponent(token);
+      return { success: true, data: await require('qrcode').toDataURL(payload, { margin: 1, width: 420 }) };
     } catch (err) { return { success: false, error: err.message }; }
   });
   const appHostInfo = () => {

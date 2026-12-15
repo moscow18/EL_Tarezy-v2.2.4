@@ -751,7 +751,10 @@
     cur.push({ from_shop: false, body: text, created_at: new Date().toISOString(), client_id: clientId });
     state.data.chat = cur;
     renderChat(cur);
-    call('cust_chat_send', { p_body: text, p_client_id: clientId }).then(refresh).catch(function () {
+    call('cust_chat_send', { p_body: text, p_client_id: clientId }).then(function () {
+      if (rt) rt.send('change', { kind: 'chat' });
+      refresh();
+    }).catch(function () {
       $('chat-text').value = text; // keep it so nothing is lost offline
       setOnline(false, 'تعذر إرسال الرسالة - جرب تاني');
     });
@@ -761,10 +764,32 @@
     if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
   });
 
+  // ── live updates ─────────────────────────────────────────────────────────
+  // One channel per shop. The shop broadcasts after it pushes, the app
+  // broadcasts after it sends, so a new message or a changed order lands on the
+  // screen with no pull and no refresh button.
+  var rt = null, liveTimer = null;
+  function liveRefresh(ms) {
+    if (liveTimer) return;
+    liveTimer = setTimeout(function () {
+      liveTimer = null;
+      if (state.token && !document.hidden) refresh();
+    }, ms || 250);
+  }
+  function startLive() {
+    if (rt || !window.ElRealtime) return;
+    rt = ElRealtime.create({
+      url: CFG.supabaseUrl, key: CFG.anonKey, topic: 'shop:' + CFG.shopId,
+      onEvent: function () { liveRefresh(250); }
+    });
+    rt.start();
+  }
+
   function start() {
     showApp();
     setView('orders');
     refresh();
+    startLive();
   }
 
   window.addEventListener('online', function () { refresh(); });
@@ -776,12 +801,12 @@
       refresh();
     });
   }
-  setInterval(function () {
-    if (state.token && !document.hidden) refresh();
-  }, 15000);
-  setInterval(function () {
-    if (state.token && !document.hidden && state.view === 'chat') refresh();
-  }, 5000);
+  // A slow safety net only: the shop's live channel does the real work, and a
+  // phone coming back to the foreground re-reads at once.
+  setInterval(function () { if (state.token && !document.hidden) refresh(); }, 300000);
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden && state.token) { refresh(); if (rt && !rt.isJoined()) rt.start(); }
+  });
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});

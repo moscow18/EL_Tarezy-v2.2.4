@@ -237,4 +237,9 @@ contextBridge.exposeInMainWorld('cloudSync', {
   getConfig: ()      => ipcRenderer.invoke('sync:config:get'),
   setConfig: (patch) => ipcRenderer.invoke('sync:config:set', patch),
   backfill:  ()      => ipcRenderer.invoke('sync:backfill'),
+  onChange:  (h)     => {
+    const fn = () => { try { h(); } catch (e) {} };
+    ipcRenderer.on('sync:changed', fn);
+    return () => ipcRenderer.removeListener('sync:changed', fn);
+  },
 });

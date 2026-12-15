@@ -25,9 +25,10 @@ async function api(p,body){
 }
 function login(msg){
   app.innerHTML=`<h1>دخول الصنايعي</h1><div class="card"><label class="mute">الكود</label><input id="c" inputmode="numeric"><label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric"><div class="err" id="e">${esc(msg||'')}</div><button id="go">دخول</button></div>`;
-  $('#go').onclick=async()=>{try{const r=await fetch('/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#c').value.trim(),pin:$('#p').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error);T=j.token;localStorage.wtoken=T;tasks()}catch(e){$('#e').textContent=e.message}};
+  $('#go').onclick=async()=>{try{const r=await fetch('/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#c').value.trim(),pin:$('#p').value.trim()})});const j=await r.json();if(!r.ok)throw new Error(j.error);T=j.token;localStorage.wtoken=T;startStream();const q=takePending();q?scanDone(q):tasks()}catch(e){$('#e').textContent=e.message}};
 }
 async function tasks(){
+  view='tasks';
   const l=await api('tasks');
   const expCount=l.filter(i=>i.is_express&&!/تسليم|جاهز|مرتجع|ملغ/.test(i.status||'')).length;
   const sub=l.length?`<div class="mute" style="margin:-8px 0 12px">مرتبة بالأولوية: الإكسبريس أولاً ثم أقرب موعد استلام${expCount?' · <b>'+expCount+' إكسبريس</b>':''}</div>`:'';
@@ -49,33 +50,92 @@ async function tasks(){
   <div class="tabs"><button class="on">شغلي</button><button onclick="newInv()">فاتورة جديدة</button><button onclick="scan()">سكان</button></div>`;
 }
 async function qr(id,n,c){
+  view='qr';
   const r=await fetch('/api/tailor/qrsvg?invoice='+id,{headers:{Authorization:'Bearer '+T}});
   app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>QR الفاتورة</h1><div class="card qr"><div class="mute">${esc(n)}</div>${await r.text()}<h2 style="text-align:center">${esc(c)}</h2><div class="mute" style="text-align:center">الـ QR مربوط بالعميل ده بس</div></div><button class="ghost" onclick="window.print()">طباعة الملصق</button><button onclick="scan()">اسكان للتأكيد</button>`;
 }
-let items=[],newExp=0;
+let items=[],newExp=0,catalog=[],curCat='',view='tasks';
+const qs=s=>encodeURIComponent(String(s==null?'':s));
+const catsOf=()=>[...new Set(catalog.map(s=>s.category_name||'بدون تصنيف'))];
+function drawCats(){const el=$('#cats');if(!el)return;el.innerHTML=catsOf().map(c=>`<button class="${c===curCat?'on':''}" onclick="pickCat(decodeURIComponent('${qs(c)}'))">${esc(c)}</button>`).join('')||'<div class="mute">مفيش أصناف متسجلة عند صاحب المحل.</div>'}
+function pickCat(c){curCat=c;drawCats();drawSvcs()}
+function drawSvcs(){const el=$('#svcs');if(!el)return;const list=catalog.filter(s=>(s.category_name||'بدون تصنيف')===curCat);
+ el.innerHTML=list.map(s=>`<button onclick="addItem(decodeURIComponent('${qs(s.name)}'))">${esc(s.name)}<span class="mute">+</span></button>`).join('')||'<div class="mute">مفيش قطع في التصنيف ده.</div>'}
+function addItem(name){const f=items.find(i=>i.service_name===name);if(f)f.quantity++;else items.push({service_name:name,quantity:1});drawPicked()}
+function changeQty(name,d){const f=items.find(i=>i.service_name===name);if(!f)return;f.quantity+=d;if(f.quantity<1)items=items.filter(i=>i!==f);drawPicked()}
+function drawPicked(){const el=$('#its');if(!el)return;el.innerHTML=items.length?items.map(i=>`<div class="row"><span>${esc(i.service_name)}</span><span class="qty"><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),-1)">−</button><b>${i.quantity}</b><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),1)">+</button></span></div>`).join(''):'<div class="mute">لسه مختارتش قطع.</div>'}
 async function newInv(){
-  const cs=await api('customers?q=');items=[];newExp=0;
+  view='new';
+  const cs=await api('customers?q=');catalog=(await api('services'))||[];items=[];newExp=0;
+  curCat=(catalog[0]&&(catalog[0].category_name||'بدون تصنيف'))||'';
   const d=new Date(Date.now()+48*3600*1000),pad=n=>String(n).padStart(2,'0');
   const defDate=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,defTime=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
   app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>فاتورة جديدة</h1>
     <div class="card"><label class="mute">العميل</label><select id="cu">${cs.map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?' ('+esc(c.phone)+')':''}</option>`).join('')}</select>
     <label class="mute">موعد الاستلام</label><div style="display:flex;gap:8px"><input id="pd" type="date" value="${defDate}"><input id="pt" type="time" value="${defTime}"></div>
     <label class="mute">الأولوية</label><div class="exp-toggle" id="exSeg"><button type="button" class="on" data-v="0">عادي</button><button type="button" data-v="50">⚡ مستعجل +50%</button><button type="button" data-v="100">🔥 فوري +100%</button></div></div>
-    <div class="card"><h2>القطع</h2><div id="its"></div><input id="sn" placeholder="اسم القطعة"><input id="sq" type="number" value="1" min="1"><button class="ghost" id="add">+ إضافة قطعة</button></div>
+    <div class="card"><h2>القطع</h2><div class="cats" id="cats"></div><div id="svcs"></div><div id="its"></div><button class="ghost" id="add">+ قطعة مش في القائمة</button></div>
     <div class="card mute">الأسعار بيحددها صاحب المحل. الفاتورة هتتبعت لشاشة البيع كفاتورة معلقة.</div>
     <div class="err" id="e"></div><button id="save">حفظ وإرسال للكاشير</button>`;
+  drawCats();drawSvcs();drawPicked();
   document.querySelectorAll('#exSeg button').forEach(b=>b.onclick=()=>{newExp=Number(b.dataset.v)||0;document.querySelectorAll('#exSeg button').forEach(x=>x.classList.toggle('on',x===b));});
-  $('#add').onclick=()=>{const n=$('#sn').value.trim();if(!n)return;items.push({service_name:n,quantity:+$('#sq').value||1});$('#sn').value='';$('#its').innerHTML=items.map(i=>`<div class="row"><span>${esc(i.service_name)}</span><span>× ${i.quantity}</span></div>`).join('')};
-  $('#save').onclick=async()=>{try{const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:+$('#cu').value,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,$('#cu').selectedOptions[0].text)}catch(e){$('#e').textContent=e.message}};
+  $('#add').onclick=()=>{const n=prompt('اسم القطعة');if(n&&n.trim())addItem(n.trim())};
+  $('#save').onclick=async()=>{try{if(!items.length)throw new Error('اختار قطعة واحدة على الأقل');const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:+$('#cu').value,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,$('#cu').selectedOptions[0].text)}catch(e){$('#e').textContent=e.message}};
 }
 async function scan(){
-  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>اسكان الـ QR</h1><video id="v" playsinline></video><div class="mute" id="m">وجّه الكاميرا ناحية QR الفاتورة</div><input id="man" placeholder="أو اكتب كود الـ QR"><button class="ghost" id="mb">تأكيد يدوي</button><div class="err" id="e"></div>`;
-  const done=async q=>{try{const r=await api('scan',{qr:q});app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name)}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div><div class="mute">${r.notified?'تم إرسال إشعار للعميل':'العميل تم إخطاره من قبل'}</div></div><button onclick="tasks()">تم</button>`}catch(e){$('#e').textContent=e.message}};
-  $('#mb').onclick=()=>done($('#man').value.trim());
-  if('BarcodeDetector' in window){try{const st=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment'}});const v=$('#v');v.srcObject=st;await v.play();const d=new BarcodeDetector({formats:['qr_code']});let stop=false;const loop=async()=>{if(stop||!$('#v'))return st.getTracks().forEach(t=>t.stop());try{const b=await d.detect(v);if(b[0]){stop=true;st.getTracks().forEach(t=>t.stop());return done(b[0].rawValue)}}catch(e){}requestAnimationFrame(loop)};loop()}catch(e){}}
+  view='scan';
+  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>اسكان الـ QR</h1><video id="v" playsinline muted></video><div class="mute" id="m">وجّه الكاميرا ناحية QR الفاتورة</div><input id="man" placeholder="أو اكتب كود الـ QR"><button class="ghost" id="mb">تأكيد يدوي</button><div class="err" id="e"></div>`;
+  $('#mb').onclick=()=>scanDone($('#man').value.trim());
+  const say=t=>{const el=$('#m');if(el)el.textContent=t};
+  const hideV=()=>{const v=$('#v');if(v)v.style.display='none'};
+  if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
+    hideV();return say('المتصفح بيمنع الكاميرا على العنوان ده (لازم https أو localhost). صوّر الـ QR بكاميرا الموبايل، أو اكتب الكود تحت.');}
+  let st;
+  try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});}
+  catch(e){hideV();return say('مش قادر أفتح الكاميرا: '+((e&&e.message)||'مرفوض')+' — اكتب كود الـ QR تحت.');}
+  const v=$('#v');v.srcObject=st;await v.play().catch(()=>{});
+  // Chrome on Android has no BarcodeDetector, which is why the preview stayed
+  // black. jsQR runs on the camera frames themselves.
+  const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
+  let stop=false,cv=null,cx=null;
+  const tick=async()=>{
+    if(stop||!document.getElementById('v')){st.getTracks().forEach(t=>t.stop());return}
+    try{let val='';
+      if(det){const b=await det.detect(v);if(b[0])val=b[0].rawValue}
+      else if(window.jsQR&&v.readyState>=2&&v.videoWidth){
+        cv=cv||document.createElement('canvas');const w=Math.min(640,v.videoWidth),h=Math.round(v.videoHeight*w/v.videoWidth);
+        if(cv.width!==w){cv.width=w;cv.height=h}
+        cx=cx||cv.getContext('2d',{willReadFrequently:true});cx.drawImage(v,0,0,w,h);
+        const code=jsQR(cx.getImageData(0,0,w,h).data,w,h,{inversionAttempts:'dontInvert'});if(code&&code.data)val=code.data;}
+      if(val){stop=true;st.getTracks().forEach(t=>t.stop());return scanDone(val);}
+    }catch(e){}
+    setTimeout(tick,200);};
+  tick();
 }
-T?tasks().catch(()=>login()):login();
+async function scanDone(raw){
+  view='scan';
+  const v=String(raw||'').trim();if(!v)return;
+  const m=v.match(/[?&]scan=([^&\s]+)/);const q=m?decodeURIComponent(m[1]):v;
+  try{const r=await api('scan',{qr:q});
+    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name)}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div><div class="mute">${r.notified?'تم إرسال إشعار للعميل':'العميل متبلغ قبل كده'}</div></div><button onclick="tasks()">رجوع لشغلي</button>`;
+    if(navigator.vibrate)navigator.vibrate(60);
+  }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
+}
+// The list moves by itself: the shop pushes over server-sent events.
+let stream=null;
+function startStream(){
+  if(!T||stream||!window.EventSource)return;
+  try{stream=new EventSource('/api/tailor/stream?token='+encodeURIComponent(T))}catch(e){stream=null;return}
+  const bump=()=>{ if(view==='tasks') tasks().catch(()=>{}); };
+  stream.addEventListener('invoice',bump);
+  stream.addEventListener('scan',bump);
+  stream.onerror=()=>{try{stream.close()}catch(e){}stream=null;setTimeout(startStream,4000)};
+}
+let pendingScan=new URLSearchParams(location.search).get('scan')||'';
+if(pendingScan)history.replaceState(null,'','/worker.html');
+const takePending=()=>{const q=pendingScan;pendingScan='';return q};
+if(T){startStream();const q=takePending();q?scanDone(q):tasks().catch(()=>login());}else login();
 addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
 </script>
-<script src="/skeleton.js"></script><script src="/install.js"></script>
+<script src="jsQR.js"></script><script src="/skeleton.js"></script><script src="/install.js"></script>
 </html>

@@ -262,6 +262,15 @@ app.whenReady().then(() => {
       }
     });
     global.__cloudSync = cloudSync;
+    // The live socket is the shop's ear: a customer message pulls itself in and
+    // every open screen is told to redraw, so nobody refreshes by hand.
+    cloudSync.onLiveChange = () => {
+      try {
+        for (const w of BrowserWindow.getAllWindows()) {
+          if (!w.isDestroyed()) w.webContents.send('sync:changed');
+        }
+      } catch (e) {}
+    };
     ipcMain.handle('sync:status', () => cloudSync.status());
     ipcMain.handle('sync:now', async () => {
       try { return { success: true, ...(await cloudSync.syncNow()) }; }

@@ -26,3 +26,11 @@ video{width:100%;border-radius:16px;background:#111}
 .exp-toggle{display:flex;gap:6px;margin:6px 0 10px}
 .exp-toggle button{margin:0;padding:10px 6px;font-size:13px;background:#f3f3f3;color:#333;border:1.5px solid transparent}
 .exp-toggle button.on{background:#fff1ed;color:var(--hero);border-color:var(--hero)}
+/* ── craftsman invoice: categories as plain tabs, items as flat rows ── */
+.cats{display:flex;gap:16px;overflow-x:auto;border-bottom:1px solid var(--line);margin:2px 0 12px;padding-bottom:0}
+.cats button{width:auto;padding:8px 2px;margin:0;background:none;color:var(--mute);border-radius:0;font-weight:600;font-size:15px;white-space:nowrap;border-bottom:2px solid transparent}
+.cats button.on{color:var(--ink);border-bottom-color:var(--ink)}
+#svcs button{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:right;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:14px;margin:0 0 8px;font-weight:600}
+#svcs button:active{background:#f1f1f1}
+.qty{display:flex;align-items:center;gap:10px}
+.qty button{width:34px;height:34px;padding:0;margin:0;border-radius:10px;background:#eee;color:var(--ink);font-size:18px;line-height:1}

@@ -209,8 +209,15 @@ if (window.db && typeof window.db.onAppChatMessage === 'function') {
   });
 }
 
+// Two ears, one screen: the shop's own database pushes a message the moment it
+// lands, and the sync's live socket pulls in what the cloud has and redraws.
+// The slow sync below is only a safety net for when that socket is down.
+function redraw() { loadList(); if (cur) openT(cur, curName, curPhone); }
+if (window.cloudSync && window.cloudSync.onChange) window.cloudSync.onChange(redraw);
+
 syncAndReload(false);
 setInterval(() => syncAndReload(false), 6000);
+setInterval(() => { if (!document.hidden) redraw(); }, 3000);
 </script>
 <script src="js/shell-v14.js"></script>
 </body>

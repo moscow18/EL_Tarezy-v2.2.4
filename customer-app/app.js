@@ -330,6 +330,10 @@
     }).join('');
   }
 
+  function isExpress(o) {
+    return Number((o && o.express_percent) || 0) > 0;
+  }
+
   function renderOrders(rows) {
     rows = rows || [];
     state.data.orders = rows;
@@ -350,8 +354,9 @@
       var at = stageIndex(o);
       var pct = Math.round(((at + 1) / STAGES.length) * 100);
       var due = Number(o.remaining || 0);
-      return '<div class="orow" data-idx="' + idx + '">' +
-        '<div class="orow-top"><span class="orow-no">' + esc(o.invoice_number) + '</span>' +
+      var expBadge = isExpress(o) ? ' <span class="exp-badge">⚡ EXPRESS</span>' : '';
+      return '<div class="orow' + (isExpress(o) ? ' orow-express' : '') + '" data-idx="' + idx + '">' +
+        '<div class="orow-top"><span class="orow-no">' + esc(o.invoice_number) + expBadge + '</span>' +
         '<span class="orow-date">' + esc(fmtDate(o.invoice_date)) + '</span></div>' +
         '<div class="orow-mid"><span class="orow-status">' + esc(o.status || now.label) + '</span>' +
         (due > 0 ? '<span class="orow-due">' + esc(fmtMoney(due)) + '</span>' : '') + '</div>' +
@@ -369,13 +374,17 @@
   function renderHero(rows) {
     var hero = $('orders-hero');
     var active = rows.filter(function (o) { return stageIndex(o) < STAGES.length - 1; });
-    active.sort(function (a, b) { return String(b.invoice_date || '').localeCompare(String(a.invoice_date || '')); });
+    active.sort(function (a, b) {
+      var ea = isExpress(a) ? 0 : 1, eb = isExpress(b) ? 0 : 1;
+      if (ea !== eb) return ea - eb;
+      return String(b.invoice_date || '').localeCompare(String(a.invoice_date || ''));
+    });
     var o = active[0];
     if (!o) { hero.hidden = true; return null; }
     var stages = stagesFor(o);
     var at = stageIndex(o);
     var now = stages[at];
-    $('hero-status').textContent = o.status || STAGES[at].label;
+    $('hero-status').innerHTML = esc(o.status || STAGES[at].label) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS</span>' : '');
     var line = o.invoice_number;
     var nextDate = stages[at + 1] && stages[at + 1].when;
     if (nextDate) line += ' · ' + stages[at + 1].label + ' ' + nextDate;
@@ -418,12 +427,13 @@
     }).join('');
     var total = Number(o.net_total || 0), due = Number(o.remaining || 0);
     var atWhen = stages[at].when;
+    var canAskExpress = !isReturned(o) && !isExpress(o) && at < 2;
     $('view-detail').innerHTML =
       '<div class="dhero">' +
         '<div class="dhero-top"><button class="back" id="detail-back" type="button">' +
           '<svg class="chev" width="9" height="15" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg> طلباتي</button>' +
           '<span class="dhero-no">' + esc(o.invoice_number) + '</span></div>' +
-        '<div class="dhero-status">' + esc(o.status || 'جديدة') + '</div>' +
+        '<div class="dhero-status">' + esc(o.status || 'جديدة') + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS مستعجل</span>' : '') + '</div>' +
         '<div class="dhero-sub">' + esc(atWhen ? 'آخر تحديث ' + atWhen : STAGES[at].hint) + '</div>' +
         (due > 0 ? '<div class="dhero-due">المتبقي ' + fmtMoney(due) + '</div>' : '') +
       '</div>' +
@@ -431,10 +441,28 @@
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
-      '<div class="detail-actions"><button class="btn secondary" id="detail-chat" type="button">كلّم المحل</button></div>';
+      '<div class="detail-actions">' +
+        (canAskExpress ? '<button class="btn exp-action-btn" id="detail-express" type="button">⚡ طلب تحويل لإكسبريس (مستعجل)</button>' : '') +
+        '<button class="btn secondary" id="detail-chat" type="button">كلّم المحل</button>' +
+      '</div>';
     setView('detail');
     $('detail-back').addEventListener('click', function () { setView('orders'); });
     $('detail-chat').addEventListener('click', function () { setView('chat'); });
+    if ($('detail-express')) {
+      $('detail-express').addEventListener('click', function () {
+        var btn = $('detail-express');
+        btn.disabled = true;
+        var text = '⚡ أرغب في تحويل الطلب رقم ' + o.invoice_number + ' إلى إكسبريس (مستعجل)';
+        var clientId = 'exp' + Date.now() + Math.random().toString(16).slice(2);
+        call('cust_chat_send', { p_body: text, p_client_id: clientId }).then(function () {
+          setView('chat');
+        }).catch(function () {
+          btn.disabled = false;
+          setView('chat');
+          $('chat-text').value = text;
+        });
+      });
+    }
   }
 
   // أرقام الفواتير لاتينية وسط كلام عربي: نخليها كتلة واحدة ما تتقسمش على سطرين
@@ -713,14 +741,24 @@
 
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   if ($('install-btn')) $('install-btn').addEventListener('click', installApp);
-  $('chat-send').addEventListener('click', function () {
+  function sendChatMessage() {
     var text = $('chat-text').value.trim();
     if (!text) return;
     $('chat-text').value = '';
     var clientId = 'c' + Date.now() + Math.random().toString(16).slice(2);
+    // Show immediately so the chat feels instant, then reconcile with server.
+    var cur = (state.data.chat || []).slice();
+    cur.push({ from_shop: false, body: text, created_at: new Date().toISOString(), client_id: clientId });
+    state.data.chat = cur;
+    renderChat(cur);
     call('cust_chat_send', { p_body: text, p_client_id: clientId }).then(refresh).catch(function () {
       $('chat-text').value = text; // keep it so nothing is lost offline
+      setOnline(false, 'تعذر إرسال الرسالة - جرب تاني');
     });
+  }
+  $('chat-send').addEventListener('click', sendChatMessage);
+  $('chat-text').addEventListener('keydown', function (e) {
+    if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
   });
 
   function start() {
@@ -738,7 +776,12 @@
       refresh();
     });
   }
-  setInterval(function () { if (state.token && !document.hidden) refresh(); }, 30000);
+  setInterval(function () {
+    if (state.token && !document.hidden) refresh();
+  }, 15000);
+  setInterval(function () {
+    if (state.token && !document.hidden && state.view === 'chat') refresh();
+  }, 5000);
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.register('sw.js').catch(function () {});

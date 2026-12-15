@@ -228,14 +228,17 @@ async function init() {
     srvRes,
     custRes,
     empRes,
+    loyRes,
   ] = await Promise.all([
     window.db.generateInvoiceNumber(),
     window.db.getSettings(),
     window.db.query('SELECT * FROM service_categories ORDER BY id', []),
     window.db.query('SELECT s.*, sc.name as cat_name FROM services s LEFT JOIN service_categories sc ON s.category_id=sc.id ORDER BY s.name', []),
     window.db.query('SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance FROM customers ORDER BY name', []),
-    window.db.query('SELECT id,name FROM employees WHERE is_active=1 ORDER BY name', []),
+    window.db.query('SELECT id,name,job_title,employee_type FROM employees WHERE is_active=1 ORDER BY name', []),
+    window.db.loyaltyGet().catch(() => ({ success: false })),
   ]);
+  if (loyRes && loyRes.success && loyRes.data) window._loyaltySettings = loyRes.data;
 
   // Invoice number
   if (invRes.success) { currentInvoiceNumber = invRes.data; document.getElementById('invoiceNumberDisplay').textContent = invRes.data; }
@@ -323,18 +326,32 @@ async function init() {
   loadSuspendedCount();
 }
 
+function normEgPhone(v) {
+  let d = String(v || '').replace(/\D/g, '');
+  if (!d) return '';
+  if (d.startsWith('0020') && d.length >= 13) d = '0' + d.slice(4);
+  else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);
+  else if (d.length === 10 && d.startsWith('1')) d = '0' + d;
+  return d;
+}
+
 function handleCustomerSelect() {
   const searchVal = document.getElementById('customerSearchInput').value.trim();
   const hiddenInput = document.getElementById('customerSelect');
   if (!searchVal) {
     hiddenInput.value = '';
+    window._loyaltyDisc = 0; window._redeemPoints = null;
+    updatePointsStrip();
     return;
   }
   
   if (window.allCustomers) {
+    const searchNorm = normEgPhone(searchVal);
     let match = window.allCustomers.find(c => (c.name + ' - ' + (c.phone||'')) === searchVal);
-    if (!match) match = window.allCustomers.find(c => c.name === searchVal);
-    
+    if (!match) match = window.allCustomers.find(c => (c.name || '').trim() === searchVal);
+    if (!match && searchNorm && searchNorm.length >= 10) {
+      match = window.allCustomers.find(c => normEgPhone(c.phone) === searchNorm);
+    }
     if (match) {
       hiddenInput.value = match.id;
     } else {
@@ -343,6 +360,37 @@ function handleCustomerSelect() {
   }
   window._loyaltyDisc = 0; window._redeemPoints = null;
   updatePointsStrip();
+}
+
+async function openWorkerAppQrModal() {
+  try {
+    const [urlRes, qrRes] = await Promise.all([
+      window.db.appUrl(),
+      window.db.appQr('worker')
+    ]);
+    const workerUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737') + '/worker.html';
+    const qrSrc = (qrRes && qrRes.success && qrRes.data) ? qrRes.data : '';
+    Swal.fire({
+      title: 'تطبيق الصنايعي للموبايل',
+      html: `
+        <div style="text-align:center;direction:rtl;">
+          ${qrSrc ? `<img src="${qrSrc}" style="width:190px;height:190px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:6px auto 10px;display:block;">` : ''}
+          <div style="font-size:12px;color:#555;margin-bottom:8px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
+          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:8px 12px;font-family:monospace;font-size:13px;font-weight:700;user-select:all;margin-bottom:12px;">${workerUrl}</div>
+          <div style="font-size:11.5px;color:#8a8a8a;margin-bottom:12px;">لتفعيل كود ورقم سري لكل خياط: افتح <b>شئون الموظفين</b> ← اضغط <b>تفعيل تطبيق الصنايعي</b></div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${workerUrl}');showToast('تم نسخ الرابط','success');">نسخ الرابط</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية (شئون الموظفين)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('settings.html');">إعدادات الشبكة</button>
+          </div>
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true
+    });
+  } catch (e) {
+    showToast('تعذر فتح رابط تطبيق الصنايعي: ' + e.message, 'error');
+  }
 }
 
 // ─── V14 craftsman invoices (made on the tailor's phone, no prices) ─────────────
@@ -375,6 +423,14 @@ async function openCraftsmanInPos(id) {
   const c = (window.allCustomers || []).find(x => x.id === inv.customer_id);
   if (c) { document.getElementById('customerSearchInput').value = c.name + ' - ' + (c.phone || ''); handleCustomerSelect(); }
   window._fromCraftsman = inv.id; window._craftsmanTailor = inv.tailor_id;
+  if (inv.pickup_at) {
+    const m = String(inv.pickup_at).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
+    if (m) {
+      if (document.getElementById('pickupDate')) document.getElementById('pickupDate').value = m[1];
+      if (document.getElementById('pickupTime')) document.getElementById('pickupTime').value = m[2];
+    }
+  }
+  if (Number(inv.express_percent) > 0) setExpress(Number(inv.express_percent));
   renderItemsTable(); recalcTotals(); closeModal('craftsmanModal');
 }
 
@@ -387,40 +443,97 @@ async function updatePointsStrip() {
   const el = document.getElementById('pointsStrip'); if (!el) return;
   const c = currentCustomer();
   if (!c) { el.innerHTML = ''; return; }
-  const r = await window.db.loyaltyGet();
-  const earn = r.success && r.data.enabled ? Math.floor((parseFloat(document.getElementById('netTotalDisplay').textContent) || 0) / r.data.egp_per_point) : 0;
-  const bal = c.points_balance || 0;
-  const tiers = (r.success && r.data.tiers) ? r.data.tiers.slice().sort((a,b)=>a.points_required-b.points_required) : [];
+  let loy = window._loyaltySettings;
+  if (!loy) {
+    const r = await window.db.loyaltyGet().catch(() => null);
+    if (r && r.success && r.data) { loy = r.data; window._loyaltySettings = loy; }
+  }
+  const per = (loy && Number(loy.egp_per_point) > 0) ? Number(loy.egp_per_point) : 10;
+  const enabled = loy ? !!loy.enabled : true;
+  const netNow = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
+  const earn = enabled ? Math.floor(Math.max(0, netNow) / per) : 0;
+  const bal = Number(c.points_balance) || 0;
+  const tiers = (loy && loy.tiers) ? loy.tiers.slice().sort((a,b)=>a.points_required-b.points_required) : [];
   const got = tiers.filter(t => bal >= t.points_required).pop();
   const nxt = tiers.find(t => bal < t.points_required);
   const tierTxt = got ? `يستحق خصم ${got.discount_percent}%` : (nxt ? `باقي ${nxt.points_required - bal} نقطة لخصم ${nxt.discount_percent}%` : '');
-  const lvl = bal >= 1000 ? ' · ذهبي' : (bal >= 500 ? ' · فضي' : '');
-  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn ? `<div class="pts-sub">هذه الفاتورة تكسب ${earn} نقطة</div>` : '');
+  const lvl = bal >= 1000 ? ' · عميل ذهبي' : (bal >= 500 ? ' · عميل مميز' : '');
+  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn > 0 ? `<div class="pts-sub" style="color:#f26b3a;font-weight:700;">هذه الفاتورة تكسب +${earn} نقطة</div>` : '');
+}
+function updateCheckoutEarnPreview(balOverride) {
+  const pill = document.getElementById('checkoutEarnPreview');
+  const earnEl = document.getElementById('checkoutEarnText');
+  const balEl = document.getElementById('checkoutBalText');
+  if (!pill || !earnEl) return;
+  const c = currentCustomer();
+  const typedName = (document.getElementById('customerSearchInput')?.value || '').trim();
+  const loy = window._loyaltySettings;
+  if ((!c && !typedName) || (loy && !loy.enabled)) { pill.style.display = 'none'; return; }
+  const per = (loy && Number(loy.egp_per_point) > 0) ? Number(loy.egp_per_point) : 10;
+  const net = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
+  const earn = Math.floor(Math.max(0, net) / per);
+  const bal = balOverride != null ? Number(balOverride) : (c ? (Number(c.points_balance) || 0) : 0);
+  const redeemed = Number(window._redeemPoints) || 0;
+  const afterBal = Math.max(0, bal - redeemed) + earn;
+  pill.style.display = 'flex';
+  earnEl.textContent = earn > 0 ? `⭐ سيكسب العميل +${earn} نقطة من هذه الفاتورة` : `⭐ كل ${per} جنيه = نقطة واحدة`;
+  if (balEl) balEl.textContent = `الرصيد بعد الفاتورة: ${afterBal} نقطة`;
 }
 async function renderCheckoutPoints() {
   const box = document.getElementById('checkoutPointsBox'), sel = document.getElementById('checkoutRedeemSelect');
   if (!box || !sel) return;
-  window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals();
-  const c = currentCustomer(), r = await window.db.loyaltyGet();
-  if (!c || !r.success || !r.data.enabled) { box.style.display = 'none'; return; }
-  const ok = r.data.tiers.filter(t => (c.points_balance || 0) >= t.points_required);
+  const r = await window.db.loyaltyGet().catch(() => null);
+  if (r && r.success && r.data) window._loyaltySettings = r.data;
+  const loy = window._loyaltySettings;
+  const c = currentCustomer();
+  if (!loy || !loy.enabled) {
+    box.style.display = 'none';
+    updateCheckoutEarnPreview(0);
+    return;
+  }
+  if (!c) {
+    box.style.display = 'none';
+    updateCheckoutEarnPreview(0);
+    return;
+  }
+  // Always read fresh balance from SQLite so consecutive invoices stay accurate.
+  let freshBal = Number(c.points_balance) || 0;
+  try {
+    const q = await window.db.queryOne('SELECT COALESCE(points_balance,0) AS points_balance FROM customers WHERE id = ?', [c.id]);
+    if (q && q.success && q.data) {
+      freshBal = Number(q.data.points_balance) || 0;
+      c.points_balance = freshBal;
+    }
+  } catch (e) {}
+  const tiers = (loy.tiers || []).slice().sort((a, b) => a.points_required - b.points_required);
+  const ok = tiers.filter(t => freshBal >= t.points_required);
+  const nxt = tiers.find(t => freshBal < t.points_required);
   box.style.display = '';
-  document.getElementById('checkoutPointsBal').textContent = `رصيد النقاط: ${c.points_balance || 0}`;
-  sel.innerHTML = '<option value="">بدون استبدال</option>' + ok.map(t => `<option value="${t.points_required}" data-pct="${t.discount_percent}">${t.points_required} نقطة = خصم ${t.discount_percent}%</option>`).join('');
+  document.getElementById('checkoutPointsBal').textContent = `(الرصيد الحالي: ${freshBal} نقطة${nxt && !ok.length ? ` — متبقي ${nxt.points_required - freshBal} نقطة لخصم ${nxt.discount_percent}%` : ''})`;
+  if (ok.length) {
+    sel.disabled = false;
+    sel.innerHTML = '<option value="">بدون استبدال نقاط</option>' + ok.map(t => `<option value="${t.points_required}" data-pct="${t.discount_percent}">استبدال ${t.points_required} نقطة = خصم ${t.discount_percent}%</option>`).join('');
+  } else {
+    sel.disabled = true;
+    sel.innerHTML = `<option value="">الرصيد لا يكفي للاستبدال بعد (${freshBal} نقطة)</option>`;
+  }
+  updateCheckoutEarnPreview(freshBal);
 }
 function onRedeemChange() {
   const sel = document.getElementById('checkoutRedeemSelect'), opt = sel.selectedOptions[0];
   window._loyaltyDisc = 0; window._redeemPoints = null; recalcTotals();
-  if (sel.value) {
+  if (sel.value && opt && opt.dataset.pct) {
     const base = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
     window._loyaltyDisc = Math.round(base * (parseFloat(opt.dataset.pct) / 100) * 100) / 100;
-    window._redeemPoints = parseInt(sel.value);
+    window._redeemPoints = parseInt(sel.value, 10);
   }
   recalcTotals();
   const net = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
   document.getElementById('checkoutNetTotal').textContent = fmt(net) + ' جنيه';
-  document.getElementById('checkoutAmountPaid').value = '0';
-  document.getElementById('checkoutRemaining').textContent = fmt(net) + ' جنيه';
+  const curPaid = parseFloat(document.getElementById('checkoutAmountPaid').value) || 0;
+  if (curPaid > net) document.getElementById('checkoutAmountPaid').value = fmt(net);
+  onCheckoutPaidChange();
+  updateCheckoutEarnPreview();
 }
 
 // ─── Categories & Services Grid ─────────────────────────────────────────────
@@ -723,6 +836,7 @@ function recalcTotals() {
   if (exSep) exSep.style.display = expressPercent > 0 ? '' : 'none';
   document.getElementById('paidDisplay').textContent = fmt(paid);
   document.getElementById('remainingDisplay').textContent = fmt(remaining);
+  if (currentCustomer()) updatePointsStrip();
 }
 
 function payFull() {
@@ -770,25 +884,37 @@ function onCheckoutPaidChange() {
   document.getElementById('checkoutRemaining').textContent = fmt(rem) + ' جنيه';
 }
 
-function openCheckoutModal(action) {
+function showCheckoutError(msg) {
+  const box = document.getElementById('checkoutErrorBox');
+  if (!box) return;
+  if (!msg) { box.style.display = 'none'; box.textContent = ''; return; }
+  box.textContent = msg;
+  box.style.display = 'block';
+  box.scrollIntoView({ block: 'nearest' });
+}
+
+let _checkoutSaving = false;
+
+async function openCheckoutModal(action) {
   if (!invoiceItems.length) {
     showToast('لا توجد أصناف في الفاتورة', 'error');
     return;
   }
-  
+
+  handleCustomerSelect();
+  showCheckoutError('');
+  window._loyaltyDisc = 0;
+  window._redeemPoints = null;
+  recalcTotals();
+
   pendingAction = action;
   const netTotal = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
-  
-  // Set net total & default paid = 0 as requested
+
   document.getElementById('checkoutNetTotal').textContent = fmt(netTotal) + ' جنيه';
   document.getElementById('checkoutAmountPaid').value = '0';
   document.getElementById('checkoutRemaining').textContent = fmt(netTotal) + ' جنيه';
-  
-  renderCheckoutPoints();
-  // Reset tailor select to default (a craftsman invoice keeps its tailor).
-  // An empty tailor used to block the whole save with a popup, so default it:
-  // the craftsman's tailor, else the tailor used last time, else the employee
-  // who is logged in, else the only tailor on the list.
+
+  // Default tailor smartly: craftsman's tailor -> last used -> logged-in employee -> first tailor -> first employee
   const tailorSel = document.getElementById('checkoutTailorSelect');
   if (tailorSel) {
     const opts = Array.prototype.slice.call(tailorSel.options).filter(o => o.value);
@@ -797,6 +923,10 @@ function openCheckoutModal(action) {
     if (!want) {
       const emp = sessionStorage.getItem('elTarzy_employeeId') || '';
       if (emp && opts.some(o => o.value === String(emp))) want = String(emp);
+    }
+    if (!want && window.allEmployees) {
+      const firstTailor = window.allEmployees.find(e => e.employee_type === 'ترزي' || /خياط|ترزي|صنايعي/.test(e.job_title || ''));
+      if (firstTailor && opts.some(o => o.value === String(firstTailor.id))) want = String(firstTailor.id);
     }
     if (!want && opts.length === 1) want = opts[0].value;
     if (!want || !opts.some(o => o.value === want)) want = '';
@@ -807,51 +937,65 @@ function openCheckoutModal(action) {
   selectPaymentMethodCard('نقدي');
 
   openModal('checkoutModal');
+  await renderCheckoutPoints();
 }
 
 async function executeConfirmedCheckout() {
-  const tailorId = document.getElementById('checkoutTailorSelect').value;
+  if (_checkoutSaving) return;
+  showCheckoutError('');
+
+  const tailorSel = document.getElementById('checkoutTailorSelect');
+  const tailorId = tailorSel ? tailorSel.value : '';
   if (!tailorId) {
-    Swal.fire('تنبيه', 'يرجى اختيار الخياط / الصنايعي المنفذ أولاً لإتمام الفاتورة', 'warning');
+    showCheckoutError('يرجى اختيار الخياط / الصنايعي المنفذ أولاً لإتمام الفاتورة');
+    if (tailorSel) tailorSel.focus();
     return;
   }
-  
-  const paidVal = document.getElementById('checkoutAmountPaid').value;
+
+  const paidInput = document.getElementById('checkoutAmountPaid');
+  const paidVal = paidInput ? paidInput.value : '';
   if (paidVal === '' || isNaN(parseFloat(paidVal)) || parseFloat(paidVal) < 0) {
-    Swal.fire('تنبيه', 'يرجى إدخال المبلغ المدفوع بشكل صحيح (أو 0 في حالة الآجل)', 'warning');
+    showCheckoutError('يرجى إدخال المبلغ المدفوع بشكل صحيح (أو 0 في حالة الآجل)');
+    if (paidInput) paidInput.focus();
     return;
   }
-  
+
   const paid = parseFloat(paidVal);
-  const netTotal = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
   const method = document.getElementById('selectedPaymentMethod').value || 'نقدي';
-  
+
   // Sync hidden fields on main page
   document.getElementById('amountPaid').value = paid;
-  
+
   // Determine treasury_type
   let treasuryType = 'الخزينة';
   if (method === 'فودافون كاش') treasuryType = 'فودافون كاش';
   else if (method === 'إنستا باي') treasuryType = 'إنستا باي';
 
-  closeModal('checkoutModal');
-  
-  const action = pendingAction;
-  pendingAction = null;
-  
-  const success = await doSaveInvoice({
-    tailor_id: parseInt(tailorId),
-    payment_method: method,
-    treasury_type: treasuryType,
-    amount_paid: paid
-  }, action !== 'save');
+  const confirmBtn = document.getElementById('btnConfirmCheckout');
+  _checkoutSaving = true;
+  if (confirmBtn) confirmBtn.disabled = true;
 
-  if (success) {
-    if (action === 'saveAndPrint') {
-      printReceipt(false);
-    } else if (action === 'savePrintAndWhatsApp') {
-      printReceipt(true);
+  const action = pendingAction;
+  try {
+    const success = await doSaveInvoice({
+      tailor_id: parseInt(tailorId, 10),
+      payment_method: method,
+      treasury_type: treasuryType,
+      amount_paid: paid
+    }, action !== 'save');
+
+    if (success) {
+      pendingAction = null;
+      closeModal('checkoutModal');
+      if (action === 'saveAndPrint') {
+        printReceipt(false);
+      } else if (action === 'savePrintAndWhatsApp') {
+        printReceipt(true);
+      }
     }
+  } finally {
+    _checkoutSaving = false;
+    if (confirmBtn) confirmBtn.disabled = false;
   }
 }
 
@@ -933,15 +1077,28 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
 
   const res = await window.db.saveInvoice(invoiceData, invoiceItems);
   if(res.success){
+    const earnedPts = Number(res.data.pointsEarned) || 0;
+    const redeemedPts = Number(res.data.pointsRedeemed) || 0;
+    if (custId && window.allCustomers) {
+      const custObj = window.allCustomers.find(c => c.id === custId);
+      if (custObj) {
+        custObj.points_balance = Math.max(0, (Number(custObj.points_balance) || 0) - redeemedPts + earnedPts);
+      }
+    }
     window._fromCraftsman = null; window._craftsmanTailor = null; window._loyaltyDisc = 0; window._redeemPoints = null;
     if (invoiceData.tailor_id) { try { localStorage.setItem('elTarzy_lastTailor', String(invoiceData.tailor_id)); } catch (e) {} }
-    lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber, invoiceId:res.data.invoiceId };
+    lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber, invoiceId:res.data.invoiceId, points_earned: earnedPts };
     try { const q = await window.db.qrDataUrl(res.data.invoiceId); if (q.success) lastSavedInvoice.qrDataUrl = q.data; } catch (e) {}
+    // Push invoice & points to cloud immediately in background so customer phone updates fast.
+    if (window.cloudSync && typeof window.cloudSync.now === 'function') {
+      window.cloudSync.now().catch(() => {});
+    }
 
     // ── عرض نافذة النجاح (فقط إذا كان الإجراء حفظ فقط بدون طباعة) ──
     if (!isPrint) {
       document.getElementById('savedInvNum').textContent = `فاتورة رقم: ${res.data.invoiceNumber}`;
-      document.getElementById('savedInvTotal').textContent = `الإجمالي: ${fmt(netTotal)} جنيه | المدفوع: ${fmt(amtPaid)} | المتبقي: ${fmt(remaining)}`;
+      const ptsNote = earnedPts > 0 ? ` | ⭐ +${earnedPts} نقطة` : '';
+      document.getElementById('savedInvTotal').textContent = `الإجمالي: ${fmt(netTotal)} جنيه | المدفوع: ${fmt(amtPaid)} | المتبقي: ${fmt(remaining)}${ptsNote}`;
       
       const customerPhone = getSelectedCustomerPhone();
       const waBtn = document.getElementById('savedModalWaBtn');
@@ -951,9 +1108,10 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
       
       openModal('savedModal');
     }
-    showToast('تم حفظ الفاتورة بنجاح', 'success');
+    showToast(earnedPts > 0 ? `تم حفظ الفاتورة بنجاح (+${earnedPts} نقطة للعميل)` : 'تم حفظ الفاتورة بنجاح', 'success');
     return true;
   } else {
+    showCheckoutError('خطأ في الحفظ: ' + res.error);
     showToast('خطأ في الحفظ: '+res.error,'error');
     return false;
   }
@@ -1058,36 +1216,38 @@ async function sendWhatsAppFromHistory(inv) {
 
 // ─── Print Receipt ────────────────────────────────────────────────────────────
 function buildReceiptHTML(inv) {
-  const itemsRows = (inv.items||invoiceItems).map((item,i)=>`
-    <tr style="border-bottom:1px dashed #555;">
-      <td style="padding:3px 2px;font-weight:700;">${i+1}</td>
-      <td style="padding:3px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
-      <td style="text-align:center;padding:3px 2px;font-weight:700;">${item.quantity}</td>
-      <td style="text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.sell_price)}</td>
-      <td style="text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.total)}</td>
+  const itemsList = inv.items || invoiceItems;
+  const itemsRows = itemsList.map((item, i) => `
+    <tr style="border-bottom:1px dotted #555;">
+      <td style="padding:2px 1px;font-weight:700;">${i + 1}</td>
+      <td style="padding:2px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
+      <td style="text-align:center;padding:2px 1px;font-weight:700;">${item.quantity}</td>
+      <td style="text-align:center;padding:2px 1px;font-weight:600;">${fmt(item.sell_price)}</td>
+      <td style="text-align:center;padding:2px 1px;font-weight:700;">${fmt(item.total)}</td>
     </tr>
   `).join('');
 
   const invNum = inv.invoiceNumber || inv.invoice_number || currentInvoiceNumber;
   const date = inv.invoice_date || new Date().toLocaleDateString('ar-EG-u-nu-latn');
   const pickupAt = inv.pickup_at || (typeof readPickupAt === 'function' ? readPickupAt() : null);
-  const pickupHTML = pickupAt ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">موعد الاستلام:</span><span style="font-weight:900;">${fmtPickup(pickupAt)}</span></div>` : '';
-  const subtotal = fmt(inv.subtotal||0);
-  const discount = fmt(inv.discount_amount||0);
-  const net = fmt(inv.net_total||0);
-  // Express invoices carry a plain English label at the top. No percentage and
-  // no surcharge line: the total already includes the increase.
+  const pickupHTML = pickupAt ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الاستلام:</span><span style="font-weight:700;">${fmtPickup(pickupAt)}</span></div>` : '';
+  const subtotalNum = Number(inv.subtotal || 0);
+  const discountNum = Number(inv.discount_amount || 0) + Number(inv.loyalty_discount || 0);
+  const subtotal = fmt(subtotalNum);
+  const discount = fmt(discountNum);
+  const net = fmt(inv.net_total || 0);
+  const cur = settings.currency || 'ج.م';
   const expressLabel = Number(inv.express_percent || 0) > 0
-    ? `<div style="text-align:center;font-size:15px;font-weight:900;letter-spacing:3px;margin:2px 0 4px;">EXPRESS</div>` : '';
-  const paid = fmt(inv.amount_paid||0);
-  const remaining = fmt(inv.remaining||0);
-  const totalQty = (inv.items||invoiceItems).reduce((s,i)=>s+i.quantity,0);
+    ? `<div style="text-align:center;font-size:12px;font-weight:700;letter-spacing:2px;border:1.5px solid #000;padding:1px 6px;margin:2px auto;display:inline-block;">EXPRESS · مستعجل</div>` : '';
+  const paid = fmt(inv.amount_paid || 0);
+  const remaining = fmt(inv.remaining || 0);
+  const totalQty = itemsList.reduce((s, i) => s + Number(i.quantity || 1), 0);
 
   const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
-  const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${safeLogo}" style="width:100%;max-height:130px;object-fit:contain;"></div>` : '';
-  const addressHTML = settings.address ? `<div style="text-align:center;font-size:12px;font-weight:700;margin-bottom:2px;">العنوان: ${settings.address}</div>` : '';
-  const phoneHTML = settings.phone ? `<div style="text-align:center;font-size:12px;font-weight:700;margin-bottom:2px;">تليفون: ${settings.phone}</div>` : '';
-  
+  const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:2px;"><img src="${safeLogo}" style="max-width:75%;max-height:50px;object-fit:contain;"></div>` : '';
+  const contactParts = [settings.address, settings.phone].filter(Boolean);
+  const contactHTML = contactParts.length ? `<div style="text-align:center;font-size:9.5px;font-weight:600;line-height:1.25;margin-bottom:2px;">${contactParts.join(' · ')}</div>` : '';
+
   const tailorSelect = document.getElementById('checkoutTailorSelect') || document.getElementById('tailorSelect');
   const custSelect = document.getElementById('customerSelect');
   let tailorName = inv.tailor_name || inv.tailorName;
@@ -1098,93 +1258,84 @@ function buildReceiptHTML(inv) {
   if (!tailorName && tailorSelect && tailorSelect.selectedIndex >= 0) {
     tailorName = tailorSelect.options[tailorSelect.selectedIndex]?.text;
   }
-  const tailorHTML = (settings.show_tailor_name && tailorName && tailorName !== 'اختر الخياط...' && tailorName !== 'بدون خياط' && !tailorName.includes('--')) ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخياط:</span><span style="font-weight:700;">${tailorName}</span></div>` : '';
-  
-  // Note: if reprinted from history, customer info might be directly on inv object
+  const hasTailor = settings.show_tailor_name && tailorName && tailorName !== 'اختر الخياط...' && tailorName !== 'بدون خياط' && !tailorName.includes('--');
+
   let custName = 'عميل نقدي';
   let custPhone = '';
-  
   if (inv.customer_name) {
     custName = inv.customer_name;
     custPhone = inv.customer_phone;
   } else if (inv.customer_id && window.allCustomers) {
     const c = window.allCustomers.find(x => x.id == inv.customer_id);
-    if (c) {
-      custName = c.name;
-      custPhone = c.phone || '';
-    }
+    if (c) { custName = c.name; custPhone = c.phone || ''; }
   } else if (custSelect && custSelect.value && window.allCustomers) {
     const c = window.allCustomers.find(x => x.id == custSelect.value);
-    if (c) {
-      custName = c.name;
-      custPhone = c.phone || '';
-    }
+    if (c) { custName = c.name; custPhone = c.phone || ''; }
   }
-  const custNameHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">العميل:</span><span style="font-weight:700;">${custName}</span></div>`;
-  const custPhoneHTML = (custPhone && custPhone !== 'null' && custPhone !== '') ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">ت.العميل:</span><span style="font-weight:700;">${custPhone}</span></div>` : '';
-  
-  const notesStr = inv.notes || document.getElementById('invoiceNotes').value || '';
-  const invoiceNotesHTML = notesStr ? `<div style="margin-top:6px;font-size:12px;font-weight:700;border:1px dashed #000;padding:4px;">ملاحظات: ${notesStr}</div>` : '';
-  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:12px;margin-top:4px;font-weight:700;">${settings.receipt_notes}</div>` : '';
+  const hasPhone = custPhone && custPhone !== 'null' && custPhone !== '';
+  const custLineHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>العميل: <b>${custName}</b></span>${hasPhone ? `<span dir="ltr" style="font-weight:600;">${custPhone}</span>` : ''}</div>`;
+  const tailorHTML = hasTailor ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الخياط:</span><span style="font-weight:700;">${tailorName}</span></div>` : '';
+
+  const notesStr = inv.notes || (document.getElementById('invoiceNotes') && document.getElementById('invoiceNotes').value) || '';
+  const invoiceNotesHTML = notesStr ? `<div style="margin-top:3px;font-size:10px;font-weight:600;border:1px dashed #000;padding:2px 4px;line-height:1.25;">ملاحظات: ${notesStr}</div>` : '';
+  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:9.5px;margin-top:1px;font-weight:600;">${settings.receipt_notes}</div>` : '';
+
+  const discountRowHTML = discountNum > 0
+    ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الإجمالي: ${subtotal}</span><span>الخصم: -${discount}</span></div>`
+    : '';
 
   const receiptContent = `
     <div class="receipt" style="
       width:62mm;
       box-sizing:border-box;
-      font-family:'Cairo',Arial,sans-serif;
-      font-size:13px;
-      font-weight:700;
+      font-family:'IBM Plex Sans Arabic','Tahoma',Arial,sans-serif;
+      font-size:10.5px;
+      font-weight:600;
+      line-height:1.28;
       color:#000;
       direction:rtl;
-      padding:2mm;
+      padding:1mm 2mm;
       margin:0 auto;
       -webkit-print-color-adjust:exact;
       print-color-adjust:exact;
     ">
       ${logoHTML}
-      <div style="text-align:center;font-size:20px;font-weight:900;margin-bottom:4px;letter-spacing:0.5px;">${settings.company_name||'EL-Tarzy'}</div>
-      <div style="text-align:center;font-size:14px;font-weight:700;margin-bottom:6px;">محل الترزي</div>
-      ${expressLabel}
-      ${addressHTML}
-      ${phoneHTML}
-      <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">رقم الفاتورة:</span><span style="font-weight:900;">${invNum}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">التاريخ:</span><span style="font-weight:700;">${date}</span></div>
+      <div style="text-align:center;font-size:15px;font-weight:700;line-height:1.15;margin-bottom:1px;">${settings.company_name || 'EL-Tarzy'}</div>
+      ${expressLabel ? `<div style="text-align:center;">${expressLabel}</div>` : ''}
+      ${contactHTML}
+      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>فاتورة: <b dir="ltr">${invNum}</b></span><span>${date}</span></div>
       ${pickupHTML}
-      ${custNameHTML}
-      ${custPhoneHTML}
+      ${custLineHTML}
       ${tailorHTML}
-      <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-      <table style="width:100%;border-collapse:collapse;font-size:13px;font-weight:700;table-layout:fixed;">
+      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+      <table style="width:100%;border-collapse:collapse;font-size:10px;font-weight:600;table-layout:fixed;line-height:1.22;">
         <colgroup>
           <col style="width:8%;">
-          <col style="width:40%;">
-          <col style="width:12%;">
+          <col style="width:42%;">
+          <col style="width:11%;">
           <col style="width:18%;">
-          <col style="width:22%;">
+          <col style="width:21%;">
         </colgroup>
-        <thead><tr style="border-bottom:2px solid #000;">
-          <th style="text-align:right;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">#</th>
-          <th style="text-align:right;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">الصنف</th>
-          <th style="text-align:center;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">كمية</th>
-          <th style="text-align:center;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">السعر</th>
-          <th style="text-align:center;padding:3px 2px;font-weight:900;background:#fff !important;color:#000 !important;">الإجمالي</th>
+        <thead><tr style="border-bottom:1.5px solid #000;">
+          <th style="text-align:right;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">#</th>
+          <th style="text-align:right;padding:2px 2px;font-weight:700;background:#fff !important;color:#000 !important;">الصنف</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">ك</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">سعر</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">إجمالي</th>
         </tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
-      <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إجمالي الكمية:</span><span style="font-weight:700;">${totalQty}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الإجمالي:</span><span style="font-weight:700;">${subtotal} ${settings.currency||'جنيه'}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخصم:</span><span style="font-weight:700;">${discount} ${settings.currency||'جنيه'}</span></div>
-      <div style="border-top:1px solid #000;margin:4px 0;"></div>
-      <div style="display:flex;justify-content:space-between;font-weight:900;font-size:16px;margin-bottom:3px;"><span>الصافي:</span><span>${net} ${settings.currency||'جنيه'}</span></div>
-      <div style="border-top:1px solid #000;margin:4px 0;"></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">المدفوع:</span><span style="font-weight:700;">${paid} ${settings.currency||'جنيه'}</span></div>
-      <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الباقي:</span><span style="font-weight:900;">${remaining} ${settings.currency||'جنيه'}</span></div>
+      <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+      ${discountRowHTML}
+      <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;margin:2px 0;">
+        <span>الصافي (${totalQty} ق):</span><span>${net} ${cur}</span>
+      </div>
+      <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>المدفوع: <b>${paid}</b></span><span>الباقي: <b>${remaining} ${cur}</b></span></div>
       ${invoiceNotesHTML}
-      <div style="border-top:2px dashed #000;margin:8px 0;"></div>
-      ${inv.qrDataUrl ? `<div style="text-align:center;margin:6px 0;"><img src="${inv.qrDataUrl}" style="width:90px;height:90px;"></div>` : ''}
-      <div style="text-align:center;font-weight:900;font-size:13px;">${settings.receipt_footer||'شكراً لزيارتكم'}</div>
+      ${inv.qrDataUrl ? `<div style="text-align:center;margin:3px 0 2px;"><img src="${inv.qrDataUrl}" style="width:64px;height:64px;display:block;margin:0 auto;"></div>` : ''}
+      <div style="border-top:1px dashed #000;margin:3px 0 2px;"></div>
+      <div style="text-align:center;font-weight:700;font-size:10.5px;">${settings.receipt_footer || 'شكراً لزيارتكم'}</div>
       ${settingsNotesHTML}
     </div>`;
 
@@ -1362,7 +1513,14 @@ async function saveNewCustomer(){
 document.addEventListener('keydown', e=>{
   if(e.key==='Enter' && e.target.id==='itemBarcode'){ e.preventDefault(); lookupBarcode(); }
   if(e.key==='F1'){ e.preventDefault(); saveInvoice(false); }
-  if(e.key==='Escape'){ goBack(); }
+  if(e.key==='Escape'){
+    const openModals = document.querySelectorAll('.modal-overlay.open');
+    if (openModals.length) {
+      openModals.forEach(m => m.classList.remove('open'));
+    } else {
+      goBack();
+    }
+  }
 });
 
 // ─── Invoices History ───────────────────────────────────────────────────────────
@@ -1409,14 +1567,20 @@ async function openHistoryModal() {
 async function reprintPastInvoice(inv) {
   closeModal('historyModal');
   
-  // Fetch items for this invoice
+  // Fetch items + QR for this invoice
   const itemsRes = await window.db.query('SELECT * FROM invoice_items WHERE invoice_id = ?', [inv.id]);
   const items = itemsRes.success ? itemsRes.data : [];
+  let qrDataUrl = null;
+  try {
+    const qrRes = await window.db.qrDataUrl(inv.id);
+    if (qrRes && qrRes.success) qrDataUrl = qrRes.data;
+  } catch (e) {}
   
   // Reuse existing receipt logic
   lastSavedInvoice = {
     ...inv,
     items: items,
+    qrDataUrl,
     customer_name: inv.customer_name,
     customer_phone: inv.customer_phone
   };

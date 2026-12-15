@@ -632,103 +632,113 @@ async function reprintPastInvoice(inv) {
       }
     }
     
-    const itemsRows = inv.items.map((item,i)=>`
-      <tr style="border-bottom:1px dashed #555;">
-        <td style="padding:3px 2px;font-weight:700;">${i+1}</td>
-        <td style="padding:3px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
-        <td style="text-align:center;padding:3px 2px;font-weight:700;">${item.quantity}</td>
-        <td style="text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.sell_price)}</td>
-        <td style="text-align:center;padding:3px 2px;font-weight:700;">${fmt(item.total)}</td>
+    const itemsRows = inv.items.map((item, i) => `
+      <tr style="border-bottom:1px dotted #555;">
+        <td style="padding:2px 1px;font-weight:700;">${i + 1}</td>
+        <td style="padding:2px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
+        <td style="text-align:center;padding:2px 1px;font-weight:700;">${item.quantity}</td>
+        <td style="text-align:center;padding:2px 1px;font-weight:600;">${fmt(item.sell_price)}</td>
+        <td style="text-align:center;padding:2px 1px;font-weight:700;">${fmt(item.total)}</td>
       </tr>
     `).join('');
 
     const invNum = inv.invoice_number;
     const date = inv.invoice_date;
-    const subtotal = fmt(inv.subtotal||0);
-    const discount = fmt(inv.discount_amount||0);
-    const net = fmt(inv.net_total||0);
-    const paid = fmt(inv.amount_paid||0);
-    const remaining = fmt(inv.remaining||0);
-    const totalQty = inv.items.reduce((s,i)=>s+i.quantity,0);
+    const pickupHTML = inv.pickup_at ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الاستلام:</span><span style="font-weight:700;">${typeof fmtPickup === 'function' ? fmtPickup(inv.pickup_at) : inv.pickup_at}</span></div>` : '';
+    const expressLabel = Number(inv.express_percent || 0) > 0
+      ? `<div style="text-align:center;"><div style="text-align:center;font-size:12px;font-weight:700;letter-spacing:2px;border:1.5px solid #000;padding:1px 6px;margin:2px auto;display:inline-block;">EXPRESS · مستعجل</div></div>` : '';
+    const subtotalNum = Number(inv.subtotal || 0);
+    const discountNum = Number(inv.discount_amount || 0) + Number(inv.loyalty_discount || 0);
+    const subtotal = fmt(subtotalNum);
+    const discount = fmt(discountNum);
+    const net = fmt(inv.net_total || 0);
+    const paid = fmt(inv.amount_paid || 0);
+    const remaining = fmt(inv.remaining || 0);
+    const cur = settings.currency || 'ج.م';
+    const totalQty = inv.items.reduce((s, i) => s + Number(i.quantity || 1), 0);
 
     const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
-    const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:4px;"><img src="${safeLogo}" style="width:100%;max-height:130px;object-fit:contain;"></div>` : '';
-    const addressHTML = settings.address ? `<div style="text-align:center;font-size:12px;font-weight:700;margin-bottom:2px;">العنوان: ${settings.address}</div>` : '';
-    const phoneHTML = settings.phone ? `<div style="text-align:center;font-size:12px;font-weight:700;margin-bottom:2px;">تليفون: ${settings.phone}</div>` : '';
-    
+    const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:2px;"><img src="${safeLogo}" style="max-width:75%;max-height:50px;object-fit:contain;"></div>` : '';
+    const contactParts = [settings.address, settings.phone].filter(Boolean);
+    const contactHTML = contactParts.length ? `<div style="text-align:center;font-size:9.5px;font-weight:600;line-height:1.25;margin-bottom:2px;">${contactParts.join(' · ')}</div>` : '';
+
     const hasTailor = tailorName && tailorName.trim() !== '' && tailorName !== 'اختر الخياط...' && tailorName !== 'بدون خياط' && !tailorName.includes('--');
-    const tailorHTML = (settings.show_tailor_name && hasTailor) ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخياط:</span><span style="font-weight:700;">${tailorName}</span></div>` : '';
-    const cashierHTML = cashierName ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;font-size:11px;color:#333;"><span>الكاشير:</span><span>${cashierName}</span></div>` : '';
-    const custNameHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">العميل:</span><span style="font-weight:700;">${inv.customer_name || 'عميل نقدي'}</span></div>`;
-    
-    let custPhone = '';
-    if (inv.customer_id) {
-       const custRes = await window.db.queryOne('SELECT phone FROM customers WHERE id=?', [inv.customer_id]);
-       custPhone = custRes.data?.phone || '';
+    const tailorHTML = (settings.show_tailor_name && hasTailor) ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الخياط:</span><span style="font-weight:700;">${tailorName}</span></div>` : '';
+
+    let custPhone = inv.customer_phone || '';
+    if (!custPhone && inv.customer_id) {
+      const custRes = await window.db.queryOne('SELECT phone FROM customers WHERE id=?', [inv.customer_id]);
+      custPhone = custRes.data?.phone || '';
     }
-    const custPhoneHTML = custPhone ? `<div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">ت.العميل:</span><span style="font-weight:700;">${custPhone}</span></div>` : '';
-    
+    const custLineHTML = `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>العميل: <b>${inv.customer_name || 'عميل نقدي'}</b></span>${custPhone ? `<span dir="ltr" style="font-weight:600;">${custPhone}</span>` : ''}</div>`;
+
+    let qrDataUrl = null;
+    try {
+      if (inv.id && window.db && window.db.qrDataUrl) {
+        const qrRes = await window.db.qrDataUrl(inv.id);
+        if (qrRes && qrRes.success) qrDataUrl = qrRes.data;
+      }
+    } catch (e) {}
+
     const notesStr = inv.notes || '';
-    const invoiceNotesHTML = notesStr ? `<div style="margin-top:6px;font-size:12px;font-weight:700;border:1px dashed #000;padding:4px;">ملاحظات: ${notesStr}</div>` : '';
-    const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:12px;margin-top:4px;font-weight:700;">${settings.receipt_notes}</div>` : '';
+    const invoiceNotesHTML = notesStr ? `<div style="margin-top:3px;font-size:10px;font-weight:600;border:1px dashed #000;padding:2px 4px;line-height:1.25;">ملاحظات: ${notesStr}</div>` : '';
+    const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:9.5px;margin-top:1px;font-weight:600;">${settings.receipt_notes}</div>` : '';
+    const discountRowHTML = discountNum > 0
+      ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الإجمالي: ${subtotal}</span><span>الخصم: -${discount}</span></div>`
+      : '';
 
     const receiptHTML = `
       <div class="receipt" style="
         width:62mm;
         box-sizing:border-box;
-        font-family:'Cairo',Arial,sans-serif;
-        font-size:13px;
-        font-weight:700;
+        font-family:'IBM Plex Sans Arabic','Tahoma',Arial,sans-serif;
+        font-size:10.5px;
+        font-weight:600;
+        line-height:1.28;
         color:#000;
         direction:rtl;
-        padding:2mm;
-        margin:0;
-        margin-left:2mm;
+        padding:1mm 2mm;
+        margin:0 auto;
         -webkit-print-color-adjust:exact;
         print-color-adjust:exact;
       ">
         ${logoHTML}
-        <div style="text-align:center;font-size:20px;font-weight:900;margin-bottom:4px;letter-spacing:0.5px;">${settings.company_name||'EL-Tarzy'}</div>
-        <div style="text-align:center;font-size:14px;font-weight:700;margin-bottom:6px;">محل الترزي</div>
-        ${addressHTML}
-        ${phoneHTML}
-        <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">رقم الفاتورة:</span><span style="font-weight:900;">${invNum}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">التاريخ:</span><span style="font-weight:700;">${date}</span></div>
-        ${custNameHTML}
-        ${custPhoneHTML}
+        <div style="text-align:center;font-size:15px;font-weight:700;line-height:1.15;margin-bottom:1px;">${settings.company_name || 'EL-Tarzy'}</div>
+        ${expressLabel}
+        ${contactHTML}
+        <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>فاتورة: <b dir="ltr">${invNum}</b></span><span>${date}</span></div>
+        ${pickupHTML}
+        ${custLineHTML}
         ${tailorHTML}
-        ${cashierHTML}
-        <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-        <table style="width:100%;border-collapse:collapse;font-size:13px;font-weight:700;table-layout:fixed;">
+        <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+        <table style="width:100%;border-collapse:collapse;font-size:10px;font-weight:600;table-layout:fixed;line-height:1.22;">
           <colgroup>
             <col style="width:8%;">
-            <col style="width:40%;">
-            <col style="width:12%;">
+            <col style="width:42%;">
+            <col style="width:11%;">
             <col style="width:18%;">
-            <col style="width:22%;">
+            <col style="width:21%;">
           </colgroup>
-          <thead><tr style="border-bottom:2px solid #000;">
-            <th style="text-align:right;padding:3px 2px;font-weight:900;background:transparent;">#</th>
-            <th style="text-align:right;padding:3px 2px;font-weight:900;background:transparent;">الصنف</th>
-            <th style="text-align:center;padding:3px 2px;font-weight:900;background:transparent;">كمية</th>
-            <th style="text-align:center;padding:3px 2px;font-weight:900;background:transparent;">السعر</th>
-            <th style="text-align:center;padding:3px 2px;font-weight:900;background:transparent;">الإجمالي</th>
+          <thead><tr style="border-bottom:1.5px solid #000;">
+            <th style="text-align:right;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">#</th>
+            <th style="text-align:right;padding:2px 2px;font-weight:700;background:#fff !important;color:#000 !important;">الصنف</th>
+            <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">ك</th>
+            <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">سعر</th>
+            <th style="text-align:center;padding:2px 1px;font-weight:700;background:#fff !important;color:#000 !important;">إجمالي</th>
           </tr></thead>
           <tbody>${itemsRows}</tbody>
         </table>
-        <div style="border-top:2px dashed #000;margin:6px 0;"></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">إجمالي الكمية:</span><span style="font-weight:700;">${totalQty}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الإجمالي:</span><span style="font-weight:700;">${subtotal} ${settings.currency||'جنيه'}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الخصم:</span><span style="font-weight:700;">${discount} ${settings.currency||'جنيه'}</span></div>
-        <div style="border-top:1px solid #000;margin:4px 0;"></div>
-        <div style="display:flex;justify-content:space-between;font-weight:900;font-size:16px;margin-bottom:3px;"><span>الصافي:</span><span>${net} ${settings.currency||'جنيه'}</span></div>
-        <div style="border-top:1px solid #000;margin:4px 0;"></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">المدفوع:</span><span style="font-weight:700;">${paid} ${settings.currency||'جنيه'}</span></div>
-        <div style="display:flex;justify-content:space-between;margin-bottom:3px;"><span style="font-weight:700;">الباقي:</span><span style="font-weight:900;">${remaining} ${settings.currency||'جنيه'}</span></div>
+        <div style="border-top:1px dashed #000;margin:3px 0;"></div>
+        ${discountRowHTML}
+        <div style="display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:13.5px;border-top:1px solid #000;border-bottom:1px solid #000;padding:2px 0;margin:2px 0;">
+          <span>الصافي (${totalQty} ق):</span><span>${net} ${cur}</span>
+        </div>
+        <div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>المدفوع: <b>${paid}</b></span><span>الباقي: <b>${remaining} ${cur}</b></span></div>
         ${invoiceNotesHTML}
-        <div style="border-top:2px dashed #000;margin:8px 0;"></div>
-        <div style="text-align:center;font-weight:900;font-size:13px;">${settings.receipt_footer||'شكراً لزيارتكم'}</div>
+        ${qrDataUrl ? `<div style="text-align:center;margin:3px 0 2px;"><img src="${qrDataUrl}" style="width:64px;height:64px;display:block;margin:0 auto;"></div>` : ''}
+        <div style="border-top:1px dashed #000;margin:3px 0 2px;"></div>
+        <div style="text-align:center;font-weight:700;font-size:10.5px;">${settings.receipt_footer || 'شكراً لزيارتكم'}</div>
         ${settingsNotesHTML}
       </div>`;
 

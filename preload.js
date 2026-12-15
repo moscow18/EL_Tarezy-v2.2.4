@@ -70,6 +70,12 @@ contextBridge.exposeInMainWorld('db', {
   appChatThreads: () => ipcRenderer.invoke('v14:appChatThreads'),
   appChatMessages: (id) => ipcRenderer.invoke('v14:appChatMessages', id),
   appChatReply: (id, body) => ipcRenderer.invoke('v14:appChatReply', id, body),
+  appChatUnreadTotal: () => ipcRenderer.invoke('v14:appChatUnreadTotal'),
+  onAppChatMessage: (cb) => {
+    const h = (_, data) => cb(data);
+    ipcRenderer.on('app-chat:new-message', h);
+    return () => ipcRenderer.removeListener('app-chat:new-message', h);
+  },
   loyaltyGet: () => ipcRenderer.invoke('v14:loyaltyGet'),
   loyaltySave: (d) => ipcRenderer.invoke('v14:loyaltySave', d),
 

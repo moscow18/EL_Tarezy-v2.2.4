@@ -603,3 +603,14 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .claim-hint { font-size: 13.5px; line-height: 1.7; color: var(--muted); margin-bottom: 14px; }
 .claim .field { margin-bottom: 10px; }
 .claim .msg { margin-top: 10px; }
+
+/* Express (مستعجل) badge & action button */
+.exp-badge {
+  display: inline-flex; align-items: center; gap: 3px;
+  background: #f26b3a; color: #fff; font-size: 10.5px; font-weight: 700;
+  padding: 2px 8px; border-radius: 999px; letter-spacing: 0.4px; vertical-align: middle;
+}
+.exp-badge-hero { background: #fff; color: #f26b3a; font-size: 11px; margin-inline-start: 6px; }
+.orow-express { border-inline-start: 3px solid #f26b3a; padding-inline-start: 10px; }
+.detail-actions { display: flex; flex-direction: column; gap: 8px; }
+.exp-action-btn { background: #f26b3a; color: #fff; border: 0; }

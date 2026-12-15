@@ -18,3 +18,11 @@ button.ghost{background:#eee;color:var(--ink)}.link{background:none;color:var(--
 .err{color:#b42318;font-size:14px;min-height:20px}.qr svg,.qr img{width:100%;max-width:260px;display:block;margin:10px auto}
 .bubble{background:#fff;border-radius:14px;padding:10px 12px;margin:6px 0;max-width:85%}.bubble.me{background:var(--ink);color:#fff;margin-right:auto}
 video{width:100%;border-radius:16px;background:#111}
+.card.express-card{border-inline-start:4px solid var(--hero);background:#fffaf7}
+.badge-express{display:inline-flex;align-items:center;gap:4px;background:var(--hero);color:#fff;font-size:11px;font-weight:800;padding:2px 8px;border-radius:999px;letter-spacing:.4px}
+.pickup-line{display:flex;align-items:center;justify-content:space-between;font-size:12.5px;font-weight:700;color:#333;background:#f6f6f6;padding:6px 10px;border-radius:10px;margin:8px 0 6px}
+.pickup-line.urgent{background:#fff1ed;color:#b42318}
+.btn-express{background:#fff1ed;color:var(--hero);border:1.5px solid var(--hero)}
+.exp-toggle{display:flex;gap:6px;margin:6px 0 10px}
+.exp-toggle button{margin:0;padding:10px 6px;font-size:13px;background:#f3f3f3;color:#333;border:1.5px solid transparent}
+.exp-toggle button.on{background:#fff1ed;color:var(--hero);border-color:var(--hero)}

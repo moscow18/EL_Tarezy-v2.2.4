@@ -289,15 +289,17 @@ function scanInvoice(db, qrToken) {
 }
 
 // ─── Craftsman invoices (no prices; owner prices them) ────────────────────
-function createCraftsmanInvoice(db, tailorId, customerId, items, notes) {
+function createCraftsmanInvoice(db, tailorId, customerId, items, notes, opts = {}) {
   if (!customerId) throw new Error('اختر العميل');
   if (!Array.isArray(items) || !items.length) throw new Error('أضف صنفا واحدا على الأقل');
+  const pickupAt = (opts && opts.pickup_at) ? String(opts.pickup_at).trim() : null;
+  const expressPct = (opts && Number(opts.express_percent) > 0) ? Number(opts.express_percent) : 0;
   return db.transaction(() => {
     const n = db.prepare("SELECT COUNT(*) c FROM invoices").get().c + 1;
     const num = 'ART-' + new Date().getFullYear() + '-' + String(n).padStart(4, '0') + '-' + crypto.randomInt(100, 999);
     const r = db.prepare(`INSERT INTO invoices (invoice_number, customer_id, tailor_id, invoice_date, payment_method,
-      treasury_type, subtotal, net_total, amount_paid, remaining, notes, is_held, source, needs_pricing)
-      VALUES (?,?,?,date('now','localtime'),'نقدي','الخزينة',0,0,0,0,?,1,'craftsman',1)`).run(num, customerId, tailorId, notes || null);
+      treasury_type, subtotal, net_total, amount_paid, remaining, notes, pickup_at, express_percent, is_held, source, needs_pricing)
+      VALUES (?,?,?,date('now','localtime'),'نقدي','الخزينة',0,0,0,0,?,?,?,1,'craftsman',1)`).run(num, customerId, tailorId, notes || null, pickupAt, expressPct);
     const st = db.prepare(`INSERT INTO invoice_items (invoice_id, service_id, category_name, service_name, sell_price, quantity, item_discount, total)
       VALUES (?,?,?,?,0,?,0,0)`);
     for (const it of items) st.run(r.lastInsertRowid, it.service_id || null, it.category_name || '', String(it.service_name || '').slice(0, 120), Math.max(1, Number(it.quantity) || 1));

@@ -5,55 +5,212 @@
 <title>EL-TARZY — محادثات تطبيق العميل</title>
 <link rel="stylesheet" href="../styles/global.css" />
 <link rel="stylesheet" href="../styles/v14.css" />
+<script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
 <style>
   body{margin:0;font-family:var(--font);background:#f6f6f6}
   html,body{height:100%;overflow:hidden}
   .ac{display:flex;gap:16px;height:100%;box-sizing:border-box;padding:16px}
-  .ac-list{width:300px;flex:0 0 300px;min-height:0;background:#fff;border:1px solid #ececec;border-radius:16px;overflow-y:auto;overflow-x:hidden}
-  .ac-item{padding:12px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;overflow:hidden}
+  .ac-side{width:320px;flex:0 0 320px;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px;overflow:hidden}
+  .ac-side-head{padding:12px 14px;border-bottom:1px solid #f0f0f0;display:flex;flex-direction:column;gap:8px}
+  .ac-side-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
+  .ac-side-title{font-size:15px;font-weight:800;color:#111}
+  .ac-sync-btn{border:1px solid #ececec;background:#f6f6f6;color:#111;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .ac-sync-btn:hover{background:#111;color:#fff;border-color:#111}
+  .ac-search{width:100%;padding:8px 12px;border:1px solid #ececec;border-radius:12px;background:#f6f6f6;font-size:12.5px;outline:none}
+  .ac-search:focus{background:#fff;border-color:#111}
+  .ac-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
+  .ac-item{padding:12px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;overflow:hidden;transition:background .12s}
   .ac-item.on,.ac-item:hover{background:#f6f6f6}
-  .ac-item b{display:block;font-size:13px}.ac-item span{font-size:12px;color:#6b6b6b;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .ac-wait{float:left;background:#111;color:#fff;border-radius:999px;font-size:11px;padding:1px 8px}
-  .ac-thread{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px}
-  .ac-head{padding:14px 18px;border-bottom:1px solid #ececec;font-weight:700}
-  .ac-msgs{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px}
-  .m{max-width:70%;padding:9px 13px;border-radius:14px;font-size:13px;background:#f1f1f1}
-  .m.shop{align-self:flex-start;background:#111;color:#fff}.m.cust{align-self:flex-end}
-  .m small{display:block;font-size:10px;opacity:.6;margin-top:3px}
-  .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid #ececec}
-  .ac-send input{flex:1;padding:10px 14px;border:1px solid #ececec;border-radius:999px;background:#f6f6f6}
-  .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 22px;font-weight:700;cursor:pointer}
-  .empty{padding:40px;text-align:center;color:#9a9a9a;font-size:13px}
+  .ac-item b{display:block;font-size:13px;color:#111}
+  .ac-item .ph{font-size:11px;color:#8a8a8a;direction:ltr;display:inline-block}
+  .ac-item span.preview{font-size:12px;color:#555;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .ac-wait{float:left;background:#f26b3a;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
+  .ac-sec{padding:6px 14px;font-size:11px;font-weight:700;color:#8a8a8a;background:#fafafa;border-bottom:1px solid #f0f0f0}
+  .ac-thread{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px;overflow:hidden}
+  .ac-head{padding:12px 18px;border-bottom:1px solid #ececec;display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .ac-head-info b{font-size:15px;font-weight:800;color:#111;display:block}
+  .ac-head-info small{font-size:12px;color:#8a8a8a}
+  .ac-sync-pill{font-size:11px;font-weight:700;color:#555;background:#f6f6f6;padding:4px 10px;border-radius:999px}
+  .ac-sync-pill.ok{color:#15803d;background:#dcfce7}
+  .ac-sync-pill.warn{color:#b45309;background:#fef3c7}
+  .ac-msgs{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fafafa}
+  .m{max-width:72%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.5;background:#fff;border:1px solid #ececec;color:#111;word-break:break-word}
+  .m.shop{align-self:flex-start;background:#111;color:#fff;border-color:#111}
+  .m.cust{align-self:flex-end}
+  .m.exp{border:1.5px solid #f26b3a;background:#fff7f4}
+  .m small{display:block;font-size:10px;opacity:.6;margin-top:4px}
+  .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid #ececec;background:#fff}
+  .ac-send input{flex:1;padding:10px 16px;border:1px solid #ececec;border-radius:999px;background:#f6f6f6;font-size:13.5px;outline:none}
+  .ac-send input:focus{background:#fff;border-color:#111}
+  .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 24px;font-weight:700;cursor:pointer;font-size:13.5px}
+  .ac-send button:disabled{opacity:.4;cursor:not-allowed}
+  .empty{padding:40px 20px;text-align:center;color:#9a9a9a;font-size:13px;line-height:1.8}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
 <div class="ac">
-  <div class="ac-list" id="list"></div>
-  <div class="ac-thread"><div class="ac-head" id="head">محادثات تطبيق العميل</div><div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة</div></div>
-    <div class="ac-send"><input id="txt" placeholder="اكتب ردك للعميل..." /><button onclick="send()">إرسال</button></div></div>
+  <div class="ac-side">
+    <div class="ac-side-head">
+      <div class="ac-side-row">
+        <span class="ac-side-title">شات تطبيق العميل</span>
+        <button class="ac-sync-btn" id="syncBtn" onclick="syncAndReload(true)">تحديث ↻</button>
+      </div>
+      <input class="ac-search" id="custSearch" placeholder="ابحث عن عميل بالاسم أو الموبايل..." oninput="renderSidebar()" />
+    </div>
+    <div class="ac-list" id="list"></div>
+  </div>
+  <div class="ac-thread">
+    <div class="ac-head">
+      <div class="ac-head-info">
+        <b id="head">محادثات تطبيق العميل</b>
+        <small id="headPhone">اختر عميلاً للبدء أو للرد على رسائله</small>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px;">
+        <span class="ac-sync-pill" id="syncStatus">جاري الفحص...</span>
+      </div>
+    </div>
+    <div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة لفتح المحادثة<br>أو ابحث عن أي عميل لبدء رسالة جديدة مباشرة إلى تطبيقه</div></div>
+    <div class="ac-send">
+      <input id="txt" placeholder="اكتب ردك للعميل..." disabled />
+      <button id="sendBtn" onclick="send()" disabled>إرسال</button>
+    </div>
+  </div>
 </div>
+<div class="toast-container" id="toastContainer"></div>
 <script src="js/shared/common.js"></script>
 <script>
-let cur = 0;
+let cur = 0, curName = '', curPhone = '';
+let threads = [], allCusts = [];
 const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+
+async function updateSyncBadge() {
+  const pill = document.getElementById('syncStatus');
+  if (!pill || !window.cloudSync) return;
+  try {
+    const st = await window.cloudSync.status();
+    if (st && st.enabled) {
+      pill.className = 'ac-sync-pill ok';
+      pill.textContent = st.lastError ? 'السحابة: جاري إعادة المحاولة' : 'متصل بتطبيق العميل ✓';
+    } else {
+      pill.className = 'ac-sync-pill warn';
+      pill.textContent = 'شبكة المحل (واي فاي)';
+    }
+  } catch (e) {}
+}
+
+function renderSidebar() {
+  const q = (document.getElementById('custSearch').value || '').trim().toLowerCase();
+  const threadIds = new Set(threads.map(t => t.id));
+  const matchedThreads = q
+    ? threads.filter(t => (t.name || '').toLowerCase().includes(q) || (t.phone || '').includes(q) || (t.last_body || '').toLowerCase().includes(q))
+    : threads;
+
+  let html = '';
+  if (matchedThreads.length) {
+    html += matchedThreads.map(t => `
+      <div class="ac-item ${t.id === cur ? 'on' : ''}" onclick="openT(${t.id},'${esc(t.name).replace(/'/g, '')}','${esc(t.phone || '').replace(/'/g, '')}')">
+        ${t.waiting ? `<span class="ac-wait">${t.waiting}</span>` : ''}
+        <b>${esc(t.name)}</b>
+        ${t.phone ? `<span class="ph">${esc(t.phone)}</span>` : ''}
+        <span class="preview">${t.last_from_shop ? 'أنت: ' : ''}${esc((t.last_body || '').slice(0, 48))}</span>
+      </div>`).join('');
+  }
+
+  // Allow starting a chat with any customer when searching or when no threads exist yet
+  const others = allCusts
+    .filter(c => !threadIds.has(c.id))
+    .filter(c => !q || (c.name || '').toLowerCase().includes(q) || (c.phone || '').includes(q))
+    .slice(0, q ? 25 : 15);
+
+  if (others.length) {
+    html += `<div class="ac-sec">${q ? 'بدء محادثة جديدة' : 'كل العملاء (بدء محادثة)'}</div>`;
+    html += others.map(c => `
+      <div class="ac-item ${c.id === cur ? 'on' : ''}" onclick="openT(${c.id},'${esc(c.name).replace(/'/g, '')}','${esc(c.phone || '').replace(/'/g, '')}')">
+        <b>${esc(c.name)}</b>
+        ${c.phone ? `<span class="ph">${esc(c.phone)}</span>` : ''}
+        <span class="preview" style="color:#9a9a9a">اضغط لإرسال رسالة لتطبيق العميل</span>
+      </div>`).join('');
+  }
+
+  document.getElementById('list').innerHTML = html || '<div class="empty">لا يوجد عملاء مطابقون للبحث</div>';
+}
+
 async function loadList() {
-  const r = await window.db.appChatThreads(); const l = (r.success && r.data) || [];
-  document.getElementById('list').innerHTML = l.map(t => `<div class="ac-item ${t.id === cur ? 'on' : ''}" onclick="openT(${t.id},'${esc(t.name).replace(/'/g, '')}')">${t.waiting ? `<span class="ac-wait">${t.waiting}</span>` : ''}<b>${esc(t.name)}</b><span>${esc((t.last_body || '').slice(0, 40))}</span></div>`).join('') || '<div class="empty">لا توجد رسائل من التطبيق بعد</div>';
+  const [tr, cr] = await Promise.all([
+    window.db.appChatThreads(),
+    allCusts.length ? Promise.resolve({ success: true, data: allCusts }) : window.db.query('SELECT id, name, phone FROM customers ORDER BY name LIMIT 400', [])
+  ]);
+  threads = (tr && tr.success && tr.data) || [];
+  if (cr && cr.success && cr.data) allCusts = cr.data;
+  renderSidebar();
 }
-async function openT(id, name) {
-  cur = id; document.getElementById('head').textContent = name;
-  const r = await window.db.appChatMessages(id); const m = (r.success && r.data) || [];
+
+async function openT(id, name, phone) {
+  cur = id; curName = name || 'عميل'; curPhone = phone || '';
+  document.getElementById('head').textContent = curName;
+  document.getElementById('headPhone').textContent = curPhone ? curPhone : 'محادثة تطبيق العميل';
+  document.getElementById('txt').disabled = false;
+  document.getElementById('sendBtn').disabled = false;
+  const r = await window.db.appChatMessages(id);
+  const m = (r && r.success && r.data) || [];
   const box = document.getElementById('msgs');
-  box.innerHTML = m.map(x => `<div class="m ${x.from_shop ? 'shop' : 'cust'}">${esc(x.body)}<small>${esc(x.created_at)}</small></div>`).join('');
-  box.scrollTop = box.scrollHeight; loadList();
+  box.innerHTML = m.map(x => {
+    const isExp = !x.from_shop && /إكسبريس|اكسبريس|مستعجل|express/i.test(x.body || '');
+    return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}">${esc(x.body)}<small>${esc(x.created_at || '')}</small></div>`;
+  }).join('') || '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة للعميل بالأسفل.</div>';
+  box.scrollTop = box.scrollHeight;
+  renderSidebar();
 }
+
 async function send() {
-  const i = document.getElementById('txt'), b = i.value.trim(); if (!cur || !b) return;
-  const r = await window.db.appChatReply(cur, b); if (r.success) { i.value = ''; openT(cur, document.getElementById('head').textContent); }
+  const i = document.getElementById('txt'), b = i.value.trim();
+  if (!cur || !b) return;
+  const btn = document.getElementById('sendBtn');
+  btn.disabled = true;
+  try {
+    const r = await window.db.appChatReply(cur, b);
+    if (r && r.success) {
+      i.value = '';
+      await openT(cur, curName, curPhone);
+      await loadList();
+    } else {
+      showToast((r && r.error) || 'تعذر إرسال الرسالة', 'error');
+    }
+  } finally {
+    btn.disabled = false;
+    i.focus();
+  }
 }
+
+async function syncAndReload(manual) {
+  const btn = document.getElementById('syncBtn');
+  if (manual && btn) btn.textContent = 'جاري...';
+  try {
+    if (window.cloudSync && typeof window.cloudSync.now === 'function') {
+      await window.cloudSync.now();
+    }
+  } catch (e) {}
+  await updateSyncBadge();
+  await loadList();
+  if (cur) await openT(cur, curName, curPhone);
+  if (manual && btn) btn.textContent = 'تحديث ↻';
+}
+
 document.getElementById('txt').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
-loadList(); setInterval(() => { loadList(); if (cur) openT(cur, document.getElementById('head').textContent); }, 15000);
+
+if (window.db && typeof window.db.onAppChatMessage === 'function') {
+  window.db.onAppChatMessage((msg) => {
+    if (typeof playWhatsAppChime === 'function') playWhatsAppChime();
+    loadList();
+    if (cur && msg && Number(msg.customer_id) === Number(cur)) {
+      openT(cur, curName, curPhone);
+    }
+  });
+}
+
+syncAndReload(false);
+setInterval(() => syncAndReload(false), 6000);
 </script>
 <script src="js/shell-v14.js"></script>
 </body>

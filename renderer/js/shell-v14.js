@@ -19,7 +19,7 @@
   const rail = [['home', 'الرئيسية', 'main-dashboard.html'], ['pos', 'نقطة البيع', 'pos-invoice.html'], ['customers', 'العملاء', 'customers.html'], ['fin', 'الحسابات', 'finance.html', 'fin'],
     ['svc', 'الخدمات والأصناف', 'services.html', 'fin'], ['chat', 'المحادثات', 'whatsapp-chat.html'],
     ['appchat', 'شات العملاء', 'app-chat.html'], ['hr', 'شئون الموظفين', 'hr.html', 'hr'], ['reports', 'التقارير', 'reports.html']];
-  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'chat'], ['التقارير', 'reports.html', 'reports']];
+  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'appchat'], ['التقارير', 'reports.html', 'reports']];
   const css = `
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:76px;background:#fff;border-left:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
@@ -52,10 +52,10 @@
     const t = document.createElement('div'); t.id = 'v14-top';
     t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b></div><div class="sp"></div>` + '<div class="pills">' + pills.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
     const c = document.createElement('div'); c.id = 'v14-content';
-    const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && n.id !== 'receiptPrint');
-    // #receiptPrint stays a direct child of body on purpose: every receipt page
-    // hides the page with `body > *:not(.receipt-print)` when printing, and a
-    // receipt moved in here would be hidden with its wrapper - a blank sheet.
+    const isFloating = (n) => n.id === 'receiptPrint' || /modal-overlay|toast-container/i.test(n.className || '');
+    const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && !isFloating(n));
+    // #receiptPrint, modals, and toasts stay direct children of body so print
+    // rules never hide #receiptPrint and #v14-content never clips modals.
     const roots = kids.filter(n => !/modal|overlay|toast|swal/i.test(n.className + n.id) && getComputedStyle(n).position !== 'fixed');
     kids.forEach(n => c.appendChild(n));
     if (roots[0]) roots[0].classList.add('v14-root');

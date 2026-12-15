@@ -56,6 +56,7 @@ class CloudSync {
     this.log = options.logger || console;
     this.intervalMs = options.intervalMs || 20000;
     this.sendWhatsApp = options.sendWhatsApp || null;
+    this.onChat = options.onChat || null;
     this.timer = null;
     this.busy = false;
     this.backoffIndex = 0;
@@ -228,6 +229,7 @@ class CloudSync {
         needs_pricing: !!inv.needs_pricing,
         points_earned: inv.points_earned || 0,
         points_redeemed: inv.points_redeemed || 0,
+        express_percent: Number(inv.express_percent || 0),
         is_deleted: false
       };
     }
@@ -405,14 +407,21 @@ class CloudSync {
   }
 
   applyChat(row) {
-    const customer = this.db.prepare('SELECT id FROM customers WHERE cloud_id = ?').get(row.customer_id);
-    if (!customer) return;
-    const seen = this.db.prepare('SELECT id FROM app_chat WHERE cloud_id = ?').get(row.id);
-    if (seen) return;
-    this.db.prepare(
+    let customer = this.db.prepare('SELECT id, name FROM customers WHERE cloud_id = ?').get(row.customer_id);
+    if (!customer && row.customer_local_id) {
+      customer = this.db.prepare('SELECT id, name FROM customers WHERE id = ?').get(Number(row.customer_local_id));
+    }
+    if (!customer) return null;
+    const seen = this.db.prepare('SELECT id FROM app_chat WHERE cloud_id = ? OR (client_id IS NOT NULL AND client_id = ?)').get(row.id, row.client_id || row.id);
+    if (seen) return null;
+    const info = this.db.prepare(
       'INSERT OR IGNORE INTO app_chat (cloud_id, customer_id, from_shop, body, client_id, created_at) VALUES (?, ?, ?, ?, ?, ?)'
     ).run(row.id, customer.id, row.from_shop ? 1 : 0, row.body || '', row.client_id || row.id,
       String(row.created_at || '').replace('T', ' ').slice(0, 19) || null);
+    if (info.changes > 0 && !row.from_shop) {
+      return { customer_id: customer.id, customer_name: customer.name || 'عميل', body: row.body || '' };
+    }
+    return null;
   }
 
   applyNotificationRead(row) {
@@ -430,11 +439,15 @@ class CloudSync {
     });
     if (res && res.error) throw new Error(res.error);
 
+    const newChats = [];
     const apply = this.db.transaction(() => {
       this.db.prepare('UPDATE sync_guard SET suppress = 1 WHERE id = 1').run();
       try {
         for (const row of res.customers || []) this.applyCustomer(row);
-        for (const row of res.app_chat || []) this.applyChat(row);
+        for (const row of res.app_chat || []) {
+          const hit = this.applyChat(row);
+          if (hit) newChats.push(hit);
+        }
         for (const row of res.customer_notifications || []) this.applyNotificationRead(row);
         this.db.prepare('UPDATE sync_state SET last_pull_cursor = ? WHERE id = 1')
           .run(res.cursor || state.last_pull_cursor || 0);
@@ -443,6 +456,11 @@ class CloudSync {
       }
     });
     apply();
+    if (this.onChat && newChats.length) {
+      for (const msg of newChats) {
+        try { this.onChat(msg); } catch (e) {}
+      }
+    }
     return { pulled: (res.customers || []).length + (res.app_chat || []).length };
   }
 

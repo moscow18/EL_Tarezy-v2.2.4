@@ -141,6 +141,17 @@ if (typeof window !== 'undefined') {
         });
       }
     }
+    if (window.db && typeof window.db.onAppChatMessage === 'function') {
+      const isAppChat = window.location.pathname.includes('app-chat.html');
+      if (!isAppChat) {
+        window.db.onAppChatMessage((msg) => {
+          playWhatsAppChime();
+          const sender = msg?.customer_name || 'عميل التطبيق';
+          const text = msg?.body ? (msg.body.length > 45 ? msg.body.substring(0, 45) + '...' : msg.body) : 'رسالة جديدة';
+          showToast(`📱 رسالة من تطبيق العميل [${sender}]: ${text}`, 'info');
+        });
+      }
+    }
   });
 }
 

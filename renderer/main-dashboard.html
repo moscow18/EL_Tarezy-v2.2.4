@@ -106,6 +106,7 @@
     <div class="rail-item sidebar-nav-item" title="العملاء" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">العملاء</span></div>
     <div class="rail-item sidebar-nav-item" id="sidebarSectionFinance" title="الحسابات" onclick="navigate('finance.html')"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
     <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
+    <div class="rail-item sidebar-nav-item" title="شات العملاء" onclick="navigate('app-chat.html')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">شات العملاء</span><span id="sidebarAppChatBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
     <div class="rail-item sidebar-nav-item" id="sidebarSectionHr" title="شئون الموظفين" onclick="navigate('hr.html')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
     <div class="rail-item sidebar-nav-item" title="التقارير" onclick="navigate('reports.html')"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span class="lbl">التقارير</span></div>
     <div class="rail-sp"></div>
@@ -120,6 +121,7 @@
       </div>
       <div class="tb-btn" title="بحث" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
       <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
+      <div class="tb-btn" title="تطبيق الصنايعي (QR)" onclick="openWorkerAppQrDash()"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
       <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
     
       <div class="tb-sp"></div>
@@ -128,8 +130,8 @@
         <button class="pill active" onclick="showHome()">الرئيسية</button>
         <button class="pill" onclick="navigate('pos-invoice.html')">نقطة البيع</button>
         <button class="pill" onclick="navigate('customers.html')">العملاء</button>
-        <button class="pill" onclick="navigate('pos-invoice.html')">الطلبات</button>
         <button class="pill" onclick="navigate('whatsapp-chat.html')">المحادثات</button>
+        <button class="pill" onclick="navigate('app-chat.html')">شات العملاء</button>
         <button class="pill" onclick="navigate('reports.html')">التقارير</button>
       </div>
     </header>

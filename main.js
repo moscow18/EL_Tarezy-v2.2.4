@@ -202,7 +202,15 @@ function createWindow() {
     setTimeout(() => {
       const { getDb } = require('./database/db');
       const db = getDb(app);
-      try { global.__v14Api = require('./api-server').startApiServer(db, { onNotify: (r) => { sendReadyWhatsApp(db, r); }, port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })() }); } catch (e) { console.error('[V14] api server failed', e.message); }
+      try {
+        global.__v14Api = require('./api-server').startApiServer(db, {
+          onNotify: (r) => { sendReadyWhatsApp(db, r); },
+          onChat: (msg) => {
+            try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app-chat:new-message', msg); } catch (e) {}
+          },
+          port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })()
+        });
+      } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
       initWhatsAppManagerWithApp(db, mainWindow, app).catch(err => {
         logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ WhatsApp Manager: ' + err.message);
@@ -248,7 +256,10 @@ app.whenReady().then(() => {
     // The shop's own WhatsApp is what carries the password-reset code, so the
     // sync loop is handed the sender the rest of the app already uses.
     const cloudSync = require('./cloud-sync').create(getDb(), {
-      sendWhatsApp: (phone, text) => sendTextMessage(phone, text)
+      sendWhatsApp: (phone, text) => sendTextMessage(phone, text),
+      onChat: (msg) => {
+        try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app-chat:new-message', msg); } catch (e) {}
+      }
     });
     global.__cloudSync = cloudSync;
     ipcMain.handle('sync:status', () => cloudSync.status());

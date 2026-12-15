@@ -32,6 +32,7 @@ function qrSvg(res, row) {
 function createHandler(db, opts = {}) {
   const appsDir = opts.appsDir || path.join(__dirname, 'renderer', 'apps');
   const onNotify = opts.onNotify || (() => {});
+  const onChat = opts.onChat || (() => {});
   const loginFails = new Map();
   const throttled = key => { const f = loginFails.get(key); return f && f.n >= 8 && Date.now() - f.t < 10 * 60 * 1000; };
   const fail = key => { const f = loginFails.get(key) || { n: 0, t: 0 }; f.n++; f.t = Date.now(); loginFails.set(key, f); };
@@ -67,10 +68,29 @@ function createHandler(db, opts = {}) {
         if (p === '/api/tailor/qrsvg') return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND tailor_id=?').get(Number(url.searchParams.get('invoice')), t.id));
         if (p === '/api/tailor/tasks') {
           // No prices are ever returned to the craftsman.
-          const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.status, i.qr_token, c.name AS customer_name
-            FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE i.tailor_id=? ORDER BY i.id DESC LIMIT 100`).all(t.id);
+          // Order: active work first -> Express (higher % first) -> earliest pickup_at -> oldest id.
+          const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.pickup_at,
+              COALESCE(i.express_percent, 0) AS express_percent, i.status, i.notes, i.qr_token, c.name AS customer_name
+            FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
+            WHERE i.tailor_id=?
+            ORDER BY
+              CASE
+                WHEN i.status IN ('تم التسليم','مستلم','مرتجع','ملغي','ملغى') THEN 2
+                WHEN i.status IN ('جاهز للاستلام','في انتظار الاستلام') THEN 1
+                ELSE 0
+              END ASC,
+              CASE WHEN COALESCE(i.express_percent, 0) > 0 THEN 0 ELSE 1 END ASC,
+              COALESCE(i.express_percent, 0) DESC,
+              CASE WHEN i.pickup_at IS NULL OR TRIM(i.pickup_at) = '' THEN 1 ELSE 0 END ASC,
+              i.pickup_at ASC,
+              i.id ASC
+            LIMIT 100`).all(t.id);
           const items = db.prepare('SELECT service_name, quantity FROM invoice_items WHERE invoice_id=?');
-          return send(res, 200, rows.map(r => ({ ...r, items: items.all(r.id) })));
+          return send(res, 200, rows.map(r => ({
+            ...r,
+            is_express: Number(r.express_percent || 0) > 0,
+            items: items.all(r.id)
+          })));
         }
         if (p === '/api/tailor/customers') {
           return send(res, 200, db.prepare('SELECT id, name, phone FROM customers WHERE name LIKE ? OR phone LIKE ? ORDER BY name LIMIT 30')
@@ -80,7 +100,10 @@ function createHandler(db, opts = {}) {
           return send(res, 200, db.prepare('SELECT id, name FROM services ORDER BY name LIMIT 300').all());
         }
         if (p === '/api/tailor/invoice' && req.method === 'POST') {
-          return send(res, 200, v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes));
+          return send(res, 200, v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes, {
+            pickup_at: body.pickup_at || null,
+            express_percent: Number(body.express_percent) || 0
+          }));
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {
           // Step 1: verify the invoice/customer match. Nothing changes yet.
@@ -111,7 +134,8 @@ function createHandler(db, opts = {}) {
         if (!c) return send(res, 401, { error: 'سجل الدخول' });
         if (p === '/api/customer/me') return send(res, 200, c);
         if (p === '/api/customer/orders') {
-          return send(res, 200, db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.status, i.ready_at, i.net_total, i.remaining, e.name AS tailor_name
+          return send(res, 200, db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.status, i.ready_at, i.net_total, i.remaining,
+              COALESCE(i.express_percent, 0) AS express_percent, e.name AS tailor_name
             FROM invoices i LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.customer_id=? AND (COALESCE(i.is_held,0)=0 OR i.status='جاهز للاستلام') ORDER BY i.id DESC LIMIT 50`).all(c.id));
         }
         if (p === '/api/customer/qr') {
@@ -131,8 +155,11 @@ function createHandler(db, opts = {}) {
           return send(res, 200, rows);
         }
         if (p === '/api/customer/chat') {
-          if (req.method === 'POST' && String(body.body || '').trim())
-            db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,0,?)').run(c.id, String(body.body).slice(0, 2000));
+          if (req.method === 'POST' && String(body.body || '').trim()) {
+            const msgBody = String(body.body).slice(0, 2000);
+            db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,0,?)').run(c.id, msgBody);
+            try { onChat({ customer_id: c.id, customer_name: c.name, body: msgBody }); } catch (e) {}
+          }
           return send(res, 200, db.prepare('SELECT from_shop, body, created_at FROM app_chat WHERE customer_id=? ORDER BY id DESC LIMIT 100').all(c.id).reverse());
         }
       }

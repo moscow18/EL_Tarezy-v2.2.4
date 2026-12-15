@@ -295,25 +295,72 @@
     }
 
     /* ── High-End Payment Checkout Modal ── */
+    #checkoutModal {
+      z-index: 1200;
+      padding: 12px;
+    }
     #checkoutModal .modal {
       border-radius: 20px;
       overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      max-height: 92vh;
+      width: 100%;
+      max-width: 500px;
       box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
       border: 1px solid rgba(226, 232, 240, 0.8);
       background: #ffffff;
+    }
+    #checkoutModal .modal-header {
+      flex-shrink: 0;
+      padding: 14px 20px;
+    }
+    #checkoutModal .modal-body {
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 14px 20px !important;
+    }
+    #checkoutModal .modal-footer {
+      flex-shrink: 0;
+      padding: 12px 20px !important;
     }
     .checkout-summary-box {
       background: #111111;
       color: #fff;
       border-radius: 14px;
-      padding: 16px 20px;
+      padding: 12px 16px;
       display: flex;
       justify-content: space-between;
       align-items: center;
-      margin-bottom: 20px;
+      margin-bottom: 12px;
       box-shadow: 0 10px 15px -3px rgba(15, 23, 42, 0.15);
       position: relative;
       overflow: hidden;
+    }
+    .checkout-earn-pill {
+      display: none;
+      align-items: center;
+      justify-content: space-between;
+      background: #fff7ed;
+      border: 1px solid #fed7aa;
+      color: #9a3412;
+      border-radius: 10px;
+      padding: 7px 12px;
+      font-size: 12px;
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+    .checkout-err-box {
+      display: none;
+      background: #fef2f2;
+      border: 1px solid #fecaca;
+      color: #b91c1c;
+      border-radius: 10px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 700;
+      margin-bottom: 10px;
     }
     .checkout-summary-box::after {
       content: '';
@@ -328,19 +375,19 @@
     .pay-methods-grid {
       display: grid;
       grid-template-columns: repeat(3, 1fr);
-      gap: 12px;
-      margin: 12px 0 20px;
+      gap: 10px;
+      margin: 8px 0 12px;
     }
     .pay-method-card {
       background: #f8fafc;
       border: 2px solid #e2e8f0;
-      border-radius: 16px;
-      padding: 14px 10px 12px;
+      border-radius: 14px;
+      padding: 10px 8px 8px;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
-      gap: 8px;
+      gap: 6px;
       cursor: pointer;
       transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
       position: relative;
@@ -359,7 +406,7 @@
     }
     .pay-method-card img {
       width: 100%;
-      height: 60px;
+      height: 40px;
       object-fit: contain;
       filter: drop-shadow(0 2px 4px rgba(0,0,0,0.04));
       transition: transform 0.2s ease;
@@ -469,6 +516,7 @@
       </div>
 
       <button class="btn btn-sm btn-outline" style="margin-right:8px;" onclick="openCraftsmanModal()">من الصنايعية</button>
+      <button class="btn btn-sm btn-outline" onclick="openWorkerAppQrModal()" title="رابط و QR تطبيق الصنايعي للموبايل">تطبيق الصنايعي</button>
       <!-- Suspended Invoices -->
       <button style="background:var(--warning);border:none;color:#fff;cursor:pointer;font-size:12px;padding:6px 12px;border-radius:6px;font-weight:bold;margin-right:8px;" onclick="openSuspendedModal()">المعلقة <span id="suspendedCountBadge" style="background:#fff;color:var(--warning);border-radius:10px;padding:2px 6px;margin-right:4px;">0</span></button>
 
@@ -505,7 +553,7 @@
       <!-- Customer -->
       <div class="pos-header-field" style="min-width:180px; position:relative;">
         <label>العميل</label>
-        <input list="customersList" id="customerSearchInput" class="form-control" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" placeholder="بحث بالاسم أو الرقم..." onchange="handleCustomerSelect()">
+        <input list="customersList" id="customerSearchInput" class="form-control" style="background:rgba(255,255,255,0.1);color:#fff;border-color:rgba(255,255,255,0.2);" placeholder="بحث بالاسم أو الرقم..." oninput="handleCustomerSelect()" onchange="handleCustomerSelect()">
         <datalist id="customersList"></datalist>
         <input type="hidden" id="customerSelect" value="">
       </div>
@@ -731,12 +779,21 @@
       <div class="checkout-summary-box">
         <div>
           <div style="font-size:12px;opacity:0.8;">صافي الفاتورة المطلوب</div>
-          <div style="font-size:24px;font-weight:900;" id="checkoutNetTotal">0.00 جنيه</div>
+          <div style="font-size:22px;font-weight:900;" id="checkoutNetTotal">0.00 جنيه</div>
         </div>
         <div style="text-align:left;">
           <div style="font-size:12px;opacity:0.8;">المتبقي على العميل</div>
-          <div style="font-size:20px;font-weight:800;color:#f26b3a;" id="checkoutRemaining">0.00 جنيه</div>
+          <div style="font-size:19px;font-weight:800;color:#f26b3a;" id="checkoutRemaining">0.00 جنيه</div>
         </div>
+      </div>
+
+      <!-- Inline Validation Error -->
+      <div class="checkout-err-box" id="checkoutErrorBox"></div>
+
+      <!-- Points Earn Preview -->
+      <div class="checkout-earn-pill" id="checkoutEarnPreview">
+        <span id="checkoutEarnText">سيكسب العميل 0 نقطة</span>
+        <span id="checkoutBalText" style="font-weight:800;"></span>
       </div>
 
       <!-- Select Tailor / Craftsman -->
@@ -794,7 +851,8 @@
           <input type="number" id="checkoutAmountPaid" class="form-control" placeholder="0" step="0.5" min="0" value="0"
             onfocus="if(this.value==='0'||this.value==='0.00'||this.value===0) this.value='';"
             onblur="if(this.value.trim()==='') { this.value='0'; onCheckoutPaidChange(); }"
-            oninput="onCheckoutPaidChange()" />
+            oninput="onCheckoutPaidChange()"
+            onkeydown="if(event.key==='Enter'){event.preventDefault();executeConfirmedCheckout();}" />
           <span class="currency-badge">جنيه</span>
         </div>
       </div>

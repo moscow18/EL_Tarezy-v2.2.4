@@ -86,4 +86,51 @@ async function loadDrill() {
     tot.innerHTML = `<div><span>إجمالي الفترة</span>${hfmt(rows.reduce((a, r) => a + r.amount, 0))}</div>`;
   }
 }
-window.addEventListener('DOMContentLoaded', () => setTimeout(loadHomeV14, 400));
+window.addEventListener('DOMContentLoaded', () => {
+  setTimeout(loadHomeV14, 400);
+  refreshAppChatBadge();
+  setInterval(refreshAppChatBadge, 15000);
+  if (window.db && typeof window.db.onAppChatMessage === 'function') {
+    window.db.onAppChatMessage(() => refreshAppChatBadge());
+  }
+});
+
+async function refreshAppChatBadge() {
+  try {
+    if (!window.db || !window.db.appChatUnreadTotal) return;
+    const r = await window.db.appChatUnreadTotal();
+    const dot = document.getElementById('sidebarAppChatBadge');
+    if (dot) dot.style.display = (r && r.success && r.data > 0) ? 'block' : 'none';
+  } catch (e) {}
+}
+
+async function openWorkerAppQrDash() {
+  try {
+    const [urlRes, qrRes] = await Promise.all([
+      window.db.appUrl(),
+      window.db.appQr('worker')
+    ]);
+    const workerUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737') + '/worker.html';
+    const qrSrc = (qrRes && qrRes.success && qrRes.data) ? qrRes.data : '';
+    Swal.fire({
+      title: 'تطبيق الصنايعي للموبايل',
+      html: `
+        <div style="text-align:center;direction:rtl;">
+          ${qrSrc ? `<img src="${qrSrc}" style="width:190px;height:190px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:6px auto 10px;display:block;">` : ''}
+          <div style="font-size:12px;color:#555;margin-bottom:8px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
+          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:8px 12px;font-family:monospace;font-size:13px;font-weight:700;user-select:all;margin-bottom:12px;">${workerUrl}</div>
+          <div style="font-size:11.5px;color:#8a8a8a;margin-bottom:12px;">لتفعيل كود ورقم سري لكل خياط: افتح <b>شئون الموظفين</b> ← اضغط <b>تفعيل تطبيق الصنايعي</b></div>
+          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+            <button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${workerUrl}');showToast('تم نسخ الرابط','success');">نسخ الرابط</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية (شئون الموظفين)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('settings.html');">إعدادات الشبكة</button>
+          </div>
+        </div>
+      `,
+      showConfirmButton: false,
+      showCloseButton: true
+    });
+  } catch (e) {
+    if (typeof showToast === 'function') showToast('تعذر فتح رابط تطبيق الصنايعي', 'error');
+  }
+}

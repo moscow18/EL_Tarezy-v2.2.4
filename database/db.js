@@ -1380,12 +1380,16 @@ function setupIpcHandlers(ipcMain, app) {
           const st = db.prepare('SELECT status FROM invoices WHERE id = ?').get(invoiceId);
           require('./sync-cloud').markWorkIfNeeded(db, invoiceId, st && st.status);
         } catch (workErr) { console.warn('[work] work_at skipped:', workErr.message); }
+        let pointsEarned = 0, pointsRedeemed = 0;
         if (!invoiceData.is_held) {
           const loy = v14.applyInvoiceLoyalty(db, invoiceId, invoiceData.customer_id, invoiceData.net_total || 0, invoiceData.redeem_points || null);
+          pointsEarned = loy.earned || 0;
+          pointsRedeemed = loy.redeemed || 0;
           if (loy.redeemed) {
             const t = v14.allowedDiscount(db, loy.redeemed);
             const claimed = Number(invoiceData.loyalty_discount) || 0;
-            if (claimed > (invoiceData.subtotal || 0) * (t.discount_percent / 100) + 0.01) throw new Error('خصم النقاط أكبر من المسموح');
+            const maxBase = (invoiceData.subtotal || 0) + (invoiceData.express_amount || 0);
+            if (claimed > maxBase * (t.discount_percent / 100) + 0.01) throw new Error('خصم النقاط أكبر من المسموح');
             db.prepare('UPDATE invoices SET loyalty_discount = ? WHERE id = ?').run(claimed, invoiceId);
           }
         }
@@ -1421,7 +1425,7 @@ function setupIpcHandlers(ipcMain, app) {
             invoiceData.amount_paid, invoiceData.treasury_type || 'الخزينة');
         }
 
-        return { invoiceId, invoiceNumber: invNum };
+        return { invoiceId, invoiceNumber: invNum, pointsEarned, pointsRedeemed };
       });
 
       const result = saveInvoiceTx();
@@ -1448,7 +1452,8 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:craftsmanList', () => {
     try {
-      const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, e.name AS tailor_name
+      const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.pickup_at, COALESCE(i.express_percent,0) AS express_percent,
+          i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, e.name AS tailor_name
         FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN employees e ON e.id=i.tailor_id
         WHERE i.source='craftsman' AND i.is_held=1 ORDER BY i.id DESC`).all();
       const it = db.prepare('SELECT id, service_id, category_name, service_name, quantity, sell_price FROM invoice_items WHERE invoice_id = ?');
@@ -1483,7 +1488,22 @@ function setupIpcHandlers(ipcMain, app) {
     const d = getDb(appRef); if (!d.prepare('SELECT 1 FROM customers WHERE id=?').get(Number(customerId))) return { success: false, error: 'العميل غير موجود' };
     d.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(Number(customerId), b);
     d.prepare('INSERT INTO customer_notifications (customer_id, title, body) VALUES (?,?,?)').run(Number(customerId), 'رسالة من المحل', b.slice(0, 120));
+    if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') {
+      global.__cloudSync.syncNow().catch(() => {});
+    }
     return { success: true }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appChatUnreadTotal', () => {
+    try {
+      const row = getDb(appRef).prepare(`
+        SELECT COALESCE(SUM(
+          (SELECT COUNT(*) FROM app_chat x WHERE x.customer_id=c.id AND x.from_shop=0
+            AND x.id > COALESCE((SELECT MAX(y.id) FROM app_chat y WHERE y.customer_id=c.id AND y.from_shop=1 AND y.body NOT LIKE 'طلبك رقم%'),0))
+        ), 0) AS total
+        FROM customers c WHERE EXISTS (SELECT 1 FROM app_chat a WHERE a.customer_id=c.id AND a.from_shop=0)
+      `).get();
+      return { success: true, data: Number(row && row.total) || 0 };
+    } catch (err) { return { success: false, error: err.message, data: 0 }; }
+  });
   ipcMain.handle('v14:appUrl', () => { try { return { success: true, data: appHostInfo().url }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigGet', () => { try { return { success: true, data: appHostInfo() }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigSet', (_, cfg) => {

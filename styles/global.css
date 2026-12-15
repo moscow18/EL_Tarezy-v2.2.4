@@ -4,6 +4,7 @@
    ============================================================ */
 
 /* ─── Local Fonts (faster than Google Fonts CDN — no network call) ──────── */
+@import url('../renderer/fonts/plex/fonts.css');
 @font-face {
   font-family: 'Cairo';
   font-style: normal;

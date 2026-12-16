@@ -17,7 +17,7 @@ require('../database/sync-cloud').migrate(db, runSafe);
 db.prepare('INSERT INTO company_settings (id) VALUES (1)').run();
 
 const tailor = db.prepare("INSERT INTO employees (name, is_active) VALUES ('عم صابر', 1)").run().lastInsertRowid;
-const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('مصطفى', '01158130814')").run().lastInsertRowid;
+const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('مصطفى', '01000000901')").run().lastInsertRowid;
 
 // he makes the invoice with no customer at all
 const made = v14.createCraftsmanInvoice(db, tailor, null, [{ service_name: 'قميص', quantity: 2 }], null, { pickup_at: '2026-12-17 12:00' });

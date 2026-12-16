@@ -8,7 +8,7 @@ runSafe("ALTER TABLE invoices ADD COLUMN tailor_id INTEGER REFERENCES employees(
 runSafe("ALTER TABLE invoices ADD COLUMN status TEXT DEFAULT 'تحت الشغل'");
 v14.migrate(db, runSafe);
 const emp = db.prepare("INSERT INTO employees (name, job_title) VALUES ('ترزي تجريبي','ترزي')").run().lastInsertRowid;
-const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل تجريبي','01012345678')").run().lastInsertRowid;
+const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل تجريبي','01000000903')").run().lastInsertRowid;
 const { code, pin } = v14.grantTailorAccess(db, emp);
 const server = http.createServer(createHandler(db, { onNotify: () => {} }));
 function call(method, path, body, token) {
@@ -40,18 +40,26 @@ server.listen(0, async () => {
     const item = db.prepare('SELECT id FROM invoice_items WHERE invoice_id=?').get(inv.j.invoiceId);
     v14.priceCraftsmanInvoice(db, inv.j.invoiceId, { [item.id]: 1850 }); assert.strictEqual(db.prepare('SELECT net_total FROM invoices WHERE id=?').get(inv.j.invoiceId).net_total, 1850);
     // customer app
-    const su = await call('POST', '/api/customer/signup', { name: 'x', phone: '01012345678', password: '1234' }); assert.strictEqual(su.s, 200);
+    const su = await call('POST', '/api/customer/signup', { name: 'x', phone: '01000000903', password: '1234' }); assert.strictEqual(su.s, 200);
     // wrong customer scan rejected
     assert.strictEqual((await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: 9999 }, tk)).s, 409);
     // The printed QR carries a URL, so the phone's own camera opens it; the
     // scanner still has to accept that form.
     const scanned = await call('POST', '/api/tailor/scan', { qr: 'http://192.168.1.9:3737/worker.html?scan=' + encodeURIComponent(row.qr_token), customer_id: cust }, tk);
     assert.strictEqual(scanned.s, 200, 'a URL-shaped QR must scan: ' + JSON.stringify(scanned.j));
-    assert.strictEqual(scanned.j.status, 'جاهز للاستلام');
-    assert.strictEqual(scanned.j.notified, true, 'the URL-shaped scan must notify the customer');
-    const sc = await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: cust }, tk); assert.strictEqual(sc.j.status, 'جاهز للاستلام'); assert.strictEqual(sc.j.notified, false);
-    assert.strictEqual((await call('POST', '/api/tailor/scan', { qr: row.qr_token }, tk)).j.notified, false);
-    const notes = await call('POST', '/api/customer/notifications', {}, su.j.token); assert.strictEqual(notes.j.length, 1);
+    // One QR, two scans: the first starts the clock on the machine and tells the
+    // customer work began; the second makes it ready and notifies once more.
+    assert.strictEqual(scanned.j.action, 'started');
+    assert.strictEqual(scanned.j.status, 'تحت الشغل');
+    assert.strictEqual(scanned.j.notified, true, 'the first scan must tell the customer work started');
+    const ready = await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: cust }, tk);
+    assert.strictEqual(ready.j.action, 'ready');
+    assert.strictEqual(ready.j.status, 'جاهز للاستلام');
+    assert.strictEqual(ready.j.notified, true, 'the second scan must say it is ready');
+    // A third scan changes nothing and never re-notifies.
+    const sc = await call('POST', '/api/tailor/scan', { qr: row.qr_token }, tk);
+    assert.strictEqual(sc.j.action, 'none'); assert.strictEqual(sc.j.status, 'جاهز للاستلام'); assert.strictEqual(sc.j.notified, false);
+    const notes = await call('POST', '/api/customer/notifications', {}, su.j.token); assert.strictEqual(notes.j.length, 2);
     const ords = await call('GET', '/api/customer/orders', null, su.j.token); assert.strictEqual(ords.j.length, 1); assert.ok(ords.j[0].tailor_name);
     // revoke: immediate lockout
     v14.revokeTailorAccess(db, emp); assert.strictEqual((await call('GET', '/api/tailor/me', null, tk)).s, 401);

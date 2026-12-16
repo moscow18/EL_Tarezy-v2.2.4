@@ -16,7 +16,7 @@ runSafe("ALTER TABLE invoices ADD COLUMN status TEXT DEFAULT 'تحت الشغل'
 v14.migrate(db, runSafe);
 
 const emp = db.prepare("INSERT INTO employees (name, job_title) VALUES ('ترزي فرز','ترزي')").run().lastInsertRowid;
-const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل فرز','01099887766')").run().lastInsertRowid;
+const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل فرز','01000000902')").run().lastInsertRowid;
 const { code, pin } = v14.grantTailorAccess(db, emp);
 
 // Insert 4 invoices in scrambled order:
@@ -80,7 +80,7 @@ server.listen(0, async () => {
     assert.ok(!JSON.stringify(tasks.j).includes('net_total'), 'Prices must never leak to craftsman');
 
     // Customer app sees express_percent and triggers onChat
-    const su = await call('POST', '/api/customer/signup', { name: 'عميل فرز', phone: '01099887766', password: '1234' });
+    const su = await call('POST', '/api/customer/signup', { name: 'عميل فرز', phone: '01000000902', password: '1234' });
     assert.strictEqual(su.s, 200);
     const ords = await call('GET', '/api/customer/orders', null, su.j.token);
     assert.strictEqual(ords.s, 200);

@@ -13,7 +13,7 @@ const old = new Database(dbPath);
 old.exec(fs.readFileSync(path.join(__dirname, 'fixtures', 'schema-2.2.5.sql'), 'utf8'));
 old.exec("CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY, applied_at TEXT DEFAULT (datetime('now')))");
 const emp = old.prepare("INSERT INTO employees (name, job_title, employee_type) VALUES ('خياط قديم','ترزي','ترزي')").run().lastInsertRowid;
-const cust = old.prepare("INSERT INTO customers (name, phone, current_balance) VALUES ('عميل قديم','01000011111',120)").run().lastInsertRowid;
+const cust = old.prepare("INSERT INTO customers (name, phone, current_balance) VALUES ('عميل قديم','01000000905',120)").run().lastInsertRowid;
 old.prepare("INSERT INTO invoices (invoice_number, customer_id, tailor_id, net_total, amount_paid, remaining, status) VALUES ('OLD-1',?,?,300,100,200,'تحت الشغل')").run(cust, emp);
 for (let v = 1; v <= 20; v++) old.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (?)').run(v);
 const before = old.prepare('PRAGMA table_info(invoices)').all().map(c => c.name);

@@ -43,7 +43,7 @@ function sh(cmd) { try { return execSync(cmd, { encoding: 'utf8' }); } catch (e)
       invoiceItems = items;
       currentInvoiceNumber = '1042';
       var html = buildReceiptHTML({ invoiceNumber: '1042', invoice_date: '2026-12-15', invoice_time: '14:32',
-        customer_name: 'محمود سيد', customer_phone: '01012345678', tailor_name: 'عم صابر',
+        customer_name: 'محمود سيد', customer_phone: '01000000903', tailor_name: 'عم صابر',
         subtotal: 1020, discount_amount: 20, net_total: 1000, amount_paid: 1000, remaining: 0,
         items: items, qrDataUrl: png });
       document.getElementById('receiptPrint').innerHTML = html;

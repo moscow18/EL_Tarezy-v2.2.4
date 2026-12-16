@@ -21,7 +21,7 @@ runSafe('ALTER TABLE invoices ADD COLUMN tailor_id INTEGER REFERENCES employees(
 runSafe("ALTER TABLE invoices ADD COLUMN status TEXT DEFAULT 'تحت الشغل'");
 v14.migrate(db, runSafe);
 const emp = db.prepare("INSERT INTO employees (name, job_title) VALUES ('ترزي تجريبي','ترزي')").run().lastInsertRowid;
-const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل تجريبي','01012345678')").run().lastInsertRowid;
+const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل تجريبي','01000000903')").run().lastInsertRowid;
 const { code, pin } = v14.grantTailorAccess(db, emp);
 
 const server = http.createServer(createHandler(db, { onNotify: () => {} }));

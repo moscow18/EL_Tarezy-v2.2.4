@@ -27,7 +27,7 @@ const SERVICES = [
     const pageSide = function (services) {
       window.fetch = function (u) {
         var url = String(u);
-        var body = url.indexOf('customers') > -1 ? [{ id: 7, name: 'محمود سيد', phone: '01012345678' }]
+        var body = url.indexOf('customers') > -1 ? [{ id: 7, name: 'محمود سيد', phone: '01000000903' }]
           : url.indexOf('services') > -1 ? services
           : {};
         return Promise.resolve({ ok: true, status: 200, json: function () { return Promise.resolve(body); } });

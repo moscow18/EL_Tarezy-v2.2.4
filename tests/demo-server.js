@@ -7,12 +7,12 @@ const rs = s => { try { db.exec(s); } catch (e) {} };
 rs("ALTER TABLE invoices ADD COLUMN tailor_id INTEGER REFERENCES employees(id)"); rs("ALTER TABLE invoices ADD COLUMN status TEXT DEFAULT 'تحت الشغل'");
 v14.migrate(db, rs);
 const emp = db.prepare("INSERT INTO employees (name, job_title) VALUES ('كريم نبيل','ترزي')").run().lastInsertRowid;
-const cust = db.prepare("INSERT INTO customers (name, phone, points_balance) VALUES ('ليلى حسن','01012345678',640)").run().lastInsertRowid;
+const cust = db.prepare("INSERT INTO customers (name, phone, points_balance) VALUES ('ليلى حسن','01000000903',640)").run().lastInsertRowid;
 const g = v14.grantTailorAccess(db, emp);
 const inv = v14.createCraftsmanInvoice(db, emp, cust, [{ service_name: 'بنطلون تقصير', quantity: 1 }, { service_name: 'بلوزة تضييق', quantity: 1 }, { service_name: 'اسدال تقصير', quantity: 1 }]);
 db.prepare("UPDATE invoices SET is_held=0, needs_pricing=0, net_total=70, remaining=40 WHERE id=?").run(inv.invoiceId);
 db.prepare("INSERT INTO loyalty_ledger (customer_id, kind, points, note) VALUES (?, 'earn', 640, 'نقاط فاتورة')").run(cust);
-const acc = v14.customerSignup(db, 'ليلى حسن', '01012345678', '1234');
+const acc = v14.customerSignup(db, 'ليلى حسن', '01000000903', '1234');
 const wt = v14.tailorLogin(db, g.code, g.pin).token;
 const h = createHandler(db);
 http.createServer((q, r) => {

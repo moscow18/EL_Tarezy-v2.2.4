@@ -33,7 +33,7 @@ async function runTests() {
     CREATE TABLE IF NOT EXISTS schema_migrations (version INTEGER PRIMARY KEY);
     CREATE TABLE IF NOT EXISTS customers (id INTEGER PRIMARY KEY, name TEXT, phone TEXT);
     CREATE TABLE IF NOT EXISTS whatsapp_settings (id INTEGER PRIMARY KEY, provider TEXT);
-    INSERT INTO customers (id, name, phone) VALUES (1, 'أحمد محمود', '01012345678');
+    INSERT INTO customers (id, name, phone) VALUES (1, 'أحمد محمود', '01000000903');
   `);
 
   // تطبيق التعديلات يدوياً
@@ -63,13 +63,13 @@ async function runTests() {
   // تجربة إضافة رسالة واردة
   testDb.prepare(`
     INSERT INTO whatsapp_messages (wa_message_id, phone, sender_name, direction, message_body, is_read)
-    VALUES ('wamid_1', '01012345678', 'أحمد محمود', 'inbound', 'السلام عليكم الفاتورة جهزت؟', 0)
+    VALUES ('wamid_1', '01000000903', 'أحمد محمود', 'inbound', 'السلام عليكم الفاتورة جهزت؟', 0)
   `).run();
 
   // تجربة إضافة رسالة صادرة
   testDb.prepare(`
     INSERT INTO whatsapp_messages (wa_message_id, phone, sender_name, direction, message_body, is_read)
-    VALUES ('wamid_2', '01012345678', 'المحل', 'outbound', 'أهلاً بك يا فندم، نعم جاهزة للاستلام', 1)
+    VALUES ('wamid_2', '01000000903', 'المحل', 'outbound', 'أهلاً بك يا فندم، نعم جاهزة للاستلام', 1)
   `).run();
 
   const msgCount = testDb.prepare("SELECT COUNT(*) as cnt FROM whatsapp_messages").get().cnt;

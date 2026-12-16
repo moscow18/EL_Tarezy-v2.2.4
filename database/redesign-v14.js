@@ -15,6 +15,11 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN qr_token TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN is_held INTEGER DEFAULT 0");
   runSafe("ALTER TABLE invoices ADD COLUMN ready_at TEXT");
+  // The craftsman scans the same QR twice: the first scan says he started the
+  // piece on the machine, the second says it is ready. Both moments are kept,
+  // with who started it, so time on the machine is readable later.
+  runSafe("ALTER TABLE invoices ADD COLUMN work_started_at TEXT");
+  runSafe("ALTER TABLE invoices ADD COLUMN work_started_by INTEGER");
   runSafe("ALTER TABLE invoices ADD COLUMN work_at TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN delivered_at TEXT");
   runSafe("ALTER TABLE invoices ADD COLUMN points_earned INTEGER DEFAULT 0");
@@ -300,23 +305,61 @@ function ensureQrToken(db, invoiceId) {
 
 // Scan: moves the order to "waiting for pickup". Returns invoice + customer to notify, or null.
 const READY_STATUS = 'جاهز للاستلام';
-function scanInvoice(db, qrToken) {
-  const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, c.name AS customer_name, c.phone AS customer_phone,
-      e.name AS tailor_name FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
-      LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.qr_token = ?`).get(qrToken || '');
+// One QR, two scans. The first scan while the piece is still in the workshop
+// starts the clock on the machine and tells the customer nothing. The second
+// scan is what makes it ready for pickup, and that is the one message the
+// customer gets. A third scan changes nothing and never re-notifies.
+const IN_PROGRESS_STATUS = 'تحت الشغل';
+const DELIVERED_STATUS = 'تم التسليم';
+
+function scanInvoice(db, qrToken, opts = {}) {
+  const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, i.work_started_at, i.ready_at,
+      c.name AS customer_name, c.phone AS customer_phone, e.name AS tailor_name
+    FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
+    LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.qr_token = ?`).get(qrToken || '');
   if (!inv) return null;
-  const already = inv.status === READY_STATUS;
-  if (!already) {
-    db.prepare("UPDATE invoices SET status=?, ready_at=datetime('now') WHERE id=?").run(READY_STATUS, inv.id);
-    // A scan is the moment the customer has to hear about it: one in-app
-    // notification, which the sync queue then carries to the cloud.
-    try {
-      require('./sync-cloud').markReadyIfNeeded(db, inv.id, READY_STATUS);
-    } catch (e) {
-      console.warn('[scan] notification skipped:', e.message);
-    }
+  const status = String(inv.status || '').trim();
+  const tailorId = opts.tailorId ? Number(opts.tailorId) : null;
+
+  // Already out of his hands: ready or handed over. Nothing to do, and nothing
+  // to tell the customer a second time.
+  if (status === READY_STATUS || status === DELIVERED_STATUS) {
+    return { ...inv, action: 'none', alreadyReady: true, status };
   }
-  return { ...inv, status: READY_STATUS, alreadyReady: already };
+
+  // First scan: he started the piece. Timestamp it, remember who, stay where
+  // the invoice already is, and say nothing to the customer.
+  if (!inv.work_started_at) {
+    db.prepare("UPDATE invoices SET work_started_at = datetime('now'), work_started_by = ? WHERE id = ?")
+      .run(tailorId, inv.id);
+    try { require('./sync-cloud').markWorkIfNeeded(db, inv.id, status || IN_PROGRESS_STATUS); } catch (e) {}
+    return { ...inv, action: 'started', status: status || IN_PROGRESS_STATUS, work_started_by: tailorId };
+  }
+
+  // Second scan: finished. Ready for pickup, and the customer hears about it.
+  db.prepare("UPDATE invoices SET status=?, ready_at=datetime('now') WHERE id=?").run(READY_STATUS, inv.id);
+  try { require('./sync-cloud').markReadyIfNeeded(db, inv.id, READY_STATUS); } catch (e) {}
+  return { ...inv, action: 'ready', status: READY_STATUS };
+}
+
+// رجوع خطوة: undoes the last scan for this invoice. A ready invoice goes back
+// to the workshop; a started invoice loses its start stamp. The customer's
+// notification is never recalled (it is already on their phone) and is never
+// sent twice, so re-scanning after an undo stays quiet.
+function undoScan(db, invoiceId) {
+  const inv = db.prepare('SELECT id, invoice_number, status, work_started_at FROM invoices WHERE id = ?').get(Number(invoiceId));
+  if (!inv) return null;
+  const status = String(inv.status || '').trim();
+  if (status === DELIVERED_STATUS) return { ...inv, action: 'locked', status };
+  if (status === READY_STATUS) {
+    db.prepare('UPDATE invoices SET status = ?, ready_at = NULL WHERE id = ?').run(IN_PROGRESS_STATUS, inv.id);
+    return { ...inv, action: 'undone-ready', status: IN_PROGRESS_STATUS };
+  }
+  if (inv.work_started_at) {
+    db.prepare('UPDATE invoices SET work_started_at = NULL, work_started_by = NULL WHERE id = ?').run(inv.id);
+    return { ...inv, action: 'undone-start', status };
+  }
+  return { ...inv, action: 'nothing', status };
 }
 
 // ─── Craftsman invoices (no prices; owner prices them) ────────────────────
@@ -397,6 +440,21 @@ function customerFromToken(db, token) {
 // Safe to call after scanInvoice (which already writes the in-app notification):
 // the notification is written once per order and the chat line once per body,
 // so a scan can never stack a second copy on the customer's phone.
+// The first scan is the moment work starts, and the customer hears that too.
+// One row per invoice, so a repeated scan of the same stage stays quiet.
+function notifyStarted(db, invoiceId) {
+  const inv = db.prepare('SELECT id, invoice_number, customer_id FROM invoices WHERE id=?').get(invoiceId);
+  if (!inv || !inv.customer_id) return null;
+  const body = `طلبك رقم ${inv.invoice_number} بدأنا الشغل عليه`;
+  const seen = db.prepare("SELECT id FROM customer_notifications WHERE invoice_id=? AND title='بدأنا الشغل'").get(inv.id);
+  if (!seen) {
+    db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)').run(inv.customer_id, inv.id, 'بدأنا الشغل', body);
+  }
+  const chatted = db.prepare('SELECT id FROM app_chat WHERE customer_id=? AND body=? LIMIT 1').get(inv.customer_id, body);
+  if (!chatted) db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(inv.customer_id, body);
+  return { customer_id: inv.customer_id, body };
+}
+
 function notifyReady(db, invoiceId) {
   const inv = db.prepare('SELECT id, invoice_number, customer_id FROM invoices WHERE id=?').get(invoiceId);
   if (!inv || !inv.customer_id) return null;
@@ -415,5 +473,5 @@ module.exports = {
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger, ladderFor,
   allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,
   grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
-  ensureQrToken, scanInvoice, READY_STATUS
+  ensureQrToken, scanInvoice, undoScan, notifyStarted, READY_STATUS, IN_PROGRESS_STATUS
 };

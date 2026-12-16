@@ -200,6 +200,8 @@ const COLUMNS = {
     ['qr_token', "TEXT"],
     ['is_held', "INTEGER DEFAULT 0"],
     ['ready_at', "TEXT"],
+    ['work_started_at', 'TEXT'],
+    ['work_started_by', 'INTEGER'],
     ['work_at', "TEXT"],
     ['delivered_at', "TEXT"],
     ['points_earned', "INTEGER DEFAULT 0"],

@@ -175,14 +175,36 @@ function createHandler(db, opts = {}) {
             LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(tokenFromQr(body.qr), t.id);
           if (!inv) return send(res, 404, { error: 'QR غير مطابق لفاتورة هذا الصنايعي' });
           if (body.customer_id && Number(body.customer_id) !== inv.customer_id) return send(res, 409, { error: 'العميل لا يطابق الفاتورة' });
-          // Step 2: scan moves the order to waiting for pickup.
-          const r = v14.scanInvoice(db, tokenFromQr(body.qr));
-          let notified = false;
-          if (!r.alreadyReady) { v14.notifyReady(db, r.id); notified = true; onNotify(r); }
-          pushTailor(t.id, 'scan', { invoice_number: r.invoice_number, status: r.status });
+          // Step 2: one QR, two scans. The first starts the clock on the machine
+          // and tells the customer nothing; the second makes it ready and sends
+          // the single notification; a third does nothing at all.
+          const r = v14.scanInvoice(db, tokenFromQr(body.qr), { tailorId: t.id });
+          // notified means a message was actually created now, not that this
+          // stage has ever notified: a repeat scan reports false.
+          const notesBefore = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(r.id).c;
+          if (r.action === 'started') v14.notifyStarted(db, r.id);
+          if (r.action === 'ready') { v14.notifyReady(db, r.id); onNotify(r); }
+          const notified = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(r.id).c > notesBefore;
+          pushTailor(t.id, 'scan', { invoice_number: r.invoice_number, status: r.status, action: r.action });
+          const after = db.prepare('SELECT work_started_at, ready_at FROM invoices WHERE id=?').get(r.id);
           // The customer of the invoice he is working on: he needs the name and
           // the number to hand the order back, and nothing else about the customer.
-          return send(res, 200, { invoice_number: r.invoice_number, customer_name: r.customer_name, customer_phone: r.customer_phone, status: r.status, notified });
+          return send(res, 200, {
+            action: r.action, invoice_number: r.invoice_number, customer_name: r.customer_name,
+            customer_phone: r.customer_phone, status: r.status, notified,
+            work_started_at: after && after.work_started_at, ready_at: after && after.ready_at
+          });
+        }
+
+        // رجوع خطوة: undo the last scan on this invoice.
+        if (p === '/api/tailor/scan-undo' && req.method === 'POST') {
+          const inv = db.prepare('SELECT id, invoice_number FROM invoices WHERE (qr_token=? OR invoice_number=?) AND tailor_id=?')
+            .get(tokenFromQr(body.qr || ''), String(body.invoice_number || ''), t.id);
+          if (!inv) return send(res, 404, { error: 'الفاتورة مش بتاعتك' });
+          const r = v14.undoScan(db, inv.id);
+          pushTailor(t.id, 'scan', { invoice_number: inv.invoice_number, status: r && r.status, action: 'undo' });
+          const after = db.prepare('SELECT work_started_at, ready_at FROM invoices WHERE id=?').get(inv.id);
+          return send(res, 200, { action: r.action, invoice_number: inv.invoice_number, status: r.status, work_started_at: after.work_started_at, ready_at: after.ready_at });
         }
         return send(res, 404, { error: 'not found' });
       }

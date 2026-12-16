@@ -139,7 +139,7 @@ async function scan(){
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     hideV();
     const m=document.getElementById('m');
-    if(m)m.innerHTML='المتصفح بيمنع الكاميرا على العنوان ده (محتاج https). الاسكان بالكاميرا شغال في تطبيق الصنايعي، أو اكتب كود الـ QR تحت.'
+    if(m)m.innerHTML='الكاميرا جوه الصفحة مش شغالة على العنوان ده، لأن المتصفح بيمنعها من غير https.<br><b>الحل الأسهل:</b> اقفل الصفحة وافتح كاميرا الموبايل العادية، وامسح كود الفاتورة — هيفتح نفس الشاشة دي ويكمّل لوحده.<br>أو اكتب كود الـ QR تحت.'
       +'<div style="margin-top:10px"><a class="ghost" style="display:inline-block;text-decoration:none" href="/app.apk">نزّل تطبيق الصنايعي</a></div>';
     return;}
   let st;
@@ -169,10 +169,47 @@ async function scanDone(raw){
   const v=String(raw||'').trim();if(!v)return;
   const m=v.match(/[?&]scan=([^&\s]+)/);const q=m?decodeURIComponent(m[1]):v;
   try{const r=await api('scan',{qr:q});
-    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><h2>تم التحقق ✓</h2><div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div><div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name||'')}${r.customer_phone?' · '+esc(r.customer_phone):''}</b></div><div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div></div><button onclick="tasks()">رجوع لشغلي</button>`;
+    const head = r.action==='started' ? 'بدأت الشغل ✓'
+      : r.action==='ready' ? 'جاهز للاستلام ✓'
+      : 'الطلب خلص خلاص';
+    const note = r.action==='started'
+      ? 'اتسجل وقت بداية الشغل على المكنة، والعميل وصله إشعار إن الشغل بدأ.'
+      : r.action==='ready'
+        ? 'العميل وصله إشعار إن الطلب جاهز للاستلام.'
+        : 'الفاتورة دي اتسلمت خلاص، مفيش حاجة تتعمل.';
+    const when = (t)=>t?esc(String(t).replace('T',' ').slice(0,16)):'';
+    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card">
+      <h2>${head}</h2>
+      <div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div>
+      <div class="row"><span class="mute">العميل</span><b>${esc(r.customer_name||'')}${r.customer_phone?' · '+esc(r.customer_phone):''}</b></div>
+      <div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div>
+      ${r.work_started_at?`<div class="row"><span class="mute">بدأ الشغل</span><b dir="ltr">${when(r.work_started_at)}</b></div>`:''}
+      ${r.ready_at?`<div class="row"><span class="mute">جاهز من</span><b dir="ltr">${when(r.ready_at)}</b></div>`:''}
+      <div class="mute" style="margin-top:8px">${note}</div>
+    </div>
+    <button class="ghost" onclick="undoScan('${esc(r.invoice_number)}')">رجوع خطوة</button>
+    <button onclick="tasks()">رجوع لشغلي</button>`;
     if(navigator.vibrate)navigator.vibrate(60);
   }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
 }
+// A wrong scan is undone here, not by the shop. The customer's notification is
+// never recalled and never sent twice.
+async function undoScan(invoiceNumber){
+  try{
+    const r=await api('scan-undo',{invoice_number:invoiceNumber});
+    const msg = r.action==='undone-ready' ? 'رجعناها تحت الشغل'
+      : r.action==='undone-start' ? 'اتشال وقت بداية الشغل'
+      : r.action==='locked' ? 'الفاتورة اتسلمت خلاص، مينفعش ترجع'
+      : 'مفيش خطوة ترجع';
+    app.innerHTML=`<h1>رجوع خطوة</h1><div class="card"><h2>${msg}</h2>
+      <div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div>
+      <div class="row"><span class="mute">الحالة</span><b>${esc(r.status||'')}</b></div></div>
+      <button onclick="tasks()">رجوع لشغلي</button>`;
+  }catch(e){
+    app.innerHTML=`<h1>رجوع خطوة</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button onclick="tasks()">رجوع لشغلي</button>`;
+  }
+}
+
 // The list moves by itself: the shop pushes over server-sent events.
 let stream=null;
 function startStream(){
@@ -183,9 +220,12 @@ function startStream(){
   stream.addEventListener('scan',bump);
   stream.onerror=()=>{try{stream.close()}catch(e){}stream=null;setTimeout(startStream,4000)};
 }
-let pendingScan=new URLSearchParams(location.search).get('scan')||'';
+// A scan that arrives while he is not logged in must survive the login: the
+// page reloads after signing in, and the token would otherwise be lost.
+let pendingScan=new URLSearchParams(location.search).get('scan')||localStorage.getItem('pendingScan')||'';
+if(pendingScan){try{localStorage.setItem('pendingScan',pendingScan)}catch(e){}}
 if(pendingScan)history.replaceState(null,'','/worker.html');
-const takePending=()=>{const q=pendingScan;pendingScan='';return q};
+const takePending=()=>{const q=pendingScan;pendingScan='';try{localStorage.removeItem('pendingScan')}catch(e){}return q};
 function setup(){
   app.innerHTML=`<h1>عنوان المحل</h1><div class="card"><div class="mute">اكتب عنوان جهاز الكاشير على شبكة المحل، زي 192.168.1.9:3737</div><input id="b" inputmode="url" placeholder="192.168.1.9:3737"><div class="err" id="e"></div><button id="s">حفظ</button></div>`;
   $('#s').onclick=()=>{let v=($('#b').value||'').trim();if(!v)return;

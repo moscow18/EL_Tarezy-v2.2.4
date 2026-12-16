@@ -62,6 +62,12 @@ contextBridge.exposeInMainWorld('db', {
   tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
   craftsmanList: () => ipcRenderer.invoke('v14:craftsmanList'),
   craftsmanPrice: (id, prices, customerId) => ipcRenderer.invoke('v14:craftsmanPrice', id, prices, customerId),
+  craftsmanDelete: (id) => ipcRenderer.invoke('v14:craftsmanDelete', id),
+  onCraftsmanInvoice: (cb) => {
+    const h = (_, data) => cb(data);
+    ipcRenderer.on('craftsman:new-invoice', h);
+    return () => ipcRenderer.removeListener('craftsman:new-invoice', h);
+  },
   qrDataUrl: (id) => ipcRenderer.invoke('v14:qrDataUrl', id),
   appConfigGet: () => ipcRenderer.invoke('v14:appConfigGet'),
   appConfigSet: (c) => ipcRenderer.invoke('v14:appConfigSet', c),
@@ -147,6 +153,8 @@ contextBridge.exposeInMainWorld('electron', {
   factoryReset: () => ipcRenderer.invoke('app:factoryReset'),
   printToPDF: (path) => ipcRenderer.invoke('app:printToPDF', path),
   selectFolder: () => ipcRenderer.invoke('app:selectFolder'),
+  apkInfo: () => ipcRenderer.invoke('app:apkInfo'),
+  importApk: () => ipcRenderer.invoke('app:importApk'),
   generateAndSendReport: (opts) => ipcRenderer.invoke('app:generateAndSendReport', opts),
 
   // Quit flow — listen for backup confirmation from main process

@@ -266,8 +266,17 @@ function revokeTailorAccess(db, employeeId) {
 }
 
 function tailorLogin(db, code, pin) {
-  const e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active FROM employees WHERE app_code = ?').get(code);
-  if (!e || !e.app_access || e.is_active === 0 || !e.app_pin_hash || !bcrypt.compareSync(String(pin), e.app_pin_hash)) return null;
+  const normDigits = s => String(s || '')
+    .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
+    .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
+  const cleanCode = normDigits(code).trim().toUpperCase();
+  const cleanPin = normDigits(pin).trim();
+  if (!cleanCode || !cleanPin) return null;
+  let e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active FROM employees WHERE UPPER(app_code) = ?').get(cleanCode);
+  if (!e && /^\d+$/.test(cleanCode)) {
+    e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active FROM employees WHERE UPPER(app_code) = ?').get('T' + cleanCode);
+  }
+  if (!e || !e.app_access || e.is_active === 0 || !e.app_pin_hash || !bcrypt.compareSync(cleanPin, e.app_pin_hash)) return null;
   const token = crypto.randomBytes(24).toString('hex');
   db.prepare("INSERT INTO app_sessions (token, kind, employee_id, last_seen) VALUES (?, 'tailor', ?, datetime('now'))").run(token, e.id);
   db.prepare("UPDATE employees SET app_last_login = datetime('now') WHERE id = ?").run(e.id);

@@ -1,13 +1,15 @@
-<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>تطبيق الصنايعي</title><link rel="manifest" href="/manifest-worker.webmanifest"><meta name="theme-color" content="#111111"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="الترزي"><link rel="apple-touch-icon" href="/apple-worker.png"><link rel="icon" href="/icon-worker-192.png"><link rel="stylesheet" href="app.css">
+<!doctype html><html lang="ar" dir="rtl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1"><title>تطبيق الصنايعي</title><link rel="manifest" href="/manifest-worker.webmanifest"><meta name="theme-color" content="#111111"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="apple-mobile-web-app-title" content="الترزي"><link rel="apple-touch-icon" href="/apple-worker.png"><link rel="icon" href="/icon-worker-192.png"><link rel="stylesheet" href="app.css">
 <div class="app" id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');let T=localStorage.wtoken||'';
-// On the shop's own LAN this stays empty and every call is same-origin. Inside
-// the installed app the page runs from https://localhost, so it needs the
-// shop's address; the first run asks for it and remembers it.
 const API=(localStorage.getItem('apiBase')||'').replace(/\/+$/,'');
 const isApp=!!(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():window.Capacitor.platform));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const normAr=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').trim();
+const normDigits=s=>String(s||'').replace(/[٠-٩]/g,d=>'0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)]).replace(/[۰-۹]/g,d=>'0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
+let appMeta={hasApk:false,apkUrl:'/app.apk'};
+fetch((API||'')+'/api/app-meta').then(r=>r.json()).then(m=>{if(m&&typeof m.hasApk==='boolean')appMeta=m;}).catch(()=>{});
+
 function fmtPickup(v){
   if(!v)return '';
   const m=String(v).match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
@@ -21,8 +23,6 @@ function isUrgentPickup(v){
   if(isNaN(d.getTime()))return false;
   return d.getTime()-Date.now()<6*3600*1000;
 }
-// A phone that cannot reach the shop must be told so in words it can act on:
-// which address was tried, and that it has to be the same Wi-Fi.
 function netError(e){
   const where=API||'العنوان اللي فوق';
   if(e&&/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||'')))
@@ -38,17 +38,31 @@ async function api(p,body){
   if(!r.ok)throw new Error(j.error||'خطأ');
   return j;
 }
+function apkLinkHTML(label){
+  return `<a class="apk-pill" href="${API||''}/app.apk" download="El-Tarzy-Craftsman.apk">⬇ ${label||'تنزيل APK'}</a>`;
+}
 function login(msg){
-  app.innerHTML=`<h1>دخول الصنايعي</h1><div class="card"><label class="mute">الكود</label><input id="c" inputmode="numeric"><label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric"><label class="mute">عنوان جهاز المحل</label><input id="b" inputmode="url" placeholder="192.168.1.20:3737" value="${esc(API)}"><div class="mute" style="margin-top:-4px">زي 192.168.1.20:3737 — بتلاقيه في شاشة المحل من زر «تطبيق الصنايعي»</div><div class="err" id="e">${esc(msg||'')}</div><button id="go">دخول</button></div>`;
+  const defBase=API||(location.protocol.startsWith('http')?location.origin:'');
+  app.innerHTML=`<div class="hdr-bar"><h1>دخول الصنايعي</h1>${appMeta.hasApk?apkLinkHTML('تنزيل APK'):''}</div>
+    <div class="card">
+      <label class="mute">الكود</label><input id="c" type="text" inputmode="text" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="مثال: T1234">
+      <label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric" placeholder="الرقم السري">
+      <label class="mute">عنوان جهاز المحل</label><input id="b" inputmode="url" placeholder="192.168.1.20:3737" value="${esc(defBase)}">
+      <div class="mute" style="margin-top:-4px;margin-bottom:6px">بتلاقيه في شاشة المحل من زر «تطبيق الصنايعي»</div>
+      <div class="err" id="e">${esc(msg||'')}</div>
+      <button id="go">دخول</button>
+    </div>`;
   $('#go').onclick=async()=>{
     const box=$('#b'); let base=(box&&box.value||'').trim();
     if(!base){$('#e').textContent='اكتب عنوان جهاز المحل الأول';return;}
     if(!/^https?:\/\//.test(base))base='http://'+base;
     base=base.replace(/\/+$/,'');
     localStorage.setItem('apiBase',base);
+    const cleanCode=normDigits($('#c').value).trim().toUpperCase();
+    const cleanPin=normDigits($('#p').value).trim();
     try{
       let r;
-      try{ r=await fetch(base+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:$('#c').value.trim(),pin:$('#p').value.trim()})}); }
+      try{ r=await fetch(base+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cleanCode,pin:cleanPin})}); }
       catch(e){ throw netError(e); }
       const j=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(j.error||'الكود أو الرقم السري مش صح');
@@ -56,98 +70,262 @@ function login(msg){
     }catch(e){$('#e').textContent=e.message}
   };
 }
+
+let taskTab='active', lastTasks=[];
+function isDoneOrder(i){return /تسليم|مستلم|مرتجع|ملغ/.test(i.status||'');}
+function isReadyOrder(i){return /جاهز|انتظار/.test(i.status||'');}
+function setTaskTab(tab){taskTab=tab;drawTasks();}
+
 async function tasks(){
   view='tasks';
-  const l=await api('tasks');
-  const expCount=l.filter(i=>i.is_express&&!/تسليم|جاهز|مرتجع|ملغ/.test(i.status||'')).length;
-  const sub=l.length?`<div class="mute" style="margin:-8px 0 12px">مرتبة بالأولوية: الإكسبريس أولاً ثم أقرب موعد استلام${expCount?' · <b>'+expCount+' إكسبريس</b>':''}</div>`:'';
-  app.innerHTML=`<div class="row" style="border:0;padding:0;align-items:center"><h1>شغلي</h1><button class="link" onclick="tasks()">تحديث ↻</button></div>${sub}${l.map(i=>{
-    const exp=!!i.is_express||Number(i.express_percent||0)>0;
-    const done=/تسليم|جاهز|انتظار/.test(i.status||'');
-    const urgent=!done&&(exp||isUrgentPickup(i.pickup_at));
-    return `<div class="card${exp&&!done?' express-card':''}" data-id="${i.id}">
-      <div class="row" style="padding-top:0">
-        <div><b>${esc(i.invoice_number)}</b>${exp?' <span class="badge-express">⚡ EXPRESS</span>':''}</div>
-        <span style="font-size:12px;font-weight:700">${esc(i.status||'')}</span>
-      </div>
-      ${i.pickup_at?`<div class="pickup-line${urgent?' urgent':''}"><span>📅 موعد الاستلام</span><span>${esc(fmtPickup(i.pickup_at))}</span></div>`:''}
-      ${(i.customer_name||i.customer_phone)?`<div class="mute" style="margin:6px 0 2px">${esc(i.customer_name||'')}${i.customer_phone?' · '+esc(i.customer_phone):''}</div>`:''}
-      <div class="mute" style="margin:2px 0 6px">${i.items.map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
-      ${i.notes?`<div class="mute" style="color:#444;margin-bottom:6px">📝 ${esc(i.notes)}</div>`:''}
-      <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
-    </div>`;
-  }).join('')||'<div class="card mute">لا يوجد شغل</div>'}
-  <div class="tabs"><button class="on">شغلي</button><button onclick="newInv()">فاتورة جديدة</button><button onclick="scan()">سكان</button></div>`;
+  lastTasks=(await api('tasks'))||[];
+  drawTasks();
 }
+function drawTasks(){
+  const activeList=lastTasks.filter(i=>!isDoneOrder(i)&&!isReadyOrder(i));
+  const readyList=lastTasks.filter(i=>isReadyOrder(i)&&!isDoneOrder(i));
+  const shown = taskTab==='active' ? activeList : (taskTab==='ready' ? readyList : lastTasks);
+  const expCount=activeList.filter(i=>i.is_express||Number(i.express_percent||0)>0).length;
+  app.innerHTML=`
+    <div class="hdr-bar">
+      <h1>شغلي ${expCount?`<span class="badge-express">⚡ ${expCount} مستعجل</span>`:''}</h1>
+      <div class="hdr-actions">
+        ${appMeta.hasApk?apkLinkHTML('APK'):''}
+        <button class="link" onclick="tasks()">تحديث ↻</button>
+      </div>
+    </div>
+    <div class="filter-pills">
+      <button class="${taskTab==='active'?'on':''}" onclick="setTaskTab('active')">قيد العمل (${activeList.length})</button>
+      <button class="${taskTab==='ready'?'on':''}" onclick="setTaskTab('ready')">جاهز (${readyList.length})</button>
+      <button class="${taskTab==='all'?'on':''}" onclick="setTaskTab('all')">الكل (${lastTasks.length})</button>
+    </div>
+    <div class="mute" style="margin:-2px 0 6px">مرتبة بالأولوية: فوري +100% ← مستعجل +50% ← أقرب موعد استلام</div>
+    ${shown.map((i,idx)=>{
+      const pct=Number(i.express_percent||0);
+      const exp=!!i.is_express||pct>0;
+      const done=isDoneOrder(i)||isReadyOrder(i);
+      const urgent=!done&&(exp||isUrgentPickup(i.pickup_at));
+      const prioBadge=!done?`<span class="badge-prio">#${idx+1}</span>`:'';
+      const expTag=pct>=100?'🔥 فوري +100%':(exp?'⚡ مستعجل +50%':'');
+      return `<div class="card${exp&&!done?' express-card':''}" data-id="${i.id}">
+        <div class="row" style="padding:0 0 4px">
+          <div>${prioBadge}<b>${esc(i.invoice_number)}</b>${expTag?` <span class="badge-express">${expTag}</span>`:''}</div>
+          <span class="badge-status${isReadyOrder(i)?' ready':''}">${esc(i.status||'قيد التنفيذ')}</span>
+        </div>
+        ${i.pickup_at?`<div class="pickup-line${urgent?' urgent':''}"><span>📅 موعد الاستلام</span><span>${esc(fmtPickup(i.pickup_at))}</span></div>`:''}
+        ${(i.customer_name||i.customer_phone)?`<div class="mute" style="margin:2px 0">${esc(i.customer_name||'')}${i.customer_phone?' · '+esc(i.customer_phone):''}</div>`:''}
+        <div style="font-size:12px;font-weight:600;margin:2px 0 4px;color:#222">${(i.items||[]).map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
+        ${i.notes?`<div class="mute" style="color:#444;margin-bottom:4px">📝 ${esc(i.notes)}</div>`:''}
+        <div class="card-actions">
+          <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
+          ${!done?`<button class="hero-btn" onclick="scan()">سكان QR</button>`:''}
+        </div>
+      </div>`;
+    }).join('')||'<div class="card mute" style="text-align:center;padding:18px">لا توجد فواتير في هذا القسم</div>'}
+    <div class="tabs"><button class="on">شغلي</button><button onclick="newInv()">+ فاتورة معلقة</button><button onclick="scan()">سكان QR</button></div>`;
+}
+
 async function qr(id,n,c){
   view='qr';
   const r=await fetch(API+'/api/tailor/qrsvg?invoice='+id,{headers:{Authorization:'Bearer '+T}});
-  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>QR الفاتورة</h1><div class="card qr"><div class="mute">${esc(n)}</div>${await r.text()}<h2 style="text-align:center">${esc(c)}</h2><div class="mute" style="text-align:center">الـ QR مربوط بالعميل ده بس</div></div><button class="ghost" onclick="window.print()">طباعة الملصق</button><button onclick="scan()">اسكان للتأكيد</button>`;
+  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>QR الفاتورة</h1>
+    <div class="card qr">
+      <div class="mute" style="text-align:center">${esc(n)}</div>
+      ${await r.text()}
+      ${c?`<h2 style="text-align:center">${esc(c)}</h2>`:''}
+      <div class="mute" style="text-align:center">الفاتورة اتبعتت للكاشير كفاتورة معلقة باسمك</div>
+    </div>
+    <button class="ghost" onclick="window.print()">طباعة الملصق</button>
+    <button onclick="tasks()">رجوع لشغلي</button>`;
 }
-let items=[],newExp=0,catalog=[],curCat='',view='tasks';
+
+let items=[],newExp=0,catalog=[],curCat='__ALL__',view='tasks';
 const qs=s=>encodeURIComponent(String(s==null?'':s));
-const catsOf=()=>[...new Set(catalog.map(s=>s.category_name||'بدون تصنيف'))];
-// A picture on each category so a piece is recognised before the name is read.
-// The pictures are ours (bundled with the app), matched to the shop's own
-// category names by the word in them; anything unmatched stays a plain chip.
+const catsOf=()=>[...new Set(catalog.map(s=>s.category_name||'عام'))];
+
 const CAT_IMG=[
  [/بدل|سوت|suit/i,'cat-suit.jpg'],
  [/قميص|قمصان|shirt/i,'cat-shirt.jpg'],
- [/بنطلون|بناطيل|trousers|pants/i,'cat-trousers.jpg'],
+ [/بنطلون|بناطيل|جينز|trousers|pants/i,'cat-trousers.jpg'],
  [/جاكيت|بليزر|jacket|blazer/i,'cat-jacket.jpg'],
- [/جلاب|عباي|galab/i,'cat-galabeya.jpg'],
- [/تيشرت|تيشيرت|تى ?شيرت|t-?shirt/i,'cat-tshirt.jpg']
+ [/جلاب|عباي|إسدال|اسدال|galab/i,'cat-galabeya.jpg'],
+ [/تيشرت|تيشيرت|تى ?شيرت|t-?shirt/i,'cat-tshirt.jpg'],
+ [/بلوز|تونيك|blouse/i,'cat-blouse.jpg'],
+ [/فستان|سواريه|دريس|dress/i,'cat-dress.jpg'],
+ [/تقصير|تعديل|ثني|shorten/i,'cat-shorten.jpg'],
+ [/سوست|سست|زرار|أزرار|zipper/i,'cat-zipper.jpg'],
+ [/كي|تنظيف|دراي|غسيل|iron|clean/i,'cat-iron.jpg']
 ];
 function catImg(name){for(const [re,f] of CAT_IMG){if(re.test(String(name||'')))return f}return ''}
-function drawCats(){const el=$('#cats');if(!el)return;
- el.innerHTML=catsOf().map(c=>{const img=catImg(c);
-  return `<button class="cat" title="${esc(c)}" onclick="pickCat(decodeURIComponent('${qs(c)}'))">${img?`<img src="img/${img}" alt="">`:''}<span>${esc(c)}</span></button>`;
- }).join('')||'<div class="mute">مفيش أصناف متسجلة عند صاحب المحل.</div>'}
-function pickCat(c){curCat=c;drawCats();drawSvcs()}
+
+function drawCats(){
+  const el=$('#cats');if(!el)return;
+  const counts={};
+  catalog.forEach(s=>{const c=s.category_name||'عام';counts[c]=(counts[c]||0)+1;});
+  const allBtn=`<button class="cat${curCat==='__ALL__'?' on':''}" onclick="pickCat('__ALL__')"><img src="img/cat-tailor.jpg" alt=""><span>الكل (${catalog.length})</span></button>`;
+  const catBtns=catsOf().map(c=>{
+    const img=catImg(c)||'cat-tailor.jpg';
+    return `<button class="cat${curCat===c?' on':''}" title="${esc(c)}" onclick="pickCat(decodeURIComponent('${qs(c)}'))"><img src="img/${img}" alt=""><span>${esc(c)} (${counts[c]||0})</span></button>`;
+  }).join('');
+  el.innerHTML=catalog.length?(allBtn+catBtns):'<div class="mute">مفيش أصناف متسجلة عند صاحب المحل.</div>';
+}
+function pickCat(c){curCat=c;drawCats();drawSvcs();}
 let svcQ='';
-function setSvcQ(v){svcQ=String(v||'').trim();drawSvcs()}
-function drawSvcs(){const el=$('#svcs');if(!el)return;
- const list=catalog.filter(s=>(svcQ?String(s.name||'').includes(svcQ):((s.category_name||'بدون تصنيف')===curCat)));
- el.innerHTML=list.map(s=>`<button onclick="addItem(decodeURIComponent('${qs(s.name)}'))">${esc(s.name)}<span class="mute">+</span></button>`).join('')||'<div class="mute">مفيش قطع في التصنيف ده.</div>'}
-function addItem(name){const f=items.find(i=>i.service_name===name);if(f)f.quantity++;else items.push({service_name:name,quantity:1});drawPicked()}
-function changeQty(name,d){const f=items.find(i=>i.service_name===name);if(!f)return;f.quantity+=d;if(f.quantity<1)items=items.filter(i=>i!==f);drawPicked()}
-function drawPicked(){const el=$('#its');if(!el)return;el.innerHTML=items.length?items.map(i=>`<div class="row"><span>${esc(i.service_name)}</span><span class="qty"><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),-1)">−</button><b>${i.quantity}</b><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),1)">+</button></span></div>`).join(''):'<div class="mute">لسه مختارتش قطع.</div>'}
+function setSvcQ(v){svcQ=String(v||'').trim();drawSvcs();}
+function drawSvcs(){
+  const el=$('#svcs');if(!el)return;
+  const qn=normAr(svcQ);
+  const list=catalog.filter(s=>{
+    const cat=s.category_name||'عام';
+    if(qn) return normAr(s.name).includes(qn)||normAr(cat).includes(qn);
+    return curCat==='__ALL__' || cat===curCat;
+  });
+  const qtyByName={};
+  items.forEach(i=>{qtyByName[i.service_name]=(qtyByName[i.service_name]||0)+i.quantity;});
+  el.innerHTML=list.map(s=>{
+    const q=qtyByName[s.name]||0;
+    return `<button class="${q?'picked':''}" onclick="addSvc(${Number(s.id)||0})">${q?`<span class="sv-qty">×${q}</span>`:''}<span>${esc(s.name)}</span><span class="sv-cat">${esc(s.category_name||'عام')}</span></button>`;
+  }).join('')||'<div class="mute" style="grid-column:1/-1;text-align:center;padding:12px">مفيش خدمات مطابقة.</div>';
+}
+function addSvc(id){
+  const s=catalog.find(x=>Number(x.id)===Number(id));
+  if(!s)return;
+  const f=items.find(i=>i.service_name===s.name);
+  if(f)f.quantity++;
+  else items.push({service_id:s.id,category_name:s.category_name||'عام',service_name:s.name,quantity:1});
+  drawSvcs();drawPicked();
+}
+function addItem(name){
+  const f=items.find(i=>i.service_name===name);
+  if(f)f.quantity++;
+  else items.push({service_id:null,category_name:'عام',service_name:name,quantity:1});
+  drawSvcs();drawPicked();
+}
+function changeQty(name,d){
+  const f=items.find(i=>i.service_name===name);if(!f)return;
+  f.quantity+=d;if(f.quantity<1)items=items.filter(i=>i!==f);
+  drawSvcs();drawPicked();
+}
+function drawPicked(){
+  const el=$('#its');if(!el)return;
+  el.innerHTML=items.length?items.map(i=>`<div class="row"><span><b>${esc(i.service_name)}</b></span><span class="qty"><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),-1)">−</button><b>${i.quantity}</b><button onclick="changeQty(decodeURIComponent('${qs(i.service_name)}'),1)">+</button></span></div>`).join(''):'<div class="mute" style="padding:4px 0">لسه مختارتش قطع.</div>';
+}
+
 async function newInv(){
   view='new';
-  catalog=(await api('services'))||[];items=[];newExp=0;
-  curCat=(catalog[0]&&(catalog[0].category_name||'بدون تصنيف'))||'';
+  catalog=(await api('services'))||[];items=[];newExp=0;curCat='__ALL__';svcQ='';
   const d=new Date(Date.now()+48*3600*1000),pad=n=>String(n).padStart(2,'0');
   const defDate=`${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`,defTime=`${pad(d.getHours())}:${pad(d.getMinutes())}`;
-  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>فاتورة جديدة</h1>
-    <div class="card"><label class="mute">موعد الاستلام</label><div style="display:flex;gap:8px"><input id="pd" type="date" value="${defDate}"><input id="pt" type="time" value="${defTime}"></div>
-    <label class="mute">الأولوية</label><div class="exp-toggle" id="exSeg"><button type="button" class="on" data-v="0">عادي</button><button type="button" data-v="50">⚡ مستعجل +50%</button><button type="button" data-v="100">🔥 فوري +100%</button></div></div>
-    <div class="card"><h2>القطع</h2><input id="svcQ" placeholder="دوّر على القطعة بالاسم" oninput="setSvcQ(this.value)"><div class="cats" id="cats"></div><div id="svcs"></div><div id="its"></div><button class="ghost" id="add">+ قطعة مش في القائمة</button></div>
-    <div class="card mute">الأسعار بيحددها صاحب المحل. الفاتورة هتتبعت لشاشة البيع كفاتورة معلقة.</div>
-    <div class="err" id="e"></div><button id="save">حفظ وإرسال للكاشير</button>`;
+  app.innerHTML=`
+    <div class="hdr-bar"><button class="link" onclick="tasks()">‹ رجوع</button><h1>فاتورة معلقة جديدة</h1><span class="mute">${catalog.length} خدمة</span></div>
+    <div class="card">
+      <div style="display:flex;gap:6px;align-items:center">
+        <div style="flex:1"><label class="mute">تاريخ الاستلام</label><input id="pd" type="date" value="${defDate}"></div>
+        <div style="width:110px"><label class="mute">الوقت</label><input id="pt" type="time" value="${defTime}"></div>
+      </div>
+      <label class="mute">الأولوية</label>
+      <div class="exp-toggle" id="exSeg">
+        <button type="button" class="on" data-v="0">عادي</button>
+        <button type="button" data-v="50">⚡ مستعجل +50%</button>
+        <button type="button" data-v="100">🔥 فوري +100%</button>
+      </div>
+    </div>
+    <div class="card">
+      <input id="svcQ" placeholder="🔍 ابحث في كل الأصناف والخدمات..." oninput="setSvcQ(this.value)">
+      <div class="cats" id="cats"></div>
+      <div id="svcs"></div>
+      <div style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px">
+        <div class="mute" style="margin-bottom:2px">القطع المختارة:</div>
+        <div id="its"></div>
+      </div>
+      <input id="inotes" placeholder="ملاحظات للخياط أو الكاشير (اختياري)">
+      <button class="ghost" id="add">+ إضافة صنف يدوي</button>
+    </div>
+    <div class="err" id="e"></div>
+    <button class="hero-btn" id="save">إرسال للكاشير كفاتورة معلقة باسمي</button>
+    <div class="tabs"><button onclick="tasks()">شغلي</button><button class="on">+ فاتورة معلقة</button><button onclick="scan()">سكان QR</button></div>`;
   drawCats();drawSvcs();drawPicked();
-  const qEl=$('#svcQ'); if(qEl) qEl.oninput=()=>setSvcQ(qEl.value);
   document.querySelectorAll('#exSeg button').forEach(b=>b.onclick=()=>{newExp=Number(b.dataset.v)||0;document.querySelectorAll('#exSeg button').forEach(x=>x.classList.toggle('on',x===b));});
-  $('#add').onclick=()=>{const n=prompt('اسم القطعة');if(n&&n.trim())addItem(n.trim())};
-  $('#save').onclick=async()=>{try{if(!items.length)throw new Error('اختار قطعة واحدة على الأقل');const pd=$('#pd').value,pt=$('#pt').value||'12:00';const r=await api('invoice',{customer_id:null,items,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});qr(r.invoiceId,r.invoiceNumber,'')}catch(e){$('#e').textContent=e.message}};
+  $('#add').onclick=()=>{const n=prompt('اسم الصنف / الخدمة');if(n&&n.trim())addItem(n.trim())};
+  $('#save').onclick=async()=>{
+    try{
+      if(!items.length)throw new Error('اختار صنف واحد على الأقل');
+      const pd=$('#pd').value,pt=$('#pt').value||'12:00';
+      const notes=($('#inotes')&&$('#inotes').value||'').trim();
+      const r=await api('invoice',{customer_id:null,items,notes,pickup_at:pd?(pd+' '+pt):null,express_percent:newExp});
+      qr(r.invoiceId,r.invoiceNumber,'');
+    }catch(e){$('#e').textContent=e.message}
+  };
 }
+
+// Decode QR from a snapped camera photo (works on plain HTTP LAN without HTTPS!)
+function decodeQrFromFile(file){
+  if(!file)return;
+  const errEl=$('#e'), msgEl=$('#m');
+  if(errEl)errEl.textContent='';
+  if(msgEl)msgEl.textContent='جاري قراءة كود الـ QR من الصورة...';
+  const img=new Image();
+  const url=URL.createObjectURL(file);
+  img.onload=()=>{
+    URL.revokeObjectURL(url);
+    const tries=[900, 600, 1200, 420];
+    let found='';
+    const cv=document.createElement('canvas');
+    const cx=cv.getContext('2d',{willReadFrequently:true});
+    for(const maxSide of tries){
+      const scale=Math.min(1, maxSide/Math.max(img.width,img.height));
+      const w=Math.max(100,Math.round(img.width*scale)), h=Math.max(100,Math.round(img.height*scale));
+      cv.width=w; cv.height=h;
+      cx.drawImage(img,0,0,w,h);
+      const data=cx.getImageData(0,0,w,h);
+      if(window.jsQR){
+        const code=jsQR(data.data,w,h,{inversionAttempts:'attemptBoth'});
+        if(code&&code.data){found=code.data;break;}
+      }
+    }
+    if(found){scanDone(found);}
+    else{
+      if(msgEl)msgEl.textContent='قرّب الكاميرا من مربع الـ QR وخد صورة واضحة، أو اكتب الكود تحت.';
+      if(errEl)errEl.textContent='لم يتم التعرف على الـ QR في الصورة — حاول تقرب أكتر';
+    }
+  };
+  img.onerror=()=>{URL.revokeObjectURL(url);if(errEl)errEl.textContent='تعذر قراءة الصورة';};
+  img.src=url;
+}
+
 async function scan(){
   view='scan';
-  app.innerHTML=`<button class="link" onclick="tasks()">‹ رجوع</button><h1>اسكان الـ QR</h1><video id="v" playsinline muted></video><div class="mute" id="m">وجّه الكاميرا ناحية QR الفاتورة</div><input id="man" placeholder="أو اكتب كود الـ QR"><button class="ghost" id="mb">تأكيد يدوي</button><div class="err" id="e"></div>`;
+  app.innerHTML=`
+    <div class="hdr-bar"><button class="link" onclick="tasks()">‹ رجوع</button><h1>اسكان الـ QR</h1>${appMeta.hasApk?apkLinkHTML('تنزيل APK'):''}</div>
+    <div class="card">
+      <video id="v" playsinline muted></video>
+      <label class="scan-cam-label" for="qrFile">📷 افتح الكاميرا وصوّر QR الفاتورة</label>
+      <input id="qrFile" type="file" accept="image/*" capture="environment" style="display:none">
+      <div class="mute" id="m" style="text-align:center;margin:4px 0">وجّه الكاميرا ناحية QR الفاتورة</div>
+      <div class="err" id="e" style="text-align:center"></div>
+    </div>
+    <div class="card">
+      <input id="man" placeholder="أو اكتب كود الـ QR يدوي">
+      <button class="ghost" id="mb">تأكيد يدوي</button>
+    </div>
+    <div class="card" style="text-align:center">
+      <div class="mute" style="margin-bottom:6px">لتشغيل الكاميرا المباشرة وتثبيت التطبيق على الموبايل:</div>
+      <a class="apk-pill" style="padding:8px 14px;font-size:12px" href="/app.apk" download="El-Tarzy-Craftsman.apk">⬇ نزّل تطبيق الصنايعي (APK)</a>
+    </div>
+    <div class="tabs"><button onclick="tasks()">شغلي</button><button onclick="newInv()">+ فاتورة معلقة</button><button class="on">سكان QR</button></div>`;
   $('#mb').onclick=()=>scanDone($('#man').value.trim());
+  $('#qrFile').onchange=(ev)=>{const f=ev.target.files&&ev.target.files[0];if(f)decodeQrFromFile(f);ev.target.value='';};
   const say=t=>{const el=$('#m');if(el)el.textContent=t};
   const hideV=()=>{const v=$('#v');if(v)v.style.display='none'};
   if(!window.isSecureContext||!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){
     hideV();
-    const m=document.getElementById('m');
-    if(m)m.innerHTML='الكاميرا جوه الصفحة مش شغالة على العنوان ده، لأن المتصفح بيمنعها من غير https.<br><b>الحل الأسهل:</b> اقفل الصفحة وافتح كاميرا الموبايل العادية، وامسح كود الفاتورة — هيفتح نفس الشاشة دي ويكمّل لوحده.<br>أو اكتب كود الـ QR تحت.'
-      +'<div style="margin-top:10px"><a class="ghost" style="display:inline-block;text-decoration:none" href="/app.apk">نزّل تطبيق الصنايعي</a></div>';
-    return;}
+    say('اضغط الزرار البرتقالي فوق لتصوير الـ QR بالكاميرا مباشرة، أو افتح كاميرا الموبايل العادية على الفاتورة.');
+    return;
+  }
   let st;
   try{st=await navigator.mediaDevices.getUserMedia({video:{facingMode:{ideal:'environment'}}});}
-  catch(e){hideV();return say('مش قادر أفتح الكاميرا: '+((e&&e.message)||'مرفوض')+' — اكتب كود الـ QR تحت.');}
+  catch(e){hideV();return say('اضغط الزرار البرتقالي فوق لتصوير الـ QR بالكاميرا.');}
   const v=$('#v');v.srcObject=st;await v.play().catch(()=>{});
-  // Chrome on Android has no BarcodeDetector, which is why the preview stayed
-  // black. jsQR runs on the camera frames themselves.
   const det=('BarcodeDetector' in window)?new BarcodeDetector({formats:['qr_code']}):null;
   let stop=false,cv=null,cx=null;
   const tick=async()=>{
@@ -164,6 +342,7 @@ async function scan(){
     setTimeout(tick,200);};
   tick();
 }
+
 async function scanDone(raw){
   view='scan';
   const v=String(raw||'').trim();if(!v)return;
@@ -185,15 +364,13 @@ async function scanDone(raw){
       <div class="row"><span class="mute">الحالة</span><b>${esc(r.status)}</b></div>
       ${r.work_started_at?`<div class="row"><span class="mute">بدأ الشغل</span><b dir="ltr">${when(r.work_started_at)}</b></div>`:''}
       ${r.ready_at?`<div class="row"><span class="mute">جاهز من</span><b dir="ltr">${when(r.ready_at)}</b></div>`:''}
-      <div class="mute" style="margin-top:8px">${note}</div>
+      <div class="mute" style="margin-top:6px">${note}</div>
     </div>
     <button class="ghost" onclick="undoScan('${esc(r.invoice_number)}')">رجوع خطوة</button>
     <button onclick="tasks()">رجوع لشغلي</button>`;
     if(navigator.vibrate)navigator.vibrate(60);
   }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
 }
-// A wrong scan is undone here, not by the shop. The customer's notification is
-// never recalled and never sent twice.
 async function undoScan(invoiceNumber){
   try{
     const r=await api('scan-undo',{invoice_number:invoiceNumber});
@@ -210,7 +387,6 @@ async function undoScan(invoiceNumber){
   }
 }
 
-// The list moves by itself: the shop pushes over server-sent events.
 let stream=null;
 function startStream(){
   if(!T||stream||!window.EventSource)return;
@@ -220,8 +396,6 @@ function startStream(){
   stream.addEventListener('scan',bump);
   stream.onerror=()=>{try{stream.close()}catch(e){}stream=null;setTimeout(startStream,4000)};
 }
-// A scan that arrives while he is not logged in must survive the login: the
-// page reloads after signing in, and the token would otherwise be lost.
 let pendingScan=new URLSearchParams(location.search).get('scan')||localStorage.getItem('pendingScan')||'';
 if(pendingScan){try{localStorage.setItem('pendingScan',pendingScan)}catch(e){}}
 if(pendingScan)history.replaceState(null,'','/worker.html');

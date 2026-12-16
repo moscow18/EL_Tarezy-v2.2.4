@@ -59,10 +59,21 @@ function _doFilter() {
   renderPosHistory(filtered);
 }
 
-// ─── Suspended Invoices Functions ─────────────────────────────────────────────
-function loadSuspendedCount() {
+// ─── Suspended Invoices Functions (Unified: POS + Craftsman Phone Orders) ────
+let _cachedCraftsmanInvoices = [];
+
+async function loadSuspendedCount() {
   const suspended = JSON.parse(localStorage.getItem('suspendedInvoices') || '[]');
-  document.getElementById('suspendedCountBadge').textContent = suspended.length;
+  let craftList = [];
+  try {
+    if (window.db && typeof window.db.craftsmanList === 'function') {
+      const r = await window.db.craftsmanList();
+      if (r && r.success && Array.isArray(r.data)) craftList = r.data;
+    }
+  } catch (e) {}
+  _cachedCraftsmanInvoices = craftList;
+  const badge = document.getElementById('suspendedCountBadge');
+  if (badge) badge.textContent = suspended.length + craftList.length;
 }
 
 function suspendInvoice() {
@@ -96,27 +107,87 @@ function suspendInvoice() {
   loadSuspendedCount();
 }
 
-function openSuspendedModal() {
+async function openSuspendedModal() {
   const suspended = JSON.parse(localStorage.getItem('suspendedInvoices') || '[]');
+  let craftList = [];
+  try {
+    const r = await window.db.craftsmanList();
+    if (r && r.success && Array.isArray(r.data)) craftList = r.data;
+  } catch (e) {}
+  _cachedCraftsmanInvoices = craftList;
+  const badge = document.getElementById('suspendedCountBadge');
+  if (badge) badge.textContent = suspended.length + craftList.length;
+
   const tbody = document.getElementById('suspendedTableBody');
-  if (!suspended.length) {
+  if (!suspended.length && !craftList.length) {
     tbody.innerHTML = '<tr><td colspan="5" class="table-empty">لا توجد فواتير معلقة</td></tr>';
   } else {
-    tbody.innerHTML = suspended.map(inv => {
+    const craftRows = craftList.map(inv => {
+      const subtotal = (inv.items || []).reduce((s, i) => s + ((Number(i.sell_price) || 0) * (Number(i.quantity) || 1)), 0);
+      const timeStr = inv.pickup_at ? fmtPickup(inv.pickup_at) : (inv.invoice_date || '');
+      const expBadge = Number(inv.express_percent || 0) > 0
+        ? `<span style="background:#f26b3a;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;margin-right:4px;">⚡ +${inv.express_percent}%</span>`
+        : '';
+      const itemsPreview = (inv.items || []).map(it => `${esc(it.service_name)} ×${it.quantity}`).join('، ');
+      return '<tr style="border-bottom:1px solid var(--border);background:#fffaf7;">' +
+        '<td style="padding:10px 12px; font-size:11.5px;">' +
+          '<div style="font-weight:700;color:#111;">' + esc(inv.invoice_number || '') + '</div>' +
+          '<div style="color:#6b7280;font-size:11px;">' + esc(timeStr) + '</div>' +
+        '</td>' +
+        '<td style="padding:10px 12px;">' +
+          '<div style="font-weight:800;color:#c2410c;">✂️ الخياط: ' + esc(inv.tailor_name || 'صنايعي') + expBadge + '</div>' +
+          '<div style="font-size:11px;color:#6b7280;margin-top:2px;">' + (inv.customer_name ? esc(inv.customer_name) : 'اكمل بيانات العميل في البيع') + '</div>' +
+        '</td>' +
+        '<td style="padding:10px 12px; font-size:11.5px; max-width:200px;">' +
+          '<div style="font-weight:700;">' + (inv.items || []).length + ' صنف</div>' +
+          '<div style="color:#6b7280;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + itemsPreview + '">' + itemsPreview + '</div>' +
+        '</td>' +
+        '<td style="padding:10px 12px; color:var(--primary); font-weight:800;">' + (subtotal > 0 ? fmt(subtotal) : 'يُحدد بالبيع') + '</td>' +
+        '<td style="padding:10px 12px; text-align:center; white-space:nowrap;">' +
+          '<button class="btn btn-sm btn-success" onclick="openCraftsmanInPos(' + inv.id + ')">استكمال</button> ' +
+          '<button class="btn btn-sm btn-danger" onclick="deleteCraftsmanSuspended(' + inv.id + ')">حذف</button>' +
+        '</td>' +
+      '</tr>';
+    }).join('');
+
+    const localRows = suspended.map(inv => {
       const subtotal = inv.items.reduce((s,i) => s + (i.sell_price * i.quantity), 0);
       return '<tr style="border-bottom:1px solid var(--border);">' +
-        '<td style="padding:12px; font-size:12px;">' + inv.date + '</td>' +
-        '<td style="padding:12px; font-weight:600;">' + (inv.customerInput || 'بدون اسم') + '</td>' +
-        '<td style="padding:12px;">' + inv.items.length + '</td>' +
-        '<td style="padding:12px; color:var(--primary); font-weight:700;">' + fmt(subtotal) + '</td>' +
-        '<td style="padding:12px; text-align:center;">' +
+        '<td style="padding:10px 12px; font-size:12px;">' + esc(inv.date) + '</td>' +
+        '<td style="padding:10px 12px; font-weight:600;">' + esc(inv.customerInput || 'بدون اسم') + '</td>' +
+        '<td style="padding:10px 12px;">' + inv.items.length + '</td>' +
+        '<td style="padding:10px 12px; color:var(--primary); font-weight:700;">' + fmt(subtotal) + '</td>' +
+        '<td style="padding:10px 12px; text-align:center; white-space:nowrap;">' +
           '<button class="btn btn-sm btn-success" onclick="resumeSuspended(' + inv.id + ')">استكمال</button> ' +
           '<button class="btn btn-sm btn-danger" onclick="deleteSuspended(' + inv.id + ')">حذف</button>' +
         '</td>' +
       '</tr>';
     }).join('');
+
+    tbody.innerHTML = craftRows + localRows;
   }
   openModal('suspendedModal');
+}
+
+async function deleteCraftsmanSuspended(id) {
+  const r = await Swal.fire({
+    title: 'حذف فاتورة الصنايعي المعلقة',
+    text: 'هل تريد حذف هذه الفاتورة المعلقة نهائياً؟',
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#E05252',
+    cancelButtonColor: '#94A3B8',
+    confirmButtonText: 'نعم، احذف',
+    cancelButtonText: 'إلغاء'
+  });
+  if (!r.isConfirmed) return;
+  const res = await window.db.craftsmanDelete(id);
+  if (res && res.success) {
+    showToast('تم حذف الفاتورة المعلقة', 'success');
+    await openSuspendedModal();
+  } else {
+    showToast('تعذر الحذف: ' + (res?.error || ''), 'error');
+  }
 }
 
 
@@ -324,6 +395,14 @@ async function init() {
   }
 
   loadSuspendedCount();
+  if (window.db && typeof window.db.onCraftsmanInvoice === 'function') {
+    window.db.onCraftsmanInvoice((info) => {
+      loadSuspendedCount();
+      const who = (info && info.tailorName) ? info.tailorName : 'الصنايعي';
+      showToast(`✂️ فاتورة معلقة جديدة من الخياط: ${who}`, 'info');
+    });
+  }
+  setInterval(loadSuspendedCount, 15000);
 }
 
 function normEgPhone(v) {
@@ -364,23 +443,33 @@ function handleCustomerSelect() {
 
 async function openWorkerAppQrModal() {
   try {
-    const [urlRes, qrRes] = await Promise.all([
+    const [urlRes, qrRes, apkRes] = await Promise.all([
       window.db.appUrl(),
-      window.db.appQr('worker')
+      window.db.appQr('worker'),
+      (window.electron && window.electron.apkInfo) ? window.electron.apkInfo().catch(() => ({ available: false })) : Promise.resolve({ available: false })
     ]);
-    const workerUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737') + '/worker.html';
+    const baseUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737');
+    const workerUrl = baseUrl + '/worker.html';
+    const apkUrl = baseUrl + '/app.apk';
     const qrSrc = (qrRes && qrRes.success && qrRes.data) ? qrRes.data : '';
+    const hasApk = !!(apkRes && apkRes.available);
     Swal.fire({
       title: 'تطبيق الصنايعي للموبايل',
       html: `
         <div style="text-align:center;direction:rtl;">
-          ${qrSrc ? `<img src="${qrSrc}" style="width:190px;height:190px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:6px auto 10px;display:block;">` : ''}
-          <div style="font-size:12px;color:#555;margin-bottom:8px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
-          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:8px 12px;font-family:monospace;font-size:13px;font-weight:700;user-select:all;margin-bottom:12px;">${workerUrl}</div>
-          <div style="font-size:11.5px;color:#8a8a8a;margin-bottom:12px;">لتفعيل كود ورقم سري لكل خياط: افتح <b>شئون الموظفين</b> ← اضغط <b>تفعيل تطبيق الصنايعي</b></div>
-          <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
+          ${qrSrc ? `<img src="${qrSrc}" style="width:180px;height:180px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:4px auto 8px;display:block;">` : ''}
+          <div style="font-size:12px;color:#555;margin-bottom:6px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
+          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:7px 10px;font-family:monospace;font-size:12.5px;font-weight:700;user-select:all;margin-bottom:8px;">${workerUrl}</div>
+          <div style="background:${hasApk ? '#f0fdf4' : '#fff7ed'};border:1px solid ${hasApk ? '#bbf7d0' : '#fed7aa'};border-radius:10px;padding:8px 10px;font-size:11.5px;color:${hasApk ? '#166534' : '#9a3412'};margin-bottom:10px;">
+            ${hasApk
+              ? `✅ ملف APK جاهز للتحميل المباشر من جوه اللينك:<br><b dir="ltr">${apkUrl}</b>`
+              : `📱 التطبيق يعمل مباشرة من المتصفح (ويمكن تثبيته على الشاشة الرئيسية + السكان شغال بالكاميرا). ولو عندك ملف <b>El-Tarzy-Craftsman.apk</b> ارفعه هنا عشان ينزل مباشرة من جوه اللينك.`
+            }
+          </div>
+          <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${workerUrl}');showToast('تم نسخ الرابط','success');">نسخ الرابط</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية (شئون الموظفين)</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="handleImportCraftsmanApk()">${hasApk ? 'تحديث ملف APK' : 'رفع ملف APK'}</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية</button>
             <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('settings.html');">إعدادات الشبكة</button>
           </div>
         </div>
@@ -393,39 +482,68 @@ async function openWorkerAppQrModal() {
   }
 }
 
-// ─── V14 craftsman invoices (made on the tailor's phone, no prices) ─────────────
-async function openCraftsmanModal() {
-  const r = await window.db.craftsmanList();
-  let d = document.getElementById('craftsmanModal');
-  if (!d) { d = document.createElement('div'); d.id = 'craftsmanModal'; d.className = 'modal-overlay'; document.body.appendChild(d); }
-  const list = r.success ? r.data : [];
-  d.innerHTML = `<div class="modal" style="max-width:640px;"><div class="modal-header"><div class="modal-title">فواتير الصنايعية</div><button class="modal-close" onclick="closeModal('craftsmanModal')">✕</button></div>
-    <div class="modal-body">${list.map(i => `<div style="border-bottom:1px solid var(--border);padding:12px 0;">
-      <div style="display:flex;justify-content:space-between;"><b>${i.invoice_number}</b><span>${i.customer_name || 'من غير عميل'} · الترزي: ${i.tailor_name || '—'}</span></div>
-      ${i.needs_pricing && !i.customer_id ? `<select class="form-control" id="craftCust${i.id}" style="margin-top:8px;"><option value="">اختر عميل الفاتورة</option>${(window.allCustomers||[]).map(c=>`<option value="${c.id}">${esc(c.name)}${c.phone?' - '+esc(c.phone):''}</option>`).join('')}</select>` : ''}
-      ${i.items.map(it => `<div style="display:flex;justify-content:space-between;align-items:center;padding:6px 0;"><span>${it.service_name} × ${it.quantity}</span>${i.needs_pricing ? `<input type="number" min="0" class="form-control" style="width:110px;" data-price="${i.id}:${it.id}" placeholder="السعر">` : `<span>${fmt(it.sell_price)}</span>`}</div>`).join('')}
-      ${i.needs_pricing ? `<button class="btn btn-sm btn-primary" onclick="saveCraftsmanPrices(${i.id})">حفظ الأسعار</button>` : `<button class="btn btn-sm btn-primary" onclick="openCraftsmanInPos(${i.id})">فتح في شاشة البيع</button>`}
-    </div>`).join('') || '<div style="padding:20px;color:var(--text-muted);">لا توجد فواتير من الصنايعية</div>'}</div></div>`;
-  openModal('craftsmanModal');
+async function handleImportCraftsmanApk() {
+  if (!window.electron || !window.electron.importApk) return;
+  const r = await window.electron.importApk();
+  if (r && r.success) {
+    showToast('✅ تم ربط ملف APK — الصنايعية يقدروا ينزلوه مباشرة من جوه اللينك الآن', 'success');
+    Swal.close();
+    openWorkerAppQrModal();
+  } else if (r && !r.canceled) {
+    showToast('تعذر رفع الملف: ' + (r.error || ''), 'error');
+  }
 }
-async function saveCraftsmanPrices(id) {
-  const prices = {};
-  document.querySelectorAll(`[data-price^="${id}:"]`).forEach(el => { prices[el.dataset.price.split(':')[1]] = el.value; });
-  const custEl = document.getElementById('craftCust' + id);
-  const customerId = custEl ? parseInt(custEl.value, 10) || 0 : null;
-  const r = await window.db.craftsmanPrice(id, prices, customerId);
-  if (!r.success) { showToast(r.error, 'error'); return; }
-  showToast('تم التسعير', 'success'); openCraftsmanModal();
+
+// ─── V14 craftsman invoices — unified into Suspended Invoices & POS ───────────
+async function openCraftsmanModal() {
+  await openSuspendedModal();
 }
 async function openCraftsmanInPos(id) {
-  const r = await window.db.craftsmanList(); const inv = (r.data || []).find(x => x.id === id);
+  const r = await window.db.craftsmanList();
+  const inv = (r.data || []).find(x => x.id === id);
   if (!inv) return;
-  if (invoiceItems.length && !confirm('سيتم استبدال الفاتورة الحالية. متابعة؟')) return;
+  if (invoiceItems.length) {
+    const res = await Swal.fire({
+      title: 'فاتورة حالية موجودة',
+      text: 'الفاتورة الحالية بها أصناف. هل تريد استبدالها بفاتورة الصنايعي المعلقة؟',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonColor: '#111111',
+      cancelButtonColor: '#94A3B8',
+      confirmButtonText: 'نعم، افتح فاتورة الصنايعي',
+      cancelButtonText: 'إلغاء'
+    });
+    if (!res.isConfirmed) return;
+  }
+  lastSavedInvoice = null;
   invoiceItems.length = 0;
-  inv.items.forEach(it => invoiceItems.push({ service_id: it.service_id, category_name: it.category_name, service_name: it.service_name, barcode: null, sell_price: it.sell_price, quantity: it.quantity, item_discount: 0, total: it.sell_price * it.quantity }));
+  (inv.items || []).forEach(it => {
+    const qty = Math.max(1, Number(it.quantity) || 1);
+    const matchedSvc = (allServices || []).find(s => (it.service_id && s.id === it.service_id) || (s.name && s.name.trim() === String(it.service_name || '').trim()));
+    const price = Number(it.sell_price) > 0 ? Number(it.sell_price) : (matchedSvc ? Number(matchedSvc.sell_price) || 0 : 0);
+    invoiceItems.push({
+      service_id: it.service_id || (matchedSvc ? matchedSvc.id : null),
+      category_name: it.category_name || (matchedSvc ? matchedSvc.cat_name : 'عام') || 'عام',
+      service_name: it.service_name,
+      barcode: matchedSvc ? (matchedSvc.barcode || null) : null,
+      sell_price: price,
+      quantity: qty,
+      item_discount: 0,
+      total: price * qty
+    });
+  });
   const c = (window.allCustomers || []).find(x => x.id === inv.customer_id);
-  if (c) { document.getElementById('customerSearchInput').value = c.name + ' - ' + (c.phone || ''); handleCustomerSelect(); }
-  window._fromCraftsman = inv.id; window._craftsmanTailor = inv.tailor_id;
+  if (c) {
+    document.getElementById('customerSearchInput').value = c.name + (c.phone ? ' - ' + c.phone : '');
+    handleCustomerSelect();
+  } else {
+    document.getElementById('customerSearchInput').value = '';
+    document.getElementById('customerSelect').value = '';
+    updatePointsStrip();
+  }
+  window._fromCraftsman = inv.id;
+  window._craftsmanTailor = inv.tailor_id;
+  if (document.getElementById('invoiceNotes')) document.getElementById('invoiceNotes').value = inv.notes || '';
   if (inv.pickup_at) {
     const m = String(inv.pickup_at).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
     if (m) {
@@ -433,8 +551,12 @@ async function openCraftsmanInPos(id) {
       if (document.getElementById('pickupTime')) document.getElementById('pickupTime').value = m[2];
     }
   }
-  if (Number(inv.express_percent) > 0) setExpress(Number(inv.express_percent));
-  renderItemsTable(); recalcTotals(); closeModal('craftsmanModal');
+  setExpress(Number(inv.express_percent) || 0);
+  renderItemsTable();
+  recalcTotals();
+  closeModal('suspendedModal');
+  closeModal('craftsmanModal');
+  showToast(`تم فتح فاتورة الخياط (${inv.tailor_name || 'صنايعي'}) — اكملها كفاتورة عادية`, 'success');
 }
 
 // ─── V14 loyalty points ──────────────────────────────────────────────────────
@@ -1183,6 +1305,7 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
       }
     }
     window._fromCraftsman = null; window._craftsmanTailor = null; window._loyaltyDisc = 0; window._redeemPoints = null;
+    loadSuspendedCount();
     if (invoiceData.tailor_id) { try { localStorage.setItem('elTarzy_lastTailor', String(invoiceData.tailor_id)); } catch (e) {} }
     lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber, invoiceId:res.data.invoiceId, points_earned: earnedPts };
     try { const q = await window.db.qrDataUrl(res.data.invoiceId); if (q.success) lastSavedInvoice.qrDataUrl = q.data; } catch (e) {}

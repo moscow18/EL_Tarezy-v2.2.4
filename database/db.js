@@ -1330,14 +1330,15 @@ function setupIpcHandlers(ipcMain, app) {
         // V14: every invoice must show its tailor (held invoices may wait for assignment)
         if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
         if (invoiceData.tailor_id && !db.prepare('SELECT 1 FROM employees WHERE id = ?').get(invoiceData.tailor_id)) throw new Error('الترزي غير موجود');
-        // V14: a priced craftsman invoice becomes the real invoice and keeps its QR (printed label stays valid)
+        // V14: a craftsman held invoice resumed directly in POS becomes the real invoice and keeps its QR
         let inheritedQr = null;
         if (invoiceData.from_craftsman_id) {
           const ph = db.prepare('SELECT id, qr_token, needs_pricing, status FROM invoices WHERE id = ? AND source = ?').get(invoiceData.from_craftsman_id, 'craftsman');
-          if (!ph || ph.needs_pricing) throw new Error('فاتورة الصنايعي غير مسعرة');
-          inheritedQr = ph.qr_token;
-          db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(ph.id);
-          db.prepare('DELETE FROM invoices WHERE id = ?').run(ph.id);
+          if (ph) {
+            inheritedQr = ph.qr_token;
+            db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(ph.id);
+            db.prepare('DELETE FROM invoices WHERE id = ?').run(ph.id);
+          }
         }
         let invNum;
         if (invoiceData.invoiceNumber) {
@@ -1463,12 +1464,32 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:craftsmanList', () => {
     try {
-      const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.pickup_at, COALESCE(i.express_percent,0) AS express_percent,
-          i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, e.name AS tailor_name
+      const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.created_at, i.pickup_at, i.notes,
+          COALESCE(i.express_percent,0) AS express_percent,
+          i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, c.phone AS customer_phone, e.name AS tailor_name
         FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN employees e ON e.id=i.tailor_id
-        WHERE i.source='craftsman' AND i.is_held=1 ORDER BY i.id DESC`).all();
-      const it = db.prepare('SELECT id, service_id, category_name, service_name, quantity, sell_price FROM invoice_items WHERE invoice_id = ?');
+        WHERE i.source='craftsman' AND i.is_held=1
+        ORDER BY COALESCE(i.express_percent,0) DESC, CASE WHEN i.pickup_at IS NULL OR TRIM(i.pickup_at)='' THEN 1 ELSE 0 END ASC, i.pickup_at ASC, i.id DESC`).all();
+      const it = db.prepare(`SELECT ii.id, COALESCE(ii.service_id, s2.id) AS service_id,
+          COALESCE(NULLIF(TRIM(ii.category_name), ''), sc.name, sc2.name, 'عام') AS category_name,
+          ii.service_name, ii.quantity,
+          CASE WHEN ii.sell_price > 0 THEN ii.sell_price ELSE COALESCE(s.sell_price, s2.sell_price, 0) END AS sell_price
+        FROM invoice_items ii
+        LEFT JOIN services s ON s.id = ii.service_id
+        LEFT JOIN service_categories sc ON sc.id = s.category_id
+        LEFT JOIN services s2 ON ii.service_id IS NULL AND TRIM(s2.name) = TRIM(ii.service_name)
+        LEFT JOIN service_categories sc2 ON sc2.id = s2.category_id
+        WHERE ii.invoice_id = ?`);
       return { success: true, data: rows.map(r => ({ ...r, items: it.all(r.id) })) };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:craftsmanDelete', (_, id) => {
+    try {
+      const inv = db.prepare("SELECT id FROM invoices WHERE id = ? AND source = 'craftsman' AND is_held = 1").get(Number(id));
+      if (!inv) return { success: false, error: 'الفاتورة غير موجودة' };
+      db.prepare('DELETE FROM invoice_items WHERE invoice_id = ?').run(inv.id);
+      db.prepare('DELETE FROM invoices WHERE id = ?').run(inv.id);
+      return { success: true };
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:craftsmanPrice', (_, id, prices, customerId) => {

@@ -203,22 +203,27 @@ function createWindow() {
       const { getDb } = require('./database/db');
       const db = getDb(app);
       try {
+        const resolveCraftsmanApk = () => {
+          try {
+            const candidates = [
+              path.join(app.getPath('userData'), 'El-Tarzy-Craftsman.apk'),
+              path.join(process.resourcesPath || '', 'apk', 'El-Tarzy-Craftsman.apk'),
+              path.join(__dirname, 'apk', 'El-Tarzy-Craftsman.apk')
+            ];
+            return candidates.find(f => f && fs.existsSync(f)) || null;
+          } catch (e) { return null; }
+        };
+        global.__resolveCraftsmanApk = resolveCraftsmanApk;
         global.__v14Api = require('./api-server').startApiServer(db, {
           onNotify: (r) => { sendReadyWhatsApp(db, r); },
           onChat: (msg) => {
             try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('app-chat:new-message', msg); } catch (e) {}
           },
+          onCraftsmanInvoice: (info) => {
+            try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('craftsman:new-invoice', info); } catch (e) {}
+          },
           port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })(),
-          // The craftsman app he installs on the phone, served from the shop PC.
-          apkPath: (() => {
-            try {
-              const candidates = [
-                path.join(process.resourcesPath || '', 'apk', 'El-Tarzy-Craftsman.apk'),
-                path.join(__dirname, 'apk', 'El-Tarzy-Craftsman.apk')
-              ];
-              return candidates.find(f => f && fs.existsSync(f)) || null;
-            } catch (e) { return null; }
-          })()
+          apkPath: resolveCraftsmanApk
         });
       } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
@@ -691,6 +696,31 @@ ipcMain.handle('app:selectFolder', async () => {
 // â”€â”€â”€ Open External Link â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 ipcMain.handle('shell:openExternal', (_, url) => {
   shell.openExternal(url);
+});
+
+ipcMain.handle('app:apkInfo', () => {
+  try {
+    const p = typeof global.__resolveCraftsmanApk === 'function' ? global.__resolveCraftsmanApk() : null;
+    return { success: true, available: Boolean(p), path: p || '' };
+  } catch (e) {
+    return { success: false, available: false };
+  }
+});
+
+ipcMain.handle('app:importApk', async () => {
+  try {
+    const res = await dialog.showOpenDialog(mainWindow, {
+      title: 'اختر ملف تطبيق الصنايعي (APK)',
+      filters: [{ name: 'Android APK', extensions: ['apk'] }],
+      properties: ['openFile']
+    });
+    if (res.canceled || !res.filePaths || !res.filePaths.length) return { success: false, canceled: true };
+    const dst = path.join(app.getPath('userData'), 'El-Tarzy-Craftsman.apk');
+    fs.copyFileSync(res.filePaths[0], dst);
+    return { success: true, path: dst };
+  } catch (e) {
+    return { success: false, error: e.message };
+  }
 });
 
 // â”€â”€â”€ Generate Daily Report PDF in hidden window & send via WhatsApp â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

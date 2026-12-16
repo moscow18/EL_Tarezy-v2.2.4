@@ -7,7 +7,7 @@ const fs = require('fs');
 const path = require('path');
 const v14 = require('./database/redesign-v14');
 
-const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
+const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 
 function send(res, code, obj) {
   res.writeHead(code, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
@@ -56,6 +56,13 @@ function createHandler(db, opts = {}) {
   const appsDir = opts.appsDir || path.join(__dirname, 'renderer', 'apps');
   const onNotify = opts.onNotify || (() => {});
   const onChat = opts.onChat || (() => {});
+  const onCraftsmanInvoice = opts.onCraftsmanInvoice || (() => {});
+  const resolveApkPath = () => {
+    try {
+      const p = typeof opts.apkPath === 'function' ? opts.apkPath() : opts.apkPath;
+      return (p && fs.existsSync(p)) ? p : null;
+    } catch (e) { return null; }
+  };
   const loginFails = new Map();
   const throttled = key => { const f = loginFails.get(key); return f && f.n >= 8 && Date.now() - f.t < 10 * 60 * 1000; };
   const fail = key => { const f = loginFails.get(key) || { n: 0, t: 0 }; f.n++; f.t = Date.now(); loginFails.set(key, f); };
@@ -73,11 +80,16 @@ function createHandler(db, opts = {}) {
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
+      // Public metadata so the mobile page knows whether a direct APK download is bundled.
+      if (p === '/api/app-meta') {
+        const apk = resolveApkPath();
+        return send(res, 200, { hasApk: Boolean(apk), apkUrl: '/app.apk', apkSize: apk ? fs.statSync(apk).size : 0 });
+      }
       // The craftsman app installs from the shop's own server: he opens
       // http://<shop-lan>:3737/app.apk on the phone and taps install.
       if (p === '/app.apk') {
-        const apk = opts.apkPath;
-        if (!apk || !fs.existsSync(apk)) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('تطبيق الصنايعي مش موجود على الجهاز'); }
+        const apk = resolveApkPath();
+        if (!apk) { res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' }); return res.end('ملف الـ APK غير مرفوع بعد على جهاز المحل — يمكنك تثبيت التطبيق مباشرة من المتصفح (إضافة للشاشة الرئيسية) أو رفع El-Tarzy-Craftsman.apk من نافذة تطبيق الصنايعي.'); }
         res.writeHead(200, {
           'Content-Type': 'application/vnd.android.package-archive',
           'Content-Disposition': 'attachment; filename="El-Tarzy-Craftsman.apk"',
@@ -157,9 +169,9 @@ function createHandler(db, opts = {}) {
             .all('%' + (url.searchParams.get('q') || '') + '%', '%' + (url.searchParams.get('q') || '') + '%'));
         }
         if (p === '/api/tailor/services') {
-          return send(res, 200, db.prepare(`SELECT s.id, s.name, coalesce(c.name, '') AS category_name
+          return send(res, 200, db.prepare(`SELECT s.id, s.name, COALESCE(NULLIF(TRIM(c.name), ''), 'عام') AS category_name
             FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
-            ORDER BY coalesce(c.name, ''), s.name`).all());
+            ORDER BY COALESCE(NULLIF(TRIM(c.name), ''), 'عام'), s.name`).all());
         }
         if (p === '/api/tailor/invoice' && req.method === 'POST') {
           const created = v14.createCraftsmanInvoice(db, t.id, body.customer_id, body.items, body.notes, {
@@ -167,6 +179,16 @@ function createHandler(db, opts = {}) {
             express_percent: Number(body.express_percent) || 0
           });
           pushTailor(t.id, 'invoice', { invoice_number: created && created.invoiceNumber });
+          try {
+            onCraftsmanInvoice({
+              invoiceId: created && created.invoiceId,
+              invoiceNumber: created && created.invoiceNumber,
+              tailorId: t.id,
+              tailorName: t.name,
+              itemsCount: Array.isArray(body.items) ? body.items.length : 0,
+              express_percent: Number(body.express_percent) || 0
+            });
+          } catch (e) {}
           return send(res, 200, created);
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {

@@ -178,10 +178,11 @@ function createHandler(db, opts = {}) {
           // Step 2: one QR, two scans. The first starts the clock on the machine
           // and tells the customer nothing; the second makes it ready and sends
           // the single notification; a third does nothing at all.
+          // Counted before the scan, because the scan itself can queue the
+          // notification. notified means a message was created by this scan,
+          // not that the stage has ever notified: a repeat scan reports false.
+          const notesBefore = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(inv.id).c;
           const r = v14.scanInvoice(db, tokenFromQr(body.qr), { tailorId: t.id });
-          // notified means a message was actually created now, not that this
-          // stage has ever notified: a repeat scan reports false.
-          const notesBefore = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(r.id).c;
           if (r.action === 'started') v14.notifyStarted(db, r.id);
           if (r.action === 'ready') { v14.notifyReady(db, r.id); onNotify(r); }
           const notified = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(r.id).c > notesBefore;

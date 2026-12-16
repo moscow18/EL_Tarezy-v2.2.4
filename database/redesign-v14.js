@@ -321,9 +321,13 @@ function scanInvoice(db, qrToken, opts = {}) {
   const status = String(inv.status || '').trim();
   const tailorId = opts.tailorId ? Number(opts.tailorId) : null;
 
-  // Already out of his hands: ready or handed over. Nothing to do, and nothing
-  // to tell the customer a second time.
-  if (status === READY_STATUS || status === DELIVERED_STATUS) {
+  // Already out of his hands: ready, handed over, returned or cancelled.
+  // Nothing to do, and nothing to tell the customer a second time. Matched
+  // loosely on purpose: a status written as جاهزة or في انتظار الاستلام is
+  // still a finished piece, and must not restart the clock.
+  const isReady = status === READY_STATUS || /جاهز/.test(status);
+  const isDone = status === DELIVERED_STATUS || /تسليم|مرتجع|ملغ/.test(status);
+  if (isReady || isDone) {
     return { ...inv, action: 'none', alreadyReady: true, status };
   }
 
@@ -350,8 +354,8 @@ function undoScan(db, invoiceId) {
   const inv = db.prepare('SELECT id, invoice_number, status, work_started_at FROM invoices WHERE id = ?').get(Number(invoiceId));
   if (!inv) return null;
   const status = String(inv.status || '').trim();
-  if (status === DELIVERED_STATUS) return { ...inv, action: 'locked', status };
-  if (status === READY_STATUS) {
+  if (status === DELIVERED_STATUS || /تسليم|مرتجع|ملغ/.test(status)) return { ...inv, action: 'locked', status };
+  if (status === READY_STATUS || /جاهز/.test(status)) {
     db.prepare('UPDATE invoices SET status = ?, ready_at = NULL WHERE id = ?').run(IN_PROGRESS_STATUS, inv.id);
     return { ...inv, action: 'undone-ready', status: IN_PROGRESS_STATUS };
   }

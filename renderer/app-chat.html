@@ -94,6 +94,7 @@
         <small id="headPhone">اختر عميلاً للبدء أو للرد على رسائله</small>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
+        <button class="ac-sync-btn" id="soundBtn" onclick="pickSound()" title="صوت المسدجات">🔔</button>
         <span class="ac-sync-pill" id="syncStatus">جاري الفحص...</span>
       </div>
     </div>
@@ -456,6 +457,22 @@ async function send() {
     i.focus();
   }
 }
+
+// One sound for the whole system: the chat, the dashboard and everything else
+// that beeps for a message reads this same setting.
+async function pickSound() {
+  const opts = {};
+  MESSAGE_SOUNDS.forEach(s => { opts[s.id] = s.name; });
+  const r = await Swal.fire({ title: 'صوت المسدجات', input: 'select', inputOptions: opts,
+    inputValue: messageSoundId(), showCancelButton: true, confirmButtonText: 'تمام', cancelButtonText: 'إلغاء',
+    confirmButtonColor: '#111111' });
+  if (!r.isConfirmed) return;
+  setMessageSound(r.value);
+  document.getElementById('soundBtn').textContent = r.value === 'off' ? '🔕' : '🔔';
+  playWhatsAppChime();
+  showToast('صوت المسدجات بقى: ' + messageSoundName(), 'success');
+}
+if (document.getElementById('soundBtn')) document.getElementById('soundBtn').textContent = messageSoundId() === 'off' ? '🔕' : '🔔';
 
 async function syncAndReload(manual) {
   const btn = document.getElementById('syncBtn');

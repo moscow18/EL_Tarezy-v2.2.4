@@ -86,10 +86,59 @@ function goBack() {
   navigate('main-dashboard.html');
 }
 
+// ── the message sound, chosen by the shop ───────────────────────────────────
+// One setting for the whole system: the chat, the dashboard and anything else
+// that plays a message sound go through playWhatsAppChime, and it plays
+// whatever was picked here.
+var MESSAGE_SOUND_KEY = 'eltarzy.messageSound';
+var MESSAGE_SOUNDS = [
+  { id: 'chime', name: 'نغمة (الافتراضي)' },
+  { id: 'pop', name: 'طرقة قصيرة' },
+  { id: 'bell', name: 'جرس' },
+  { id: 'off', name: 'صامت' }
+];
+function messageSoundId() {
+  try { return localStorage.getItem(MESSAGE_SOUND_KEY) || 'chime'; } catch (e) { return 'chime'; }
+}
+function setMessageSound(id) {
+  try { localStorage.setItem(MESSAGE_SOUND_KEY, id); } catch (e) {}
+}
+function messageSoundName() {
+  var id = messageSoundId();
+  var hit = MESSAGE_SOUNDS.filter(function (x) { return x.id === id; })[0];
+  return hit ? hit.name : MESSAGE_SOUNDS[0].name;
+}
+function playMessageSound() {
+  var id = messageSoundId();
+  if (id === 'off') return;
+  var AudioCtx = window.AudioContext || window.webkitAudioContext;
+  if (!AudioCtx) return;
+  try {
+    var ctx = new AudioCtx();
+    if (ctx.state === 'suspended') ctx.resume();
+    var now = ctx.currentTime;
+    var beep = function (freq, start, len, type, vol) {
+      var o = ctx.createOscillator(), g = ctx.createGain();
+      o.type = type || 'sine';
+      o.frequency.setValueAtTime(freq, now + start);
+      g.gain.setValueAtTime(vol == null ? 0.5 : vol, now + start);
+      g.gain.exponentialRampToValueAtTime(0.001, now + start + len);
+      o.connect(g); g.connect(ctx.destination);
+      o.start(now + start); o.stop(now + start + len + 0.02);
+    };
+    if (id === 'pop') { beep(520, 0, 0.12, 'sine', 0.45); }
+    else if (id === 'bell') { beep(1046.5, 0, 0.8, 'triangle', 0.35); beep(1568, 0.02, 0.6, 'sine', 0.15); }
+    else { beep(880, 0, 0.3, 'sine', 0.6); beep(1318.5, 0.14, 0.32, 'triangle', 0.45); }
+    setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
+  } catch (e) {}
+}
+
+function playWhatsAppChime() { return playMessageSound(); }
+
 /**
  * صوت تنبيه نقي وقوي جداً لمحادثات الواتساب (Loud & Clear 2-tone Notification Chime)
  */
-function playWhatsAppChime() {
+function playWhatsAppChimeLegacy() {
   try {
     const AudioCtx = window.AudioContext || window.webkitAudioContext;
     if (!AudioCtx) return;

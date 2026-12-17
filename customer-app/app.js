@@ -628,6 +628,7 @@
       return divider + '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + (kind !== 'text' ? ' media' : '') + '">' + inner + '</div>';
     }).join('');
     $('chat-list').scrollTop = $('chat-list').scrollHeight;
+    maybeChime(rows);
     hydrateChatMedia();
     markChatRead();
   }
@@ -647,6 +648,7 @@
       method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
     }).then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
   }
+
   function hydrateChatMedia() {
     var els = document.querySelectorAll('#chat-list [data-mpath]');
     if (!els.length) return;
@@ -694,6 +696,70 @@
       img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('الصورة مش مقروءة')); };
       img.src = url;
     });
+  }
+
+  // ── the message sound ────────────────────────────────────────────────────
+  // Three short tones or silence, made in the browser so nothing is downloaded.
+  // The choice is kept on this phone and the shop has its own setting.
+  var SOUND_KEY = 'eltarzy.messageSound';
+  var SOUNDS = [
+    { id: 'chime', name: 'نغمة' },
+    { id: 'pop', name: 'طرقة قصيرة' },
+    { id: 'bell', name: 'جرس' },
+    { id: 'off', name: 'صامت' }
+  ];
+  function soundId() { try { return localStorage.getItem(SOUND_KEY) || 'chime'; } catch (e) { return 'chime'; } }
+  function setSound(id) { try { localStorage.setItem(SOUND_KEY, id); } catch (e) {} }
+  function soundName() {
+    var hit = SOUNDS.filter(function (x) { return x.id === soundId(); })[0];
+    return hit ? hit.name : SOUNDS[0].name;
+  }
+  function playMessageSound() {
+    var id = soundId();
+    if (id === 'off') return;
+    var AudioCtx = window.AudioContext || window.webkitAudioContext;
+    if (!AudioCtx) return;
+    try {
+      var ctx = new AudioCtx();
+      if (ctx.state === 'suspended') ctx.resume();
+      var now = ctx.currentTime;
+      var beep = function (freq, start, len, type, vol) {
+        var o = ctx.createOscillator(), g = ctx.createGain();
+        o.type = type || 'sine';
+        o.frequency.setValueAtTime(freq, now + start);
+        g.gain.setValueAtTime(vol == null ? 0.5 : vol, now + start);
+        g.gain.exponentialRampToValueAtTime(0.001, now + start + len);
+        o.connect(g); g.connect(ctx.destination);
+        o.start(now + start); o.stop(now + start + len + 0.02);
+      };
+      if (id === 'pop') beep(520, 0, 0.12, 'sine', 0.45);
+      else if (id === 'bell') { beep(1046.5, 0, 0.8, 'triangle', 0.35); beep(1568, 0.02, 0.6, 'sine', 0.15); }
+      else { beep(880, 0, 0.3, 'sine', 0.6); beep(1318.5, 0.14, 0.32, 'triangle', 0.45); }
+      setTimeout(function () { try { ctx.close(); } catch (e) {} }, 1400);
+    } catch (e) {}
+  }
+  function soundButton() {
+    var b = $('chat-sound');
+    if (b) b.textContent = soundId() === 'off' ? '🔕' : '🔔';
+  }
+  function nextSound() {
+    var i = 0;
+    SOUNDS.forEach(function (x, k) { if (x.id === soundId()) i = k; });
+    setSound(SOUNDS[(i + 1) % SOUNDS.length].id);
+    soundButton();
+    playMessageSound();
+    setOnline(true, '');
+    var bar = $('offline-bar');
+    if (bar) { bar.hidden = false; bar.textContent = 'صوت الرسايل: ' + soundName(); setTimeout(function () { bar.hidden = true; }, 1600); }
+  }
+  var lastSeenShopMsg = null;
+  function maybeChime(rows) {
+    if (!Array.isArray(rows) || !rows.length) return;
+    var newest = rows.filter(function (m) { return m.from_shop; }).slice(-1)[0];
+    if (!newest) return;
+    var key = String(newest.id || newest.client_id || '');
+    if (lastSeenShopMsg === null) { lastSeenShopMsg = key; return; }
+    if (key && key !== lastSeenShopMsg) { lastSeenShopMsg = key; playMessageSound(); }
   }
 
   function sendChatMedia(kind, path, mime, dur) {
@@ -979,6 +1045,7 @@
   if ($('chat-photo')) $('chat-photo').addEventListener('click', chatPhoto);
   if ($('chat-photo-input')) $('chat-photo-input').addEventListener('change', function () { chatPhotoChosen(this); });
   if ($('chat-mic')) $('chat-mic').addEventListener('click', chatMic);
+  if ($('chat-sound')) { soundButton(); $('chat-sound').addEventListener('click', nextSound); }
 
   // Emoji: a plain grid, no library, dropped into the box at the caret so he can
   // put one in the middle of a sentence.

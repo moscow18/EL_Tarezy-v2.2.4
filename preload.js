@@ -77,6 +77,8 @@ contextBridge.exposeInMainWorld('db', {
   appChatMessages: (id) => ipcRenderer.invoke('v14:appChatMessages', id),
   appChatReply: (id, body, media) => ipcRenderer.invoke('v14:appChatReply', id, body, media),
   chatMedia: (req) => ipcRenderer.invoke('v14:chatMedia', req),
+  chatTyping: (id) => ipcRenderer.invoke('v14:chatTyping', id),
+  onAppChatTyping: (cb) => ipcRenderer.on('app-chat:typing', (e, p) => cb(p)),
   appChatUnreadTotal: () => ipcRenderer.invoke('v14:appChatUnreadTotal'),
   onAppChatMessage: (cb) => {
     const h = (_, data) => cb(data);

@@ -553,13 +553,14 @@ class CloudSync {
   // Tell the customer app something changed. Only a hint: the app re-reads its
   // own data through the shop's functions. Returns false when the socket is
   // down, which is not an error, the app catches up when it next opens.
-  broadcast(kind) {
+  broadcast(kind, extra) {
     const ws = this.ws;
     if (!ws || ws.readyState !== 1) return false;
     try {
       ws.send(JSON.stringify({
         topic: this.liveTopic(), event: 'broadcast', ref: 'b' + Date.now(),
-        payload: { type: 'broadcast', event: 'change', payload: { kind: kind || 'change' } }
+        payload: { type: 'broadcast', event: kind === 'typing' ? 'typing' : 'change',
+          payload: Object.assign({ kind: kind || 'change' }, extra || {}) }
       }));
       return true;
     } catch (e) { return false; }

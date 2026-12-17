@@ -1524,7 +1524,7 @@ function setupIpcHandlers(ipcMain, app) {
     return { host, port, auto, configured: !!(cfg.app_host || '').trim(), url: 'http://' + host + ':' + port };
   };
   ipcMain.handle('v14:appChatThreads', () => { try { return { success: true, data: getDb(appRef).prepare(`
-    SELECT c.id, c.name, c.phone, m.body AS last_body, m.created_at AS last_at, m.from_shop AS last_from_shop,
+    SELECT c.id, c.cloud_id, c.name, c.phone, m.body AS last_body, m.created_at AS last_at, m.from_shop AS last_from_shop,
       (SELECT COUNT(*) FROM app_chat x WHERE x.customer_id=c.id AND x.from_shop=0 AND x.id > COALESCE((SELECT MAX(y.id) FROM app_chat y WHERE y.customer_id=c.id AND y.from_shop=1 AND y.body NOT LIKE 'طلبك رقم%'),0)) AS waiting
     FROM customers c JOIN app_chat m ON m.id=(SELECT MAX(id) FROM app_chat WHERE customer_id=c.id) ORDER BY m.id DESC`).all() }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appChatMessages', (_, customerId) => { try { return { success: true, data: getDb(appRef).prepare('SELECT id, from_shop, body, created_at, read_at, kind, media_path, media_mime, media_dur FROM app_chat WHERE customer_id=? ORDER BY id').all(Number(customerId)) }; } catch (err) { return { success: false, error: err.message }; } });
@@ -1548,6 +1548,15 @@ function setupIpcHandlers(ipcMain, app) {
   // Photos and voice notes: the file never passes through the database. The main
   // process talks to the chat-media function with the shop's own sync token, so
   // no key of any kind sits in the page.
+  // «بيكتب…» from the shop: a hint on the live socket, nothing written anywhere.
+  ipcMain.handle('v14:chatTyping', (_, customerId) => {
+    try {
+      const row = getDb(appRef).prepare('SELECT cloud_id FROM customers WHERE id = ?').get(Number(customerId));
+      if (!row || !row.cloud_id || !global.__cloudSync) return { success: false };
+      global.__cloudSync.broadcast('typing', { type: 'typing', who: 'shop', customer: row.cloud_id, at: Date.now() });
+      return { success: true };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:chatMedia', async (_, req) => {
     try {
       const cfg = (global.__cloudSync && typeof global.__cloudSync.config === 'function') ? global.__cloudSync.config() : {};

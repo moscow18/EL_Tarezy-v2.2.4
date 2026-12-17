@@ -525,6 +525,8 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .bubble img.chat-img.loading { min-width: 120px; min-height: 80px; }
 .bubble audio.chat-aud { display: block; width: 220px; height: 36px; }
 .bubble .chat-dur { font-size: 11px; opacity: .7; margin-inline-start: 6px; }
+.chat-typing { font-size: 12px; color: var(--label-3, #8a8a8a); font-weight: 600; padding: 2px 4px 4px; }
+.chat-typing[hidden] { display: none; }
 .emoji-pop {
   display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
   background: var(--card, #fff); border: 1px solid var(--line, #e6e6e6);

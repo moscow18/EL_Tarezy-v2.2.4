@@ -975,6 +975,7 @@
     });
   }
   $('chat-send').addEventListener('click', sendChatMessage);
+  if ($('chat-text')) $('chat-text').addEventListener('input', pingTyping);
   if ($('chat-photo')) $('chat-photo').addEventListener('click', chatPhoto);
   if ($('chat-photo-input')) $('chat-photo-input').addEventListener('change', function () { chatPhotoChosen(this); });
   if ($('chat-mic')) $('chat-mic').addEventListener('click', chatMic);
@@ -1033,9 +1034,42 @@
     if (rt || !window.ElRealtime) return;
     rt = ElRealtime.create({
       url: CFG.supabaseUrl, key: CFG.anonKey, topic: 'shop:' + CFG.shopId,
-      onEvent: function () { liveRefresh(250); }
+      onEvent: function (data) {
+        // «بيكتب…» is a hint, not a change: it shows for four seconds and does
+        // not cost a reload.
+        if (data && data.type === 'typing' && data.who === 'shop') { showShopTyping(); return; }
+        liveRefresh(250);
+      }
     });
     rt.start();
+  }
+
+  var typingTimer = null;
+  function showShopTyping() {
+    var el = $('chat-typing');
+    if (!el) return;
+    if (state.view !== 'chat') return;
+    el.hidden = false;
+    clearTimeout(typingTimer);
+    typingTimer = setTimeout(function () { el.hidden = true; }, 4000);
+  }
+
+  // My own id, once, so the shop knows which conversation is being written in.
+  var myIdAsked = false;
+  function ensureMyId() {
+    if (state.me_id || myIdAsked || !state.token) return;
+    myIdAsked = true;
+    call('cust_whoami', {}).then(function (id) { if (id) state.me_id = id; }).catch(function () { myIdAsked = false; });
+  }
+
+  var lastTypingPing = 0;
+  function pingTyping() {
+    if (!rt || !state.token || state.view !== 'chat') return;
+    ensureMyId();
+    var now = Date.now();
+    if (now - lastTypingPing < 2500) return;
+    lastTypingPing = now;
+    try { rt.send('typing', { type: 'typing', who: 'customer', customer: state.me_id || null, at: now }); } catch (e) {}
   }
 
   function start() {

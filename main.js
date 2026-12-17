@@ -279,7 +279,18 @@ app.whenReady().then(() => {
     global.__cloudSync = cloudSync;
     // The live socket is the shop's ear: a customer message pulls itself in and
     // every open screen is told to redraw, so nobody refreshes by hand.
-    cloudSync.onLiveChange = () => {
+    cloudSync.onLiveChange = (payload) => {
+      try {
+        const p = payload || {};
+        // «بيكتب…» is a hint, not a change: it goes straight to the open chat and
+        // never causes a pull.
+        if (p.type === 'typing' && p.who === 'customer') {
+          for (const w of BrowserWindow.getAllWindows()) {
+            if (!w.isDestroyed()) w.webContents.send('app-chat:typing', p);
+          }
+          return;
+        }
+      } catch (e) {}
       try {
         for (const w of BrowserWindow.getAllWindows()) {
           if (!w.isDestroyed()) w.webContents.send('sync:changed');

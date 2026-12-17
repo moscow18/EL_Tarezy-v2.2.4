@@ -56,6 +56,10 @@
   .m audio.maud{display:block;width:230px;height:38px}
   .m .vdur{font-size:11px;opacity:.7;margin-inline-start:6px}
   .m img.mimg.loading{min-width:120px;min-height:80px}
+  .ac-thread{position:relative}
+  .typing-line{position:absolute;bottom:62px;inset-inline-start:18px;font-size:11.5px;color:#8a8a8a;font-weight:600;
+    background:#fff;padding:2px 8px;border-radius:999px;border:1px solid #f0f0f0}
+  .typing-line[hidden]{display:none}
   .emoji-pop{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;background:#fff;border-top:1px solid #ececec;
     padding:8px 12px;max-height:150px;overflow-y:auto}
   .emoji-pop[hidden]{display:none}
@@ -94,6 +98,7 @@
       </div>
     </div>
     <div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة لفتح المحادثة<br>أو ابحث عن أي عميل لبدء رسالة جديدة مباشرة إلى تطبيقه</div></div>
+    <div class="typing-line" id="typingLine" hidden></div>
     <div class="ac-send">
       <button class="ac-icon" id="photoBtn" title="ابعت صورة" onclick="pickPhoto()" disabled>📷</button>
       <button class="ac-icon" id="micBtn" title="سجّل صوت" onclick="toggleRec()" disabled>🎙</button>
@@ -174,9 +179,10 @@ async function loadList() {
 }
 
 async function openT(id, name, phone) {
+  if (cur !== id) { clearTimeout(typingTimer); const hp = document.getElementById('headPhone'); if (hp) { hp.style.color = ''; hp.style.fontWeight = ''; } }
   cur = id; curName = name || 'عميل'; curPhone = phone || '';
   document.getElementById('head').textContent = curName;
-  document.getElementById('headPhone').textContent = curPhone ? curPhone : 'محادثة تطبيق العميل';
+  if (Date.now() > typingUntil) document.getElementById('headPhone').textContent = curPhone ? curPhone : 'محادثة تطبيق العميل';
   document.getElementById('txt').disabled = false;
   document.getElementById('sendBtn').disabled = false;
   document.getElementById('photoBtn').disabled = false;
@@ -466,6 +472,47 @@ async function syncAndReload(manual) {
 }
 
 document.getElementById('txt').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
+
+// «بيكتب…» — a hint on the live socket, two and a half seconds apart at most.
+// Nothing is written to the database for it.
+let lastTypingPing = 0;
+document.getElementById('txt').addEventListener('input', () => {
+  if (!cur) return;
+  const now = Date.now();
+  if (now - lastTypingPing < 2500) return;
+  lastTypingPing = now;
+  try { window.db.chatTyping(cur); } catch (e) {}
+});
+
+let typingTimer = null, typingUntil = 0;
+function cloudIdOf(id) {
+  const t = threads.find(x => Number(x.id) === Number(id));
+  return t && t.cloud_id ? t.cloud_id : null;
+}
+// The line goes under the customer's name in the header: always visible, never
+// covered by the composer, and gone again four seconds after he stops.
+function showTyping(who) {
+  const sub = document.getElementById('headPhone');
+  if (!sub) return;
+  sub.textContent = who || 'العميل بيكتب…';
+  sub.style.color = '#E05252';
+  sub.style.fontWeight = '700';
+  typingUntil = Date.now() + 4000;
+  clearTimeout(typingTimer);
+  typingTimer = setTimeout(() => {
+    typingUntil = 0;
+    sub.textContent = curPhone ? curPhone : 'محادثة تطبيق العميل';
+    sub.style.color = '';
+    sub.style.fontWeight = '';
+  }, 4000);
+}
+if (window.db && typeof window.db.onAppChatTyping === 'function') {
+  window.db.onAppChatTyping((p) => {
+    if (!p || !cur) return;
+    if (p.customer && p.customer !== cloudIdOf(cur)) return;
+    showTyping('العميل بيكتب…');
+  });
+}
 
 if (window.db && typeof window.db.onAppChatMessage === 'function') {
   window.db.onAppChatMessage((msg) => {

@@ -123,8 +123,10 @@ async function loadSalesReport() {
     // own warm badge, so it never reads as the تحت الشغل warning.
     const isNewWork = r.status === 'استلام الطلب';
     const statusColor = r.status === 'تم التسليم' ? 'success' : (r.status === 'في انتظار الاستلام' ? 'primary' : 'warning');
+    // One badge box, sized to its text: inline-block + nowrap so the fill can
+    // never split across a wrapped line, even padding on both sides, one line.
     const badgeStyle = isNewWork
-      ? 'cursor:pointer;background:#FFF1E8;color:#C2410C;padding:3px 8px;border-radius:6px;font-weight:800;'
+      ? 'cursor:pointer;display:inline-block;white-space:nowrap;vertical-align:middle;background:#FFF1E8;color:#C2410C;padding:4px 10px;border-radius:8px;font-weight:800;line-height:1.25;'
       : 'cursor:pointer;';
     const statusBadge = r.is_returned
       ? `<span class="badge badge-danger" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
@@ -143,7 +145,7 @@ async function loadSalesReport() {
           </span>
         </td>
         <td>${r.emp_name || '—'}</td>
-        <td>${statusBadge}</td>
+        <td style="white-space:nowrap;">${statusBadge}</td>
         <td><span class="badge ${r.payment_method==='أجل'?'badge-warning':'badge-success'}">${r.payment_method}</span></td>
         <td>${fmt(r.subtotal)}</td>
         <td style="white-space:nowrap;"><span style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</span>${Number(r.express_percent) > 0 ? ` <span style="color:var(--warning);font-weight:700;">+${r.express_percent}%</span>` : ''}</td>

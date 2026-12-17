@@ -1469,7 +1469,7 @@ function setupIpcHandlers(ipcMain, app) {
           i.needs_pricing, i.customer_id, i.tailor_id, c.name AS customer_name, c.phone AS customer_phone, e.name AS tailor_name
         FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id LEFT JOIN employees e ON e.id=i.tailor_id
         WHERE i.source='craftsman' AND i.is_held=1
-        ORDER BY COALESCE(i.express_percent,0) DESC, CASE WHEN i.pickup_at IS NULL OR TRIM(i.pickup_at)='' THEN 1 ELSE 0 END ASC, i.pickup_at ASC, i.id DESC`).all();
+        ORDER BY COALESCE(NULLIF(TRIM(i.created_at),''), i.invoice_date) DESC, i.id DESC`).all();
       const it = db.prepare(`SELECT ii.id, COALESCE(ii.service_id, s2.id) AS service_id,
           COALESCE(NULLIF(TRIM(ii.category_name), ''), sc.name, sc2.name, 'عام') AS category_name,
           ii.service_name, ii.quantity,

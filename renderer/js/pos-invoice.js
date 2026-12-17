@@ -151,7 +151,7 @@ async function openSuspendedModal() {
         ? `<span style="background:#f26b3a;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;margin-right:4px;">⚡ +${inv.express_percent}%</span>`
         : '';
       const itemsPreview = (inv.items || []).map(it => `${esc(it.service_name)} ×${it.quantity}`).join('، ');
-      return '<tr style="border-bottom:1px solid var(--border);background:#fffaf7;">' +
+      return { ts: String(inv.created_at || inv.invoice_date || ''), html: '<tr style="border-bottom:1px solid var(--border);background:#fffaf7;">' +
         '<td style="padding:10px 12px; font-size:11.5px;">' +
           '<div style="font-weight:700;color:#111;">' + esc(inv.invoice_number || '') + '</div>' +
           '<div style="color:#6b7280;font-size:11px;">' + esc(timeStr) + '</div>' +
@@ -161,20 +161,20 @@ async function openSuspendedModal() {
           '<div style="font-size:11px;color:#6b7280;margin-top:2px;">' + (inv.customer_name ? esc(inv.customer_name) : 'اكمل بيانات العميل في البيع') + '</div>' +
         '</td>' +
         '<td style="padding:10px 12px; font-size:11.5px; max-width:200px;">' +
-          '<div style="font-weight:700;">' + (inv.items || []).length + ' صنف</div>' +
+          '<div style="font-weight:700;white-space:nowrap;">' + (inv.items || []).length + ' صنف</div>' +
           '<div style="color:#6b7280;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + itemsPreview + '">' + itemsPreview + '</div>' +
         '</td>' +
-        '<td style="padding:10px 12px; color:var(--primary); font-weight:800;">' + (subtotal > 0 ? fmt(subtotal) : 'يُحدد بالبيع') + '</td>' +
+        '<td style="padding:10px 12px; color:var(--primary); font-weight:800; white-space:nowrap;">' + (subtotal > 0 ? fmt(subtotal) : 'يُحدد بالبيع') + '</td>' +
         '<td style="padding:10px 12px; text-align:center; white-space:nowrap;">' +
           '<button class="btn btn-sm btn-success" onclick="openCraftsmanInPos(' + inv.id + ')">استكمال</button> ' +
           '<button class="btn btn-sm btn-danger" onclick="deleteCraftsmanSuspended(' + inv.id + ')">حذف</button>' +
         '</td>' +
-      '</tr>';
-    }).join('');
+      '</tr>' };
+    });
 
     const localRows = suspended.map(inv => {
       const subtotal = inv.items.reduce((s,i) => s + (i.sell_price * i.quantity), 0);
-      return '<tr style="border-bottom:1px solid var(--border);">' +
+      return { ts: new Date(Number(inv.id) || 0).toISOString(), html: '<tr style="border-bottom:1px solid var(--border);">' +
         '<td style="padding:10px 12px; font-size:12px;">' + esc(inv.date) + '</td>' +
         '<td style="padding:10px 12px; font-weight:600;">' + esc(inv.customerInput || 'بدون اسم') + '</td>' +
         '<td style="padding:10px 12px;">' + inv.items.length + '</td>' +
@@ -183,10 +183,13 @@ async function openSuspendedModal() {
           '<button class="btn btn-sm btn-success" onclick="resumeSuspended(' + inv.id + ')">استكمال</button> ' +
           '<button class="btn btn-sm btn-danger" onclick="deleteSuspended(' + inv.id + ')">حذف</button>' +
         '</td>' +
-      '</tr>';
-    }).join('');
+      '</tr>' };
+    });
 
-    tbody.innerHTML = craftRows + localRows;
+    // Newest on top, oldest below - the one just sent is the one he is looking at.
+    tbody.innerHTML = craftRows.concat(localRows)
+      .sort((a, b) => String(b.ts || '').localeCompare(String(a.ts || '')))
+      .map(r => r.html).join('');
   }
   openModal('suspendedModal');
 }
@@ -461,6 +464,134 @@ function handleCustomerSelect() {
   }
   window._loyaltyDisc = 0; window._redeemPoints = null;
   updatePointsStrip();
+}
+
+// ── The customer box ──────────────────────────────────────────────────────────
+// It used to be a datalist of whole "name - phone" strings, so a phone typed on
+// its own matched nothing, the box looked empty, and the invoice was saved with
+// no customer: nothing for the app to show and no number to send to. The box now
+// searches the shop's own customer list as the name or the number is typed.
+let _custResults = [];
+let _custIdx = -1;
+let _custPickedId = null;
+
+function custDisplay(c) { return (c.name || '') + (c.phone ? ' - ' + c.phone : ''); }
+
+async function refreshCustomerCache() {
+  try {
+    const r = await window.db.query('SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance FROM customers ORDER BY name', []);
+    if (r && r.success && Array.isArray(r.data)) window.allCustomers = r.data;
+  } catch (e) {}
+}
+
+function customerMatches(q) {
+  const raw = String(q || '').trim().toLowerCase();
+  const norm = normEgPhone(q);
+  const out = [];
+  if (!raw) return out;
+  (window.allCustomers || []).forEach(c => {
+    const name = String(c.name || '').trim().toLowerCase();
+    const pnorm = normEgPhone(c.phone);
+    let score = -1;
+    if (norm && norm.length >= 6 && pnorm && pnorm === norm) score = 0;
+    else if (name && name === raw) score = 0;
+    else if (name && name.startsWith(raw)) score = 1;
+    else if (name && name.includes(raw)) score = 2;
+    else if (norm && norm.length >= 3 && pnorm && pnorm.includes(norm)) score = 3;
+    if (score >= 0) out.push({ c, score });
+  });
+  out.sort((a, b) => a.score - b.score || String(a.c.name || '').localeCompare(String(b.c.name || '')));
+  return out.slice(0, 8).map(x => x.c);
+}
+
+function renderCustomerResults(list) {
+  const box = document.getElementById('customerResults');
+  if (!box) return;
+  _custResults = list;
+  _custIdx = -1;
+  if (!list.length) {
+    box.innerHTML = '<div class="pos2-cust-none">مفيش عميل بالاسم أو الرقم ده — تقدر تضيفه من زر + عميل</div>';
+    box.hidden = false;
+    return;
+  }
+  box.innerHTML = list.map((c, i) =>
+    '<div class="pos2-cust-row" data-i="' + i + '" onmousedown="pickCustomer(' + c.id + ');return false;">' +
+      '<b>' + esc(c.name || 'بدون اسم') + '</b>' +
+      '<span>' + esc(c.phone || '') + '</span>' +
+    '</div>').join('');
+  box.hidden = false;
+}
+
+function hideCustomerResults() {
+  const box = document.getElementById('customerResults');
+  if (box) { box.hidden = true; box.innerHTML = ''; }
+  _custResults = [];
+  _custIdx = -1;
+}
+
+function onCustomerSearchInput(forceRefresh) {
+  const input = document.getElementById('customerSearchInput');
+  if (!input) return;
+  const val = (input.value || '').trim();
+  const hidden = document.getElementById('customerSelect');
+  if (forceRefresh) {
+    // A customer added in the Customers tab shows up here without leaving the page.
+    refreshCustomerCache().then(() => { if ((input.value || '').trim() === val) onCustomerSearchInput(); });
+  }
+  if (_custPickedId) {
+    const picked = (window.allCustomers || []).find(x => x.id === _custPickedId);
+    if (!picked || val !== custDisplay(picked)) {
+      _custPickedId = null;
+      if (hidden) hidden.value = '';
+      input.classList.remove('pos2-cust-picked');
+      updatePointsStrip();
+    }
+  }
+  if (!val) { hideCustomerResults(); handleCustomerSelect(); return; }
+  const list = customerMatches(val);
+  const norm = normEgPhone(val);
+  const exact = list.filter(c => (norm && norm.length >= 8 && normEgPhone(c.phone) === norm) ||
+                                 String(c.name || '').trim().toLowerCase() === val.toLowerCase());
+  if (exact.length === 1) { pickCustomer(exact[0].id); return; }
+  renderCustomerResults(list);
+}
+
+function pickCustomer(id) {
+  const c = (window.allCustomers || []).find(x => x.id === id);
+  if (!c) return;
+  _custPickedId = id;
+  const input = document.getElementById('customerSearchInput');
+  const hidden = document.getElementById('customerSelect');
+  if (input) { input.value = custDisplay(c); input.classList.add('pos2-cust-picked'); }
+  if (hidden) hidden.value = c.id;
+  hideCustomerResults();
+  handleCustomerSelect();
+  updatePointsStrip();
+}
+
+function clearCustomerPick() {
+  _custPickedId = null;
+  const input = document.getElementById('customerSearchInput');
+  const hidden = document.getElementById('customerSelect');
+  if (input) { input.value = ''; input.classList.remove('pos2-cust-picked'); }
+  if (hidden) hidden.value = '';
+  hideCustomerResults();
+  handleCustomerSelect();
+  updatePointsStrip();
+}
+
+function onCustomerSearchKey(e) {
+  if (!_custResults.length) return;
+  if (e.key === 'ArrowDown') { e.preventDefault(); _custIdx = Math.min(_custIdx + 1, _custResults.length - 1); paintCustIdx(); }
+  else if (e.key === 'ArrowUp') { e.preventDefault(); _custIdx = Math.max(_custIdx - 1, 0); paintCustIdx(); }
+  else if (e.key === 'Enter') { if (_custIdx >= 0) { e.preventDefault(); pickCustomer(_custResults[_custIdx].id); } }
+  else if (e.key === 'Escape') { hideCustomerResults(); }
+}
+
+function paintCustIdx() {
+  const box = document.getElementById('customerResults');
+  if (!box) return;
+  Array.prototype.forEach.call(box.querySelectorAll('.pos2-cust-row'), (el, i) => el.classList.toggle('active', i === _custIdx));
 }
 
 async function openWorkerAppQrModal() {
@@ -1269,17 +1400,42 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
   if (!custId) {
     const typed = (document.getElementById('customerSearchInput').value || '').trim();
     if (typed) {
-      const parts = typed.split(' - ');
-      const nameOnly = (parts[0] || '').trim();
-      const phonePart = parts.length > 1 ? parts.slice(1).join(' - ').trim() : '';
-      if (nameOnly) {
-        let found = (window.allCustomers || []).find(c => c.name === nameOnly && ((c.phone || '') === phonePart));
-        if (!found && phonePart) {
-          const hit = await window.db.queryOne('SELECT id, name, phone FROM customers WHERE phone = ? LIMIT 1', [phonePart]);
-          if (hit && hit.success && hit.data) found = hit.data;
+      // A number typed on its own is the customer's key. Find the row before
+      // making a second one with the same phone: two rows for one person is how
+      // an invoice ends up on an account the app never shows.
+      const typedNorm = normEgPhone(typed);
+      const phoneOnly = typedNorm && typedNorm.length >= 8 && !/[^\d\s+()-]/.test(typed);
+      let found = null;
+      if (phoneOnly) {
+        found = (window.allCustomers || []).find(c => normEgPhone(c.phone) === typedNorm) || null;
+        if (!found) {
+          const rows = await window.db.query('SELECT id, name, phone FROM customers', []);
+          if (rows && rows.success && Array.isArray(rows.data)) {
+            found = rows.data.find(c => normEgPhone(c.phone) === typedNorm) || null;
+          }
         }
-        if (found) {
-          custId = found.id;
+      }
+      let nameOnly = '', phonePart = '';
+      if (found) {
+        nameOnly = found.name || '';
+        phonePart = found.phone || '';
+        custId = found.id;
+      } else {
+        const parts = typed.split(' - ');
+        nameOnly = (parts[0] || '').trim();
+        phonePart = parts.length > 1 ? parts.slice(1).join(' - ').trim() : '';
+      }
+      if (!custId && nameOnly) {
+        let byName = (window.allCustomers || []).find(c => c.name === nameOnly && ((c.phone || '') === phonePart));
+        if (!byName && phonePart) {
+          const wantPhone = normEgPhone(phonePart);
+          const rows = await window.db.query('SELECT id, name, phone FROM customers', []);
+          if (rows && rows.success && Array.isArray(rows.data)) {
+            byName = rows.data.find(c => normEgPhone(c.phone) === wantPhone) || null;
+          }
+        }
+        if (byName) {
+          custId = byName.id;
         } else {
           const ins = await window.db.run('INSERT INTO customers (name, phone, opening_balance, current_balance) VALUES (?,?,0,0)', [nameOnly, phonePart]);
           if (ins && ins.success && ins.lastInsertRowid) {
@@ -1290,8 +1446,8 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
             if (dl) dl.innerHTML += '<option value="' + nameOnly + ' - ' + phonePart + '"></option>';
           }
         }
-        if (custId) document.getElementById('customerSelect').value = custId;
       }
+      if (custId) document.getElementById('customerSelect').value = custId;
     }
   }
 
@@ -1731,6 +1887,9 @@ async function newInvoice() {
   document.getElementById('invoiceNotes').value='';
   document.getElementById('customerSearchInput').value='';
   document.getElementById('customerSelect').value='';
+  _custPickedId = null;
+  document.getElementById('customerSearchInput').classList.remove('pos2-cust-picked');
+  hideCustomerResults();
   document.getElementById('invoiceDate').value=getLocalISODate();
   setPickupDefault();
   setExpress(0);

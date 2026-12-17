@@ -246,7 +246,11 @@
   }
 
   function renderOrders(rows) {
-    rows = rows || [];
+    rows = (rows || []).slice().sort(function (a, b) {
+      var d = String(b.invoice_date || '').localeCompare(String(a.invoice_date || ''));
+      if (d) return d;
+      return String(b.invoice_number || '').localeCompare(String(a.invoice_number || ''));
+    });
     state.data.orders = rows;
     $('orders-skeleton').hidden = true;
     // An account waiting for its receipt is not an empty account: it must not be
@@ -283,17 +287,17 @@
     });
   }
 
-  // The order that is still moving gets the top of the screen: its status in
-  // large type and one action. Delivered orders stay in the list only.
+  // The newest invoice is the one under «طلبك الحالي»: the customer asks about the
+  // receipt in his hand, not about whichever order happens to be express. Two
+  // invoices stack, the newer above the older, and the older ones follow below.
   function renderHero(rows) {
     var hero = $('orders-hero');
-    var active = rows.filter(function (o) { return stageIndex(o) < STAGES.length - 1; });
-    active.sort(function (a, b) {
-      var ea = isExpress(a) ? 0 : 1, eb = isExpress(b) ? 0 : 1;
-      if (ea !== eb) return ea - eb;
-      return String(b.invoice_date || '').localeCompare(String(a.invoice_date || ''));
+    var sorted = (rows || []).slice().sort(function (a, b) {
+      var d = String(b.invoice_date || '').localeCompare(String(a.invoice_date || ''));
+      if (d) return d;
+      return String(b.invoice_number || '').localeCompare(String(a.invoice_number || ''));
     });
-    var o = active[0];
+    var o = sorted[0];
     if (!o) { hero.hidden = true; return null; }
     var stages = stagesFor(o);
     var at = stageIndex(o);

@@ -56,6 +56,11 @@
   .m audio.maud{display:block;width:230px;height:38px}
   .m .vdur{font-size:11px;opacity:.7;margin-inline-start:6px}
   .m img.mimg.loading{min-width:120px;min-height:80px}
+  .emoji-pop{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;background:#fff;border-top:1px solid #ececec;
+    padding:8px 12px;max-height:150px;overflow-y:auto}
+  .emoji-pop[hidden]{display:none}
+  .emoji-pop button{border:0;background:transparent;font-size:19px;line-height:1;padding:4px 0;cursor:pointer;border-radius:8px}
+  .emoji-pop button:hover{background:#f0f0f0}
   .empty{padding:40px 20px;text-align:center;color:#9a9a9a;font-size:13px;line-height:1.8}
   .pay-strip{margin-top:10px;background:#fff;border:1px solid #ececec;border-radius:12px;padding:10px}
   .pay-title{font-weight:800;font-size:13px;margin-bottom:6px}
@@ -92,10 +97,12 @@
     <div class="ac-send">
       <button class="ac-icon" id="photoBtn" title="ابعت صورة" onclick="pickPhoto()" disabled>📷</button>
       <button class="ac-icon" id="micBtn" title="سجّل صوت" onclick="toggleRec()" disabled>🎙</button>
+      <button class="ac-icon" id="emojiBtn" title="إيموجي" onclick="toggleEmoji()" disabled>😊</button>
       <input id="txt" placeholder="اكتب ردك للعميل..." disabled />
       <button id="sendBtn" onclick="send()" disabled>إرسال</button>
       <input type="file" id="photoInput" accept="image/*" hidden onchange="photoChosen(this)" />
     </div>
+    <div class="emoji-pop" id="emojiPop" hidden></div>
   </div>
 </div>
 <div class="toast-container" id="toastContainer"></div>
@@ -174,6 +181,7 @@ async function openT(id, name, phone) {
   document.getElementById('sendBtn').disabled = false;
   document.getElementById('photoBtn').disabled = false;
   document.getElementById('micBtn').disabled = false;
+  document.getElementById('emojiBtn').disabled = false;
   const r = await window.db.appChatMessages(id);
   const m = (r && r.success && r.data) || [];
   const box = document.getElementById('msgs');
@@ -398,6 +406,29 @@ async function toggleRec() {
   } catch (e) {
     showToast('مش قادر أوصل للمايك', 'error');
   }
+}
+
+// Emoji: a plain grid, no library, dropped in at the caret.
+const EMOJI = '😀 😄 😊 🙂 😉 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🤗 😴 👍 👌 🙏 👏 💪 🤝 ✌️ ❤️ 🔥 ✨ 🎉 ✅ ⏰ 📦 📏 ✂️ 🧵 👕 👖 🧥 👗 🧢 🧦 🚚 💰 💳 ⭐ 🌹'.split(' ');
+function toggleEmoji() {
+  const pop = document.getElementById('emojiPop');
+  if (!pop.dataset.built) {
+    pop.innerHTML = EMOJI.map(e => `<button type="button" data-e="${e}">${e}</button>`).join('');
+    pop.dataset.built = '1';
+    pop.addEventListener('click', (ev) => {
+      const b = ev.target.closest ? ev.target.closest('button[data-e]') : null;
+      if (!b) return;
+      const input = document.getElementById('txt');
+      const start = input.selectionStart == null ? input.value.length : input.selectionStart;
+      const end = input.selectionEnd == null ? start : input.selectionEnd;
+      input.value = input.value.slice(0, start) + b.dataset.e + input.value.slice(end);
+      const pos = start + b.dataset.e.length;
+      input.focus();
+      try { input.setSelectionRange(pos, pos); } catch (e) {}
+    });
+  }
+  pop.hidden = !pop.hidden;
+  if (!pop.hidden) document.getElementById('txt').focus();
 }
 
 async function send() {

@@ -525,6 +525,17 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .bubble img.chat-img.loading { min-width: 120px; min-height: 80px; }
 .bubble audio.chat-aud { display: block; width: 220px; height: 36px; }
 .bubble .chat-dur { font-size: 11px; opacity: .7; margin-inline-start: 6px; }
+.emoji-pop {
+  display: grid; grid-template-columns: repeat(8, 1fr); gap: 2px;
+  background: var(--card, #fff); border: 1px solid var(--line, #e6e6e6);
+  border-radius: 14px; padding: 8px; margin: 0 0 6px; max-height: 168px; overflow-y: auto;
+}
+.emoji-pop[hidden] { display: none; }
+.emoji-pop button {
+  border: 0; background: transparent; font-size: 20px; line-height: 1; padding: 4px 0;
+  cursor: pointer; border-radius: 8px;
+}
+.emoji-pop button:hover { background: rgba(127, 127, 127, .16); }
 
 /* chat: the thread fills the screen and the composer sits at the bottom */
 #view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 200px); }

@@ -71,9 +71,14 @@ function login(msg){
   };
 }
 
-let taskTab='active', lastTasks=[];
-function isDoneOrder(i){return /تسليم|مستلم|مرتجع|ملغ/.test(i.status||'');}
-function isReadyOrder(i){return /جاهز|انتظار/.test(i.status||'');}
+let taskTab='new', lastTasks=[];
+function isDoneOrder(i){return /تسليم|مرتجع|ملغ/.test(i.status||'');}
+// Three different jobs, three different words. «في انتظار الاستلام» is the
+// state the shop sets on the second scan, and it is the only one that matches
+// here; the old «جاهز للاستلام» is relabelled by the shop's own migration.
+function isWaitingOrder(i){return !isDoneOrder(i)&&/انتظار/.test(i.status||'');}
+function isNewOrder(i){return !isDoneOrder(i)&&!isWaitingOrder(i)&&/استلام/.test(i.status||'');}
+function isStartedOrder(i){return !isDoneOrder(i)&&!isWaitingOrder(i)&&!isNewOrder(i);}
 function setTaskTab(tab){taskTab=tab;drawTasks();}
 
 async function tasks(){
@@ -82,9 +87,11 @@ async function tasks(){
   drawTasks();
 }
 function drawTasks(){
-  const activeList=lastTasks.filter(i=>!isDoneOrder(i)&&!isReadyOrder(i));
-  const readyList=lastTasks.filter(i=>isReadyOrder(i)&&!isDoneOrder(i));
-  const shown = taskTab==='active' ? activeList : (taskTab==='ready' ? readyList : lastTasks);
+  const newList=lastTasks.filter(isNewOrder);
+  const startedList=lastTasks.filter(isStartedOrder);
+  const waitingList=lastTasks.filter(isWaitingOrder);
+  const activeList=lastTasks.filter(i=>!isDoneOrder(i));
+  const shown = taskTab==='started' ? startedList : (taskTab==='waiting' ? waitingList : (taskTab==='all' ? lastTasks : newList));
   const expCount=activeList.filter(i=>i.is_express||Number(i.express_percent||0)>0).length;
   app.innerHTML=`
     <div class="hdr-bar">
@@ -95,14 +102,15 @@ function drawTasks(){
       </div>
     </div>
     <div class="filter-pills">
-      <button class="${taskTab==='active'?'on':''}" onclick="setTaskTab('active')">قيد العمل (${activeList.length})</button>
-      <button class="${taskTab==='ready'?'on':''}" onclick="setTaskTab('ready')">جاهز (${readyList.length})</button>
+      <button class="${taskTab==='new'?'on':''}" onclick="setTaskTab('new')">استلام الطلب (${newList.length})</button>
+      <button class="${taskTab==='started'?'on':''}" onclick="setTaskTab('started')">تحت الشغل (${startedList.length})</button>
+      <button class="${taskTab==='waiting'?'on':''}" onclick="setTaskTab('waiting')">في انتظار الاستلام (${waitingList.length})</button>
       <button class="${taskTab==='all'?'on':''}" onclick="setTaskTab('all')">الكل (${lastTasks.length})</button>
     </div>
     ${shown.map(i=>{
       const pct=Number(i.express_percent||0);
       const exp=!!i.is_express||pct>0;
-      const done=isDoneOrder(i)||isReadyOrder(i);
+      const done=isDoneOrder(i)||isWaitingOrder(i);
       const urgent=!done&&(exp||isUrgentPickup(i.pickup_at));
       const expTag=pct>=100?'فوري +100%':(exp?'مستعجل +50%':'');
       const items=(i.items||[]).map(x=>esc(x.service_name)+(x.quantity>1?' ×'+x.quantity:'')).join(' · ');
@@ -110,7 +118,7 @@ function drawTasks(){
         <div class="task-top">
           <b class="task-no">${esc(i.invoice_number)}</b>
           ${expTag?`<span class="badge-express">⚡ ${expTag}</span>`:''}
-          <span class="badge-status${isReadyOrder(i)?' ready':''}">${esc(i.status||'قيد التنفيذ')}</span>
+          <span class="badge-status${isWaitingOrder(i)?' ready':''}${isNewOrder(i)?' fresh':''}">${esc(i.status||'تحت الشغل')}</span>
         </div>
         ${(i.customer_name||i.customer_phone)?`<div class="task-line">${esc(i.customer_name||'')}${i.customer_phone?(i.customer_name?' · ':'')+esc(i.customer_phone):''}</div>`:''}
         ${i.pickup_at?`<div class="task-pick${urgent?' urgent':''}"><span>موعد الاستلام</span><b>${esc(fmtPickup(i.pickup_at))}</b></div>`:''}

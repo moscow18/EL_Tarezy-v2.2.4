@@ -978,6 +978,41 @@
   if ($('chat-photo')) $('chat-photo').addEventListener('click', chatPhoto);
   if ($('chat-photo-input')) $('chat-photo-input').addEventListener('change', function () { chatPhotoChosen(this); });
   if ($('chat-mic')) $('chat-mic').addEventListener('click', chatMic);
+
+  // Emoji: a plain grid, no library, dropped into the box at the caret so he can
+  // put one in the middle of a sentence.
+  var EMOJI = '😀 😄 😊 🙂 😉 😍 🥰 😘 😎 🤔 😅 😢 😭 😡 🤗 😴 👍 👌 🙏 👏 💪 🤝 ✌️ ❤️ 🔥 ✨ 🎉 ✅ ⏰ 📦 📏 ✂️ 🧵 👕 👖 🧥 👗 🧢 🧦 🚚 💰 💳 ⭐ 🌹'.split(' ');
+  function buildEmoji() {
+    var pop = $('chat-emoji-pop');
+    if (!pop || pop.dataset.built) return;
+    pop.innerHTML = EMOJI.map(function (e) {
+      return '<button type="button" data-e="' + e + '">' + e + '</button>';
+    }).join('');
+    pop.dataset.built = '1';
+    pop.addEventListener('click', function (ev) {
+      var b = ev.target && ev.target.closest ? ev.target.closest('button[data-e]') : null;
+      if (!b) return;
+      var input = $('chat-text');
+      var start = input.selectionStart == null ? input.value.length : input.selectionStart;
+      var end = input.selectionEnd == null ? start : input.selectionEnd;
+      input.value = input.value.slice(0, start) + b.dataset.e + input.value.slice(end);
+      var pos = start + b.dataset.e.length;
+      input.focus();
+      try { input.setSelectionRange(pos, pos); } catch (e) {}
+    });
+  }
+  if ($('chat-emoji')) $('chat-emoji').addEventListener('click', function () {
+    buildEmoji();
+    var pop = $('chat-emoji-pop');
+    pop.hidden = !pop.hidden;
+    if (!pop.hidden) $('chat-text').focus();
+  });
+  document.addEventListener('click', function (ev) {
+    var pop = $('chat-emoji-pop');
+    if (!pop || pop.hidden) return;
+    if (ev.target === $('chat-emoji') || pop.contains(ev.target)) return;
+    pop.hidden = true;
+  });
   $('chat-text').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
   });

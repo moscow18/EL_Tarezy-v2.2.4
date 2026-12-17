@@ -72,9 +72,9 @@ server.listen(0, async () => {
       'INV-EXP-100',
       'INV-EXP-50',
       'INV-NORM-EARLY',
-      'INV-NORM-LATE',
-      'INV-DELIVERED'
+      'INV-NORM-LATE'
     ], 'Unexpected order: ' + JSON.stringify(nums));
+    assert.ok(!nums.includes('INV-DELIVERED'), 'a finished job must leave the craftsman list');
     assert.strictEqual(tasks.j[0].is_express, true);
     assert.strictEqual(tasks.j[2].is_express, false);
     assert.ok(!JSON.stringify(tasks.j).includes('net_total'), 'Prices must never leak to craftsman');

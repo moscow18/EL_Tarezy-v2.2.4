@@ -145,10 +145,12 @@ function createHandler(db, opts = {}) {
               c.name AS customer_name, c.phone AS customer_phone
             FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id
             WHERE i.tailor_id=?
+              -- A finished job leaves his list: it is handed over, returned or
+              -- cancelled, so the next one comes up in its place.
+              AND i.status NOT IN ('تم التسليم','مستلم','مرتجع','ملغي','ملغى')
             ORDER BY
               CASE
-                WHEN i.status IN ('تم التسليم','مستلم','مرتجع','ملغي','ملغى') THEN 2
-                WHEN i.status IN ('جاهز للاستلام','في انتظار الاستلام') THEN 1
+                WHEN i.status IN ('جاهز للاستلام','في انتظار الاستلام','انتظار الاستلام') THEN 1
                 ELSE 0
               END ASC,
               COALESCE(i.express_percent, 0) DESC,

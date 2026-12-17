@@ -402,12 +402,14 @@ function priceCraftsmanInvoice(db, invoiceId, prices, customerId) {
   return db.transaction(() => {
     const inv = db.prepare('SELECT id, needs_pricing, customer_id FROM invoices WHERE id = ?').get(invoiceId);
     if (!inv || !inv.needs_pricing) throw new Error('الفاتورة غير موجودة أو مسعرة بالفعل');
-    // An invoice with no customer belongs to nobody: the shop names the customer
-    // here, because the craftsman is not allowed to.
+    // An invoice may be priced with nobody named on it: the shop takes work from
+    // people who are not in the customer list. The customer is attached only if
+    // the shop actually names one.
     if (!inv.customer_id) {
       const cid = Number(customerId) || 0;
-      if (!cid || !db.prepare('SELECT 1 FROM customers WHERE id = ?').get(cid)) throw new Error('اختر عميل الفاتورة');
-      db.prepare('UPDATE invoices SET customer_id = ? WHERE id = ?').run(cid, invoiceId);
+      if (cid && db.prepare('SELECT 1 FROM customers WHERE id = ?').get(cid)) {
+        db.prepare('UPDATE invoices SET customer_id = ? WHERE id = ?').run(cid, invoiceId);
+      }
     }
     const items = db.prepare('SELECT id, quantity FROM invoice_items WHERE invoice_id = ?').all(invoiceId);
     let sub = 0;

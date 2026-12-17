@@ -1,6 +1,21 @@
 
 function fmt(n){ return Number(n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
+// The one badge shape used for every invoice state on this screen and in the
+// cashier's list: same box, same padding, one line, only the tone differs.
+// inline-block + nowrap is what keeps the fill in one piece when the cell is
+// narrow; a plain inline span splits across two lines and paints each fragment.
+var STATUS_TAG_BASE = 'display:inline-block;white-space:nowrap;vertical-align:middle;padding:4px 10px;border-radius:8px;font-weight:700;line-height:1.25;font-size:12px;';
+var STATUS_TAG_TONE = {
+  'استلام الطلب': 'background:#FFF1E8;color:#C2410C;font-weight:800;',
+  'تحت الشغل': 'background:#F1F2F4;color:#3F3F46;',
+  'في انتظار الاستلام': 'background:#EDF1F6;color:#24476B;',
+  'تم التسليم': 'background:#EAF5EE;color:#1B6B3A;'
+};
+function statusTagStyle(status) {
+  return STATUS_TAG_BASE + (STATUS_TAG_TONE[String(status || '').trim()] || 'background:#F1F2F4;color:#3F3F46;');
+}
+
 // ─── Tabs ────────────────────────────────────────────────────────────────────
 function switchTab(tabId, btn) {
   document.querySelectorAll('.rpt-tab').forEach(t => t.classList.remove('active'));
@@ -119,20 +134,13 @@ async function loadSalesReport() {
   }, { t: 0, p: 0, rem: 0, delivered: 0, received: 0, inProgress: 0, awaiting: 0, unpaidAmt: 0 });
   
   tbody.innerHTML = res.data.map(r => {
-    // «استلام الطلب» is new work that just arrived from a craftsman: it gets its
-    // own warm badge, so it never reads as the تحت الشغل warning.
-    const isNewWork = r.status === 'استلام الطلب';
-    const statusColor = r.status === 'تم التسليم' ? 'success' : (r.status === 'في انتظار الاستلام' ? 'primary' : 'warning');
-    // One badge box, sized to its text: inline-block + nowrap so the fill can
-    // never split across a wrapped line, even padding on both sides, one line.
-    const badgeStyle = isNewWork
-      ? 'cursor:pointer;display:inline-block;white-space:nowrap;vertical-align:middle;background:#FFF1E8;color:#C2410C;padding:4px 10px;border-radius:8px;font-weight:800;line-height:1.25;'
-      : 'cursor:pointer;';
+    // One badge shape for every state, in the same box: same padding, same
+    // height, one line each. Only the tone changes - new work from a craftsman
+    // is warm, the two workshop states are quiet, delivered is green.
+    const tagStyle = statusTagStyle(r.status);
     const statusBadge = r.is_returned
       ? `<span class="badge badge-danger" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
-      : (isNewWork
-        ? `<span style="${badgeStyle}" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status}</bdi> ✎</span>`
-        : `<span class="badge badge-${statusColor}" style="${badgeStyle}" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi> ✎</span>`);
+      : `<span style="${tagStyle}cursor:pointer;" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi> ✎</span>`;
     return `
       <tr class="${r.is_returned?'bg-red-50':''}">
         <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span class="badge badge-danger">مرتجع</span>':''}</td>

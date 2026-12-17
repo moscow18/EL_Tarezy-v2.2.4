@@ -12,11 +12,12 @@ function renderPosHistory(invoices) {
         <td style="padding:12px; font-size:12px; color:var(--text-secondary);">${inv.tailor_name || '—'}</td>
         <td style="padding:12px; font-size:12px; white-space:nowrap;">${(() => {
           const st = String(inv.status || 'تحت الشغل');
-          // New work from a craftsman reads as its own warm tag, never as the
-          // grey workshop state. One line, one box, even padding.
-          return st === 'استلام الطلب'
-            ? `<span style="display:inline-block;white-space:nowrap;vertical-align:middle;background:#FFF1E8;color:#C2410C;padding:4px 10px;border-radius:8px;font-weight:800;font-size:11.5px;line-height:1.25;">${st}</span>`
-            : `<span style="color:var(--text-secondary);font-weight:600;">${st}</span>`;
+          // Same badge shape as the reports screen; only the tone differs.
+          const tone = st === 'استلام الطلب' ? 'background:#FFF1E8;color:#C2410C;font-weight:800;'
+            : st === 'في انتظار الاستلام' ? 'background:#EDF1F6;color:#24476B;'
+            : st === 'تم التسليم' ? 'background:#EAF5EE;color:#1B6B3A;'
+            : 'background:#F1F2F4;color:#3F3F46;';
+          return `<span style="display:inline-block;white-space:nowrap;vertical-align:middle;padding:4px 10px;border-radius:8px;font-weight:700;line-height:1.25;font-size:12px;${tone}">${st}</span>`;
         })()}</td>
         <td style="padding:12px; font-weight:bold; color:var(--success);">${fmt(inv.dynamic_net_total)}</td>
         <td style="padding:12px; font-size:12px; color:var(--text-muted);">${inv.invoice_date}</td>

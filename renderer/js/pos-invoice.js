@@ -1,5 +1,18 @@
 let posAllInvoices = [];
 
+// Live: while the history modal is open, a change from the customer app or the
+// craftsman's phone redraws the rows in place. The search box is untouched.
+if (window.onCloudChange) {
+  window.onCloudChange(function () {
+    try {
+      if (!window.__posHistoryRows) return;
+      var modal = document.getElementById('historyModal');
+      if (!modal || modal.hidden || getComputedStyle(modal).display === 'none') return;
+      filterPosHistory();
+    } catch (e) {}
+  });
+}
+
 function renderPosHistory(invoices) {
   const tbody = document.getElementById('historyTableBody');
   if (!invoices || invoices.length === 0) {
@@ -1859,6 +1872,9 @@ async function openHistoryModal() {
   }
   
   renderPosHistory(posAllInvoices.slice(0, 30));
+  // Keep the rows so the list can redraw itself when the cloud says something
+  // changed, without closing the modal or losing the search.
+  window.__posHistoryRows = posAllInvoices.slice();
   openModal('historyModal');
 }
 

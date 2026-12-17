@@ -3,13 +3,21 @@ let posAllInvoices = [];
 function renderPosHistory(invoices) {
   const tbody = document.getElementById('historyTableBody');
   if (!invoices || invoices.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="6" style="padding:20px; text-align:center; color:var(--text-muted);">لا توجد فواتير مطابقة</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="7" style="padding:20px; text-align:center; color:var(--text-muted);">لا توجد فواتير مطابقة</td></tr>';
   } else {
     tbody.innerHTML = invoices.map(inv => `
       <tr data-id="${inv.id}" data-invnum="${(inv.invoice_number||'').toLowerCase()}" data-custname="${(inv.customer_name||'').toLowerCase()}" data-custphone="${(inv.customer_phone||'').toLowerCase()}" data-tailorid="${inv.tailor_id||''}" style="border-bottom:1px solid var(--border);">
         <td style="padding:12px; font-weight:bold; color:var(--primary);">${inv.invoice_number}</td>
         <td style="padding:12px;">${inv.customer_name || 'عميل نقدي'}</td>
         <td style="padding:12px; font-size:12px; color:var(--text-secondary);">${inv.tailor_name || '—'}</td>
+        <td style="padding:12px; font-size:12px;">${(() => {
+          const st = String(inv.status || 'تحت الشغل');
+          // New work from a craftsman reads as its own warm tag, never as the
+          // grey workshop state.
+          return st === 'استلام الطلب'
+            ? `<span style="background:#FFF1E8;color:#C2410C;padding:3px 8px;border-radius:6px;font-weight:800;font-size:11.5px;">${st}</span>`
+            : `<span style="color:var(--text-secondary);font-weight:600;">${st}</span>`;
+        })()}</td>
         <td style="padding:12px; font-weight:bold; color:var(--success);">${fmt(inv.dynamic_net_total)}</td>
         <td style="padding:12px; font-size:12px; color:var(--text-muted);">${inv.invoice_date}</td>
         <td style="padding:12px; text-align:center;">

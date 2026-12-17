@@ -100,6 +100,7 @@ async function loadSalesReport() {
     document.getElementById('salesDelivered').textContent = '0';
     document.getElementById('salesInProgress').textContent = '0';
     document.getElementById('salesAwaiting').textContent = '0';
+    if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = '0';
     document.getElementById('salesUnpaidAmount').textContent = '0.00';
     return;
   }
@@ -110,17 +111,26 @@ async function loadSalesReport() {
       p: s.p + (r.amount_paid || 0),
       rem: s.rem + (r.remaining || 0),
       delivered: s.delivered + (r.status === 'تم التسليم' ? 1 : 0),
+      received: s.received + (r.status === 'استلام الطلب' ? 1 : 0),
       inProgress: s.inProgress + (r.status === 'تحت الشغل' ? 1 : 0),
       awaiting: s.awaiting + (r.status === 'في انتظار الاستلام' ? 1 : 0),
       unpaidAmt: s.unpaidAmt + (r.remaining > 0 ? r.remaining : 0)
     };
-  }, { t: 0, p: 0, rem: 0, delivered: 0, inProgress: 0, awaiting: 0, unpaidAmt: 0 });
+  }, { t: 0, p: 0, rem: 0, delivered: 0, received: 0, inProgress: 0, awaiting: 0, unpaidAmt: 0 });
   
   tbody.innerHTML = res.data.map(r => {
+    // «استلام الطلب» is new work that just arrived from a craftsman: it gets its
+    // own warm badge, so it never reads as the تحت الشغل warning.
+    const isNewWork = r.status === 'استلام الطلب';
     const statusColor = r.status === 'تم التسليم' ? 'success' : (r.status === 'في انتظار الاستلام' ? 'primary' : 'warning');
+    const badgeStyle = isNewWork
+      ? 'cursor:pointer;background:#FFF1E8;color:#C2410C;padding:3px 8px;border-radius:6px;font-weight:800;'
+      : 'cursor:pointer;';
     const statusBadge = r.is_returned
       ? `<span class="badge badge-danger" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
-      : `<span class="badge badge-${statusColor}" style="cursor:pointer;" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi> ✎</span>`;
+      : (isNewWork
+        ? `<span style="${badgeStyle}" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status}</bdi> ✎</span>`
+        : `<span class="badge badge-${statusColor}" style="${badgeStyle}" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi> ✎</span>`);
     return `
       <tr class="${r.is_returned?'bg-red-50':''}">
         <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span class="badge badge-danger">مرتجع</span>':''}</td>
@@ -154,6 +164,7 @@ async function loadSalesReport() {
   document.getElementById('salesDelivered').textContent = totals.delivered;
   document.getElementById('salesInProgress').textContent = totals.inProgress;
   document.getElementById('salesAwaiting').textContent = totals.awaiting;
+  if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = totals.received;
   document.getElementById('salesUnpaidAmount').textContent = fmt(totals.unpaidAmt);
 }
 
@@ -162,6 +173,7 @@ async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
     title: 'تغيير حالة الفاتورة',
     input: 'select',
     inputOptions: {
+      'استلام الطلب': '📥 استلام الطلب',
       'تحت الشغل': '🛠️ تحت الشغل',
       'في انتظار الاستلام': '📦 في انتظار الاستلام',
       'تم التسليم': '✅ تم التسليم'

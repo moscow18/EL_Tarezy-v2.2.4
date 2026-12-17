@@ -45,6 +45,13 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE invoices ADD COLUMN express_amount REAL DEFAULT 0");
   runSafe("ALTER TABLE company_settings ADD COLUMN default_turnaround_hours INTEGER DEFAULT 48");
 
+  // One workshop word for "finished, waiting for the customer". Older invoices
+  // carry «جاهز للاستلام» from the two-scan days; every screen already treats it
+  // as the same thing, but the reports count the new word, so the rows follow.
+  // Safe to run on every start: once they are relabelled there is nothing left
+  // to match.
+  try { db.prepare("UPDATE invoices SET status='في انتظار الاستلام' WHERE status='جاهز للاستلام'").run(); } catch (e) {}
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_sessions (
       token TEXT PRIMARY KEY,

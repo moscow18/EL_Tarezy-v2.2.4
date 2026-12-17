@@ -611,7 +611,6 @@
         '<div class="empty-hint">ابعت للمحل من هنا، وردّه هيوصلك في نفس المكان.</div></div>';
       return;
     }
-    rows = rows || [];
     var lastDay = null;
     $('chat-list').innerHTML = rows.map(function (m) {
       var day = String(m.created_at || '').slice(0, 10);
@@ -620,6 +619,20 @@
       return divider + '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + '">' + esc(m.body) + '</div>';
     }).join('');
     $('chat-list').scrollTop = $('chat-list').scrollHeight;
+    markChatRead();
+  }
+
+  // The customer's side of the read receipt: while he has the chat open, the
+  // shop's messages are marked as read in the cloud, and the shop's screen shows
+  // "اتقرأت" under them. Nothing comes back the other way: this app never asks
+  // for, and never receives, whether the shop read his messages.
+  var lastReadPing = 0;
+  function markChatRead() {
+    if (!state.token || state.view !== 'chat' || document.hidden) return;
+    var now = Date.now();
+    if (now - lastReadPing < 3000) return;
+    lastReadPing = now;
+    call('cust_chat_read', {}).catch(function () {});
   }
 
   function renderPoints(p) {

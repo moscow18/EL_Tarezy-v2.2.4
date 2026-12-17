@@ -424,6 +424,16 @@ class CloudSync {
     return null;
   }
 
+  // A read mark coming down from the cloud: the customer opened one of the
+  // shop's messages. Returns the customer id so the open chat can redraw.
+  applyChatRead(row) {
+    const rec = this.db.prepare('SELECT id, customer_id, from_shop, read_at FROM app_chat WHERE cloud_id = ?').get(row.id);
+    if (!rec || !rec.from_shop || !row.read_at || rec.read_at) return null;
+    const when = String(row.read_at).replace('T', ' ').slice(0, 19);
+    this.db.prepare('UPDATE app_chat SET read_at = ? WHERE id = ?').run(when, rec.id);
+    return { customer_id: rec.customer_id, read_only: true };
+  }
+
   applyNotificationRead(row) {
     const n = this.db.prepare('SELECT id FROM customer_notifications WHERE cloud_id = ?').get(row.id);
     if (n) {
@@ -448,6 +458,7 @@ class CloudSync {
           const hit = this.applyChat(row);
           if (hit) newChats.push(hit);
         }
+        for (const row of res.chat_reads || []) { const hit = this.applyChatRead(row); if (hit) newChats.push(hit); }
         for (const row of res.customer_notifications || []) this.applyNotificationRead(row);
         this.db.prepare('UPDATE sync_state SET last_pull_cursor = ? WHERE id = 1')
           .run(res.cursor || state.last_pull_cursor || 0);

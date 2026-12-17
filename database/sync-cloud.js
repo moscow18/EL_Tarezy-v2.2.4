@@ -34,6 +34,10 @@ function migrate(db, runSafe) {
   runSafe('ALTER TABLE app_chat ADD COLUMN client_id TEXT');
   runSafe('ALTER TABLE app_chat ADD COLUMN from_shop INTEGER DEFAULT 1');
   runSafe('ALTER TABLE app_chat ADD COLUMN created_at TEXT');
+  // When the customer opened a message the shop sent. Filled from the cloud on
+  // the pull; it never travels back up, so a customer cannot see whether the
+  // shop read his own message.
+  runSafe('ALTER TABLE app_chat ADD COLUMN read_at TEXT');
   runSafe('ALTER TABLE customer_notifications ADD COLUMN cloud_id TEXT');
   runSafe('ALTER TABLE customer_notifications ADD COLUMN invoice_id INTEGER');
 

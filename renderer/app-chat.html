@@ -39,6 +39,8 @@
   .m.cust{align-self:flex-end}
   .m.exp{border:1.5px solid #f26b3a;background:#fff7f4}
   .m small{display:block;font-size:10px;opacity:.6;margin-top:4px}
+  .m small.readmark{opacity:.95;color:#7BD88F;font-weight:700;margin-top:2px}
+  .m small.sentmark{opacity:.45;margin-top:2px}
   .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid #ececec;background:#fff}
   .ac-send input{flex:1;padding:10px 16px;border:1px solid #ececec;border-radius:999px;background:#f6f6f6;font-size:13.5px;outline:none}
   .ac-send input:focus{background:#fff;border-color:#111}
@@ -160,9 +162,18 @@ async function openT(id, name, phone) {
   const r = await window.db.appChatMessages(id);
   const m = (r && r.success && r.data) || [];
   const box = document.getElementById('msgs');
-  box.innerHTML = (m.map(x => {
+  // Only the shop's own messages carry a read mark: the customer opened them.
+  // Nothing here shows whether the shop read the customer's messages, because
+  // that is never recorded at all.
+  const lastShopRead = m.map(x => x.from_shop && x.read_at).lastIndexOf(true);
+  box.innerHTML = (m.map((x, i) => {
     const isExp = !x.from_shop && /إكسبريس|اكسبريس|مستعجل|express/i.test(x.body || '');
-    return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}">${esc(x.body)}<small>${esc(x.created_at || '')}</small></div>`;
+    const mark = x.from_shop
+      ? (x.read_at
+        ? `<small class="readmark">اتقرأت${i === lastShopRead && String(x.read_at).length > 10 ? ' · ' + esc(String(x.read_at).slice(11, 16)) : ''}</small>`
+        : '<small class="sentmark">اتبعتت</small>')
+      : '';
+    return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}">${esc(x.body)}<small>${esc(x.created_at || '')}</small>${mark}</div>`;
   }).join('') || '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة للعميل بالأسفل.</div>') + await threadActions(phone, name);
   box.scrollTop = box.scrollHeight;
   renderSidebar();
@@ -253,7 +264,8 @@ document.getElementById('txt').addEventListener('keydown', e => { if (e.key === 
 
 if (window.db && typeof window.db.onAppChatMessage === 'function') {
   window.db.onAppChatMessage((msg) => {
-    if (typeof playWhatsAppChime === 'function') playWhatsAppChime();
+    // A read mark is not a new message: redraw, but do not chime at the shop.
+    if (typeof playWhatsAppChime === 'function' && msg && msg.body) playWhatsAppChime();
     loadList();
     if (cur && msg && Number(msg.customer_id) === Number(cur)) {
       openT(cur, curName, curPhone);

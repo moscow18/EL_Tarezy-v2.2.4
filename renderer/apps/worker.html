@@ -408,6 +408,9 @@ function startStream(){
   const bump=()=>{ if(view==='tasks') tasks().catch(()=>{}); };
   stream.addEventListener('invoice',bump);
   stream.addEventListener('scan',bump);
+  // Reconnected after a drop on the shop's Wi-Fi: read the list again, do not
+  // keep showing what was there before the connection went.
+  stream.onopen=()=>{ if(T&&view==='tasks') tasks().catch(()=>{}); };
   // The list is read from the shop's database every time, so a phone that comes
   // back to the front shows the truth: an invoice the shop moved to another
   // tailor is gone from it, one moved to this tailor is already there.

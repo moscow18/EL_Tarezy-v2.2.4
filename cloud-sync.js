@@ -516,6 +516,9 @@ class CloudSync {
         try { ws.send(JSON.stringify({ topic: 'phoenix', event: 'heartbeat', payload: {}, ref: String(++ref) })); } catch (e) {}
       }, 25000);
       if (this.heartbeat.unref) this.heartbeat.unref();
+      // A socket that just came back may have missed changes: pull once, now, so
+      // the screens are never silently stale after a drop.
+      this.kick(300);
     });
     ws.on('message', (raw) => {
       let msg; try { msg = JSON.parse(String(raw)); } catch (e) { return; }

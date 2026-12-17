@@ -312,14 +312,25 @@ function ensureQrToken(db, invoiceId) {
   throw new Error('تعذر توليد كود QR');
 }
 
-// Scan: moves the order to "waiting for pickup". Returns invoice + customer to notify, or null.
-const READY_STATUS = 'جاهز للاستلام';
-// One QR, two scans. The first scan while the piece is still in the workshop
-// starts the clock on the machine and tells the customer nothing. The second
-// scan is what makes it ready for pickup, and that is the one message the
-// customer gets. A third scan changes nothing and never re-notifies.
+// Scan: the three rungs of one order. The label is printed when the order is
+// received, the first scan puts it on the machine, the second makes it wait for
+// the customer, and a third scan changes nothing.
+const RECEIVED_STATUS = 'استلام الطلب';
 const IN_PROGRESS_STATUS = 'تحت الشغل';
+const READY_STATUS = 'في انتظار الاستلام';
 const DELIVERED_STATUS = 'تم التسليم';
+
+// A piece is out of the workshop when it waits for the customer, whatever word
+// the shop used for it. Kept loose on purpose: «جاهز للاستلام» is what older
+// invoices carry, and a third scan must not restart the clock on them.
+function isWaitingForPickup(status) {
+  const s = String(status || '').trim();
+  return s === READY_STATUS || /جاهز/.test(s) || /انتظار الاستلام/.test(s);
+}
+function isFinished(status) {
+  const s = String(status || '').trim();
+  return s === DELIVERED_STATUS || /تسليم|مرتجع|ملغ/.test(s);
+}
 
 function scanInvoice(db, qrToken, opts = {}) {
   const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, i.work_started_at, i.ready_at,
@@ -330,26 +341,22 @@ function scanInvoice(db, qrToken, opts = {}) {
   const status = String(inv.status || '').trim();
   const tailorId = opts.tailorId ? Number(opts.tailorId) : null;
 
-  // Already out of his hands: ready, handed over, returned or cancelled.
-  // Nothing to do, and nothing to tell the customer a second time. Matched
-  // loosely on purpose: a status written as جاهزة or في انتظار الاستلام is
-  // still a finished piece, and must not restart the clock.
-  const isReady = status === READY_STATUS || /جاهز/.test(status);
-  const isDone = status === DELIVERED_STATUS || /تسليم|مرتجع|ملغ/.test(status);
-  if (isReady || isDone) {
+  // Already out of his hands: waiting for the customer, handed over, returned or
+  // cancelled. Nothing to do, and nothing to tell the customer a second time.
+  if (isWaitingForPickup(status) || isFinished(status)) {
     return { ...inv, action: 'none', alreadyReady: true, status };
   }
 
-  // First scan: he started the piece. Timestamp it, remember who, stay where
-  // the invoice already is, and say nothing to the customer.
+  // First scan: the piece is on the machine now. It leaves «استلام الطلب» and
+  // becomes work in progress, and the customer is told nothing yet.
   if (!inv.work_started_at) {
-    db.prepare("UPDATE invoices SET work_started_at = datetime('now'), work_started_by = ? WHERE id = ?")
-      .run(tailorId, inv.id);
-    try { require('./sync-cloud').markWorkIfNeeded(db, inv.id, status || IN_PROGRESS_STATUS); } catch (e) {}
-    return { ...inv, action: 'started', status: status || IN_PROGRESS_STATUS, work_started_by: tailorId };
+    db.prepare("UPDATE invoices SET status = ?, work_started_at = datetime('now'), work_started_by = ? WHERE id = ?")
+      .run(IN_PROGRESS_STATUS, tailorId, inv.id);
+    try { require('./sync-cloud').markWorkIfNeeded(db, inv.id, IN_PROGRESS_STATUS); } catch (e) {}
+    return { ...inv, action: 'started', status: IN_PROGRESS_STATUS, work_started_by: tailorId };
   }
 
-  // Second scan: finished. Ready for pickup, and the customer hears about it.
+  // Second scan: finished on the machine, waiting for the customer to collect.
   db.prepare("UPDATE invoices SET status=?, ready_at=datetime('now') WHERE id=?").run(READY_STATUS, inv.id);
   try { require('./sync-cloud').markReadyIfNeeded(db, inv.id, READY_STATUS); } catch (e) {}
   return { ...inv, action: 'ready', status: READY_STATUS };
@@ -363,8 +370,8 @@ function undoScan(db, invoiceId) {
   const inv = db.prepare('SELECT id, invoice_number, status, work_started_at FROM invoices WHERE id = ?').get(Number(invoiceId));
   if (!inv) return null;
   const status = String(inv.status || '').trim();
-  if (status === DELIVERED_STATUS || /تسليم|مرتجع|ملغ/.test(status)) return { ...inv, action: 'locked', status };
-  if (status === READY_STATUS || /جاهز/.test(status)) {
+  if (isFinished(status)) return { ...inv, action: 'locked', status };
+  if (isWaitingForPickup(status)) {
     db.prepare('UPDATE invoices SET status = ?, ready_at = NULL WHERE id = ?').run(IN_PROGRESS_STATUS, inv.id);
     return { ...inv, action: 'undone-ready', status: IN_PROGRESS_STATUS };
   }
@@ -387,8 +394,8 @@ function createCraftsmanInvoice(db, tailorId, customerId, items, notes, opts = {
     const n = db.prepare("SELECT COUNT(*) c FROM invoices").get().c + 1;
     const num = 'ART-' + new Date().getFullYear() + '-' + String(n).padStart(4, '0') + '-' + crypto.randomInt(100, 999);
     const r = db.prepare(`INSERT INTO invoices (invoice_number, customer_id, tailor_id, invoice_date, payment_method,
-      treasury_type, subtotal, net_total, amount_paid, remaining, notes, pickup_at, express_percent, is_held, source, needs_pricing)
-      VALUES (?,?,?,date('now','localtime'),'نقدي','الخزينة',0,0,0,0,?,?,?,1,'craftsman',1)`).run(num, customerId, tailorId, notes || null, pickupAt, expressPct);
+      treasury_type, subtotal, net_total, amount_paid, remaining, notes, pickup_at, express_percent, is_held, source, needs_pricing, status)
+      VALUES (?,?,?,date('now','localtime'),'نقدي','الخزينة',0,0,0,0,?,?,?,1,'craftsman',1,?)`).run(num, customerId, tailorId, notes || null, pickupAt, expressPct, RECEIVED_STATUS);
     const st = db.prepare(`INSERT INTO invoice_items (invoice_id, service_id, category_name, service_name, sell_price, quantity, item_discount, total)
       VALUES (?,?,?,?,0,?,0,0)`);
     for (const it of items) st.run(r.lastInsertRowid, it.service_id || null, it.category_name || '', String(it.service_name || '').slice(0, 120), Math.max(1, Number(it.quantity) || 1));
@@ -488,5 +495,5 @@ module.exports = {
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger, ladderFor,
   allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,
   grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
-  ensureQrToken, scanInvoice, undoScan, notifyStarted, READY_STATUS, IN_PROGRESS_STATUS
+  ensureQrToken, scanInvoice, undoScan, notifyStarted, READY_STATUS, IN_PROGRESS_STATUS, RECEIVED_STATUS
 };

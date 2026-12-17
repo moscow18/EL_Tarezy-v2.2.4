@@ -169,7 +169,7 @@
   // timestamp field) and both screens follow: the card shows the short label,
   // the detail screen shows what happens in it.
   var STAGES = [
-    { key: 'new',   short: 'جديدة',      label: 'استلمنا الطلب', hint: 'سجّلنا الطلب ووزّعناه على الترزي', field: 'invoice_date' },
+    { key: 'new',   short: 'استلام',      label: 'استلام الطلب',   hint: 'استلمنا طلبك وسجّلناه باسمك',      field: 'invoice_date' },
     { key: 'work',  short: 'تحت الشغل',  label: 'تحت الشغل',     hint: 'الترزي شغال على القطع',            field: 'work_at' },
     { key: 'ready', short: 'جاهز',       label: 'جاهز للاستلام', hint: 'الطلب جاهز، تقدر تستلمه من المحل', field: 'ready_at' },
     { key: 'done',  short: 'تم التسليم', label: 'تم التسليم',    hint: 'استلمت الطلب. شكرًا ليك',          field: 'delivered_at' }

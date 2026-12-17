@@ -54,11 +54,11 @@ server.listen(0, async () => {
     assert.strictEqual(scanned.j.notified, true, 'the first scan must tell the customer work started');
     const ready = await call('POST', '/api/tailor/scan', { qr: row.qr_token, customer_id: cust }, tk);
     assert.strictEqual(ready.j.action, 'ready');
-    assert.strictEqual(ready.j.status, 'جاهز للاستلام');
+    assert.strictEqual(ready.j.status, 'في انتظار الاستلام');
     assert.strictEqual(ready.j.notified, true, 'the second scan must say it is ready');
     // A third scan changes nothing and never re-notifies.
     const sc = await call('POST', '/api/tailor/scan', { qr: row.qr_token }, tk);
-    assert.strictEqual(sc.j.action, 'none'); assert.strictEqual(sc.j.status, 'جاهز للاستلام'); assert.strictEqual(sc.j.notified, false);
+    assert.strictEqual(sc.j.action, 'none'); assert.strictEqual(sc.j.status, 'في انتظار الاستلام'); assert.strictEqual(sc.j.notified, false);
     const notes = await call('POST', '/api/customer/notifications', {}, su.j.token); assert.strictEqual(notes.j.length, 2);
     const ords = await call('GET', '/api/customer/orders', null, su.j.token); assert.strictEqual(ords.j.length, 1); assert.ok(ords.j[0].tailor_name);
     // revoke: immediate lockout

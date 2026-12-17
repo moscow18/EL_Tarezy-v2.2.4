@@ -257,7 +257,7 @@ function createHandler(db, opts = {}) {
         if (p === '/api/customer/orders') {
           return send(res, 200, db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.status, i.ready_at, i.net_total, i.remaining,
               COALESCE(i.express_percent, 0) AS express_percent, e.name AS tailor_name
-            FROM invoices i LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.customer_id=? AND (COALESCE(i.is_held,0)=0 OR i.status='جاهز للاستلام') ORDER BY i.id DESC LIMIT 50`).all(c.id));
+            FROM invoices i LEFT JOIN employees e ON e.id=i.tailor_id WHERE i.customer_id=? AND (COALESCE(i.is_held,0)=0 OR i.status IN ('في انتظار الاستلام','جاهز للاستلام')) ORDER BY i.id DESC LIMIT 50`).all(c.id));
         }
         if (p === '/api/customer/qr') {
           const q = db.prepare('SELECT qr_token FROM invoices WHERE id=? AND customer_id=?').get(Number(url.searchParams.get('invoice')), c.id);

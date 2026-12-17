@@ -347,6 +347,13 @@ function migrateSchema() {
       run: () => {
         require('./sync-cloud').migrate(db, runSafe);
       }
+    },
+    {
+      // v23: load the shop's exact 29 categories & 301 services catalog once.
+      version: 23,
+      run: () => {
+        require('./catalog-data').applyShopCatalog(db, { replaceExisting: true });
+      }
     }
   ];
 

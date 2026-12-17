@@ -153,15 +153,16 @@ const catsOf=()=>[...new Set(catalog.map(s=>s.category_name||'عام'))];
 
 const CAT_IMG=[
  [/بدل|سوت|suit/i,'cat-suit.jpg'],
+ [/فست/i,'cat-suit.jpg'],
  [/قميص|قمصان|shirt/i,'cat-shirt.jpg'],
- [/بنطلون|بناطيل|جينز|trousers|pants/i,'cat-trousers.jpg'],
- [/جاكيت|بليزر|jacket|blazer/i,'cat-jacket.jpg'],
+ [/بنطلون|بناطيل|جينز|شورت|trousers|pants/i,'cat-trousers.jpg'],
+ [/جاكيت|جاكت|بليزر|هودي|بلوفر|jacket|blazer/i,'cat-jacket.jpg'],
  [/جلاب|عباي|إسدال|اسدال|galab/i,'cat-galabeya.jpg'],
- [/تيشرت|تيشيرت|تى ?شيرت|t-?shirt/i,'cat-tshirt.jpg'],
+ [/تيشرت|تيشيرت|تى ?شيرت|مايو|t-?shirt/i,'cat-tshirt.jpg'],
  [/بلوز|تونيك|blouse/i,'cat-blouse.jpg'],
- [/فستان|سواريه|دريس|dress/i,'cat-dress.jpg'],
- [/تقصير|تعديل|ثني|shorten/i,'cat-shorten.jpg'],
- [/سوست|سست|زرار|أزرار|zipper/i,'cat-zipper.jpg'],
+ [/فستان|سواري|جامب|جيب|دريس|dress/i,'cat-dress.jpg'],
+ [/تقصير|تعديل|ثني|اوفر|shorten/i,'cat-shorten.jpg'],
+ [/سوست|سست|زرار|أزرار|كباسين|جرار|zipper/i,'cat-zipper.jpg'],
  [/كي|تنظيف|دراي|غسيل|iron|clean/i,'cat-iron.jpg']
 ];
 function catImg(name){for(const [re,f] of CAT_IMG){if(re.test(String(name||'')))return f}return ''}

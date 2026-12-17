@@ -696,15 +696,15 @@ function onRedeemChange() {
 
 // ─── Visual Studio Product & Category Image Matching ──────────────────────────
 const POS_IMG_RULES = [
-  [/تقصير|تعديل طول|ثني|رجل|كم|shorten|hem/i, 'cat-shorten.jpg'],
-  [/سوست|سست|زرار|أزرار|ازرار|كباسين|عراوي|zipper|button/i, 'cat-zipper.jpg'],
-  [/بلوز|blouse|تونيك|توب/i, 'cat-blouse.jpg'],
-  [/فستان|سواريه|دريس|تنور|جيب|dress|skirt/i, 'cat-dress.jpg'],
+  [/تقصير|تعديل طول|ثني|رجل|كم|اوفر|برم|shorten|hem/i, 'cat-shorten.jpg'],
+  [/سوست|سست|زرار|أزرار|ازرار|كباسين|كبسول|جرار|بادج|عراوي|zipper|button/i, 'cat-zipper.jpg'],
+  [/بلوز|شميز|blouse|تونيك|توب/i, 'cat-blouse.jpg'],
+  [/فستان|سواري|جامب|جامت|دريس|تنور|جيب|dress|skirt/i, 'cat-dress.jpg'],
   [/جلاب|عباي|إسدال|اسدال|طرح|galab|abaya/i, 'cat-galabeya.jpg'],
   [/بنطلون|بناطيل|جينز|شورت|trousers|pants|jeans/i, 'cat-trousers.jpg'],
-  [/بدل|سوت|suit/i, 'cat-suit.jpg'],
-  [/جاكيت|بليزر|معطف|بالطو|jacket|blazer|coat/i, 'cat-jacket.jpg'],
-  [/تيشرت|تيشيرت|تى ?شيرت|بولو|t-?shirt|polo/i, 'cat-tshirt.jpg'],
+  [/بدل|فست|سوت|suit/i, 'cat-suit.jpg'],
+  [/جاكيت|جاكت|بليزر|هودي|بلوفر|معطف|بالطو|jacket|blazer|coat/i, 'cat-jacket.jpg'],
+  [/تيشرت|تيشيرت|تى ?شيرت|مايو|بولو|t-?shirt|polo/i, 'cat-tshirt.jpg'],
   [/قميص|قمصان|shirt/i, 'cat-shirt.jpg'],
   [/كي|مكوا|بخار|تنظيف|دراي|غسيل|iron|clean|wash|steam/i, 'cat-iron.jpg'],
 ];

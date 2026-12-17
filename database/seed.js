@@ -63,9 +63,16 @@ function seedData(db) {
     `).run();
   }
 
-  // ─── NOTE ────────────────────────────────────────────────────────────────────
-  // No demo categories, services, or expense types are seeded.
-  // The client adds their own data from scratch.
+  // ─── Shop Services & Categories Catalog (29 categories, 301 services) ────────
+  const svcCount = db.prepare('SELECT COUNT(*) as cnt FROM services').get();
+  if (svcCount.cnt === 0) {
+    try {
+      const { applyShopCatalog } = require('./catalog-data');
+      applyShopCatalog(db, { replaceExisting: false });
+    } catch (e) {
+      console.error('[Seed] Failed to seed shop catalog:', e.message);
+    }
+  }
 }
 
 module.exports = { seedData };

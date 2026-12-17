@@ -365,7 +365,12 @@ async function scanDone(raw){
       : r.action==='ready'
         ? 'العميل وصله إشعار إن الطلب جاهز للاستلام.'
         : 'الفاتورة دي اتسلمت خلاص، مفيش حاجة تتعمل.';
-    const when = (t)=>t?esc(String(t).replace('T',' ').slice(0,16)):'';
+    const when = (t)=>{ if(!t) return ''; const s=String(t).trim();
+      // The shop writes UTC; the craftsman reads Cairo.
+      const iso = s.replace(' ','T') + (/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? '' : 'Z');
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return esc(s.slice(0,16));
+      return esc(new Intl.DateTimeFormat('ar-EG-u-nu-latn',{timeZone:'Africa/Cairo',day:'2-digit',month:'2-digit',hour:'2-digit',minute:'2-digit',hour12:true}).format(d)); };
     app.innerHTML=`<h1>نتيجة السكان</h1><div class="card">
       <h2>${head}</h2>
       <div class="row"><span class="mute">الفاتورة</span><b>${esc(r.invoice_number)}</b></div>

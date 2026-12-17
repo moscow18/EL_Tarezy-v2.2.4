@@ -52,6 +52,23 @@ function migrate(db, runSafe) {
   // to match.
   try { db.prepare("UPDATE invoices SET status='في انتظار الاستلام' WHERE status='جاهز للاستلام'").run(); } catch (e) {}
 
+  // v2.3.48: a counter invoice is «استلام الطلب» until the craftsman scans it.
+  // The column default had been «تحت الشغل», so a freshly written invoice was
+  // already past the first rung and the craftsman's first scan had no step to
+  // take: the status stood still in the shop and in the customer app. Invoices
+  // nobody has scanned yet, and that are still live, go back to the first rung
+  // once; after that the scan moves them.
+  try {
+    const stamped = db.prepare('SELECT 1 FROM schema_migrations WHERE version = 23048').get();
+    if (!stamped) {
+      db.prepare(`UPDATE invoices SET status = 'استلام الطلب'
+        WHERE status = 'تحت الشغل' AND work_started_at IS NULL AND ready_at IS NULL
+          AND delivered_at IS NULL AND coalesce(is_returned,0) = 0 AND coalesce(is_held,0) = 0
+          AND invoice_date >= date('now','localtime','-7 days')`).run();
+      db.prepare('INSERT OR IGNORE INTO schema_migrations (version) VALUES (23048)').run();
+    }
+  } catch (e) {}
+
   db.exec(`
     CREATE TABLE IF NOT EXISTS app_sessions (
       token TEXT PRIMARY KEY,

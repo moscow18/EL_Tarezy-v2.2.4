@@ -198,9 +198,18 @@ async function openT(id, name, phone) {
   const lastShopRead = m.map(x => x.from_shop && x.read_at).lastIndexOf(true);
   box.innerHTML = (m.map((x, i) => {
     const isExp = !x.from_shop && /إكسبريس|اكسبريس|مستعجل|express/i.test(x.body || '');
+    // The read mark comes from the cloud in UTC; the shop reads Cairo time.
+    const cairoTime = (v) => {
+      const s = String(v || '').trim();
+      if (!s) return '';
+      const iso = s.replace(' ', 'T') + (/(Z|[+-]\d{2}:?\d{2})$/.test(s) ? '' : 'Z');
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return s.slice(11, 16);
+      return new Intl.DateTimeFormat('ar-EG-u-nu-latn', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: true }).format(d);
+    };
     const mark = x.from_shop
       ? (x.read_at
-        ? `<small class="readmark">اتقرأت${i === lastShopRead && String(x.read_at).length > 10 ? ' · ' + esc(String(x.read_at).slice(11, 16)) : ''}</small>`
+        ? `<small class="readmark">اتقرأت${i === lastShopRead && String(x.read_at).length > 10 ? ' · ' + esc(cairoTime(x.read_at)) : ''}</small>`
         : '<small class="sentmark">اتبعتت</small>')
       : '';
     const kind = x.kind || 'text';

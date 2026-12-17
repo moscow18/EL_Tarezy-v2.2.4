@@ -137,29 +137,61 @@
   }
 
   var MONTHS = ['يناير','فبراير','مارس','أبريل','مايو','يونيو','يوليو','أغسطس','سبتمبر','أكتوبر','نوفمبر','ديسمبر'];
-  // يوم الشات: النهاردة / إمبارح / التاريخ
+  // يوم الشات: النهاردة / إمبارح / التاريخ — counted in Cairo days, the same
+  // days the rest of the app prints.
   function dayLabel(day) {
-    var today = new Date(); var t = today.toISOString().slice(0, 10);
-    var y = new Date(today.getTime() - 86400000).toISOString().slice(0, 10);
-    if (day === t) return 'النهاردة';
-    if (day === y) return 'إمبارح';
+    var today = cairoParts(new Date().toISOString());
+    var t = today ? today.key : new Date().toISOString().slice(0, 10);
+    var yParts = cairoParts(new Date(Date.now() - 86400000).toISOString());
+    var y = yParts ? yParts.key : '';
+    var dk = cairoParts(day);
+    var d = dk ? dk.key : String(day || '').slice(0, 10);
+    if (d === t) return 'النهاردة';
+    if (d === y) return 'إمبارح';
     return fmtDate(day);
+  }
+  // Every time the customer app shows comes from the cloud as UTC. It used to be
+  // printed raw, so a receipt stamped 20:20 UTC read 8:20 م in Cairo instead of
+  // 10:20 م, and anything after midnight showed the day before. One converter,
+  // used by every screen: the shop's day is Cairo's day.
+  var CAIRO = new Intl.DateTimeFormat('en-GB', {
+    timeZone: 'Africa/Cairo', year: 'numeric', month: '2-digit', day: '2-digit',
+    hour: '2-digit', minute: '2-digit', hour12: false
+  });
+  function cairoParts(v) {
+    if (!v) return null;
+    var s = String(v).trim();
+    // A bare date is already the shop's own day; converting it would move it.
+    if (!/[T ]\d{1,2}:\d{2}/.test(s)) {
+      var p = s.slice(0, 10).split('-');
+      if (p.length !== 3) return null;
+      return { d: Number(p[2]), mo: Number(p[1]), h: null, mi: null, key: s.slice(0, 10) };
+    }
+    var iso = s.replace(' ', 'T');
+    if (!/(Z|[+-]\d{2}:?\d{2})$/.test(iso)) iso += 'Z'; // the shop writes UTC without a zone
+    var d = new Date(iso);
+    if (isNaN(d.getTime())) return null;
+    var out = {};
+    CAIRO.formatToParts(d).forEach(function (x) { if (x.type !== 'literal') out[x.type] = x.value; });
+    var day = Number(out.day), mo = Number(out.month), h = Number(out.hour) % 24;
+    return {
+      d: day, mo: mo, h: h, mi: Number(out.minute),
+      key: out.year + '-' + out.month + '-' + out.day
+    };
   }
   function fmtDate(v) {
     if (!v) return '';
-    var parts = String(v).slice(0, 10).split('-');
-    if (parts.length !== 3) return String(v);
-    return Number(parts[2]) + ' ' + MONTHS[Number(parts[1]) - 1];
+    var c = cairoParts(v);
+    if (!c) return String(v);
+    return c.d + ' ' + MONTHS[c.mo - 1];
   }
   function fmtWhen(v) {
-    if (!v) return '';
-    var raw = String(v).replace('T', ' ');
-    var date = fmtDate(raw);
-    var hm = raw.slice(11, 16);
-    if (!hm) return date;
-    var h = Number(hm.slice(0, 2)), m = hm.slice(3, 5);
-    var h12 = h % 12 || 12;
-    return date + ' · ' + h12 + ':' + m + ' ' + (h >= 12 ? 'م' : 'ص');
+    var c = cairoParts(v);
+    if (!c) return '';
+    var date = c.d + ' ' + MONTHS[c.mo - 1];
+    if (c.h === null) return date;
+    var h12 = c.h % 12 || 12;
+    return date + ' · ' + h12 + ':' + (c.mi < 10 ? '0' : '') + c.mi + ' ' + (c.h >= 12 ? 'م' : 'ص');
   }
   function fmtMoney(v) {
     var n = Math.round(Number(v || 0) * 100) / 100;

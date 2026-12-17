@@ -1358,8 +1358,8 @@ function setupIpcHandlers(ipcMain, app) {
           INSERT INTO invoices (invoice_number, customer_id, employee_id, tailor_id, invoice_date,
             payment_method, invoice_type, treasury_type, subtotal, discount_percent,
             discount_amount, net_total, amount_paid, remaining, notes, pickup_at,
-            express_percent, express_amount, shift_id)
-          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+            express_percent, express_amount, shift_id, status)
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         `);
         const invInfo = invStmt.run(
           invNum,
@@ -1380,7 +1380,11 @@ function setupIpcHandlers(ipcMain, app) {
           invoiceData.pickup_at || null,
           invoiceData.express_percent || 0,
           invoiceData.express_amount || 0,
-          currentSession.shiftId || invoiceData.shift_id || null
+          currentSession.shiftId || invoiceData.shift_id || null,
+          // The first rung of the ladder: received, not yet on the machine. The
+          // craftsman's first scan is what puts it under work, and it is the
+          // step the shop and the customer app both see happen.
+          invoiceData.status || require('./redesign-v14').RECEIVED_STATUS
         );
         const invoiceId = invInfo.lastInsertRowid;
         const v14 = require('./redesign-v14');

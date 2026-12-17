@@ -1,7 +1,7 @@
 // Offline shell. The page itself is fetched from the network first, and every
 // asset URL carries the build version, so a cached asset can never be paired
 // with markup from a different build. Data calls are never cached.
-var VERSION = '45';
+var VERSION = '46';
 var CACHE = 'eltarzy-shell-v' + VERSION;
 var SHELL = ['./', './index.html',
   './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './realtime.js?v=' + VERSION, './config.js?v=' + VERSION,
@@ -41,15 +41,17 @@ self.addEventListener('fetch', function (e) {
   }
 
   e.respondWith(
-    caches.match(req).then(function (hit) {
-      return hit || fetch(req).then(function (res) {
-        if (res && res.ok) {
-          var copy = res.clone();
-          caches.open(CACHE).then(function (c) { c.put(req, copy); });
-        }
-        return res;
-      });
-    })
+    // Network first, cache as the fallback. A cached asset used to win forever,
+    // so a phone kept running the build it had first installed whenever a
+    // release forgot to bump the version above: the customer app on his phone
+    // was showing a day-old screen while the deploy was already live.
+    fetch(req).then(function (res) {
+      if (res && res.ok) {
+        var copy = res.clone();
+        caches.open(CACHE).then(function (c) { c.put(req, copy); });
+      }
+      return res;
+    }).catch(function () { return caches.match(req); })
   );
 });
 

@@ -310,10 +310,13 @@ function applyShopCatalog(db, opts = {}) {
   const replaceExisting = !!opts.replaceExisting;
   const tx = db.transaction(() => {
     if (replaceExisting) {
-      // Detach historical rows cleanly so foreign keys never block catalog replacement;
-      // invoice_items & purchase_items already store category_name/service_name text.
-      try { db.prepare('UPDATE invoice_items SET service_id = NULL WHERE service_id IS NOT NULL').run(); } catch (e) {}
-      try { db.prepare('UPDATE purchase_items SET service_id = NULL WHERE service_id IS NOT NULL').run(); } catch (e) {}
+      // Detach historical rows in ANY table referencing services(id) so foreign keys
+      // stay 100% valid while historical line-item names/prices remain intact.
+      for (const tbl of ['invoice_items', 'purchase_items', 'held_invoice_items', 'return_items']) {
+        try {
+          db.prepare(`UPDATE ${tbl} SET service_id = NULL WHERE service_id IS NOT NULL`).run();
+        } catch (e) {}
+      }
       db.prepare('DELETE FROM services').run();
       db.prepare('DELETE FROM service_categories').run();
     }

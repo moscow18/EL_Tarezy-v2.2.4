@@ -64,14 +64,20 @@ function seedData(db) {
   }
 
   // ─── Shop Services & Categories Catalog (29 categories, 301 services) ────────
-  const svcCount = db.prepare('SELECT COUNT(*) as cnt FROM services').get();
-  if (svcCount.cnt === 0) {
-    try {
+  // Tracked in app_config (not schema_migrations integer version) so existing
+  // databases that already passed higher schema_migrations versions still get
+  // upgraded cleanly ONCE without ever overwriting future user edits.
+  try {
+    db.exec('CREATE TABLE IF NOT EXISTS app_config (key TEXT PRIMARY KEY, value TEXT)');
+    const applied = db.prepare("SELECT value FROM app_config WHERE key = 'catalog_301_v1_applied'").get();
+    if (!applied || applied.value !== '1') {
       const { applyShopCatalog } = require('./catalog-data');
-      applyShopCatalog(db, { replaceExisting: false });
-    } catch (e) {
-      console.error('[Seed] Failed to seed shop catalog:', e.message);
+      applyShopCatalog(db, { replaceExisting: true });
+      db.prepare("INSERT OR REPLACE INTO app_config (key, value) VALUES ('catalog_301_v1_applied', '1')").run();
+      console.log('[Seed] Applied full 29-category / 301-service shop catalog');
     }
+  } catch (e) {
+    console.error('[Seed] Failed to seed shop catalog:', e.message);
   }
 }
 

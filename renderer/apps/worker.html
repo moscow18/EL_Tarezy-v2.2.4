@@ -99,26 +99,26 @@ function drawTasks(){
       <button class="${taskTab==='ready'?'on':''}" onclick="setTaskTab('ready')">جاهز (${readyList.length})</button>
       <button class="${taskTab==='all'?'on':''}" onclick="setTaskTab('all')">الكل (${lastTasks.length})</button>
     </div>
-    <div class="mute" style="margin:-2px 0 6px">مرتبة بالأولوية: فوري +100% ← مستعجل +50% ← أقرب موعد استلام</div>
-    ${shown.map((i,idx)=>{
+    ${shown.map(i=>{
       const pct=Number(i.express_percent||0);
       const exp=!!i.is_express||pct>0;
       const done=isDoneOrder(i)||isReadyOrder(i);
       const urgent=!done&&(exp||isUrgentPickup(i.pickup_at));
-      const prioBadge=!done?`<span class="badge-prio">#${idx+1}</span>`:'';
-      const expTag=pct>=100?'🔥 فوري +100%':(exp?'⚡ مستعجل +50%':'');
-      return `<div class="card${exp&&!done?' express-card':''}" data-id="${i.id}">
-        <div class="row" style="padding:0 0 4px">
-          <div>${prioBadge}<b>${esc(i.invoice_number)}</b>${expTag?` <span class="badge-express">${expTag}</span>`:''}</div>
+      const expTag=pct>=100?'فوري +100%':(exp?'مستعجل +50%':'');
+      const items=(i.items||[]).map(x=>esc(x.service_name)+(x.quantity>1?' ×'+x.quantity:'')).join(' · ');
+      return `<div class="card task${exp&&!done?' express-card':''}" data-id="${i.id}">
+        <div class="task-top">
+          <b class="task-no">${esc(i.invoice_number)}</b>
+          ${expTag?`<span class="badge-express">⚡ ${expTag}</span>`:''}
           <span class="badge-status${isReadyOrder(i)?' ready':''}">${esc(i.status||'قيد التنفيذ')}</span>
         </div>
-        ${i.pickup_at?`<div class="pickup-line${urgent?' urgent':''}"><span>📅 موعد الاستلام</span><span>${esc(fmtPickup(i.pickup_at))}</span></div>`:''}
-        ${(i.customer_name||i.customer_phone)?`<div class="mute" style="margin:2px 0">${esc(i.customer_name||'')}${i.customer_phone?' · '+esc(i.customer_phone):''}</div>`:''}
-        <div style="font-size:12px;font-weight:600;margin:2px 0 4px;color:#222">${(i.items||[]).map(x=>esc(x.service_name)+' ×'+x.quantity).join('، ')}</div>
-        ${i.notes?`<div class="mute" style="color:#444;margin-bottom:4px">📝 ${esc(i.notes)}</div>`:''}
-        <div class="card-actions">
-          <button class="ghost" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
+        ${(i.customer_name||i.customer_phone)?`<div class="task-line">${esc(i.customer_name||'')}${i.customer_phone?(i.customer_name?' · ':'')+esc(i.customer_phone):''}</div>`:''}
+        ${i.pickup_at?`<div class="task-pick${urgent?' urgent':''}"><span>موعد الاستلام</span><b>${esc(fmtPickup(i.pickup_at))}</b></div>`:''}
+        ${items?`<div class="task-items">${items}</div>`:''}
+        ${i.notes?`<div class="task-notes">${esc(i.notes)}</div>`:''}
+        <div class="task-actions">
           ${!done?`<button class="hero-btn" onclick="scan()">سكان QR</button>`:''}
+          <button class="ghost sm" onclick="qr(${i.id},'${esc(i.invoice_number)}','')">QR الفاتورة</button>
         </div>
       </div>`;
     }).join('')||'<div class="card mute" style="text-align:center;padding:18px">لا توجد فواتير في هذا القسم</div>'}
@@ -369,7 +369,13 @@ async function scanDone(raw){
     <button class="ghost" onclick="undoScan('${esc(r.invoice_number)}')">رجوع خطوة</button>
     <button onclick="tasks()">رجوع لشغلي</button>`;
     if(navigator.vibrate)navigator.vibrate(60);
-  }catch(e){app.innerHTML=`<button class="link" onclick="scan()">‹ رجوع للسكان</button><h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div><button class="ghost" onclick="scan()">حاول تاني</button>`;}
+  }catch(e){
+    const moved=/اتحولت/.test(String(e.message||''));
+    app.innerHTML=`<h1>نتيجة السكان</h1><div class="card"><div class="err">${esc(e.message)}</div></div>`+
+      (moved?`<button onclick="tasks()">رجوع لشغلي</button>`
+            :`<button class="ghost" onclick="scan()">حاول تاني</button><button onclick="tasks()">رجوع لشغلي</button>`);
+    if(moved) setTimeout(()=>{tasks().catch(()=>{})},1500);
+  }
 }
 async function undoScan(invoiceNumber){
   try{
@@ -394,6 +400,11 @@ function startStream(){
   const bump=()=>{ if(view==='tasks') tasks().catch(()=>{}); };
   stream.addEventListener('invoice',bump);
   stream.addEventListener('scan',bump);
+  // The list is read from the shop's database every time, so a phone that comes
+  // back to the front shows the truth: an invoice the shop moved to another
+  // tailor is gone from it, one moved to this tailor is already there.
+  document.addEventListener('visibilitychange',()=>{ if(!document.hidden&&T&&view==='tasks') tasks().catch(()=>{}); });
+  addEventListener('focus',()=>{ if(T&&view==='tasks') tasks().catch(()=>{}); });
   stream.onerror=()=>{try{stream.close()}catch(e){}stream=null;setTimeout(startStream,4000)};
 }
 let pendingScan=new URLSearchParams(location.search).get('scan')||localStorage.getItem('pendingScan')||'';

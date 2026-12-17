@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#111111">
+<title>ثبّت التطبيق — الترزي</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="الترزي">
+<link rel="stylesheet" href="fonts/fonts.css?v=45">
+<style>
+  :root {
+    --font: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    --brand: #111111; --accent: #E05252;
+    --bg: #F2F2F7; --card: #FFFFFF; --label: #000000;
+    --label-2: rgba(60,60,67,.6); --label-3: rgba(60,60,67,.3);
+    --separator: rgba(60,60,67,.29); --fill: rgba(120,120,128,.12);
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #000000; --card: #1C1C1E; --label: #FFFFFF;
+      --label-2: rgba(235,235,245,.6); --label-3: rgba(235,235,245,.3);
+      --separator: rgba(84,84,88,.65); --fill: rgba(120,120,128,.36); }
+  }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--label); }
+  body { font-family: var(--font); line-height: 1.45; min-height: 100vh; }
+  [hidden] { display: none !important; }
+  .wrap { max-width: 430px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
+  .head {
+    background: var(--brand); color: #fff;
+    padding: calc(env(safe-area-inset-top) + 26px) 20px 26px;
+  }
+  .head .mark { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
+  .head .mark::after { content: ""; display: block; width: 30px; height: 3px; margin-top: 8px; background: var(--accent); border-radius: 2px; }
+  .head h1 { margin: 18px 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
+  .head p { margin: 8px 0 0; font-size: .9375rem; color: rgba(255,255,255,.66); }
+  .body { padding: 16px; }
+  .card { background: var(--card); border-radius: 12px; padding: 4px 16px; margin-bottom: 12px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--separator); }
+  .step:last-child { border-bottom: 0; }
+  .step-ico {
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 11px;
+    background: var(--fill); color: var(--label);
+    display: flex; align-items: center; justify-content: center;
+  }
+  .step-ico svg { width: 24px; height: 24px; display: block; }
+  .step-body { min-width: 0; }
+  .step-title { font-size: 1rem; font-weight: 700; }
+  .step-hint { margin-top: 4px; font-size: .875rem; color: var(--label-2); }
+  .btn {
+    display: block; width: 100%; min-height: 50px; padding: 14px 16px; margin: 0 0 10px;
+    border: 0; border-radius: 12px; background: var(--brand); color: #fff;
+    font: inherit; font-size: 1rem; font-weight: 700; text-align: center; text-decoration: none;
+  }
+  .btn.secondary { background: var(--card); color: var(--label); border: 1px solid var(--separator); }
+  .note { margin: 12px 4px 0; font-size: .8125rem; color: var(--label-2); line-height: 1.7; }
+  .done { text-align: center; padding: 24px 4px 8px; }
+  .done .tick { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: var(--fill); display: flex; align-items: center; justify-content: center; }
+  .done .tick svg { width: 28px; height: 28px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="head">
+    <div class="mark">الترزي</div>
+    <h1>ثبّت التطبيق على موبايلك</h1>
+    <p>مرة واحدة بس، وبعدها بتفتحه من أيقونة على الشاشة زي أي تطبيق تاني.</p>
+  </div>
+
+  <div class="body">
+    <!-- Already installed: nothing to do, just open it. -->
+    <div id="already" class="card" hidden>
+      <div class="done">
+        <div class="tick"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="m5 12.5 4.5 4.5L19 7"/></svg></div>
+        <div class="step-title">التطبيق متثبت على الشاشة</div>
+        <div class="step-hint">افتحه من الأيقونة اللي اسمها «الترزي».</div>
+      </div>
+    </div>
+
+    <!-- iPhone / iPad: Apple has no install button, so the person does it from Safari. -->
+    <div id="ios" hidden>
+      <div class="card">
+        <div class="step">
+          <div class="step-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3.5v11"/><path d="m8 7 4-3.5L16 7"/><path d="M5.5 12.5H5a1.5 1.5 0 0 0-1.5 1.5v5A1.5 1.5 0 0 0 5 20.5h14a1.5 1.5 0 0 0 1.5-1.5v-5A1.5 1.5 0 0 0 19 12.5h-.5"/></svg></div>
+          <div class="step-body">
+            <div class="step-title">١. دوس زر المشاركة</div>
+            <div class="step-hint">تحت في نص سفاري: المربع اللي طالع منه سهم لفوق. لو مش شايفه، اسحب الشريط تحت لفوق الأول.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/><path d="M12 3v9"/><path d="m8.5 6.5 3.5-3.5 3.5 3.5"/></svg></div>
+          <div class="step-body">
+            <div class="step-title">٢. اختار «إضافة إلى الشاشة الرئيسية»</div>
+            <div class="step-hint">انزل في القايمة لحد ما تلاقيها، واضغط عليها.</div>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><path d="M12 8v8M8 12h8"/></svg></div>
+          <div class="step-body">
+            <div class="step-title">٣. دوس «إضافة»</div>
+            <div class="step-hint">فوق على الشمال. الأيقونة بتنزل على شاشتك، وتفتح التطبيق من غير شريط المتصفح.</div>
+          </div>
+        </div>
+      </div>
+      <a class="btn" href="./">افتح التطبيق</a>
+      <div class="note">لازم تفتح اللينك من سفاري نفسه. لو اللينك فاتح من داخل واتساب أو فيسبوك، دوس «فتح في المتصفح» الأول، وإلا مش هتلاقي زر المشاركة.</div>
+    </div>
+
+    <!-- Android: Chrome can install it for you, so the button does the work. -->
+    <div id="android" hidden>
+      <div id="android-prompt">
+        <button class="btn" id="do-install" type="button">ثبّت التطبيق</button>
+        <div class="note">زرار واحد، وبعدها الأيقونة بتنزل على شاشتك زي أي تطبيق.</div>
+      </div>
+      <div id="android-manual" hidden>
+        <div class="card">
+          <div class="step">
+            <div class="step-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="5" r="1.3"/><circle cx="12" cy="12" r="1.3"/><circle cx="12" cy="19" r="1.3"/></svg></div>
+            <div class="step-body">
+              <div class="step-title">١. دوس النقط التلاتة فوق</div>
+              <div class="step-hint">في كروم، فوق على اليمين.</div>
+            </div>
+          </div>
+          <div class="step">
+            <div class="step-ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="6.5" width="17" height="13" rx="2.5"/><path d="M12 3v9"/><path d="m8.5 6.5 3.5-3.5 3.5 3.5"/></svg></div>
+            <div class="step-body">
+              <div class="step-title">٢. اختار «تثبيت التطبيق»</div>
+              <div class="step-hint">أو «إضافة إلى الشاشة الرئيسية» لو ده اللي مكتوب.</div>
+            </div>
+          </div>
+        </div>
+        <a class="btn" href="./">افتح التطبيق</a>
+      </div>
+    </div>
+
+    <div id="other" hidden>
+      <a class="btn" href="./">افتح التطبيق</a>
+      <div class="note">من قايمة المتصفح اختار «إضافة إلى الشاشة الرئيسية» عشان تنزل أيقونة على موبايلك.</div>
+    </div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var ua = navigator.userAgent || '';
+  var standalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
+  var isIOS = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  var isAndroid = /Android/.test(ua);
+  function show(id) { var el = document.getElementById(id); if (el) el.hidden = false; }
+
+  if (standalone) { show('already'); return; }
+  if (isIOS) { show('ios'); return; }
+  if (isAndroid) { show('android'); }
+  else { show('other'); }
+
+  var deferred = null;
+  window.addEventListener('beforeinstallprompt', function (e) {
+    e.preventDefault();
+    deferred = e;
+    var p = document.getElementById('android-prompt'), m = document.getElementById('android-manual');
+    if (p) p.hidden = false;
+    if (m) m.hidden = true;
+  });
+  // No prompt event means Chrome will not offer the install right now: the
+  // three-dot route always works, so it is what the page shows instead.
+  setTimeout(function () {
+    if (!deferred) {
+      var p = document.getElementById('android-prompt'), m = document.getElementById('android-manual');
+      if (p) p.hidden = true;
+      if (m) m.hidden = false;
+    }
+  }, 1200);
+  var btn = document.getElementById('do-install');
+  if (btn) btn.addEventListener('click', function () {
+    if (!deferred) return;
+    deferred.prompt();
+    deferred.userChoice.then(function () { deferred = null; });
+  });
+})();
+</script>
+</body>
+</html>

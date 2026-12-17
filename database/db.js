@@ -1329,6 +1329,10 @@ function setupIpcHandlers(ipcMain, app) {
       const saveInvoiceTx = db.transaction(() => {
         // V14: every invoice must show its tailor (held invoices may wait for assignment)
         if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
+        // A craftsman invoice resumed in the POS becomes the shop's invoice, so it
+        // must carry the customer the shop names: without him the craftsman has
+        // nobody to hand the clothes back to and the customer app shows nothing.
+        if (invoiceData.from_craftsman_id && !invoiceData.customer_id) throw new Error('اختر عميل الفاتورة');
         if (invoiceData.tailor_id && !db.prepare('SELECT 1 FROM employees WHERE id = ?').get(invoiceData.tailor_id)) throw new Error('الترزي غير موجود');
         // V14: a craftsman held invoice resumed directly in POS becomes the real invoice and keeps its QR
         let inheritedQr = null;
@@ -1820,6 +1824,16 @@ function setupIpcHandlers(ipcMain, app) {
         );
       });
       updateTx();
+
+      // The invoice has to leave one craftsman's phone and appear on the other's
+      // at once. Both phones get the event: the old one refetches and the
+      // invoice is gone from it, the new one refetches and it is there. Without
+      // this, an open app kept showing a copy that no longer belonged to it.
+      try {
+        const api = require('../api-server');
+        api.pushTailor(newTailorId, 'invoice', { invoice_number: invoice.invoice_number, moved: true });
+        if (invoice.tailor_id) api.pushTailor(invoice.tailor_id, 'invoice', { invoice_number: invoice.invoice_number, moved: true, dropped: true });
+      } catch (e) {}
 
       return {
         success: true,

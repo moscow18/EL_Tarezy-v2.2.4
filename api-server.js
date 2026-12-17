@@ -151,7 +151,6 @@ function createHandler(db, opts = {}) {
                 WHEN i.status IN ('جاهز للاستلام','في انتظار الاستلام') THEN 1
                 ELSE 0
               END ASC,
-              CASE WHEN COALESCE(i.express_percent, 0) > 0 THEN 0 ELSE 1 END ASC,
               COALESCE(i.express_percent, 0) DESC,
               CASE WHEN i.pickup_at IS NULL OR TRIM(i.pickup_at) = '' THEN 1 ELSE 0 END ASC,
               i.pickup_at ASC,
@@ -193,8 +192,16 @@ function createHandler(db, opts = {}) {
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {
           // Step 1: verify the invoice/customer match. Nothing changes yet.
-          const inv = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, c.name AS customer_name, c.phone AS customer_phone FROM invoices i
-            LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(tokenFromQr(body.qr), t.id);
+          const scanTok = tokenFromQr(body.qr);
+          const own = db.prepare(`SELECT i.id, i.invoice_number, i.status, i.customer_id, c.name AS customer_name, c.phone AS customer_phone FROM invoices i
+            LEFT JOIN customers c ON c.id=i.customer_id WHERE i.qr_token=? AND i.tailor_id=?`).get(scanTok, t.id);
+          // The shop may have moved this invoice to another tailor after the
+          // label was printed. The old craftsman is told plainly, instead of
+          // scanning work that is no longer his.
+          if (!own && db.prepare('SELECT 1 FROM invoices WHERE qr_token=?').get(scanTok)) {
+            return send(res, 409, { error: 'الفاتورة دي اتحولت لصنايعي تاني — مش هتلاقيها عندك تاني', moved: true });
+          }
+          const inv = own;
           if (!inv) return send(res, 404, { error: 'QR غير مطابق لفاتورة هذا الصنايعي' });
           if (body.customer_id && Number(body.customer_id) !== inv.customer_id) return send(res, 409, { error: 'العميل لا يطابق الفاتورة' });
           // Step 2: one QR, two scans. The first starts the clock on the machine

@@ -12,8 +12,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="الترزي">
-<link rel="stylesheet" href="fonts/fonts.css?v=44">
-<link rel="stylesheet" href="styles.css?v=44">
+<link rel="stylesheet" href="fonts/fonts.css?v=45">
+<link rel="stylesheet" href="styles.css?v=45">
 </head>
 <body>
 <div id="screen-auth" class="screen">
@@ -48,7 +48,6 @@
       </div>
     </div>
     <div class="shophead-sub">متابعة طلباتك وخياطتك</div>
-    <button id="btn-logout" class="shophead-out" type="button">خروج</button>
   </header>
 
   <div id="offline-bar" class="offline" hidden>لا يوجد اتصال - بتشوف آخر بيانات متزامنة</div>
@@ -155,6 +154,32 @@
       <div id="points-empty" class="empty" hidden>لسه مفيش نقاط. أول فاتورة من المحل بتحسبلك نقاط.</div>
       </div>
     </section>
+
+    <section id="view-profile" class="view" hidden>
+      <div class="sectionhead"><h1 class="section-title">حسابي</h1></div>
+
+      <div class="card profile-card">
+        <div class="profile-avatar" id="profile-avatar">?</div>
+        <div class="profile-id">
+          <div class="profile-name" id="profile-name">—</div>
+          <div class="profile-phone" id="profile-phone" dir="ltr">—</div>
+        </div>
+      </div>
+
+      <div class="card profile-stats">
+        <div class="pstat"><span class="pstat-label">النقاط</span><span class="pstat-value" id="profile-points">0</span></div>
+        <div class="pstat"><span class="pstat-label">خصمك الجاي</span><span class="pstat-value" id="profile-discount">—</span></div>
+      </div>
+
+      <div class="card profile-rows">
+        <button class="prow" id="profile-install" type="button">
+          <span>ثبّت التطبيق على الشاشة الرئيسية</span>
+          <svg class="prow-chev" width="8" height="14" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+
+      <button class="logout-btn" id="profile-logout" type="button">خروج</button>
+    </section>
   </main>
 
   <nav class="tabbar" id="tabbar">
@@ -170,11 +195,14 @@
     <button class="tabbar-item" data-view="points" type="button">
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m12 4 2.4 5 5.6.8-4 3.9 1 5.5-5-2.7-5 2.7 1-5.5-4-3.9 5.6-.8z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
       <span>النقاط</span></button>
+    <button class="tabbar-item" data-view="profile" type="button">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8.5" r="3.6" fill="none" stroke="currentColor" stroke-width="1.7"/><path d="M4.5 20c0-3.6 3.4-5.6 7.5-5.6s7.5 2 7.5 5.6" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></svg>
+      <span>حسابي</span></button>
   </nav>
 </div>
 
-<script src="config.js?v=44"></script>
-<script src="realtime.js?v=44"></script>
-<script src="app.js?v=44"></script>
+<script src="config.js?v=45"></script>
+<script src="realtime.js?v=45"></script>
+<script src="app.js?v=45"></script>
 </body>
 </html>

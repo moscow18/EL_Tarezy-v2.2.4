@@ -131,7 +131,7 @@ body {
   background: var(--fill); color: var(--label-2); text-align: center;
   padding: 8px; font-size: var(--text-footnote);
 }
-main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
+main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 
 .hero {
   background: var(--brand); color: var(--on-brand);
@@ -248,13 +248,40 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
 .shophead-me { text-align: left; display: flex; flex-direction: column; gap: 2px; }
 .shophead-name { font-size: var(--text-subhead); font-weight: 600; }
 .shophead-points { font-size: var(--text-caption); color: rgba(255,255,255,.62); font-variant-numeric: tabular-nums; }
-.shophead-out {
-  position: absolute; left: var(--gutter); bottom: 14px;
-  border: 1px solid rgba(255,255,255,.45); background: rgba(255,255,255,.08);
-  color: #fff; border-radius: 999px;
-  font: inherit; font-size: var(--text-footnote); font-weight: 700;
-  padding: 8px 14px; min-height: 36px;
+
+/* ── حسابي ──────────────────────────────────────────────────────────────────
+   خروج lives here now, on the app's own surface, so it takes the theme the
+   phone is in instead of being a white pill on the dark brand band. */
+.profile-card { display: flex; align-items: center; gap: 14px; }
+.profile-avatar {
+  width: 52px; height: 52px; border-radius: 50%; flex: 0 0 auto;
+  display: flex; align-items: center; justify-content: center;
+  background: var(--fill); color: var(--label);
+  font-size: 1.375rem; font-weight: 700; line-height: 1;
 }
+.profile-id { min-width: 0; }
+.profile-name { font-size: var(--text-headline); font-weight: 700; }
+.profile-phone { margin-top: 3px; font-size: var(--text-subhead); color: var(--label-2); font-variant-numeric: tabular-nums; }
+.profile-stats { display: flex; }
+.pstat { flex: 1; display: flex; flex-direction: column; gap: 4px; }
+.pstat + .pstat { border-inline-start: 1px solid var(--separator); padding-inline-start: 16px; }
+.pstat-label { font-size: var(--text-caption); color: var(--label-2); }
+.pstat-value { font-size: var(--text-title2); font-weight: 700; font-variant-numeric: tabular-nums; }
+.profile-rows { padding: 0; overflow: hidden; }
+.prow {
+  display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  width: 100%; min-height: var(--tap); padding: 14px 16px;
+  border: 0; background: none; font: inherit; font-size: var(--text-body); color: var(--label); text-align: start;
+}
+.prow:active { background: var(--fill); }
+.prow-chev { flex: 0 0 auto; color: var(--label-3); transform: scaleX(-1); }
+.logout-btn {
+  width: 100%; min-height: var(--tap); margin: 4px 0 0; padding: 14px 16px;
+  border: 1px solid var(--separator); border-radius: var(--radius);
+  background: var(--card); color: var(--accent);
+  font: inherit; font-size: var(--text-body); font-weight: 600;
+}
+.logout-btn:active { background: var(--fill); }
 
 /* ── section heading ── */
 /* the order that matters right now, in his own colours: dark surface, big
@@ -448,6 +475,7 @@ main { padding: 16px var(--gutter) calc(96px + env(safe-area-inset-bottom)); }
   font-size: 1.75rem; font-weight: 700; color: var(--label-2); letter-spacing: -0.02em;
   transition: transform .18s ease;
 }
+.tile-face svg { width: 42px; height: 42px; display: block; }
 .tile:active .tile-face { transform: scale(.96); }
 .tile-label { margin-top: 8px; font-size: var(--text-caption); color: var(--label-2); text-align: center; line-height: 1.3; }
 .tile:nth-child(1) { animation-delay: .04s } .tile:nth-child(2) { animation-delay: .09s }

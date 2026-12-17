@@ -46,7 +46,14 @@ assert.ok(!/id="cu"/.test(worker), 'the craftsman still has a customer picker');
 
 const api = fs.readFileSync(path.join(ROOT, 'api-server.js'), 'utf8');
 assert.ok(/c\.phone AS customer_phone/.test(api), 'the tailor API does not send the customer number');
+// The shop names the customer when it turns the craftsman's invoice into a real
+// one: it opens it in the POS, types the name in the customer box (which creates
+// the customer if he is new), and saves. Saving without a customer is refused.
 const pos = fs.readFileSync(path.join(ROOT, 'renderer', 'js', 'pos-invoice.js'), 'utf8');
-assert.ok(/craftCust/.test(pos), 'the shop cannot name the customer when pricing');
+assert.ok(/from_craftsman_id: window\._fromCraftsman/.test(pos), 'the shop cannot resume a craftsman invoice in the POS');
+assert.ok(/INSERT INTO customers \(name, phone/.test(pos), 'the shop cannot name a new customer when pricing');
+const dbSrc = fs.readFileSync(path.join(ROOT, 'database', 'db.js'), 'utf8');
+assert.ok(/from_craftsman_id && !invoiceData\.customer_id\) throw new Error\('اختر عميل الفاتورة'\)/.test(dbSrc),
+  'the shop can save a craftsman invoice with nobody named on it');
 
 console.log('craftsman customer ok: he names nobody, the shop names the customer, and he sees it on the invoice');

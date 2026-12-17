@@ -111,12 +111,12 @@
   function signOut() {
     state.token = null;
     store('token', null);
+    state.data = {};
     showAuth();
   }
-  $('btn-logout').addEventListener('click', signOut);
 
   // ── views ───────────────────────────────────────────────────────────────
-  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط' };
+  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط', profile: 'حسابي' };
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (btn) {
     btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
   });
@@ -126,7 +126,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    ['orders', 'notifications', 'chat', 'points', 'detail'].forEach(function (v) {
+    ['orders', 'notifications', 'chat', 'points', 'profile', 'detail'].forEach(function (v) {
       $('view-' + v).hidden = v !== view;
     });
     $('tabbar').hidden = view === 'detail';
@@ -310,17 +310,61 @@
     return o;
   }
 
-  // القطع اللي في الطلب الحالي، كل واحدة مربع باسمها. صور الخدمات الحقيقية
-  // مش موجودة في النظام، فالمربع بيحمل أول حرف بدل صورة مخترعة.
+  // القطع اللي في الطلب الحالي، كل واحدة مربع باسمها. النظام مافيهوش صور
+  // للخدمات، فالمربع بيحمل أيقونة حقيقية للقطعة نفسها، مش أول حرف من اسمها.
+  // كل أيقونة خط واحد بلون النص، فبتطلع مسطحة على الفاتح والغامق.
+  function normName(s) {
+    return String(s || '').toLowerCase()
+      .replace(/[\u064B-\u0652]/g, '')
+      .replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+  }
+  var ICONS = {
+    buttons: '<circle cx="12" cy="12" r="7.4"/><circle cx="10.2" cy="12" r=".95"/><circle cx="13.8" cy="12" r=".95"/>',
+    zipper: '<path d="M12 4v11"/><path d="M9.4 6h1.4M13.2 6h1.4M9.4 9h1.4M13.2 9h1.4M9.4 12h1.4M13.2 12h1.4"/><rect x="10.2" y="15" width="3.6" height="4.4" rx="1"/>',
+    scissors: '<circle cx="7" cy="18" r="2.2"/><circle cx="17" cy="18" r="2.2"/><path d="M8.6 16.4 17 5M15.4 16.4 7 5"/>',
+    takein: '<path d="M4 12h4M16 12h4M12 4v4M12 16v4"/><path d="m9.5 9.5 2.5 2.5-2.5 2.5M14.5 9.5 12 12l2.5 2.5"/>',
+    iron: '<path d="M4 16h16"/><path d="M5 16c0-4.4 3.1-7 7.4-7H19l-1.6 3.4H8.6L7 16"/><path d="M9.6 6.2c.6-.9 1.6-1.4 2.7-1.4"/>',
+    clean: '<path d="M12 4c3 4 5 6.3 5 9a5 5 0 0 1-10 0c0-2.7 2-5 5-9Z"/><path d="M9.4 14.2c.4 1.2 1.3 1.9 2.6 1.9"/>',
+    curtain: '<path d="M4 5h16M7 5v14M17 5v14"/><path d="M7 5c0 4 2.6 5.6 2.6 9.4V19M17 5c0 4-2.6 5.6-2.6 9.4V19"/>',
+    dress: '<path d="M9 4h6l-1 3 4 13H6l4-13-1-3Z"/><path d="M10 11h4"/>',
+    shirt: '<path d="M8.5 4 4.5 6.5 6 10.5l2-1V20h8v-10.5l2 1 1.5-4L15.5 4a3.5 3.5 0 0 1-7 0Z"/>',
+    trousers: '<path d="M7 4h10l1.4 16h-4.2L12 11l-2.2 9H5.6L7 4Z"/><path d="M7 7h10"/>',
+    jacket: '<path d="M9 4 5 6v14h5l2-9 2 9h5V6l-4-2"/><path d="M12 4v5M10.4 9h3.2"/>',
+    needle: '<path d="M19 5 8.5 15.5"/><path d="M8.5 15.5a2.6 2.6 0 1 1-3.6-3.6L7 10"/><circle cx="6.9" cy="13.7" r=".9"/>'
+  };
+  var ICON_RULES = [
+    [/زرار|عراوي|كباسين|كبسون/, 'buttons'],
+    [/سوست|سست|سحاب|zip/, 'zipper'],
+    [/تقصير|ثني|قص|اكمام|شورت/, 'scissors'],
+    [/تضييق|توسيع|فك|تجسيم|خصر|وسط/, 'takein'],
+    [/كي|مكواه|بخار/, 'iron'],
+    [/تنظيف|دراي|غسيل|بقع/, 'clean'],
+    [/ستاره|ستائر/, 'curtain'],
+    [/فستان|سواريه|دريس/, 'dress'],
+    [/قميص|قمصان/, 'shirt'],
+    [/بنطلون|بناطيل|جينز|رجل/, 'trousers'],
+    [/جاكيت|بلوفر|بدله|بليزر|سويت/, 'jacket']
+  ];
+  function iconFor(name) {
+    var n = normName(name);
+    for (var i = 0; i < ICON_RULES.length; i++) {
+      if (ICON_RULES[i][0].test(n)) return ICONS[ICON_RULES[i][1]];
+    }
+    return ICONS.needle;
+  }
+  function svgIcon(paths) {
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" fill="none" stroke="currentColor" ' +
+      'stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">' + paths + '</svg>';
+  }
+
   function renderTiles(o) {
     var wrap = $('orders-tiles-wrap'), box = $('orders-tiles');
     var items = (o && o.items) || [];
     if (!items.length) { wrap.hidden = true; return; }
     box.innerHTML = items.slice(0, 6).map(function (it) {
       var name = String(it.service_name || '');
-      var initial = name.trim().charAt(0);
       var qty = Number(it.quantity) > 1 ? ' × ' + it.quantity : '';
-      return '<div class="tile"><div class="tile-face">' + esc(initial) + '</div>' +
+      return '<div class="tile"><div class="tile-face">' + svgIcon(iconFor(name)) + '</div>' +
         '<div class="tile-label">' + esc(name) + qty + '</div></div>';
     }).join('');
     wrap.hidden = false;
@@ -483,6 +527,7 @@
   }
   function refreshInstallButton() {
     var b = $('install-btn'), hint = $('install-hint');
+    if ($('profile-install')) $('profile-install').hidden = isStandalone();
     if (!b) return;
     if (isStandalone()) { b.hidden = true; if (hint) hint.hidden = true; return; }
     if (deferredInstall) { b.hidden = false; if (hint) hint.hidden = true; return; }
@@ -636,6 +681,23 @@
     }).join('');
   }
 
+  // ── حسابي ─────────────────────────────────────────────────────────────────
+  // The account screen holds the one thing that used to sit in the brand band:
+  // خروج. It is a plain row on the app's own surface, so it follows the theme
+  // the phone is in instead of being painted white on the dark header.
+  function renderProfile(me) {
+    me = me || state.data.me || load('me') || {};
+    var name = String(me.name || '').trim();
+    $('profile-avatar').textContent = name ? name.charAt(0) : '؟';
+    $('profile-name').textContent = name || 'بيك';
+    $('profile-phone').textContent = me.phone || '';
+    $('profile-points').textContent = Number(me.points_balance || 0).toLocaleString('en-US');
+    var ladder = me.ladder;
+    $('profile-discount').textContent = (ladder && Number(ladder.current_percent) > 0)
+      ? ladder.current_percent + '%' : '—';
+    if ($('profile-install')) $('profile-install').hidden = isStandalone();
+  }
+
   function refresh() {
     if (!state.token) return;
     var view = state.view;
@@ -671,6 +733,9 @@
       jobs.push(call('cust_chat_list', {}).then(function (rows) { state.data.chat = rows; store('chat', rows); renderChat(rows); showSkel('chat', false); }));
     } else if (view === 'points') {
       jobs.push(call('cust_points', {}).then(function (p) { state.data.points = p; store('points', p); renderPoints(p); showSkel('points', false); }));
+    } else if (view === 'profile') {
+      renderProfile(state.data.me || load('me'));
+      jobs.push(call('cust_me', {}).then(function (me) { state.data.me = me; store('me', me); renderProfile(me); }));
     } else if (view === 'detail' && state.detailId) {
       // The detail screen has to redraw itself: after دفعت or an express request
       // the customer is still looking at it, and the answer is on that card.
@@ -714,6 +779,13 @@
 
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   if ($('install-btn')) $('install-btn').addEventListener('click', installApp);
+  if ($('profile-logout')) $('profile-logout').addEventListener('click', signOut);
+  if ($('profile-install')) $('profile-install').addEventListener('click', function () {
+    // Android Chrome hands us a real install prompt; everywhere else (iPhone
+    // has none) the install page says what to press, step by step.
+    if (deferredInstall) { installApp(); return; }
+    location.href = 'install.html';
+  });
   function sendChatMessage() {
     var text = $('chat-text').value.trim();
     if (!text) return;

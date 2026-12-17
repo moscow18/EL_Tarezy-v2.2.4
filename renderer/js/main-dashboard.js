@@ -851,6 +851,9 @@ window.electron.onConfirmBackupBeforeQuit(() => {
 loadCurrentUser();
 loadSystemLogo();
 loadStats();
+// The counters follow the cloud: a change from the customer app or another
+// screen lands here without anyone pressing refresh.
+if (window.onCloudChange) window.onCloudChange(function () { loadStats(); });
 updateWhatsAppUnreadBadge();
 setInterval(loadStats, 3000); // Refresh stats every 3 seconds
 setInterval(updateWhatsAppUnreadBadge, 10000); // Refresh unread count every 10 seconds

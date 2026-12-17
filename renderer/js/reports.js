@@ -16,6 +16,18 @@ function statusTagStyle(status) {
   return STATUS_TAG_BASE + (STATUS_TAG_TONE[String(status || '').trim()] || 'background:#F1F2F4;color:#3F3F46;');
 }
 
+// ─── Live ────────────────────────────────────────────────────────────────────
+// Whatever tab is open re-runs itself when the cloud says something changed.
+if (window.onCloudChange) {
+  window.onCloudChange(function () {
+    var on = document.querySelector('.rpt-tab.active');
+    var name = on ? (on.getAttribute('onclick') || '') : '';
+    if (name.indexOf("'sales'") >= 0) loadSalesReport();
+    else if (name.indexOf("'purchases'") >= 0) loadPurchasesReport();
+    else if (name.indexOf("'shifts'") >= 0) loadShiftsReport();
+  });
+}
+
 // ─── Tabs ────────────────────────────────────────────────────────────────────
 function switchTab(tabId, btn) {
   document.querySelectorAll('.rpt-tab').forEach(t => t.classList.remove('active'));

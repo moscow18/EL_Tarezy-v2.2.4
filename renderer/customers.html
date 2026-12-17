@@ -217,6 +217,8 @@ function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function fmt(n){ return Number(n||0).toFixed(2); }
 
 // ─── Customers ─────────────────────────────────────────────────────────────────
+if (window.onCloudChange) window.onCloudChange(function () { try { loadCustomers(); } catch (e) {} });
+
 async function loadCustomers() {
   const res = await window.db.query('SELECT * FROM customers ORDER BY id DESC',[]);
   if(res.success){

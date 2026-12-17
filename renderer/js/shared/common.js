@@ -86,6 +86,29 @@ function goBack() {
   navigate('main-dashboard.html');
 }
 
+// ── live screens ─────────────────────────────────────────────────────────────
+// The main process holds ONE socket for the whole shop. A screen that wants to
+// stay fresh registers here instead of polling, so three open lists still cost
+// the same single connection. This file loads before every page script, so a
+// page can register the moment it starts.
+(function () {
+  if (window.onCloudChange) return;
+  var listeners = [];
+  window.onCloudChange = function (fn) { if (typeof fn === 'function') listeners.push(fn); };
+  window.fireCloudChange = function () { listeners.forEach(function (fn) { try { fn(); } catch (e) {} }); };
+  function hook() {
+    if (window.cloudSync && typeof window.cloudSync.onChange === 'function') {
+      window.cloudSync.onChange(function () { window.fireCloudChange(); });
+      return true;
+    }
+    return false;
+  }
+  if (!hook()) {
+    var tries = 0;
+    var t = setInterval(function () { tries++; if (hook() || tries > 40) clearInterval(t); }, 250);
+  }
+})();
+
 // ── the message sound, chosen by the shop ───────────────────────────────────
 // One setting for the whole system: the chat, the dashboard and anything else
 // that plays a message sound go through playWhatsAppChime, and it plays

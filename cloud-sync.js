@@ -281,7 +281,9 @@ class CloudSync {
         id: m.cloud_id, shop_id: shopId, customer_id: this.customerCloudId(m.customer_id),
         customer_local_id: m.customer_id || null,
         from_shop: !!m.from_shop, body: m.body || '', client_id: m.client_id || m.cloud_id,
-        created_at: toIso(m.created_at)
+        created_at: toIso(m.created_at),
+        kind: m.kind || 'text', media_path: m.media_path || null,
+        media_mime: m.media_mime || null, media_dur: m.media_dur || null
       };
     }
 
@@ -415,11 +417,13 @@ class CloudSync {
     const seen = this.db.prepare('SELECT id FROM app_chat WHERE cloud_id = ? OR (client_id IS NOT NULL AND client_id = ?)').get(row.id, row.client_id || row.id);
     if (seen) return null;
     const info = this.db.prepare(
-      'INSERT OR IGNORE INTO app_chat (cloud_id, customer_id, from_shop, body, client_id, created_at) VALUES (?, ?, ?, ?, ?, ?)'
+      'INSERT OR IGNORE INTO app_chat (cloud_id, customer_id, from_shop, body, client_id, created_at, kind, media_path, media_mime, media_dur) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)'
     ).run(row.id, customer.id, row.from_shop ? 1 : 0, row.body || '', row.client_id || row.id,
-      String(row.created_at || '').replace('T', ' ').slice(0, 19) || null);
+      String(row.created_at || '').replace('T', ' ').slice(0, 19) || null,
+      row.kind || 'text', row.media_path || null, row.media_mime || null, row.media_dur || null);
     if (info.changes > 0 && !row.from_shop) {
-      return { customer_id: customer.id, customer_name: customer.name || 'عميل', body: row.body || '' };
+      return { customer_id: customer.id, customer_name: customer.name || 'عميل',
+        body: row.body || (row.kind === 'image' ? 'صورة' : (row.kind === 'voice' ? 'رسالة صوتية' : '')) };
     }
     return null;
   }

@@ -46,6 +46,16 @@
   .ac-send input:focus{background:#fff;border-color:#111}
   .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 24px;font-weight:700;cursor:pointer;font-size:13.5px}
   .ac-send button:disabled{opacity:.4;cursor:not-allowed}
+  .ac-icon{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid #ececec;background:#f6f6f6;color:#111;
+    display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;line-height:1}
+  .ac-icon:hover{background:#111;color:#fff;border-color:#111}
+  .ac-icon.rec{background:#E05252;border-color:#E05252;color:#fff;animation:pulse 1.2s infinite}
+  @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
+  .m.media{padding:6px}
+  .m img.mimg{display:block;max-width:230px;max-height:290px;border-radius:12px;cursor:pointer;background:#eee}
+  .m audio.maud{display:block;width:230px;height:38px}
+  .m .vdur{font-size:11px;opacity:.7;margin-inline-start:6px}
+  .m img.mimg.loading{min-width:120px;min-height:80px}
   .empty{padding:40px 20px;text-align:center;color:#9a9a9a;font-size:13px;line-height:1.8}
   .pay-strip{margin-top:10px;background:#fff;border:1px solid #ececec;border-radius:12px;padding:10px}
   .pay-title{font-weight:800;font-size:13px;margin-bottom:6px}
@@ -80,8 +90,11 @@
     </div>
     <div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة لفتح المحادثة<br>أو ابحث عن أي عميل لبدء رسالة جديدة مباشرة إلى تطبيقه</div></div>
     <div class="ac-send">
+      <button class="ac-icon" id="photoBtn" title="ابعت صورة" onclick="pickPhoto()" disabled>📷</button>
+      <button class="ac-icon" id="micBtn" title="سجّل صوت" onclick="toggleRec()" disabled>🎙</button>
       <input id="txt" placeholder="اكتب ردك للعميل..." disabled />
       <button id="sendBtn" onclick="send()" disabled>إرسال</button>
+      <input type="file" id="photoInput" accept="image/*" hidden onchange="photoChosen(this)" />
     </div>
   </div>
 </div>
@@ -159,6 +172,8 @@ async function openT(id, name, phone) {
   document.getElementById('headPhone').textContent = curPhone ? curPhone : 'محادثة تطبيق العميل';
   document.getElementById('txt').disabled = false;
   document.getElementById('sendBtn').disabled = false;
+  document.getElementById('photoBtn').disabled = false;
+  document.getElementById('micBtn').disabled = false;
   const r = await window.db.appChatMessages(id);
   const m = (r && r.success && r.data) || [];
   const box = document.getElementById('msgs');
@@ -173,10 +188,20 @@ async function openT(id, name, phone) {
         ? `<small class="readmark">اتقرأت${i === lastShopRead && String(x.read_at).length > 10 ? ' · ' + esc(String(x.read_at).slice(11, 16)) : ''}</small>`
         : '<small class="sentmark">اتبعتت</small>')
       : '';
-    return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}">${esc(x.body)}<small>${esc(x.created_at || '')}</small>${mark}</div>`;
+    const kind = x.kind || 'text';
+    let inner = esc(x.body);
+    if (kind === 'image' && x.media_path) {
+      inner = `<img class="mimg loading" data-mpath="${esc(x.media_path)}" alt="صورة" onclick="viewPhoto(this)">` +
+        (x.body ? `<div style="margin-top:4px">${esc(x.body)}</div>` : '');
+    } else if (kind === 'voice' && x.media_path) {
+      inner = `<audio class="maud" controls preload="metadata" data-mpath="${esc(x.media_path)}"></audio>` +
+        `<span class="vdur">${fmtDur(x.media_dur)}</span>`;
+    }
+    return `<div class="m ${x.from_shop ? 'shop' : 'cust'}${isExp ? ' exp' : ''}${kind !== 'text' ? ' media' : ''}">${inner}<small>${esc(x.created_at || '')}</small>${mark}</div>`;
   }).join('') || '<div class="empty">لا توجد رسائل بعد. اكتب أول رسالة للعميل بالأسفل.</div>') + await threadActions(phone, name);
   box.scrollTop = box.scrollHeight;
   renderSidebar();
+  hydrateMedia();
 }
 
 // What the customer is waiting on, inside the conversation he reads: an express
@@ -224,6 +249,155 @@ async function threadActions(phone, name) {
       </div>
     </div>`).join('');
   return claimCards + expCards;
+}
+
+// ── photos and voice notes ────────────────────────────────────────────────
+// The file goes to a private bucket through the shop's own token; the message
+// carries only the path. What comes back is a link that lives ten minutes, so
+// every redraw asks for a fresh one and a link that leaks is dead by lunch.
+const mediaCache = new Map();
+function fmtDur(sec) {
+  const s2 = Math.max(0, Math.round(Number(sec) || 0));
+  return Math.floor(s2 / 60) + ':' + String(s2 % 60).padStart(2, '0');
+}
+async function hydrateMedia() {
+  const els = Array.from(document.querySelectorAll('[data-mpath]'));
+  if (!els.length) return;
+  const now = Date.now();
+  const need = [];
+  for (const el of els) {
+    const p = el.getAttribute('data-mpath');
+    const hit = mediaCache.get(p);
+    if (hit && hit.exp > now + 30000) {
+      if (el.getAttribute('src') !== hit.url) el.setAttribute('src', hit.url);
+      el.classList.remove('loading');
+    } else need.push(p);
+  }
+  const uniq = Array.from(new Set(need));
+  for (let i = 0; i < uniq.length; i += 40) {
+    const chunk = uniq.slice(i, i + 40);
+    let r = null;
+    try { r = await window.db.chatMedia({ action: 'sign', paths: chunk }); } catch (e) { r = null; }
+    if (!r || !r.success) continue;
+    const urls = (r.data && r.data.urls) || {};
+    const exp = Date.now() + ((Number(r.data && r.data.expires) || 600) * 1000);
+    for (const p of Object.keys(urls)) {
+      mediaCache.set(p, { url: urls[p], exp });
+      document.querySelectorAll('[data-mpath]').forEach(el => {
+        if (el.getAttribute('data-mpath') === p) { el.setAttribute('src', urls[p]); el.classList.remove('loading'); }
+      });
+    }
+  }
+}
+
+function viewPhoto(img) {
+  if (!img || !img.src) return;
+  Swal.fire({ imageUrl: img.src, imageAlt: 'صورة', showConfirmButton: false, showCloseButton: true,
+    width: 'auto', padding: 0, background: '#111' });
+}
+
+// Shrink before sending: a phone photo is 3-6 MB, the chat needs 200 KB.
+function shrinkImage(file) {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => {
+      try {
+        const max = 1600;
+        let w = img.naturalWidth, h = img.naturalHeight;
+        if (w > max || h > max) { const k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+        const c = document.createElement('canvas');
+        c.width = w; c.height = h;
+        c.getContext('2d').drawImage(img, 0, 0, w, h);
+        const dataUrl = c.toDataURL('image/jpeg', 0.82);
+        URL.revokeObjectURL(url);
+        resolve({ mime: 'image/jpeg', base64: dataUrl.split(',')[1], w, h });
+      } catch (e) { URL.revokeObjectURL(url); reject(e); }
+    };
+    img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('الصورة مش مقروءة')); };
+    img.src = url;
+  });
+}
+
+async function pickPhoto() {
+  if (!cur) return;
+  document.getElementById('photoInput').value = '';
+  document.getElementById('photoInput').click();
+}
+
+async function photoChosen(input) {
+  const file = input && input.files && input.files[0];
+  if (!file || !cur) return;
+  const btn = document.getElementById('photoBtn');
+  btn.disabled = true; btn.textContent = '⏳';
+  try {
+    const shrunk = await shrinkImage(file);
+    const up = await window.db.chatMedia({ action: 'upload', kind: 'image', mime: shrunk.mime, data: shrunk.base64 });
+    if (!up || !up.success) throw new Error((up && up.error) || 'تعذر رفع الصورة');
+    const r = await window.db.appChatReply(cur, '', { kind: 'image', path: up.data.path, mime: shrunk.mime, dur: 0 });
+    if (!r || !r.success) throw new Error((r && r.error) || 'تعذر إرسال الصورة');
+    await openT(cur, curName, curPhone);
+    await loadList();
+  } catch (e) {
+    showToast(e.message || 'تعذر إرسال الصورة', 'error');
+  } finally {
+    btn.disabled = false; btn.textContent = '📷';
+  }
+}
+
+// One tap starts the recording, the next stops it. Sixty seconds is the cap.
+let rec = null, recChunks = [], recStart = 0, recTimer = null;
+async function toggleRec() {
+  const btn = document.getElementById('micBtn');
+  if (!cur) return;
+  if (rec) { rec.stop(); return; }
+  if (!navigator.mediaDevices || !window.MediaRecorder) { showToast('التسجيل مش مدعوم على الجهاز ده', 'error'); return; }
+  try {
+    const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    recChunks = [];
+    const mime = MediaRecorder.isTypeSupported('audio/webm;codecs=opus') ? 'audio/webm;codecs=opus' : '';
+    rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+    recStart = Date.now();
+    rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
+    rec.onstop = async () => {
+      clearInterval(recTimer);
+      btn.classList.remove('rec'); btn.textContent = '🎙'; btn.disabled = true;
+      const dur = Math.min(60, Math.round((Date.now() - recStart) / 1000));
+      const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
+      stream.getTracks().forEach(t => t.stop());
+      rec = null;
+      if (!blob.size) { btn.disabled = false; return; }
+      btn.textContent = '⏳';
+      try {
+        const base64 = await new Promise((resolve, reject) => {
+          const fr = new FileReader();
+          fr.onload = () => resolve(String(fr.result).split(',')[1]);
+          fr.onerror = reject;
+          fr.readAsDataURL(blob);
+        });
+        const up = await window.db.chatMedia({ action: 'upload', kind: 'voice', mime: 'audio/webm', data: base64 });
+        if (!up || !up.success) throw new Error((up && up.error) || 'تعذر رفع التسجيل');
+        const r = await window.db.appChatReply(cur, '', { kind: 'voice', path: up.data.path, mime: 'audio/webm', dur });
+        if (!r || !r.success) throw new Error((r && r.error) || 'تعذر إرسال التسجيل');
+        await openT(cur, curName, curPhone);
+        await loadList();
+      } catch (e) {
+        showToast(e.message || 'تعذر إرسال التسجيل', 'error');
+      } finally {
+        btn.disabled = false; btn.textContent = '🎙';
+      }
+    };
+    rec.start();
+    btn.classList.add('rec'); btn.textContent = '⏹';
+    recTimer = setInterval(() => {
+      const s2 = Math.round((Date.now() - recStart) / 1000);
+      document.getElementById('txt').placeholder = 'بيسجل… ' + fmtDur(s2) + ' — اضغط ⏹ للوقف';
+      if (s2 >= 60) rec && rec.stop();
+    }, 500);
+    document.getElementById('txt').placeholder = 'بيسجل… 0:00 — اضغط ⏹ للوقف';
+  } catch (e) {
+    showToast('مش قادر أوصل للمايك', 'error');
+  }
 }
 
 async function send() {

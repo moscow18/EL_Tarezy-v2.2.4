@@ -1527,15 +1527,51 @@ function setupIpcHandlers(ipcMain, app) {
     SELECT c.id, c.name, c.phone, m.body AS last_body, m.created_at AS last_at, m.from_shop AS last_from_shop,
       (SELECT COUNT(*) FROM app_chat x WHERE x.customer_id=c.id AND x.from_shop=0 AND x.id > COALESCE((SELECT MAX(y.id) FROM app_chat y WHERE y.customer_id=c.id AND y.from_shop=1 AND y.body NOT LIKE 'طلبك رقم%'),0)) AS waiting
     FROM customers c JOIN app_chat m ON m.id=(SELECT MAX(id) FROM app_chat WHERE customer_id=c.id) ORDER BY m.id DESC`).all() }; } catch (err) { return { success: false, error: err.message }; } });
-  ipcMain.handle('v14:appChatMessages', (_, customerId) => { try { return { success: true, data: getDb(appRef).prepare('SELECT id, from_shop, body, created_at, read_at FROM app_chat WHERE customer_id=? ORDER BY id').all(Number(customerId)) }; } catch (err) { return { success: false, error: err.message }; } });
-  ipcMain.handle('v14:appChatReply', (_, customerId, body) => { try { const b = String(body || '').trim().slice(0, 2000); if (!b) return { success: false, error: 'الرسالة فارغة' };
+  ipcMain.handle('v14:appChatMessages', (_, customerId) => { try { return { success: true, data: getDb(appRef).prepare('SELECT id, from_shop, body, created_at, read_at, kind, media_path, media_mime, media_dur FROM app_chat WHERE customer_id=? ORDER BY id').all(Number(customerId)) }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appChatReply', (_, customerId, body, media) => { try {
+    const kind = media && media.path ? String(media.kind || 'image') : 'text';
+    if (!['text', 'image', 'voice'].includes(kind)) return { success: false, error: 'نوع الرسالة غير معروف' };
+    const b = String(body || '').trim().slice(0, 2000);
+    if (kind === 'text' && !b) return { success: false, error: 'الرسالة فارغة' };
     const d = getDb(appRef); if (!d.prepare('SELECT 1 FROM customers WHERE id=?').get(Number(customerId))) return { success: false, error: 'العميل غير موجود' };
-    d.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?,1,?)').run(Number(customerId), b);
-    d.prepare('INSERT INTO customer_notifications (customer_id, title, body) VALUES (?,?,?)').run(Number(customerId), 'رسالة من المحل', b.slice(0, 120));
+    d.prepare('INSERT INTO app_chat (customer_id, from_shop, body, kind, media_path, media_mime, media_dur) VALUES (?,1,?,?,?,?,?)')
+      .run(Number(customerId), b, kind,
+        kind === 'text' ? null : String(media.path),
+        kind === 'text' ? null : (media.mime || null),
+        kind === 'text' ? null : (Number(media.dur) || null));
+    const note = kind === 'text' ? b.slice(0, 120) : (kind === 'image' ? 'صورة' : 'رسالة صوتية');
+    d.prepare('INSERT INTO customer_notifications (customer_id, title, body) VALUES (?,?,?)').run(Number(customerId), 'رسالة من المحل', note);
     if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') {
       global.__cloudSync.syncNow().catch(() => {});
     }
     return { success: true }; } catch (err) { return { success: false, error: err.message }; } });
+  // Photos and voice notes: the file never passes through the database. The main
+  // process talks to the chat-media function with the shop's own sync token, so
+  // no key of any kind sits in the page.
+  ipcMain.handle('v14:chatMedia', async (_, req) => {
+    try {
+      const cfg = (global.__cloudSync && typeof global.__cloudSync.config === 'function') ? global.__cloudSync.config() : {};
+      if (!cfg.cloud_url || !cfg.shop_id || !cfg.sync_token) return { success: false, error: 'السحابة مش متظبطة على الجهاز ده' };
+      const payload = JSON.stringify(Object.assign({ shop_id: cfg.shop_id, shop_token: cfg.sync_token }, req || {}));
+      const url = new URL(String(cfg.cloud_url).replace(/\/+$/, '') + '/functions/v1/chat-media');
+      const https = require('https');
+      const res = await new Promise((resolve, reject) => {
+        const r = https.request({ hostname: url.hostname, port: url.port || 443, path: url.pathname, method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Content-Length': Buffer.byteLength(payload) } }, (out) => {
+          let t = ''; out.setEncoding('utf8');
+          out.on('data', (d) => { t += d; });
+          out.on('end', () => resolve({ status: out.statusCode, text: t }));
+        });
+        r.on('error', reject);
+        r.setTimeout(60000, () => r.destroy(new Error('انتهت مهلة الرفع')));
+        r.write(payload); r.end();
+      });
+      let data = {};
+      try { data = JSON.parse(res.text); } catch (e) { data = {}; }
+      if (res.status !== 200 || !data.ok) return { success: false, error: data.error || ('خطأ ' + res.status) };
+      return { success: true, data };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:appChatUnreadTotal', () => {
     try {
       const row = getDb(appRef).prepare(`

@@ -616,10 +616,167 @@
       var day = String(m.created_at || '').slice(0, 10);
       var divider = '';
       if (day && day !== lastDay) { lastDay = day; divider = '<div class="chat-day">' + esc(dayLabel(day)) + '</div>'; }
-      return divider + '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + '">' + esc(m.body) + '</div>';
+      var kind = m.kind || 'text';
+      var inner = esc(m.body);
+      if (kind === 'image' && m.media_path) {
+        inner = '<img class="chat-img loading" data-mpath="' + esc(m.media_path) + '" alt="صورة">' +
+          (m.body ? '<div style="margin-top:4px">' + esc(m.body) + '</div>' : '');
+      } else if (kind === 'voice' && m.media_path) {
+        inner = '<audio class="chat-aud" controls preload="metadata" data-mpath="' + esc(m.media_path) + '"></audio>' +
+          '<span class="chat-dur">' + chatDur(m.media_dur) + '</span>';
+      }
+      return divider + '<div class="bubble ' + (m.from_shop ? 'them' : 'me') + (kind !== 'text' ? ' media' : '') + '">' + inner + '</div>';
     }).join('');
     $('chat-list').scrollTop = $('chat-list').scrollHeight;
+    hydrateChatMedia();
     markChatRead();
+  }
+
+  // ── photos and voice notes ──────────────────────────────────────────────
+  // The file goes straight to the private bucket through this customer's own
+  // session; the message carries only the path. What comes back is a link that
+  // lives ten minutes, so the screen asks for a fresh one each time it draws.
+  var mediaCache = {};
+  function chatDur(sec) {
+    var n = Math.max(0, Math.round(Number(sec) || 0));
+    return Math.floor(n / 60) + ':' + ('0' + (n % 60)).slice(-2);
+  }
+  function chatMedia(body) {
+    var payload = Object.assign({ token: state.token }, body || {});
+    return fetch(CFG.supabaseUrl + '/functions/v1/chat-media', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload)
+    }).then(function (r) { return r.json().then(function (j) { j.status = r.status; return j; }); });
+  }
+  function hydrateChatMedia() {
+    var els = document.querySelectorAll('#chat-list [data-mpath]');
+    if (!els.length) return;
+    var now = Date.now(), need = [];
+    for (var i = 0; i < els.length; i++) {
+      var path = els[i].getAttribute('data-mpath');
+      var hit = mediaCache[path];
+      if (hit && hit.exp > now + 30000) {
+        if (els[i].getAttribute('src') !== hit.url) els[i].setAttribute('src', hit.url);
+        els[i].classList.remove('loading');
+      } else if (need.indexOf(path) < 0) need.push(path);
+    }
+    if (!need.length) return;
+    chatMedia({ action: 'sign', paths: need }).then(function (res) {
+      if (!res || !res.ok || !res.urls) return;
+      var exp = Date.now() + ((Number(res.expires) || 600) * 1000);
+      Object.keys(res.urls).forEach(function (p) {
+        mediaCache[p] = { url: res.urls[p], exp: exp };
+      });
+      var all = document.querySelectorAll('#chat-list [data-mpath]');
+      for (var k = 0; k < all.length; k++) {
+        var u = mediaCache[all[k].getAttribute('data-mpath')];
+        if (u) { all[k].setAttribute('src', u.url); all[k].classList.remove('loading'); }
+      }
+    }).catch(function () {});
+  }
+
+  // A phone photo is 3-6 MB; the chat needs about 200 KB.
+  function shrinkImage(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image();
+      var url = URL.createObjectURL(file);
+      img.onload = function () {
+        try {
+          var max = 1600, w = img.naturalWidth, h = img.naturalHeight;
+          if (w > max || h > max) { var k = Math.min(max / w, max / h); w = Math.round(w * k); h = Math.round(h * k); }
+          var c = document.createElement('canvas');
+          c.width = w; c.height = h;
+          c.getContext('2d').drawImage(img, 0, 0, w, h);
+          var dataUrl = c.toDataURL('image/jpeg', 0.82);
+          URL.revokeObjectURL(url);
+          resolve({ mime: 'image/jpeg', base64: dataUrl.split(',')[1] });
+        } catch (e) { URL.revokeObjectURL(url); reject(e); }
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error('الصورة مش مقروءة')); };
+      img.src = url;
+    });
+  }
+
+  function sendChatMedia(kind, path, mime, dur) {
+    var clientId = 'm' + Date.now() + Math.random().toString(16).slice(2);
+    var cur = (state.data.chat || []).slice();
+    cur.push({ from_shop: false, body: '', kind: kind, media_path: path, media_mime: mime, media_dur: dur, created_at: new Date().toISOString(), client_id: clientId });
+    state.data.chat = cur;
+    renderChat(cur);
+    return call('cust_chat_send', { p_body: null, p_client_id: clientId, p_kind: kind, p_media_path: path, p_media_mime: mime, p_media_dur: dur })
+      .then(function () { if (rt) rt.send('change', { kind: 'chat' }); refresh(); });
+  }
+
+  function chatPhoto() {
+    if (!state.token) return;
+    var input = $('chat-photo-input');
+    input.value = '';
+    input.click();
+  }
+  function chatPhotoChosen(input) {
+    var file = input && input.files && input.files[0];
+    if (!file) return;
+    var btn = $('chat-photo');
+    btn.disabled = true; btn.textContent = '⏳';
+    shrinkImage(file).then(function (img) {
+      return chatMedia({ action: 'upload', kind: 'image', mime: img.mime, data: img.base64 });
+    }).then(function (up) {
+      if (!up || !up.ok) throw new Error((up && up.error) || 'تعذر رفع الصورة');
+      return sendChatMedia('image', up.path, 'image/jpeg', null);
+    }).catch(function (e) {
+      setOnline(false, e && e.message ? e.message : 'تعذر إرسال الصورة');
+    }).then(function () {
+      btn.disabled = false; btn.textContent = '📷';
+    });
+  }
+
+  // One tap starts the recording, the next stops it. Sixty seconds is the cap.
+  var rec = null, recChunks = [], recStart = 0, recTimer = null;
+  function chatMic() {
+    if (!state.token) return;
+    var btn = $('chat-mic');
+    if (rec) { rec.stop(); return; }
+    if (!navigator.mediaDevices || !window.MediaRecorder) { setOnline(false, 'التسجيل مش مدعوم على المتصفح ده'); return; }
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (stream) {
+      recChunks = [];
+      var mime = MediaRecorder.isTypeSupported('audio/webm') ? 'audio/webm' : (MediaRecorder.isTypeSupported('audio/mp4') ? 'audio/mp4' : '');
+      rec = new MediaRecorder(stream, mime ? { mimeType: mime } : undefined);
+      recStart = Date.now();
+      rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
+      rec.onstop = function () {
+        clearInterval(recTimer);
+        btn.classList.remove('rec'); btn.textContent = '🎙'; btn.disabled = true;
+        var dur = Math.min(60, Math.round((Date.now() - recStart) / 1000));
+        var type = rec.mimeType || 'audio/webm';
+        var blob = new Blob(recChunks, { type: type });
+        stream.getTracks().forEach(function (t) { t.stop(); });
+        rec = null;
+        $('chat-text').placeholder = 'اكتب رسالة للمحل';
+        if (!blob.size) { btn.disabled = false; return; }
+        btn.textContent = '⏳';
+        var fr = new FileReader();
+        var done = new Promise(function (resolve, reject) { fr.onload = resolve; fr.onerror = reject; });
+        fr.readAsDataURL(blob);
+        done.then(function () {
+          var mimeOut = type.indexOf('mp4') >= 0 ? 'audio/mp4' : 'audio/webm';
+          return chatMedia({ action: 'upload', kind: 'voice', mime: mimeOut, data: String(fr.result).split(',')[1] });
+        }).then(function (up) {
+          if (!up || !up.ok) throw new Error((up && up.error) || 'تعذر رفع التسجيل');
+          return sendChatMedia('voice', up.path, 'audio/webm', dur);
+        }).catch(function (e) {
+          setOnline(false, e && e.message ? e.message : 'تعذر إرسال التسجيل');
+        }).then(function () {
+          btn.disabled = false; btn.textContent = '🎙';
+        });
+      };
+      rec.start();
+      btn.classList.add('rec'); btn.textContent = '⏹';
+      recTimer = setInterval(function () {
+        var s2 = Math.round((Date.now() - recStart) / 1000);
+        $('chat-text').placeholder = 'بيسجل… ' + chatDur(s2) + ' — اضغط ⏹ للوقف';
+        if (s2 >= 60 && rec) rec.stop();
+      }, 500);
+      $('chat-text').placeholder = 'بيسجل… 0:00 — اضغط ⏹ للوقف';
+    }).catch(function () { setOnline(false, 'مش قادر أوصل للمايك'); });
   }
 
   // The customer's side of the read receipt: while he has the chat open, the
@@ -818,6 +975,9 @@
     });
   }
   $('chat-send').addEventListener('click', sendChatMessage);
+  if ($('chat-photo')) $('chat-photo').addEventListener('click', chatPhoto);
+  if ($('chat-photo-input')) $('chat-photo-input').addEventListener('change', function () { chatPhotoChosen(this); });
+  if ($('chat-mic')) $('chat-mic').addEventListener('click', chatMic);
   $('chat-text').addEventListener('keydown', function (e) {
     if (e.key === 'Enter') { e.preventDefault(); sendChatMessage(); }
   });

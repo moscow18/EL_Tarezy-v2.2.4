@@ -514,6 +514,17 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .dhero-sub { font-size: var(--text-footnote); color: rgba(255,255,255,.66); }
 .dhero-due { margin-top: 14px; font-size: var(--text-subhead); font-weight: 600; color: #fff; }
 .chat-day { text-align: center; font-size: var(--text-caption); color: var(--label-3); margin: 14px 0 8px; }
+.chat-round {
+  flex: 0 0 auto; width: 40px; height: 40px; border-radius: 50%; border: 1px solid var(--line, #e6e6e6);
+  background: var(--card, #fff); color: var(--label); font-size: 17px; line-height: 1;
+  display: flex; align-items: center; justify-content: center; padding: 0;
+}
+.chat-round.rec { background: #E05252; border-color: #E05252; color: #fff; }
+.bubble.media { padding: 6px; }
+.bubble img.chat-img { display: block; max-width: 220px; max-height: 280px; border-radius: 12px; background: #eee; }
+.bubble img.chat-img.loading { min-width: 120px; min-height: 80px; }
+.bubble audio.chat-aud { display: block; width: 220px; height: 36px; }
+.bubble .chat-dur { font-size: 11px; opacity: .7; margin-inline-start: 6px; }
 
 /* chat: the thread fills the screen and the composer sits at the bottom */
 #view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 200px); }

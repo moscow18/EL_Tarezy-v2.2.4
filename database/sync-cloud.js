@@ -38,6 +38,12 @@ function migrate(db, runSafe) {
   // the pull; it never travels back up, so a customer cannot see whether the
   // shop read his own message.
   runSafe('ALTER TABLE app_chat ADD COLUMN read_at TEXT');
+  // Photos and voice notes. The file itself lives in the cloud bucket; the row
+  // carries only its path, its type and (for a voice note) how long it runs.
+  runSafe("ALTER TABLE app_chat ADD COLUMN kind TEXT DEFAULT 'text'");
+  runSafe('ALTER TABLE app_chat ADD COLUMN media_path TEXT');
+  runSafe('ALTER TABLE app_chat ADD COLUMN media_mime TEXT');
+  runSafe('ALTER TABLE app_chat ADD COLUMN media_dur INTEGER');
   runSafe('ALTER TABLE customer_notifications ADD COLUMN cloud_id TEXT');
   runSafe('ALTER TABLE customer_notifications ADD COLUMN invoice_id INTEGER');
 

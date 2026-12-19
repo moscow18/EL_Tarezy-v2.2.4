@@ -125,14 +125,31 @@ async function initWhatsAppManagerWithApp(db, mainWindow, app) {
 let appRef = null;
 let startingPromise = null;
 function setAppRef(app) { appRef = app; }
-async function ensureStarted() {
-  if (activeProvider) return activeProvider;
-  if (startingPromise) return startingPromise;
-  if (!dbRef || !mainWindowRef || !appRef) return null;
-  startingPromise = initWhatsAppManagerWithApp(dbRef, mainWindowRef, appRef)
-    .catch((err) => { console.warn('[Manager] start on demand failed:', err.message); return null; })
-    .finally(() => { startingPromise = null; });
-  return startingPromise;
+async function ensureStarted(opts) {
+  let startedNow = false;
+  if (!activeProvider) {
+    startedNow = true;
+    if (!startingPromise) {
+      if (!dbRef || !mainWindowRef || !appRef) return null;
+      startingPromise = initWhatsAppManagerWithApp(dbRef, mainWindowRef, appRef)
+        .catch((err) => { console.warn('[Manager] start on demand failed:', err.message); return null; })
+        .finally(() => { startingPromise = null; });
+    }
+    await startingPromise;
+  }
+  if (!activeProvider) return null;
+  // Only a session that was started by this very call is worth waiting for: the
+  // first message after a restart can arrive before WhatsApp finished loading.
+  // A session that was already up and is not ready (not linked, or dropped) is
+  // reported to the caller at once instead of hanging the screen.
+  if (!startedNow) return activeProvider;
+  const waitMs = (opts && Number(opts.waitMs)) || 20000;
+  const t0 = Date.now();
+  while (Date.now() - t0 < waitMs) {
+    try { const st = await activeProvider.getStatus(); if (st && st.ready) break; } catch (e) {}
+    await new Promise((r) => setTimeout(r, 1000));
+  }
+  return activeProvider;
 }
 
 // ──────────────────────────────────────────────

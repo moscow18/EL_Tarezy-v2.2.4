@@ -17,14 +17,24 @@
   var cards = '<div class="row"><i style="height:92px"></i><i style="height:92px"></i><i style="height:92px"></i></div>';
   var rows = ''; for (var r = 0; r < 6; r++) rows += '<i style="height:46px"></i>';
   el.innerHTML = '<div class="sb"><i style="height:40px;width:120px"></i>' + nav + '</div><div class="mn">' + bar + cards + '<i style="height:220px"></i>' + rows + '</div>';
-  var t0 = Date.now(), done = false;
+  var t0 = Date.now(), done = false, held = false, cap = null;
   function mount() { (document.head || document.documentElement).appendChild(st); document.documentElement.appendChild(el); }
   function hide() {
     if (done) return; done = true;
     var wait = Math.max(0, 260 - (Date.now() - t0));
     setTimeout(function () { el.classList.add('out'); setTimeout(function () { el.remove(); }, 260); }, wait);
   }
+  // A page whose numbers arrive after `load` (every screen here reads the
+  // database first) calls __sk14Hold() at once and __sk14Ready() when its data
+  // is on screen. Without this the skeleton vanished at load and he watched an
+  // empty page until the numbers came, which read as the window going blank.
+  window.__sk14Ready = hide;
+  window.__sk14Hold = function () {
+    held = true;
+    clearTimeout(cap);
+    cap = setTimeout(hide, 5000); // never cover a page that never reports
+  };
   mount();
-  window.addEventListener('load', function () { setTimeout(hide, 120); });
-  setTimeout(hide, 4000); // never block the page
+  window.addEventListener('load', function () { setTimeout(function () { if (!held) hide(); }, 120); });
+  setTimeout(hide, 6000); // never block the page
 })();

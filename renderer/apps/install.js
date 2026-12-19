@@ -48,5 +48,43 @@
       bar.style.display = 'none';
     }
   });
-  if ('serviceWorker' in navigator) addEventListener('load', () => navigator.serviceWorker.register('/sw.js').catch(() => {}));
+  // ── Self-update ──────────────────────────────────────────────────────────
+  // The shortcut kept the build it was installed with until he deleted it and
+  // added it again. Now the worker is checked on every open and every time the
+  // app comes back to the front, and a new build takes over and reloads once.
+  const base = (localStorage.getItem('apiBase') || '').replace(/\/+$/, '');
+  function reloadOnce() {
+    if (window.__appReloading) return;
+    window.__appReloading = 1;
+    location.reload();
+  }
+  if ('serviceWorker' in navigator) {
+    try { navigator.serviceWorker.addEventListener('controllerchange', reloadOnce); } catch (e) {}
+    addEventListener('load', async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' });
+        reg.update().catch(() => {});
+        document.addEventListener('visibilitychange', () => {
+          if (!document.hidden) reg.update().catch(() => {});
+        });
+      } catch (e) {}
+    });
+  }
+  // If the screen came from an older build (served by the old cache), the page
+  // notices the shop is newer and reloads itself once, from the network.
+  (function checkBuild() {
+    const meta = document.querySelector('meta[name="app-build"]');
+    if (!meta) return;
+    const mine = (meta.getAttribute('content') || '').trim();
+    if (!mine || mine.indexOf('__BUILD__') >= 0) return;
+    fetch(base + '/api/app-version', { cache: 'no-store' })
+      .then(r => r.json())
+      .then(j => {
+        if (!j || !j.build || j.build === mine) return;
+        if (sessionStorage.getItem('__buildTried') === j.build) return;
+        sessionStorage.setItem('__buildTried', j.build);
+        location.replace(location.pathname + '?b=' + encodeURIComponent(j.build));
+      })
+      .catch(() => {});
+  })();
 })();

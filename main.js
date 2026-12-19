@@ -72,6 +72,8 @@ const path = require('path');
 const { setupIpcHandlers, createBackup, copyBackupToExternal, saveWhatsAppMessage, deleteWhatsAppConversation, deleteWhatsAppMessage } = require('./database/db');
 const {
   initWhatsAppManagerWithApp,
+  setAppRef,
+  ensureStarted,
   switchProvider,
   getActiveProvider,
   getActiveProviderSafe,
@@ -147,7 +149,7 @@ async function sendReadyWhatsApp(db, r) {
     if (TEST_MODE) { console.log('[TEST MODE] ready message not sent for', r && r.invoice_number); return; }
     const row = db.prepare('SELECT c.name, c.phone, i.invoice_number FROM invoices i JOIN customers c ON c.id=i.customer_id WHERE i.id=?').get(r.id);
     if (!row || !row.phone || !String(row.phone).trim()) return;
-    const provider = getActiveProviderSafe();
+    const provider = getActiveProviderSafe() || await ensureStarted();
     if (!provider) return;
     const st = await provider.getStatus();
     if (!st || !st.ready) return;
@@ -221,15 +223,18 @@ function createWindow() {
           },
           onCraftsmanInvoice: (info) => {
             try { if (mainWindow && !mainWindow.isDestroyed()) mainWindow.webContents.send('craftsman:new-invoice', info); } catch (e) {}
+            broadcastDataChanged('craftsman:invoice');
           },
+          onDataChanged: (scope) => broadcastDataChanged(scope || 'craftsman:scan'),
           port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })(),
           apkPath: resolveCraftsmanApk
         });
       } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
-      initWhatsAppManagerWithApp(db, mainWindow, app).catch(err => {
-        logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ WhatsApp Manager: ' + err.message);
-      });
+      // Not started here on purpose: the web_js provider launches Chrome, and it
+      // used to open a browser window by itself on the shop screen. It starts on
+      // the first send or when he opens the WhatsApp screen.
+      setAppRef(app);
       initWebhookAndTunnel(db, mainWindow).catch(err => {
         logError('[Main] ÙØ´Ù„ ØªØ´ØºÙŠÙ„ Webhook/Tunnel: ' + err.message);
       });
@@ -260,6 +265,33 @@ app.disableHardwareAcceleration();
 // â”€â”€â”€ إعدادات الأداء + Windows 10 â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 app.commandLine.appendSwitch('no-sandbox');
 app.commandLine.appendSwitch('disable-features', 'CalculateNativeWinOcclusion');
+
+// ─── Live data ──────────────────────────────────────────────────────────────
+// A screen reads the database once, when it opens. A scan by the craftsman, a
+// pull from the cloud, or a save made on another screen used to leave the open
+// screen showing old numbers until he left it and came back. Every write below
+// now tells the open screens to re-read what they show.
+function broadcastDataChanged(scope) {
+  try {
+    for (const w of BrowserWindow.getAllWindows()) {
+      if (!w.isDestroyed()) w.webContents.send('data:changed', { scope: scope || 'all', at: Date.now() });
+    }
+  } catch (e) {}
+}
+global.__broadcastDataChanged = broadcastDataChanged;
+
+const LIVE_WRITE_CHANNELS = new Set([
+  'db:saveInvoice', 'db:updateInvoiceStatus', 'db:updateInvoiceTailor', 'db:payInvoiceRemaining',
+  'db:reversePayment', 'db:run', 'db:deleteInvoice', 'db:addReturn', 'db:saveCustomer',
+  'shift:start', 'shift:end',
+  'v14:craftsmanPrice', 'v14:craftsmanDelete', 'v14:tailorGrant', 'v14:tailorRevoke'
+]);
+const _ipcHandleOriginal = ipcMain.handle.bind(ipcMain);
+ipcMain.handle = (channel, fn) => _ipcHandleOriginal(channel, async (...args) => {
+  const res = await fn(...args);
+  if (LIVE_WRITE_CHANNELS.has(channel)) broadcastDataChanged(channel);
+  return res;
+});
 
 app.whenReady().then(() => {
   setupIpcHandlers(ipcMain, app);
@@ -367,6 +399,16 @@ ipcMain.on('cancel-quit', () => {
 ipcMain.handle('navigate', async (_, page) => {
   if (!mainWindow) return;
   const pagePath = path.join(__dirname, 'renderer', page);
+  // Paint the app's own background over the old screen before the new page
+  // starts loading, so the switch never shows a white window or the desktop.
+  try {
+    await mainWindow.webContents.executeJavaScript(
+      "(function(){try{if(document.getElementById('__navCurtain'))return;" +
+      "var d=document.createElement('div');d.id='__navCurtain';" +
+      "d.style.cssText='position:fixed;inset:0;z-index:2147483600;background:#F0F2F7';" +
+      "document.documentElement.appendChild(d);}catch(e){}})()"
+    );
+  } catch (e) {}
   mainWindow.loadFile(pagePath);
 });
 
@@ -856,7 +898,7 @@ function getAppDb() {
 ipcMain.handle('whatsapp:getStatus', async () => {
   try {
     const provider = getActiveProviderSafe();
-    if (!provider) return { ready: false, statusType: 'disconnected', label: 'غير مهيأ', hasQR: false };
+    if (!provider) return { ready: false, statusType: 'idle', label: 'الواتساب متوقف — بيشتغل من هنا أو عند أول رسالة', hasQR: false };
     const status = await provider.getStatus();
     return { ...status, hasQR: status.needsQR || false };
   } catch (e) {
@@ -865,9 +907,14 @@ ipcMain.handle('whatsapp:getStatus', async () => {
 });
 
 // Ø¬Ù„Ø¨ QR (Ù„Ù„ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„ÙƒÙˆØ¯ Ø§Ù„Ù‚Ø¯ÙŠÙ… ÙÙŠ preload)
+ipcMain.handle('whatsapp:start', async () => {
+  try { const p = await ensureStarted(); return { success: Boolean(p) }; }
+  catch (e) { return { success: false, error: e.message }; }
+});
+
 ipcMain.handle('whatsapp:getQR', async () => {
   try {
-    const provider = getActiveProviderSafe();
+    const provider = getActiveProviderSafe() || await ensureStarted();
     if (!provider) return { success: false, qr: null };
     const status = await provider.getStatus();
     if (status.needsQR && status.qrImage) {
@@ -881,11 +928,13 @@ ipcMain.handle('whatsapp:getQR', async () => {
 
 // Ø¥Ø±Ø³Ø§Ù„ Ù†ØµÙŠ Ø­Ø± (legacy â€” Ù„Ù„ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„ÙƒÙˆØ¯ Ø§Ù„Ù‚Ø¯ÙŠÙ…)
 ipcMain.handle('whatsapp:send', async (_, phone, message) => {
+  await ensureStarted();
   const manager = require('./whatsapp/whatsapp-manager');
   return await manager.enqueueMessage(phone, 'custom', { customText: message }, true);
 });
 
 ipcMain.handle('whatsapp:sendFile', async (_, phone, caption, filePath, extraData) => {
+  await ensureStarted();
   const manager = require('./whatsapp/whatsapp-manager');
   return await manager.sendFile(phone, caption, filePath, extraData);
 });
@@ -894,6 +943,7 @@ ipcMain.handle('whatsapp:sendFile', async (_, phone, caption, filePath, extraDat
 ipcMain.handle('whatsapp:sendInvoiceConfirm', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'invoice_confirm', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -904,6 +954,7 @@ ipcMain.handle('whatsapp:sendInvoiceConfirm', async (_, data) => {
 ipcMain.handle('whatsapp:sendOrderReady', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'order_ready', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -914,6 +965,7 @@ ipcMain.handle('whatsapp:sendOrderReady', async (_, data) => {
 ipcMain.handle('whatsapp:sendDelivered', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'order_delivered', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -924,6 +976,7 @@ ipcMain.handle('whatsapp:sendDelivered', async (_, data) => {
 ipcMain.handle('whatsapp:sendDeliveredWithFullPayment', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -934,6 +987,7 @@ ipcMain.handle('whatsapp:sendDeliveredWithFullPayment', async (_, data) => {
 ipcMain.handle('whatsapp:sendPartialPayment', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'partial_payment', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -944,6 +998,7 @@ ipcMain.handle('whatsapp:sendPartialPayment', async (_, data) => {
 ipcMain.handle('whatsapp:sendFullPayment', async (_, data) => {
   if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
   try {
+    await ensureStarted();
     return await getActiveProvider().sendMessage({
       type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
     });
@@ -1157,6 +1212,7 @@ ipcMain.handle('whatsapp:verifyTemplates', async (_, cfg) => {
 // إرسال رسالة نصية حرة لشات العميل
 ipcMain.handle('whatsapp:sendChatMessage', async (_, phone, text) => {
   try {
+    await ensureStarted();
     return await sendTextMessage(phone, text);
   } catch (e) {
     return { success: false, error: e.message };

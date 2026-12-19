@@ -514,6 +514,11 @@ async function init() {
 }
 
 init();
+
+// ─── Live ────────────────────────────────────────────────────────────────────
+if (window.onCloudChange) {
+  window.onCloudChange(function () { try { loadCategories(); loadServices(); } catch (e) {} });
+}
 </script>
 </body>
 </html>

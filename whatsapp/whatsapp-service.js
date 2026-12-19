@@ -52,7 +52,7 @@ function initWhatsApp(mainWindow, userData) {
             dataPath: path.join(userDataPath, 'whatsapp-sessions'),
         }),
         puppeteer: {
-            headless: false,
+            headless: true,   // never pop a Chrome window on the shop screen
             executablePath: browserPath || undefined,
             args: [
                 '--no-sandbox',

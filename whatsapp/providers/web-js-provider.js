@@ -77,7 +77,10 @@ class WebJSProvider extends BaseWhatsAppProvider {
         remotePath: 'https://raw.githubusercontent.com/wppconnect-team/wa-version/main/html/2.2412.54.html',
       },
       puppeteer: {
-        headless: false,  // المتصفح ظاهر دائماً أمام المستخدم لضمان أقصى سرعة واستقرار
+        // headless: the shop screen must never get a Chrome window opening by
+        // itself. The QR is drawn inside the app (whatsapp:qr), so nothing needs
+        // a visible browser.
+        headless: true,
         executablePath: browserPath,
         timeout: 120000,
         args: [

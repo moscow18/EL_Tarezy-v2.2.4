@@ -7,6 +7,20 @@ const fs = require('fs');
 const path = require('path');
 const v14 = require('./database/redesign-v14');
 
+// The build stamp is what lets an installed app notice a new shop build. It is
+// stamped into sw.js and the pages at serve time, so every release changes it.
+const BUILD = (() => {
+  try {
+    const v = require('./package.json').version || '0';
+    const apps = path.join(__dirname, 'renderer', 'apps');
+    let newest = 0;
+    for (const f of fs.readdirSync(apps)) {
+      try { const st = fs.statSync(path.join(apps, f)); if (st.isFile() && st.mtimeMs > newest) newest = st.mtimeMs; } catch (e) {}
+    }
+    return v + '.' + Math.floor(newest / 1000).toString(36);
+  } catch (e) { return 'dev'; }
+})();
+
 const MIME = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript; charset=utf-8', '.css': 'text/css; charset=utf-8', '.json': 'application/json', '.svg': 'image/svg+xml', '.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp', '.webmanifest': 'application/manifest+json', '.ttf': 'font/ttf', '.woff2': 'font/woff2' };
 
 function send(res, code, obj) {
@@ -57,6 +71,8 @@ function createHandler(db, opts = {}) {
   const onNotify = opts.onNotify || (() => {});
   const onChat = opts.onChat || (() => {});
   const onCraftsmanInvoice = opts.onCraftsmanInvoice || (() => {});
+  // Any change made from a phone must reach the screens open on the shop PC.
+  const onDataChanged = opts.onDataChanged || (() => {});
   const resolveApkPath = () => {
     try {
       const p = typeof opts.apkPath === 'function' ? opts.apkPath() : opts.apkPath;
@@ -81,6 +97,7 @@ function createHandler(db, opts = {}) {
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
       // Public metadata so the mobile page knows whether a direct APK download is bundled.
+      if (p === '/api/app-version') return send(res, 200, { build: BUILD });
       if (p === '/api/app-meta') {
         const apk = resolveApkPath();
         return send(res, 200, { hasApk: Boolean(apk), apkUrl: '/app.apk', apkSize: apk ? fs.statSync(apk).size : 0 });
@@ -102,9 +119,17 @@ function createHandler(db, opts = {}) {
         const f = path.normalize(path.join(appsDir, rel));
         if (!f.startsWith(appsDir) || !fs.existsSync(f) || fs.statSync(f).isDirectory()) { res.writeHead(404); return res.end('not found'); }
         const ext = path.extname(f);
-        // HTML and the service worker always revalidate, so a phone never runs a stale screen.
-        const cache = (ext === '.html' || path.basename(f) === 'sw.js') ? 'no-cache' : 'public, max-age=300';
-        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': cache });
+        const isShell = ext === '.html' || path.basename(f) === 'sw.js';
+        if (isShell) {
+          // A phone that installed the app kept the screen it first installed,
+          // because nothing told it a new build existed. The stamp below makes
+          // every release a different file, so the installed app updates itself
+          // on the next open instead of needing a delete and a reinstall.
+          const text = fs.readFileSync(f, 'utf8').split('__BUILD__').join(BUILD);
+          res.writeHead(200, { 'Content-Type': MIME[ext] || 'text/html; charset=utf-8', 'Cache-Control': 'no-store' });
+          return res.end(text);
+        }
+        res.writeHead(200, { 'Content-Type': MIME[ext] || 'application/octet-stream', 'Cache-Control': 'public, max-age=300' });
         return fs.createReadStream(f).pipe(res);
       }
       const body = req.method === 'POST' ? await readBody(req) : {};
@@ -190,6 +215,7 @@ function createHandler(db, opts = {}) {
               express_percent: Number(body.express_percent) || 0
             });
           } catch (e) {}
+          try { onDataChanged('craftsman:invoice'); } catch (e) {}
           return send(res, 200, created);
         }
         if (p === '/api/tailor/scan' && req.method === 'POST') {
@@ -219,6 +245,7 @@ function createHandler(db, opts = {}) {
           const notified = db.prepare('SELECT COUNT(*) c FROM customer_notifications WHERE invoice_id=?').get(r.id).c > notesBefore;
           pushTailor(t.id, 'scan', { invoice_number: r.invoice_number, status: r.status, action: r.action });
           const after = db.prepare('SELECT work_started_at, ready_at FROM invoices WHERE id=?').get(r.id);
+          try { onDataChanged('craftsman:scan'); } catch (e) {}
           // The customer of the invoice he is working on: he needs the name and
           // the number to hand the order back, and nothing else about the customer.
           return send(res, 200, {
@@ -235,6 +262,7 @@ function createHandler(db, opts = {}) {
           if (!inv) return send(res, 404, { error: 'الفاتورة مش بتاعتك' });
           const r = v14.undoScan(db, inv.id);
           pushTailor(t.id, 'scan', { invoice_number: inv.invoice_number, status: r && r.status, action: 'undo' });
+          try { onDataChanged('craftsman:scan-undo'); } catch (e) {}
           const after = db.prepare('SELECT work_started_at, ready_at FROM invoices WHERE id=?').get(inv.id);
           return send(res, 200, { action: r.action, invoice_number: inv.invoice_number, status: r.status, work_started_at: after.work_started_at, ready_at: after.ready_at });
         }

@@ -1,3 +1,5 @@
+
+try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 let posAllInvoices = [];
 
 // Live: while the history modal is open, a change from the customer app or the
@@ -1492,6 +1494,17 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
     if (invoiceData.tailor_id) { try { localStorage.setItem('elTarzy_lastTailor', String(invoiceData.tailor_id)); } catch (e) {} }
     lastSavedInvoice = { ...invoiceData, items:[...invoiceItems], invoiceNumber:res.data.invoiceNumber, invoiceId:res.data.invoiceId, points_earned: earnedPts };
     try { const q = await window.db.qrDataUrl(res.data.invoiceId); if (q.success) lastSavedInvoice.qrDataUrl = q.data; } catch (e) {}
+    // The invoice is finished: clear the screen now, while the success window
+    // holds the finished invoice for printing and WhatsApp. Before this, the
+    // invoice stayed on the sales screen with its number, customer and points
+    // until he cleared it by hand, so the next customer started on the last
+    // customer's points.
+    const savedCust = custId ? (window.allCustomers || []).find(c => c.id === custId) : null;
+    lastSavedInvoice.customer_phone = savedCust ? (savedCust.phone || null) : null;
+    lastSavedInvoice.customer_name = savedCust ? (savedCust.name || null) : null;
+    lastSavedInvoice.points_earned = earnedPts;
+    resetInvoiceForm();
+    refreshInvoiceNumber();
     // Push invoice & points to cloud immediately in background so customer phone updates fast.
     if (window.cloudSync && typeof window.cloudSync.now === 'function') {
       window.cloudSync.now().catch(() => {});
@@ -1523,14 +1536,18 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
 // ── مساعد: جلب رقم هاتف العميل المختار ──────────────────────────────────────
 function getSelectedCustomerPhone() {
   const custId = document.getElementById('customerSelect').value;
-  if (!custId || !window.allCustomers) return null;
+  // The screen is cleared as soon as the invoice saves, so the finished
+  // invoice's customer is the one to message, not whoever is selected now.
+  if (!custId) return (lastSavedInvoice && lastSavedInvoice.customer_phone) || null;
+  if (!window.allCustomers) return null;
   const cust = window.allCustomers.find(c => c.id === parseInt(custId));
   return cust?.phone || null;
 }
 
 function getSelectedCustomerName() {
   const custId = document.getElementById('customerSelect').value;
-  if (!custId || !window.allCustomers) return 'عميلنا العزيز';
+  if (!custId) return (lastSavedInvoice && lastSavedInvoice.customer_name) || 'عميلنا العزيز';
+  if (!window.allCustomers) return 'عميلنا العزيز';
   const cust = window.allCustomers.find(c => c.id === parseInt(custId));
   return cust?.name || 'عميلنا العزيز';
 }
@@ -1880,9 +1897,11 @@ function printReceipt(withWhatsApp = false) {
 }
 
 // ─── New / Reset Invoice ──────────────────────────────────────────────────────
-async function newInvoice() {
+// Clears every field that belongs to the customer who just left. The points
+// strip and the loyalty discount used to survive the reset, so the next
+// customer started on the last customer's points.
+function resetInvoiceForm() {
   invoiceItems=[];
-  lastSavedInvoice=null;
   renderItemsTable();
   recalcTotals();
   document.getElementById('discountPercent').value='0';
@@ -1895,14 +1914,29 @@ async function newInvoice() {
   _custPickedId = null;
   document.getElementById('customerSearchInput').classList.remove('pos2-cust-picked');
   hideCustomerResults();
+  const ptsEl = document.getElementById('pointsStrip'); if (ptsEl) ptsEl.innerHTML = '';
+  const earnPill = document.getElementById('checkoutEarnPreview'); if (earnPill) earnPill.style.display = 'none';
+  window._loyaltyDisc = 0;
+  window._redeemPoints = 0;
+  window._fromCraftsman = null;
+  window._craftsmanTailor = null;
   document.getElementById('invoiceDate').value=getLocalISODate();
   setPickupDefault();
   setExpress(0);
   window._resumedInvoiceNumber = null; // Fix 1: clear any resumed invoice number
   window._resumedPaymentMethod = null;
-  closeModal('savedModal');
+}
+
+async function refreshInvoiceNumber() {
   const invRes = await window.db.generateInvoiceNumber();
   if(invRes.success){ currentInvoiceNumber=invRes.data; document.getElementById('invoiceNumberDisplay').textContent=invRes.data; }
+}
+
+async function newInvoice() {
+  lastSavedInvoice=null;
+  resetInvoiceForm();
+  closeModal('savedModal');
+  await refreshInvoiceNumber();
 }
 
 function resetInvoice() {
@@ -2123,7 +2157,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-init();
+Promise.resolve(init()).then(function () { try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {} });
 
 // ─── Quit Confirmation ────────────────────────────────────────────────────────
 window.electron.onConfirmBackupBeforeQuit(() => {

@@ -1,3 +1,5 @@
+
+try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 let currentReportData = null;
 let companySettings   = null;
 
@@ -271,6 +273,8 @@ function disablePrintMode() {
 }
 
 // ─── Save PDF — apply print styles FIRST so printToPDF captures them ─────────
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
+
 async function savePDFReport(silent = false) {
   if (!currentReportData) { if(!silent) showToast('قم بتحميل التقرير أولاً', 'warning'); return null; }
   await refreshSettings();
@@ -557,4 +561,11 @@ if (window.electron && window.electron.onConfirmBackupBeforeQuit) {
     if (m) m.classList.add('open');
     else window.electron.quitWithBackup();
   });
+}
+
+// ─── Live ────────────────────────────────────────────────────────────────────
+// A scan on the craftsman's phone or a payment from the customer app redraws
+// the day he is looking at, instead of waiting for him to leave and come back.
+if (window.onCloudChange) {
+  window.onCloudChange(function () { try { loadDailyReport(); } catch (e) {} });
 }

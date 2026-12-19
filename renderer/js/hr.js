@@ -1342,3 +1342,15 @@ window.electron.onConfirmBackupBeforeQuit(() => {
 if (checkAdmin()) {
   loadEmployees();
 }
+
+// ─── Live ────────────────────────────────────────────────────────────────────
+// A scan or a payment changes a tailor's numbers: redraw the open section.
+if (window.onCloudChange) {
+  window.onCloudChange(function () {
+    try {
+      var on = document.querySelector('.section.active');
+      var name = on ? on.id.replace('section-', '') : '';
+      if (name) showSection(name);
+    } catch (e) {}
+  });
+}

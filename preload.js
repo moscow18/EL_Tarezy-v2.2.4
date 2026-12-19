@@ -2,6 +2,31 @@
 
 const { contextBridge, ipcRenderer } = require('electron');
 
+// ─── Navigation paint guard ────────────────────────────────────────────────
+// Every screen change is a real page load. Until the new page's own CSS lands,
+// the window had nothing to paint: it went white and the desktop showed
+// through, which reads as the program closing. This runs before any page
+// script, so the very first frame is already the app's own background, and the
+// cover the main process dropped over the old screen is lifted only once the
+// new page has something to show.
+(function navPaintGuard() {
+  try {
+    const style = document.createElement('style');
+    style.id = '__navBase';
+    style.textContent = 'html{background:#F0F2F7!important}';
+    (document.head || document.documentElement).appendChild(style);
+  } catch (e) {}
+  const lift = () => {
+    try {
+      const cover = document.getElementById('__navCurtain');
+      if (cover) cover.remove();
+      window.__navCurtain = null;
+    } catch (e) {}
+  };
+  window.addEventListener('load', () => setTimeout(lift, 60));
+  setTimeout(lift, 2500); // never hold the cover over a slow page
+})();
+
 // Fix Windows focus issue by requesting the main process to natively refocus
 window.addEventListener('DOMContentLoaded', () => {
   setTimeout(() => {
@@ -127,6 +152,31 @@ contextBridge.exposeInMainWorld('db', {
   deleteWhatsAppMessage: (id) => ipcRenderer.invoke('db:deleteWhatsAppMessage', id),
 });
 
+// ─── Live data ──────────────────────────────────────────────────────────────
+// Every screen that registers here is redrawn when the data changes anywhere:
+// a craftsman scanning on his phone, a pull from the cloud, or a save made on
+// another screen. The pages already called window.onCloudChange; it was never
+// defined anywhere, so none of those hooks ever fired and he had to leave the
+// screen and come back to see a scan.
+const __liveHandlers = [];
+let __liveTimer = null;
+function __liveFire() {
+  clearTimeout(__liveTimer);
+  __liveTimer = setTimeout(() => {
+    for (const h of __liveHandlers) { try { h(); } catch (e) { console.warn('[live]', e && e.message); } }
+  }, 350);
+}
+contextBridge.exposeInMainWorld('onCloudChange', (h) => {
+  if (typeof h === 'function') __liveHandlers.push(h);
+  return h;
+});
+ipcRenderer.on('data:changed', __liveFire);
+ipcRenderer.on('sync:changed', __liveFire);
+window.addEventListener('focus', __liveFire);
+window.addEventListener('DOMContentLoaded', () => {
+  document.addEventListener('visibilitychange', () => { if (!document.hidden) __liveFire(); });
+});
+
 contextBridge.exposeInMainWorld('electron', {
   // Navigation
   navigate: (page) => ipcRenderer.invoke('navigate', page),
@@ -174,6 +224,7 @@ contextBridge.exposeInMainWorld('whatsapp', {
   // الحالة والـ QR
   getStatus:                   () => ipcRenderer.invoke('whatsapp:getStatus'),
   getQR:                       () => ipcRenderer.invoke('whatsapp:getQR'),
+  start:                       () => ipcRenderer.invoke('whatsapp:start'),
 
   // إرسال الرسائل (الـ channels القديمة — لا تتغير)
   send:            (phone, msg) => ipcRenderer.invoke('whatsapp:send', phone, msg),

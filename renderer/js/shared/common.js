@@ -83,15 +83,24 @@ function closeModal(id) {
  * @param {string} page 
  */
 function navigate(page) {
-  document.body.style.transition = 'opacity 0.15s ease';
-  document.body.style.opacity = '0';
+  // Fading the page to transparent is what showed an empty window, and on a
+  // slow load the desktop behind it. Cover the screen with the app's own
+  // background instead; the next page lifts the cover when it has content.
+  try {
+    if (!document.getElementById('__navCurtain')) {
+      const d = document.createElement('div');
+      d.id = '__navCurtain';
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#F0F2F7';
+      document.documentElement.appendChild(d);
+    }
+  } catch (e) {}
   setTimeout(() => {
     if (window.electron && window.electron.navigate) {
       window.electron.navigate(page);
     } else {
       window.location.href = page;
     }
-  }, 150);
+  }, 40);
 }
 
 /**

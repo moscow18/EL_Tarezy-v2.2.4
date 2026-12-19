@@ -565,3 +565,16 @@ checkAdmin().then(isAdmin => {
     loadEmpSelect('exp_emp');
   }
 });
+
+// ─── Live ────────────────────────────────────────────────────────────────────
+// A change made anywhere else redraws the section that is open.
+if (window.onCloudChange) {
+  window.onCloudChange(function () {
+    try {
+      window.finCache = {};
+      var on = document.querySelector('.section.active');
+      var name = on ? on.id.replace('section-', '') : '';
+      if (name) showSection(name);
+    } catch (e) {}
+  });
+}

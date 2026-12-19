@@ -1333,7 +1333,14 @@ function toggleTokenVisibility() {
 // ──────────────────────────────────────────────
 
 async function checkWaStatus() {
-  const status = await window.whatsapp.getStatus();
+  let status = await window.whatsapp.getStatus();
+  // Opening this screen is his button. The session never starts with the app,
+  // so Chrome never opens on the shop screen by itself.
+  if (status.statusType === 'idle' && typeof window.whatsapp.start === 'function') {
+    window.whatsapp.start().catch(() => {});
+    await new Promise(r => setTimeout(r, 600));
+    status = await window.whatsapp.getStatus();
+  }
   updateWaUI(status);
   
   if (status.provider === 'web_js') {
@@ -1395,6 +1402,12 @@ function updateWaUI(status) {
     disconnectBtn.style.display = 'none';
     qrSection.style.display = 'block';
   } 
+  else if (status.statusType === 'idle') {
+    dot.style.background = '#f59e0b';
+    hint.textContent = 'جاري تشغيل الواتساب...';
+    disconnectBtn.style.display = 'none';
+    qrSection.style.display = 'none';
+  }
   else if (status.statusType === 'unconfigured') {
     dot.style.background = '#ef4444';
     hint.textContent = 'يرجى مراجعة إعدادات Meta Cloud API وإعادة الحفظ';

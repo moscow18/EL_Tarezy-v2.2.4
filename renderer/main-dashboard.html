@@ -44,7 +44,8 @@
   .cards5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px}
   .c5{background:#fff;border:1px solid #ececec;border-radius:18px;padding:18px 20px;min-height:92px;cursor:pointer;text-align:right;font-family:inherit;transition:border-color .15s}
   .c5:hover{border-color:#111}
-  .c5 .l{font-size:13px;color:#8a8a8a;font-weight:600;display:flex;justify-content:space-between}
+  .c5 .l{font-size:13px;color:#8a8a8a;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
+  .c5 .c5-logo{height:16px;width:auto;border-radius:4px;flex:0 0 auto}
   .c5 .v{font-size:26px;font-weight:800;margin-top:8px;direction:ltr;text-align:right}
   /* the two pay addresses, on the home screen, where he can see them */
   .paycard-home{background:#fff;border:1px solid #ececec;border-radius:18px;padding:4px 18px;margin-bottom:16px}
@@ -161,8 +162,8 @@
 
       <div class="cards5">
         <button class="c5" onclick="openDrill('cash')"><div class="l">صافي الدرج</div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('vodafone')"><div class="l">فودافون كاش</div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('instapay')"><div class="l">إنستا باي</div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('instapay')"><div class="l"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div></button>
         <button class="c5" onclick="openDrill('advances')"><div class="l">السلف</div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
         <button class="c5" onclick="openDrill('expenses')"><div class="l">مصروفات اليوم</div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
       </div>

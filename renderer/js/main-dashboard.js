@@ -1,3 +1,5 @@
+
+try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 // ─── Clock ────────────────────────────────────────────────────────────────────
 function updateClock() {
   const now = new Date();
@@ -73,6 +75,8 @@ async function loadStats() {
 }
 
 // ─── WhatsApp ─────────────────────────────────────────────────────────────────
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
+
 async function openWhatsApp() {
   const result = await Swal.fire({
     title: 'الدعم الفني',
@@ -857,7 +861,11 @@ loadSystemLogo();
 loadStats();
 // The counters follow the cloud: a change from the customer app or another
 // screen lands here without anyone pressing refresh.
-if (window.onCloudChange) window.onCloudChange(function () { loadStats(); });
+if (window.onCloudChange) window.onCloudChange(function () {
+  try { loadStats(); } catch (e) {}
+  try { if (typeof loadHomeV14 === 'function') loadHomeV14(); } catch (e) {}
+  try { if (typeof loadLatestInvoices === 'function') loadLatestInvoices(); } catch (e) {}
+});
 updateWhatsAppUnreadBadge();
 setInterval(loadStats, 3000); // Refresh stats every 3 seconds
 setInterval(updateWhatsAppUnreadBadge, 10000); // Refresh unread count every 10 seconds

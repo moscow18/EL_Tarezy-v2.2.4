@@ -1,4 +1,6 @@
 
+try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
+
 function fmt(n){ return Number(n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
 // The one badge shape used for every invoice state on this screen and in the
@@ -189,6 +191,8 @@ async function loadSalesReport() {
   if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = totals.received;
   document.getElementById('salesUnpaidAmount').textContent = fmt(totals.unpaidAmt);
 }
+
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 
 async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
   const { value: newStatus } = await Swal.fire({

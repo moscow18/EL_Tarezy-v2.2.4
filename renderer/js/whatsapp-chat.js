@@ -92,11 +92,21 @@ document.addEventListener('DOMContentLoaded', async () => {
 });
 
 function navigate(page) {
-  if (window.electron && typeof window.electron.navigate === 'function') {
-    window.electron.navigate(page);
-  } else {
-    window.location.href = page;
-  }
+  try {
+    if (!document.getElementById('__navCurtain')) {
+      const d = document.createElement('div');
+      d.id = '__navCurtain';
+      d.style.cssText = 'position:fixed;inset:0;z-index:2147483600;background:#F0F2F7';
+      document.documentElement.appendChild(d);
+    }
+  } catch (e) {}
+  setTimeout(() => {
+    if (window.electron && typeof window.electron.navigate === 'function') {
+      window.electron.navigate(page);
+    } else {
+      window.location.href = page;
+    }
+  }, 40);
 }
 
 // فتح إعدادات الواتساب مباشرة داخل صفحة الإعدادات

@@ -501,6 +501,11 @@ window.electron.onConfirmBackupBeforeQuit(() => {
 });
 
 loadReturnsHistory();
+
+// ─── Live ────────────────────────────────────────────────────────────────────
+if (window.onCloudChange) {
+  window.onCloudChange(function () { try { loadReturnsHistory(); } catch (e) {} });
+}
 </script>
 </body>
 </html>

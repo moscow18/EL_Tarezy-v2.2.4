@@ -116,6 +116,26 @@ async function initWhatsAppManagerWithApp(db, mainWindow, app) {
 }
 
 // ──────────────────────────────────────────────
+// التشغيل عند الحاجة فقط (on demand)
+// The web_js provider runs a real Chrome through whatsapp-web.js. Starting it
+// with the app meant that Chrome opened on the shop screen by itself on every
+// launch. It now starts the first time something really needs it: a send, or
+// opening the WhatsApp screen to connect.
+// ──────────────────────────────────────────────
+let appRef = null;
+let startingPromise = null;
+function setAppRef(app) { appRef = app; }
+async function ensureStarted() {
+  if (activeProvider) return activeProvider;
+  if (startingPromise) return startingPromise;
+  if (!dbRef || !mainWindowRef || !appRef) return null;
+  startingPromise = initWhatsAppManagerWithApp(dbRef, mainWindowRef, appRef)
+    .catch((err) => { console.warn('[Manager] start on demand failed:', err.message); return null; })
+    .finally(() => { startingPromise = null; });
+  return startingPromise;
+}
+
+// ──────────────────────────────────────────────
 // التبديل بين المزوّدين — مع Rollback آمن
 // ──────────────────────────────────────────────
 async function switchProvider(newProviderType, newConfig, db, app) {
@@ -791,6 +811,8 @@ async function fetchAudioAsBase64(mediaId) {
 module.exports = {
   initWhatsAppManager,
   initWhatsAppManagerWithApp,
+  setAppRef,
+  ensureStarted,
   switchProvider,
   getActiveProvider,
   getActiveProviderSafe,

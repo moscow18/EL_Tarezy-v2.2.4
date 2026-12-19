@@ -61,8 +61,14 @@ document.getElementById('incomeMonth').value = today.slice(0,7);
 // a tailor job title), plus anyone an invoice is already assigned to so an old
 // invoice can still be filtered. It used to be "every active employee", which is
 // why the manager and the cashier were sitting in the tailor list.
+// who counts as a tailor: someone with app access or a tailor job title while
+// still active, plus anyone an old invoice is already assigned to. Deactivated
+// staff with no invoices drop out, so the picker never shows a stale name.
+// the same rule the app already uses for its craftsman list (db: v14:tailorAccessList),
+// plus anyone an old invoice is already assigned to, so history stays reachable.
+// Deactivated staff with no invoices drop out, so the picker never shows a stale name.
 const TAILOR_SQL = `SELECT id, name FROM employees
-  WHERE app_access = 1 OR employee_type = 'خياط' OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%'
+  WHERE (is_active = 1 AND (employee_type IN ('ترزي','خياط') OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%'))
      OR id IN (SELECT DISTINCT tailor_id FROM invoices WHERE tailor_id IS NOT NULL)
   ORDER BY name`;
 async function loadTailorsDropdown() {

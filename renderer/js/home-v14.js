@@ -17,14 +17,16 @@ async function loadHomeV14() {
   const t = await hqo(`SELECT COALESCE(SUM(net_total),0) s FROM invoices WHERE invoice_date=? AND is_returned=0`, [dayStr(0)]);
   const y = await hqo(`SELECT COALESCE(SUM(net_total),0) s FROM invoices WHERE invoice_date=? AND is_returned=0`, [dayStr(-1)]);
   const today = t ? t.s : 0, yest = y ? y.s : 0;
+  // Yesterday's comparison, as a quiet line under the number. No target bar:
+  // there is no target, and an empty bar read as a broken card.
   const vs = document.getElementById('heroVs');
-  if (yest > 0) { const p = Math.round((today - yest) / yest * 100); vs.textContent = `${p >= 0 ? '+' : ''}${p}% عن أمس`; } else vs.textContent = 'لا توجد مبيعات أمس للمقارنة';
-  let target = 0;
-  try { const s = await window.db.getSettings(); if (s && s.success && s.data && Number(s.data.daily_sales_target) > 0) target = Number(s.data.daily_sales_target); } catch (e) {}
-  if (!target) { const a = await hqo(`SELECT COALESCE(AVG(d),0) a FROM (SELECT SUM(net_total) d FROM invoices WHERE invoice_date>=? AND invoice_date<? AND is_returned=0 GROUP BY invoice_date)`, [dayStr(-7), dayStr(0)]); target = a ? Math.round(a.a) : 0; }
-  const pct = target > 0 ? Math.min(100, Math.round(today / target * 100)) : 0;
-  document.getElementById('heroBar').style.width = pct + '%';
-  document.getElementById('heroTarget').textContent = target > 0 ? `${pct}% من هدف اليوم (${hfmt(target)} جنيه)` : 'لم يتحدد هدف يومي بعد';
+  if (yest > 0) {
+    const p = Math.round((today - yest) / yest * 100);
+    const arrow = p >= 0 ? '\u25B2' : '\u25BC';
+    vs.innerHTML = '<b>' + arrow + '</b> ' + Math.abs(p) + '% عن أمس';
+  } else {
+    vs.textContent = 'لا توجد مبيعات أمس للمقارنة';
+  }
 
   // weekly chart: last 8 days
   const rows = await hq(`SELECT invoice_date d, COALESCE(SUM(net_total),0) s FROM invoices WHERE invoice_date>=? AND is_returned=0 GROUP BY invoice_date`, [dayStr(-7)]);

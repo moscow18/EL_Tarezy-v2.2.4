@@ -1554,11 +1554,25 @@ async function refreshCloudStatus() {
     detail.textContent = st.lastError;
     return;
   }
-  line.textContent = st.enabled ? 'متصل' : 'مربوط ومتوقف';
-  line.style.color = st.enabled ? '#2D9E6B' : '#E8A838';
+  // "Connected" used to mean only that the switch is on. A machine whose pushes
+  // had been failing for two days still said connected, because nothing here
+  // looked at when the last one actually landed.
+  const mins = (v) => {
+    if (!v) return null;
+    const t = Date.parse(String(v).replace(' ', 'T') + (/(Z|[+-]\d{2}:?\d{2})$/.test(String(v)) ? '' : 'Z'));
+    if (isNaN(t)) return null;
+    return Math.round((Date.now() - t) / 60000);
+  };
+  const ago = (m) => m === null ? 'ولا مرة' : (m < 1 ? 'دلوقتي' : (m < 60 ? m + ' دقيقة' : Math.round(m / 60) + ' ساعة'));
+  const syncMins = mins(st.lastSyncAt);
+  const stale = st.enabled && (syncMins === null || syncMins > 5);
+  line.textContent = !st.enabled ? 'مربوط ومتوقف' : (stale ? 'المزامنة واقفة' : 'متصل');
+  line.style.color = !st.enabled ? '#E8A838' : (stale ? '#E05252' : '#2D9E6B');
   const parts = [];
-  if (st.lastSyncAt) parts.push('آخر مزامنة: ' + st.lastSyncAt);
+  parts.push('آخر مزامنة: ' + (st.lastSyncAt ? ago(syncMins) : 'ولا مرة'));
+  parts.push('آخر رفع للسحابة: ' + (st.lastPushAt ? ago(mins(st.lastPushAt)) : 'ولا مرة'));
   if (st.queued) parts.push('في انتظار الرفع: ' + st.queued);
+  if (st.lastPayError) parts.push('بيانات الدفع: ' + st.lastPayError);
   detail.textContent = parts.join(' · ');
 }
 

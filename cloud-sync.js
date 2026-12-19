@@ -62,6 +62,15 @@ class CloudSync {
     this.backoffIndex = 0;
     this.nextAttemptAt = 0;
     this.lastStatus = null;
+    // Older copies of the database have nowhere to record when a push actually
+    // landed, or why the payment details did not. The settings screen reads
+    // these to show silence instead of a healthy-looking "connected".
+    try {
+      const have = db.prepare('PRAGMA table_info(sync_state)').all().map(c => c.name);
+      for (const [col, type] of [['last_push_at', 'TEXT'], ['last_pay_at', 'TEXT'], ['last_pay_error', 'TEXT']]) {
+        if (!have.includes(col)) db.exec('ALTER TABLE sync_state ADD COLUMN ' + col + ' ' + type);
+      }
+    } catch (e) {}
   }
 
   // ── config ────────────────────────────────────────────────────────────────
@@ -112,6 +121,9 @@ class CloudSync {
       cloudUrl: cfg.cloud_url || null,
       queued,
       lastSyncAt: s.last_sync_at || null,
+      lastPushAt: s.last_push_at || null,
+      lastPayAt: s.last_pay_at || null,
+      lastPayError: s.last_pay_error || null,
       lastError: s.last_error || null,
       lastPullCursor: s.last_pull_cursor || 0,
       lastPushSeq: s.last_push_seq || 0,
@@ -382,7 +394,7 @@ class CloudSync {
     }
 
     this.db.prepare('DELETE FROM sync_queue WHERE seq <= ?').run(maxSeq);
-    this.db.prepare('UPDATE sync_state SET last_push_seq = ? WHERE id = 1').run(maxSeq);
+    this.db.prepare("UPDATE sync_state SET last_push_seq = ?, last_push_at = datetime('now') WHERE id = 1").run(maxSeq);
     return { pushed: batch.length };
   }
 
@@ -636,8 +648,16 @@ class CloudSync {
         p_shop: cfg.shop_id, p_token: cfg.sync_token,
         p_instapay: row.instapay_ipa || '', p_wallet: row.wallet_number || ''
       });
-      return { success: !!(res && res.ok) };
-    } catch (e) { return { success: false, error: e.message }; }
+      if (res && res.error) throw new Error(res.error);
+      this.db.prepare("UPDATE sync_state SET last_pay_at = datetime('now'), last_pay_error = NULL WHERE id = 1").run();
+      return { success: true };
+    } catch (e) {
+      // It must never break the sync, but it must never vanish either: the
+      // customer's payment card is the only place these two numbers are read
+      // from, so a silent failure here looked exactly like "saved and fine".
+      try { this.db.prepare("UPDATE sync_state SET last_pay_error = ? WHERE id = 1").run(String(e.message || e)); } catch (err) {}
+      return { success: false, error: e.message };
+    }
   }
 
   async pullPendingPayments() {

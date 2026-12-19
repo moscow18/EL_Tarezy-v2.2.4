@@ -77,6 +77,11 @@ function migrate(db, runSafe) {
     last_error       TEXT,
     backfill_done    INTEGER DEFAULT 0
   )`);
+  // When the last push actually landed, and whether the payment details made
+  // it: the settings screen shows these so silence is visible.
+  runSafe('ALTER TABLE sync_state ADD COLUMN last_push_at TEXT');
+  runSafe('ALTER TABLE sync_state ADD COLUMN last_pay_at TEXT');
+  runSafe('ALTER TABLE sync_state ADD COLUMN last_pay_error TEXT');
   runSafe('INSERT OR IGNORE INTO sync_state (id) VALUES (1)');
 
   runSafe(`CREATE TABLE IF NOT EXISTS sync_config (

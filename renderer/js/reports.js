@@ -131,6 +131,7 @@ async function loadSalesReport() {
     document.getElementById('salesAwaiting').textContent = '0';
     if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = '0';
     document.getElementById('salesUnpaidAmount').textContent = '0.00';
+    try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
     return;
   }
   
@@ -190,9 +191,8 @@ async function loadSalesReport() {
   document.getElementById('salesAwaiting').textContent = totals.awaiting;
   if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = totals.received;
   document.getElementById('salesUnpaidAmount').textContent = fmt(totals.unpaidAmt);
-}
-
   try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
+}
 
 async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
   const { value: newStatus } = await Swal.fire({

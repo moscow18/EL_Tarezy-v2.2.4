@@ -242,6 +242,7 @@ async function loadCustomers() {
   } else {
     showToast('حدث خطأ أثناء تحميل العملاء', 'error');
   }
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 }
 
 function renderCustomersTable() {
@@ -290,8 +291,6 @@ function renderCustomersTable() {
 // A customer's number was registered in the app by the wrong person: this frees
 // the number so the right person can register, and leaves the customer's
 // invoices and history here untouched.
-  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
-
 async function releasePhone(customerId) {
   const ok = await Swal.fire({
     title: 'تحرير الرقم؟',

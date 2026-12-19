@@ -110,6 +110,7 @@ async function loadDailyReport() {
   } catch (err) {
     document.body.innerHTML = `<div style="color:red;font-size:16px;background:#fff;position:fixed;top:0;left:0;right:0;bottom:0;padding:20px;overflow:auto;">${err.stack}</div>`;
   }
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 }
 
 function renderInvoices(invoices) {
@@ -273,8 +274,6 @@ function disablePrintMode() {
 }
 
 // ─── Save PDF — apply print styles FIRST so printToPDF captures them ─────────
-  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
-
 async function savePDFReport(silent = false) {
   if (!currentReportData) { if(!silent) showToast('قم بتحميل التقرير أولاً', 'warning'); return null; }
   await refreshSettings();

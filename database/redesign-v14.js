@@ -400,7 +400,10 @@ function undoScan(db, invoiceId) {
     return { ...inv, action: 'undone-ready', status: IN_PROGRESS_STATUS };
   }
   if (inv.work_started_at) {
-    db.prepare('UPDATE invoices SET work_started_at = NULL, work_started_by = NULL WHERE id = ?').run(inv.id);
+    // work_at is the field the customer app dates the stage with, so it has to
+    // go back with the start stamp: a re-scan must show the new moment, not the
+    // one that was undone.
+    db.prepare('UPDATE invoices SET work_started_at = NULL, work_started_by = NULL, work_at = NULL WHERE id = ?').run(inv.id);
     return { ...inv, action: 'undone-start', status };
   }
   return { ...inv, action: 'nothing', status };
@@ -488,10 +491,29 @@ function customerFromToken(db, token) {
 // so a scan can never stack a second copy on the customer's phone.
 // The first scan is the moment work starts, and the customer hears that too.
 // One row per invoice, so a repeated scan of the same stage stays quiet.
+function cairoClock(isoish) {
+  // The shop writes UTC; the customer reads Cairo. One formatter, so the message
+  // and the timeline can never disagree about the moment.
+  try {
+    const raw = String(isoish || '').trim();
+    if (!raw) return '';
+    const iso = /[Zz]|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : raw.replace(' ', 'T') + 'Z';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const parts = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(d).split(':');
+    const h24 = Number(parts[0]), mi = parts[1];
+    const h12 = h24 % 12 || 12;
+    return `${h12}:${mi} ${h24 >= 12 ? 'م' : 'ص'}`;
+  } catch (e) { return ''; }
+}
+
 function notifyStarted(db, invoiceId) {
-  const inv = db.prepare('SELECT id, invoice_number, customer_id FROM invoices WHERE id=?').get(invoiceId);
+  const inv = db.prepare('SELECT id, invoice_number, customer_id, work_started_at, work_at FROM invoices WHERE id=?').get(invoiceId);
   if (!inv || !inv.customer_id) return null;
-  const body = `طلبك رقم ${inv.invoice_number} بدأنا الشغل عليه`;
+  const at = cairoClock(inv.work_started_at || inv.work_at);
+  const body = at
+    ? `طلبك رقم ${inv.invoice_number} بدأنا الشغل عليه الساعة ${at}`
+    : `طلبك رقم ${inv.invoice_number} بدأنا الشغل عليه`;
   const seen = db.prepare("SELECT id FROM customer_notifications WHERE invoice_id=? AND title='بدأنا الشغل'").get(inv.id);
   if (!seen) {
     db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)').run(inv.customer_id, inv.id, 'بدأنا الشغل', body);

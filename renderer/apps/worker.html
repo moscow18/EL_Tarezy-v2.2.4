@@ -436,6 +436,16 @@ function setup(){
 }
 if(isApp&&!API){setup();}else if(T){startStream();const q=takePending();q?scanDone(q):tasks().catch(()=>login());}else login();
 addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
+// Inside the installed app the screen is served by the shop, so the phone always
+// runs the current build. This is the way back to the app's own address screen
+// if the shop's address ever changes - and it only exists inside the app.
+if(location.search.indexOf('app=1')>=0){
+  var back=document.createElement('button');
+  back.type='button';back.textContent='تغيير عنوان المحل';
+  back.style.cssText='position:fixed;bottom:10px;left:10px;z-index:60;background:#1b1b1b;color:#9a9a9a;border:1px solid #2a2a2a;border-radius:10px;padding:8px 12px;font-family:inherit;font-size:11px';
+  back.onclick=function(){location.href='https://localhost/index.html?reset=1'};
+  document.body.appendChild(back);
+}
 </script>
 <script src="jsQR.js"></script><script src="/skeleton.js"></script><script src="/install.js"></script>
 </html>

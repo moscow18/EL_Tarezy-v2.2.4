@@ -409,7 +409,17 @@ ipcMain.handle('navigate', async (_, page) => {
       "document.documentElement.appendChild(d);}catch(e){}})()"
     );
   } catch (e) {}
-  mainWindow.loadFile(pagePath);
+  try {
+    await mainWindow.loadFile(pagePath);
+  } catch (err) {
+    // Never leave the cover over a screen that failed to open.
+    try {
+      await mainWindow.webContents.executeJavaScript(
+        "(function(){try{var d=document.getElementById('__navCurtain');if(d)d.remove();}catch(e){}})()"
+      );
+    } catch (e) {}
+    logError('[Main] navigate failed: ' + err.message);
+  }
 });
 
 // â”€â”€â”€ Focus Recovery IPC (Windows keyboard fix) â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€

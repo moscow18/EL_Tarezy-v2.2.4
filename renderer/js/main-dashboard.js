@@ -72,11 +72,10 @@ async function loadStats() {
   if (balRes.success) {
     document.getElementById('treasuryBalance').textContent = Number(balRes.data).toLocaleString('en-US');
   }
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 }
 
 // ─── WhatsApp ─────────────────────────────────────────────────────────────────
-  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
-
 async function openWhatsApp() {
   const result = await Swal.fire({
     title: 'الدعم الفني',

@@ -30,7 +30,7 @@ async function loadHomeV14() {
   const rows = await hq(`SELECT invoice_date d, COALESCE(SUM(net_total),0) s FROM invoices WHERE invoice_date>=? AND is_returned=0 GROUP BY invoice_date`, [dayStr(-7)]);
   const map = {}; rows.forEach(r => map[r.d] = r.s);
   const pts = []; for (let i = -7; i <= 0; i++) pts.push({ d: dayStr(i), v: map[dayStr(i)] || 0 });
-  const mx = Math.max(1, ...pts.map(p => p.v)), W = 400, H = 170, px = 18, top = 14, bot = 28;
+  const mx = Math.max(1, ...pts.map(p => p.v)), W = 900, H = 170, px = 24, top = 14, bot = 28;
   const X = i => px + i * (W - 2 * px) / 7, Y = v => top + (H - top - bot) * (1 - v / mx);
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
   const names = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];

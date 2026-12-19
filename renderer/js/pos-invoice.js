@@ -431,7 +431,12 @@ async function init() {
 }
 
 function normEgPhone(v) {
-  let d = String(v || '').replace(/\D/g, '');
+  // Arabic-Indic and Persian digits arrive from an Arabic keyboard, and a phone
+  // typed that way used to normalise to nothing: the box found no one.
+  let d = String(v || '')
+    .replace(/[\u0660-\u0669]/g, ch => String(ch.charCodeAt(0) - 0x0660))
+    .replace(/[\u06F0-\u06F9]/g, ch => String(ch.charCodeAt(0) - 0x06F0))
+    .replace(/\D/g, '');
   if (!d) return '';
   if (d.startsWith('0020') && d.length >= 13) d = '0' + d.slice(4);
   else if (d.startsWith('20') && d.length === 12) d = '0' + d.slice(2);

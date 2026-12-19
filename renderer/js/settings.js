@@ -303,8 +303,26 @@ async function saveSettings() {
   const res = await window.db.updateSettings(data);
   if (res.success) {
     sessionStorage.setItem('elTarzy_dayCutoffHour', data.day_cutoff_hour);
-    showToast('تم حفظ الإعدادات بنجاح ', 'success');
     if (data.company_name) document.getElementById('sidebarShopName').textContent = data.company_name;
+    // The customer's payment card reads these two from the cloud, not from this
+    // machine. A blanket "saved" left him hunting for a number that had not
+    // travelled anywhere, so say where it actually got to.
+    let note = '';
+    const paySet = String(data.instapay_ipa || '').trim() || String(data.wallet_number || '').trim();
+    try {
+      if (paySet) {
+        const st = window.cloudSync ? await window.cloudSync.status() : null;
+        const enabled = !!(st && st.success !== false && st.data && st.data.enabled);
+        if (!enabled) {
+          note = ' — بس المزامنة مع السحابة مش مفعّلة، فالعميل مش هيشوف الأرقام في تطبيقه';
+        } else {
+          const r = await window.cloudSync.now();
+          const ok = !!(r && r.success !== false && !(r.data && r.data.error));
+          note = ok ? ' — والأرقام وصلت السحابة، فالعميل هيشوفها' : ' — بس الأرقام ماوصلتش السحابة، راجع المزامنة';
+        }
+      }
+    } catch (e) { note = ' — ومعرفتش أتأكد إن الأرقام وصلت السحابة'; }
+    showToast('تم حفظ الإعدادات بنجاح' + note, note ? 'error' : 'success');
   } else {
     showToast('خطأ في حفظ الإعدادات: ' + res.error, 'error');
   }

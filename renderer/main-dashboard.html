@@ -23,7 +23,8 @@
   .v14-main{flex:1;display:flex;flex-direction:column;min-width:0}
   .topbar{display:flex;align-items:center;gap:14px;padding:16px 28px}
   .pills{display:flex;gap:4px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px}
-  .pill{border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#555;padding:9px 20px;border-radius:999px;cursor:pointer}
+  .pill{border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#555;padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap}
+  @media(max-width:1150px){.pill{padding:9px 13px;font-size:13px}.pill-opt{display:none}}
   .pill.active{background:#111;color:#fff}
   .pill:hover:not(.active){background:#f3f3f3}
   .tb-sp{flex:1}
@@ -41,33 +42,24 @@
   .greet h1{margin:0;font-size:26px;font-weight:800}
   .greet .sub{color:#8a8a8a;font-size:13px;margin-top:2px}
   .greet .clk{font-size:13px;color:#555;font-weight:700;text-align:left}
-  .cards5{display:grid;grid-template-columns:repeat(5,1fr);gap:14px;margin-bottom:16px}
+  .cards6{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:16px}
+  .c5 .c5-num{font-size:11px;color:#8a8a8a;font-weight:600;margin-top:6px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c5 .c5-num.missing{color:#b5b5b5}
+  .c5 .c5-sub{font-size:11.5px;color:#8a8a8a;font-weight:600;margin-top:6px}
+  .c5 .c5-sub b{font-style:normal;font-weight:800;color:#E05252}
+  /* the weekly analysis, as a card that carries its own numbers */
+  .weekcard{padding:18px 20px}
+  .wc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:6px}
+  .wc-stats{display:flex;gap:26px;flex-wrap:wrap}
+  .wc-s span{display:block;font-size:11.5px;color:#8a8a8a;font-weight:600}
+  .wc-s b{display:block;font-size:17px;font-weight:800;color:#111;margin-top:2px;direction:ltr}
   .c5{background:#fff;border:1px solid #ececec;border-radius:18px;padding:18px 20px;min-height:92px;cursor:pointer;text-align:right;font-family:inherit;transition:border-color .15s}
   .c5:hover{border-color:#111}
   .c5 .l{font-size:13px;color:#8a8a8a;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
   .c5 .c5-logo{height:16px;width:auto;border-radius:4px;flex:0 0 auto}
   .c5 .v{font-size:26px;font-weight:800;margin-top:8px;direction:ltr;text-align:right}
-  /* the two pay addresses, on the home screen, where he can see them */
-  .paycard-home{background:#fff;border:1px solid #ececec;border-radius:18px;padding:4px 18px;margin-bottom:16px}
-  .ph-row{display:flex;align-items:center;justify-content:space-between;gap:14px;padding:13px 0}
-  .ph-row+.ph-row{border-top:1px solid #f2f2f2}
-  .ph-lbl{display:flex;align-items:center;gap:10px;font-size:14px;font-weight:700;color:#111}
-  .ph-logo{height:22px;width:auto;display:block}
-  .ph-val{font-size:15px;font-weight:800;direction:ltr;font-family:ui-monospace,monospace;color:#111}
-  .ph-val.missing{color:#9a9a9a;font-weight:600;font-family:inherit;direction:rtl}
-  .ph-link{display:block;width:100%;text-align:center;background:none;border:0;border-top:1px solid #f2f2f2;padding:12px 0 14px;font-family:inherit;font-size:13px;font-weight:700;color:#111;cursor:pointer}
-  .ph-link em{font-style:normal;color:#8a8a8a;font-weight:600}
-  .ph-link[hidden]{display:none}
   .c5 .v small{font-size:12px;color:#8a8a8a;font-weight:600;margin-inline-start:4px}
   .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:16px}
-  /* today's sales: one more card in the row, not a banner */
-  .salescard{background:#fff;border:1px solid #ececec;border-radius:18px;padding:18px 20px;margin-bottom:16px;display:flex;align-items:flex-end;justify-content:space-between;gap:16px}
-  .salescard .sc-l{font-size:13px;color:#8a8a8a;font-weight:600}
-  .salescard .sc-v{font-size:26px;font-weight:800;color:#111;margin-top:8px;direction:ltr;text-align:right;display:flex;align-items:baseline;gap:4px}
-  .salescard .sc-v small{font-size:12px;color:#8a8a8a;font-weight:600}
-  .salescard .sc-c{font-size:12.5px;color:#8a8a8a;font-weight:600;white-space:nowrap}
-  .salescard .sc-c b{font-style:normal;font-weight:800;color:#E05252}
-  @media(max-width:760px){.salescard{flex-direction:column;align-items:stretch;gap:8px}.salescard .sc-c{white-space:normal}}
   .hero .t{font-size:14px;font-weight:700;opacity:.9}
   .hero .big{font-size:48px;font-weight:800;margin:8px 0 2px;direction:ltr;text-align:right}
   .hero .big small{font-size:16px;font-weight:700;opacity:.9;margin-inline-start:6px}
@@ -113,7 +105,9 @@
   table.mv td{padding:11px 8px;border-bottom:1px solid #f4f4f4}
   .tot{display:flex;gap:30px;padding:14px 8px 0;font-weight:800;font-size:14px}
   .tot span{color:#8a8a8a;font-weight:600;margin-inline-end:6px}
-  @media(max-width:1100px){.cards5{grid-template-columns:repeat(2,1fr)}.grid2{grid-template-columns:1fr}.quick{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:1250px){.cards6{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:1100px){.grid2{grid-template-columns:1fr}.quick{grid-template-columns:repeat(3,1fr)}}
+  @media(max-width:760px){.cards6{grid-template-columns:repeat(2,1fr)}.wc-stats{gap:16px}}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -149,9 +143,10 @@
       <div class="pills">
         <button class="pill active" onclick="showHome()">الرئيسية</button>
         <button class="pill" onclick="navigate('pos-invoice.html')">نقطة البيع</button>
+        <button class="pill" onclick="navigate('returns.html')">المرتجعات</button>
         <button class="pill" onclick="navigate('customers.html')">العملاء</button>
         <button class="pill" onclick="navigate('whatsapp-chat.html')">المحادثات</button>
-        <button class="pill" onclick="navigate('app-chat.html')">شات العملاء</button>
+        <button class="pill pill-opt" onclick="navigate('app-chat.html')">شات العملاء</button>
         <button class="pill" onclick="navigate('reports.html')">التقارير</button>
       </div>
     </header>
@@ -168,12 +163,13 @@
         <div class="clk"><div id="clockDisplay">00:00:00</div><div id="dateDisplay" style="color:#8a8a8a;font-weight:600">—</div></div>
       </div>
 
-      <div class="cards5">
-        <button class="c5" onclick="openDrill('cash')"><div class="l">صافي الدرج</div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('instapay')"><div class="l"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('advances')"><div class="l">السلف</div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('expenses')"><div class="l">مصروفات اليوم</div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
+      <div class="cards6">
+        <button class="c5" onclick="openDrill('cash')"><div class="l"><span>صافي الدرج</span></div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div><div class="c5-num" id="homeWallet" dir="ltr">—</div></button>
+        <button class="c5" onclick="openDrill('instapay')"><div class="l"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div><div class="c5-num" id="homeInstapay" dir="ltr">—</div></button>
+        <button class="c5" onclick="openDrill('advances')"><div class="l"><span>السلف</span></div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
+        <button class="c5" onclick="openDrill('expenses')"><div class="l"><span>مصروفات اليوم</span></div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
+        <div class="c5" style="cursor:default"><div class="l"><span>مبيعات اليوم</span></div><div class="v"><span id="todaySales">0</span><small>ج</small></div><div class="c5-sub" id="heroVs">—</div></div>
       </div>
 
       <div class="quick">
@@ -187,34 +183,21 @@
         <button class="qa" onclick="showExpenseModal()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>مصروف</button>
       </div>
 
-      <div class="salescard">
-        <div class="sc-main">
-          <div class="sc-l">مبيعات اليوم</div>
-          <div class="sc-v"><span id="todaySales">0</span><small>جنيه</small></div>
-        </div>
-        <div class="sc-c" id="heroVs">—</div>
-      </div>
-
-      <div class="paycard-home" id="homePayCard">
-        <div class="ph-row">
-          <span class="ph-lbl"><img class="ph-logo" src="assets/pay_instapay.png" alt="InstaPay">إنستا باي</span>
-          <b class="ph-val" id="homeInstapay" dir="ltr">—</b>
-        </div>
-        <div class="ph-row">
-          <span class="ph-lbl"><img class="ph-logo" src="assets/pay_vodafone.png" alt="Vodafone Cash">فودافون كاش</span>
-          <b class="ph-val" id="homeWallet" dir="ltr">—</b>
-        </div>
-        <button class="ph-link" id="homePaySetup" type="button" onclick="navigate('settings.html')" hidden>اضبطها من <em>بيانات المحل</em> ←</button>
-      </div>
-
       <div class="white" style="margin-bottom:16px">
         <h3>آخر الفواتير</h3><div class="hint">الأحدث أولاً. اضغط لفتح نقطة البيع</div>
         <div id="latestInvoices"></div>
       </div>
 
-      <div class="white" style="margin-bottom:16px">
-        <h3>مبيعات الأسبوع</h3><div class="hint">آخر ٨ أيام</div>
-        <svg id="weekChart" viewBox="0 0 900 170" preserveAspectRatio="none" style="height:200px"></svg>
+      <div class="white weekcard" style="margin-bottom:16px">
+        <div class="wc-head">
+          <div><h3>مبيعات الأسبوع</h3><div class="hint">آخر ٨ أيام</div></div>
+          <div class="wc-stats">
+            <div class="wc-s"><span>إجمالي الأسبوع</span><b id="weekTotal">0</b></div>
+            <div class="wc-s"><span>أفضل يوم</span><b id="weekBest">—</b></div>
+            <div class="wc-s"><span>متوسط اليوم</span><b id="weekAvg">0</b></div>
+          </div>
+        </div>
+        <svg id="weekChart" viewBox="0 0 900 170" preserveAspectRatio="none" style="height:190px"></svg>
       </div>
 
       <div style="display:none"><span id="treasuryBalance">0</span></div>
@@ -511,10 +494,8 @@
     const wal = String(s.wallet_number || '').trim();
     const a = document.getElementById('homeInstapay');
     const b = document.getElementById('homeWallet');
-    if (a) { a.textContent = ipa || 'مش متظبط'; a.classList.toggle('missing', !ipa); }
-    if (b) { b.textContent = wal || 'مش متظبط'; b.classList.toggle('missing', !wal); }
-    const link = document.getElementById('homePaySetup');
-    if (link) link.hidden = !!(ipa && wal);
+    if (a) { a.textContent = ipa || 'مش متظبط'; a.classList.toggle('missing', !ipa); a.title = ipa || 'اضبط الرقم من بيانات المحل'; }
+    if (b) { b.textContent = wal || 'مش متظبط'; b.classList.toggle('missing', !wal); b.title = wal || 'اضبط الرقم من بيانات المحل'; }
   } catch (e) { /* the card simply keeps its dashes */ }
 })();
 </script>

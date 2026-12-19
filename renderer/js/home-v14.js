@@ -41,6 +41,14 @@ async function loadHomeV14() {
   const dots = pts.map((p, i) => i === 7 ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#f26b3a"/>` : '').join('');
   document.getElementById('weekChart').innerHTML = `${grid}<path d="${line}" fill="none" stroke="#f26b3a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${lbl}`;
 
+  // the week's own numbers, so the card says something instead of only drawing
+  const weekSum = pts.reduce((a, p) => a + p.v, 0);
+  const best = pts.reduce((a, p) => (p.v > a.v ? p : a), pts[0]);
+  const setTxt = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setTxt('weekTotal', hfmt(weekSum) + ' ج');
+  setTxt('weekBest', best && best.v > 0 ? (names[new Date(best.d + 'T12:00:00').getDay()] + ' · ' + hfmt(best.v)) : '—');
+  setTxt('weekAvg', hfmt(Math.round(weekSum / 8)) + ' ج');
+
   // latest invoices
   const inv = await hq(`SELECT i.id, i.invoice_number n, i.net_total t, i.status st, i.is_held h, c.name cn FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE i.is_returned=0 ORDER BY i.id DESC LIMIT 4`);
   const box = document.getElementById('latestInvoices');

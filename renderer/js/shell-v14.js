@@ -2,7 +2,8 @@
 (function () {
   const page = (location.pathname.split('/').pop() || '').replace('.html', '');
   const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['appchat', 'appchat'],
-    'reports': ['reports', 'reports'], 'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null], 'settings': ['set', null] };
+    'reports': ['reports', 'reports'], 'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null], 'settings': ['set', null],
+    'returns': ['returns', 'returns'] };
   const act = map[page] || [null, null];
   const ic = {
     home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
@@ -14,12 +15,13 @@
     appchat: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/>',
     hr: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     reports: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
-    set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>'
+    set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
+    returns: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/>'
   };
-  const rail = [['home', 'الرئيسية', 'main-dashboard.html'], ['pos', 'نقطة البيع', 'pos-invoice.html'], ['customers', 'العملاء', 'customers.html'], ['fin', 'الحسابات', 'finance.html', 'fin'],
+  const rail = [['home', 'الرئيسية', 'main-dashboard.html'], ['pos', 'نقطة البيع', 'pos-invoice.html'], ['returns', 'المرتجعات', 'returns.html', 'returns'], ['customers', 'العملاء', 'customers.html'], ['fin', 'الحسابات', 'finance.html', 'fin'],
     ['svc', 'الخدمات والأصناف', 'services.html', 'fin'], ['chat', 'المحادثات', 'whatsapp-chat.html'],
     ['appchat', 'شات العملاء', 'app-chat.html'], ['hr', 'شئون الموظفين', 'hr.html', 'hr'], ['reports', 'التقارير', 'reports.html']];
-  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'appchat'], ['التقارير', 'reports.html', 'reports']];
+  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['المرتجعات', 'returns.html', 'returns'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'appchat'], ['التقارير', 'reports.html', 'reports']];
   const css = `
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:76px;background:#fff;border-left:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}

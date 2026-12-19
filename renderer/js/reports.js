@@ -57,10 +57,18 @@ document.getElementById('shiftTo').value = today;
 document.getElementById('incomeMonth').value = today.slice(0,7);
 
 // ─── Tailors Dropdown ──────────────────────────────────────────────────────────
+// Who counts as a خياط: the same rule the rest of the program uses (app access or
+// a tailor job title), plus anyone an invoice is already assigned to so an old
+// invoice can still be filtered. It used to be "every active employee", which is
+// why the manager and the cashier were sitting in the tailor list.
+const TAILOR_SQL = `SELECT id, name FROM employees
+  WHERE app_access = 1 OR employee_type = 'خياط' OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%'
+     OR id IN (SELECT DISTINCT tailor_id FROM invoices WHERE tailor_id IS NOT NULL)
+  ORDER BY name`;
 async function loadTailorsDropdown() {
   const select = document.getElementById('salesTailorFilter');
   if(!select) return;
-  const res = await window.db.query("SELECT id, name FROM employees WHERE job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR employee_type='عادي' OR is_active=1");
+  const res = await window.db.query(TAILOR_SQL);
   if(res.success && res.data) {
     let options = '<option value="">الكل</option>';
     res.data.forEach(t => options += `<option value="${t.id}">${t.name}</option>`);
@@ -162,11 +170,7 @@ async function loadSalesReport() {
         <td>${r.invoice_date}</td>
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
-        <td style="font-weight:700;color:var(--primary);cursor:pointer;" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="اضغط لتغيير الخياط المسندة إليه الفاتورة">
-          <span style="display:inline-flex;align-items:center;gap:4px;background:rgba(0,0,0,0.04);padding:3px 8px;border-radius:6px;border:1px solid rgba(0,0,0,0.07);font-size:12px;">
-            ✂️ ${r.tailor_name || 'غير محدد'} <small style="color:var(--primary);font-size:11px;">✎</small>
-          </span>
-        </td>
+        <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">✂️ ${r.tailor_name || 'غير محدد'} <span class="pen">✎</span></button></td>
         <td>${r.emp_name || '—'}</td>
         <td style="white-space:nowrap;">${statusBadge}</td>
         <td><span class="badge ${r.payment_method==='أجل'?'badge-warning':'badge-success'}">${r.payment_method}</span></td>
@@ -174,12 +178,11 @@ async function loadSalesReport() {
         <td style="white-space:nowrap;"><span style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</span>${Number(r.express_percent) > 0 ? ` <span style="color:var(--warning);font-weight:700;">+${r.express_percent}%</span>` : ''}</td>
         <td style="font-weight:700;color:var(--accent);">${fmt(r.dynamic_net_total)}</td>
         <td style="white-space:nowrap;"><span style="color:var(--success);">${fmt(r.amount_paid)}</span> <span style="color:var(--danger);">/ ${fmt(r.remaining)}</span></td>
-        <td style="display:flex;gap:4px;flex-wrap:wrap;justify-content:flex-end;">
-          <button class="btn btn-sm btn-outline" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه الفاتورة" style="border-color:var(--primary);color:var(--primary);">✂️ الخياط</button>
+        <td><div class="rpt-actions">
           ${r.remaining > 0 && !r.is_returned ? `<button class="btn btn-sm btn-success" onclick="payInvoiceDebt(${r.id}, ${r.remaining})">تسديد</button>` : ''}
-          ${(r.amount_paid > 0 && sessionStorage.getItem('elTarzy_role') === 'admin') ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع تسديد</button>` : ''}
-          <button class="btn btn-sm btn-outline" onclick='reprintPastInvoice(${JSON.stringify(r).replace(/\\x27/g,"&apos;")})' style="border-color:var(--text-muted); color:var(--text-primary);">طباعة</button>
-        </td>
+          ${(r.amount_paid > 0 && sessionStorage.getItem('elTarzy_role') === 'admin') ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع</button>` : ''}
+          <button class="btn btn-sm btn-outline rpt-ico" title="طباعة الفاتورة" aria-label="طباعة" onclick='reprintPastInvoice(${JSON.stringify(r).replace(/\\x27/g,"&apos;")})'><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+        </div></td>
       </tr>
     `;
   }).join('');
@@ -874,7 +877,7 @@ function escapeHtml(str) {
 
 async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTailorName, invoiceNumber, netTotal) {
   try {
-    const tailorsRes = await window.db.query('SELECT id, name FROM employees WHERE is_active = 1 ORDER BY name');
+    const tailorsRes = await window.db.query(TAILOR_SQL);
     const tailors = tailorsRes.success ? tailorsRes.data : [];
 
     let optionsHtml = `<option value="">-- بدون خياط --</option>`;

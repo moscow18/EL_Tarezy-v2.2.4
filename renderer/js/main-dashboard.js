@@ -211,6 +211,10 @@ async function applyRoleVisibility(role) {
       }
     }
     document.querySelectorAll('[onclick*="settings.html"]').forEach(el => {
+      if (el.id === 'homePaySetup') {
+        if (!isMoscow && s.cashier_prevent_settings) el.style.display = 'none';
+        return;
+      }
       if (isMoscow || !s.cashier_prevent_settings) {
         el.style.display = 'flex';
       } else {

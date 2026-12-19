@@ -37,11 +37,26 @@ function showToast(msg, type = 'success') {
       icon: type,
       title: msg,
       showConfirmButton: false,
-      timer: 3000,
+      timer: 3500,
       timerProgressBar: true
     });
   } else {
-    console.log(`[Toast ${type}] ${msg}`);
+    let container = document.getElementById('toastContainer');
+    if (!container && document.body) {
+      container = document.createElement('div');
+      container.id = 'toastContainer';
+      container.className = 'toast-container';
+      document.body.appendChild(container);
+    }
+    if (container) {
+      const t = document.createElement('div');
+      t.className = `toast toast-${type}`;
+      t.textContent = msg;
+      container.appendChild(t);
+      setTimeout(() => { t.style.animation = 'toastOut 0.25s ease forwards'; setTimeout(() => t.remove(), 250); }, 3500);
+    } else {
+      console.log(`[Toast ${type}] ${msg}`);
+    }
   }
 }
 

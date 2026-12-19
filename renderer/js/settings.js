@@ -259,72 +259,94 @@ async function saveCashierPermissions() {
 
 // ─── Save settings ────────────────────────────────────────────────────────────
 async function saveSettings() {
-  const data = {
-    company_name:              document.getElementById('companyName').value.trim(),
-    address:                   document.getElementById('address').value.trim(),
-    phone:                     document.getElementById('phone').value.trim(),
-    logo_path:                 currentLogoPath,
-    tax_number:                document.getElementById('taxNumber').value.trim(),
-    receipt_footer:            document.getElementById('receiptFooter').value.trim(),
-    receipt_notes:             document.getElementById('receiptNotes').value.trim(),
-    default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
-    instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
-    wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
-    print_width_mm:            Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0)),
-    paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
-                                 ? parseInt(document.getElementById('paperWidth').value, 10) : 80),
-    receipt_printer:           document.getElementById('receiptPrinter')?.value.trim() || '',
-    show_tailor_name:          document.getElementById('showTailorName').checked,
-    show_customer_phone:       document.getElementById('showCustomerPhone').checked,
-    prevent_cashier_price_edit:document.getElementById('preventCashierPriceEdit').checked,
-    currency:                  document.getElementById('currency').value.trim() || 'جنيه',
-    // Cashier permissions
-    cashier_hide_reports:      document.getElementById('cashierHideReports').checked,
-    cashier_hide_hr:           document.getElementById('cashierHideHr').checked,
-    cashier_prevent_returns:   document.getElementById('cashierPreventReturns').checked,
-    cashier_hide_finance:      document.getElementById('cashierHideFinance').checked,
-    cashier_prevent_discount:  document.getElementById('cashierPreventDiscount').checked,
-    cashier_prevent_settings:  document.getElementById('cashierPreventSettings').checked,
-    // WhatsApp
-    wa_phone1:                 document.getElementById('waPhone1')?.value.trim() || '',
-    wa_phone2:                 document.getElementById('waPhone2')?.value.trim() || '',
-    // Templates (saved separately via saveWaTemplates)
-    wa_tpl_invoice_confirm:    document.getElementById('tplInvoiceConfirm')?.value.trim() || '',
-    wa_tpl_order_ready:        document.getElementById('tplOrderReady')?.value.trim() || '',
-    wa_tpl_delivered:          document.getElementById('tplDelivered')?.value.trim() || '',
-    wa_tpl_full_payment:       document.getElementById('tplFullPayment')?.value.trim() || '',
-    wa_tpl_partial_payment:    document.getElementById('tplPartialPayment')?.value.trim() || '',
-    admin_wa_phone:            document.getElementById('adminWaPhone')?.value.trim() || '',
-    report_save_path:          document.getElementById('reportSavePath')?.value.trim() || '',
-    day_cutoff_hour:           parseInt(document.getElementById('dayCutoffHour')?.value || '0', 10),
-    tailor_change_pin:         document.getElementById('tailorChangePin')?.value.trim() || '123456',
-  };
+  try {
+    const data = {
+      company_name:              document.getElementById('companyName')?.value.trim() || '',
+      address:                   document.getElementById('address')?.value.trim() || '',
+      phone:                     document.getElementById('phone')?.value.trim() || '',
+      logo_path:                 currentLogoPath,
+      tax_number:                document.getElementById('taxNumber')?.value.trim() || '',
+      receipt_footer:            document.getElementById('receiptFooter')?.value.trim() || '',
+      receipt_notes:             document.getElementById('receiptNotes')?.value.trim() || '',
+      default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
+      instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
+      wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
+      print_width_mm:            Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0)),
+      paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
+                                   ? parseInt(document.getElementById('paperWidth').value, 10) : 80),
+      receipt_printer:           document.getElementById('receiptPrinter')?.value.trim() || '',
+      show_tailor_name:          !!document.getElementById('showTailorName')?.checked,
+      show_customer_phone:       !!document.getElementById('showCustomerPhone')?.checked,
+      prevent_cashier_price_edit:!!document.getElementById('preventCashierPriceEdit')?.checked,
+      currency:                  document.getElementById('currency')?.value.trim() || 'جنيه',
+      // Cashier permissions
+      cashier_hide_reports:      !!document.getElementById('cashierHideReports')?.checked,
+      cashier_hide_hr:           !!document.getElementById('cashierHideHr')?.checked,
+      cashier_prevent_returns:   !!document.getElementById('cashierPreventReturns')?.checked,
+      cashier_hide_finance:      !!document.getElementById('cashierHideFinance')?.checked,
+      cashier_prevent_discount:  !!document.getElementById('cashierPreventDiscount')?.checked,
+      cashier_prevent_settings:  !!document.getElementById('cashierPreventSettings')?.checked,
+      // WhatsApp
+      wa_phone1:                 document.getElementById('waPhone1')?.value.trim() || '',
+      wa_phone2:                 document.getElementById('waPhone2')?.value.trim() || '',
+      // Templates (saved separately via saveWaTemplates)
+      wa_tpl_invoice_confirm:    document.getElementById('tplInvoiceConfirm')?.value.trim() || '',
+      wa_tpl_order_ready:        document.getElementById('tplOrderReady')?.value.trim() || '',
+      wa_tpl_delivered:          document.getElementById('tplDelivered')?.value.trim() || '',
+      wa_tpl_full_payment:       document.getElementById('tplFullPayment')?.value.trim() || '',
+      wa_tpl_partial_payment:    document.getElementById('tplPartialPayment')?.value.trim() || '',
+      admin_wa_phone:            document.getElementById('adminWaPhone')?.value.trim() || '',
+      report_save_path:          document.getElementById('reportSavePath')?.value.trim() || '',
+      day_cutoff_hour:           parseInt(document.getElementById('dayCutoffHour')?.value || '0', 10),
+      tailor_change_pin:         document.getElementById('tailorChangePin')?.value.trim() || null,
+    };
 
-  const res = await window.db.updateSettings(data);
-  if (res.success) {
-    sessionStorage.setItem('elTarzy_dayCutoffHour', data.day_cutoff_hour);
-    if (data.company_name) document.getElementById('sidebarShopName').textContent = data.company_name;
-    // The customer's payment card reads these two from the cloud, not from this
-    // machine. A blanket "saved" left him hunting for a number that had not
-    // travelled anywhere, so say where it actually got to.
-    let note = '';
-    const paySet = String(data.instapay_ipa || '').trim() || String(data.wallet_number || '').trim();
-    try {
-      if (paySet) {
-        const st = window.cloudSync ? await window.cloudSync.status() : null;
-        const enabled = !!(st && st.success !== false && st.data && st.data.enabled);
-        if (!enabled) {
-          note = ' — بس المزامنة مع السحابة مش مفعّلة، فالعميل مش هيشوف الأرقام في تطبيقه';
-        } else {
-          const r = await window.cloudSync.now();
-          const ok = !!(r && r.success !== false && !(r.data && r.data.error));
-          note = ok ? ' — والأرقام وصلت السحابة، فالعميل هيشوفها' : ' — بس الأرقام ماوصلتش السحابة، راجع المزامنة';
+    const res = await window.db.updateSettings(data);
+    if (res && res.success) {
+      sessionStorage.setItem('elTarzy_dayCutoffHour', data.day_cutoff_hour);
+      const sidebarShopEl = document.getElementById('sidebarShopName');
+      if (sidebarShopEl && data.company_name) sidebarShopEl.textContent = data.company_name;
+      // The customer's payment card reads these two from the cloud, not from this
+      // machine. A blanket "saved" left him hunting for a number that had not
+      // travelled anywhere, so say where it actually got to.
+      let note = '';
+      let isWarn = false;
+      const paySet = String(data.instapay_ipa || '').trim() || String(data.wallet_number || '').trim();
+      try {
+        if (paySet) {
+          const st = window.cloudSync ? await window.cloudSync.status() : null;
+          const enabled = !!(st && (st.enabled || (st.data && st.data.enabled)));
+          if (!enabled) {
+            note = ' — بس المزامنة مع السحابة مش مفعّلة، فالعميل مش هيشوف الأرقام في تطبيقه';
+            isWarn = true;
+          } else {
+            let r = await window.cloudSync.now();
+            if (r && r.skipped === 'busy') {
+              await new Promise(resolve => setTimeout(resolve, 1500));
+              r = await window.cloudSync.now();
+            }
+            const stAfter = await window.cloudSync.status().catch(() => null);
+            const payErr = stAfter && stAfter.lastPayError;
+            const ok = !!(r && r.success !== false && !r.error && !(r.data && r.data.error) && !payErr);
+            if (ok) {
+              note = ' — والأرقام وصلت السحابة، فالعميل هيشوفها';
+            } else {
+              note = ' — بس الأرقام ماوصلتش السحابة، راجع المزامنة';
+              isWarn = true;
+            }
+          }
         }
+      } catch (e) {
+        note = ' — ومعرفتش أتأكد إن الأرقام وصلت السحابة';
+        isWarn = true;
       }
-    } catch (e) { note = ' — ومعرفتش أتأكد إن الأرقام وصلت السحابة'; }
-    showToast('تم حفظ الإعدادات بنجاح' + note, note ? 'error' : 'success');
-  } else {
-    showToast('خطأ في حفظ الإعدادات: ' + res.error, 'error');
+      showToast('تم حفظ الإعدادات بنجاح' + note, isWarn ? 'warning' : 'success');
+    } else {
+      showToast('خطأ في حفظ الإعدادات: ' + ((res && res.error) || 'خطأ غير معروف'), 'error');
+    }
+  } catch (e) {
+    console.error('saveSettings error:', e);
+    showToast('خطأ في حفظ الإعدادات: ' + e.message, 'error');
   }
 }
 
@@ -401,14 +423,28 @@ async function saveTailorChangePinDirect() {
   }
 }
 
-function togglePinVisibility() {
-  const pinInput = document.getElementById('tailorChangePin');
-  if (!pinInput) return;
-  if (pinInput.type === 'password') {
-    pinInput.type = 'text';
+async function changeTailorPinDirect() {
+  const oldPin = document.getElementById('oldTailorPin')?.value.trim() || '';
+  const newPin = document.getElementById('newTailorPin')?.value.trim() || '';
+  const confirmPin = document.getElementById('confirmNewTailorPin')?.value.trim() || '';
+  if (!oldPin) { showToast('يرجى إدخال الرمز الحالي', 'warning'); return; }
+  if (!/^\d{6}$/.test(newPin)) { showToast('الرمز الجديد يجب أن يكون 6 أرقام بالضبط', 'warning'); return; }
+  if (newPin !== confirmPin) { showToast('تأكيد الرمز الجديد غير مطابق', 'warning'); return; }
+  const res = await window.db.changeTailorPin({ oldPin, newPin });
+  if (res && res.success) {
+    document.getElementById('oldTailorPin').value = '';
+    document.getElementById('newTailorPin').value = '';
+    document.getElementById('confirmNewTailorPin').value = '';
+    showToast(res.message || 'تم تغيير رمز الأمان بنجاح 🔒', 'success');
   } else {
-    pinInput.type = 'password';
+    showToast((res && res.error) || 'فشل تغيير الرمز', 'error');
   }
+}
+
+function togglePinVisibility(inputId) {
+  const pinInput = document.getElementById(inputId || 'tailorChangePin');
+  if (!pinInput) return;
+  pinInput.type = pinInput.type === 'password' ? 'text' : 'password';
 }
 
 // ─── Select Report Folder ───────────────────────────────────────────────────
@@ -757,6 +793,8 @@ window.electron.onConfirmBackupBeforeQuit(() => {
     if (targetSection) {
       sessionStorage.removeItem('settings_target_section');
       showSection(targetSection);
+    } else {
+      showSection('store');
     }
   }
 })();

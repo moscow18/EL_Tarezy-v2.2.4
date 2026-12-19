@@ -895,7 +895,7 @@ async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTail
     const displayCurrent = currentTailorName && currentTailorName.trim() !== '' ? currentTailorName : 'بدون خياط';
 
     const { value: formValues } = await Swal.fire({
-      title: '✂️ تعديل الخياط المسندة إليه الفاتورة',
+      title: 'تغيير خياط الفاتورة',
       html: `
         <div style="text-align:right;font-size:13px;line-height:1.7;color:#333;margin-bottom:12px;">
           <div style="background:#f8fafc;padding:10px 14px;border-radius:8px;border:1px solid #e2e8f0;margin-bottom:12px;">

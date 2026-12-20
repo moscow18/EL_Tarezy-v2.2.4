@@ -47,6 +47,7 @@ const CAP_LABELS = {
   'craftsman.manage': 'صلاحيات الصنايعية',
   'audit.view': 'سجل العمليات',
   'mywork.view': 'شغلي',
+  'import.run': 'استيراد من ملف',
   'reset.factory': 'تصفير بيانات المحل'
 };
 
@@ -56,7 +57,7 @@ const MANAGER_CAPS = [
   'customers.view', 'customers.edit', 'services.view', 'services.edit',
   'reports.view', 'reports.profit', 'finance.view', 'hr.view', 'hr.edit',
   'chat.view', 'appchat.view', 'loyalty.manage', 'craftsman.manage', 'audit.view',
-  'backup.run'
+  'backup.run', 'import.run'
 ];
 
 const CASHIER_CAPS = [

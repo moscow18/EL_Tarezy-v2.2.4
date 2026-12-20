@@ -57,6 +57,11 @@ contextBridge.exposeInMainWorld('users', {
 
 });
 
+contextBridge.exposeInMainWorld('imports', {
+  preview: (filePath) => ipcRenderer.invoke('import:preview', filePath),
+  commit: (filePath) => ipcRenderer.invoke('import:commit', filePath),
+});
+
 contextBridge.exposeInMainWorld('mywork', {
   list: (status) => ipcRenderer.invoke('mywork:list', status || null),
 });

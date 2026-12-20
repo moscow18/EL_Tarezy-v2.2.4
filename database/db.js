@@ -1102,6 +1102,39 @@ async function createBackup(backupType = 'يدوي', customDir = null) {
 }
 
 // ─── Copy latest backup to external path ────────────────────────────────────
+// ─── What would importing this sheet do? ────────────────────────────────────
+// One row per line of the file, each marked new, duplicate or invalid, with the
+// reason in the shop's own words. Nothing is written here.
+function buildCustomerImport(filePath) {
+  const importer = require('./customer-import');
+  const { map, dataRows } = importer.readSheet(filePath);
+  const existing = new Set();
+  const known = db.prepare('SELECT phone, phone_norm FROM customers').all();
+  for (const c of known) {
+    const p = String(c.phone_norm || '').trim() || importer.normalizePhone(c.phone);
+    if (p) existing.add(p);
+  }
+  const seen = new Map();
+  const rows = [];
+  dataRows.forEach((cells, i) => {
+    const name = String(cells[map.name] === undefined ? '' : cells[map.name]).trim();
+    const rawPhone = map.phone === undefined ? '' : cells[map.phone];
+    const phone = importer.normalizePhone(rawPhone);
+    const rawBal = map.balance === undefined ? '' : cells[map.balance];
+    const balance = Number(String(rawBal == null ? '' : rawBal).replace(/[^\d.-]/g, '')) || 0;
+    const address = map.address === undefined ? '' : String(cells[map.address] || '').trim();
+    let status = 'new';
+    let reason = '';
+    if (!name) { status = 'invalid'; reason = 'من غير اسم'; }
+    else if (!phone) { status = 'invalid'; reason = 'من غير رقم موبايل'; }
+    else if (existing.has(phone)) { status = 'duplicate'; reason = 'العميل موجود بالفعل بنفس الرقم'; }
+    else if (seen.has(phone)) { status = 'duplicate'; reason = 'مكرر جوه الملف نفسه (سطر ' + seen.get(phone) + ')'; }
+    if (status === 'new') seen.set(phone, i + 2);
+    rows.push({ line: i + 2, name, phone, balance, address, status, reason });
+  });
+  return rows;
+}
+
 // ─── Is this file really the shop's database? ────────────────────────────────
 // Read it with a throwaway read-only connection: a file that is not a database,
 // or one whose own integrity check fails, never gets near the real data.
@@ -1171,7 +1204,13 @@ async function restoreFromFile(filePath, info) {
 // Once a day, without anyone pressing anything. The check runs on start and
 // then hourly: if the newest automatic copy is older than twenty hours, take
 // another one. A shop that leaves the program open all week still gets a copy.
+let dailyBackupInFlight = false;
+
 async function runDailyBackupIfDue() {
+  // Two timers (or a second window) must not both decide a copy is due in the
+  // same second: the second one waits for the next hour instead.
+  if (dailyBackupInFlight) return { success: true, skipped: 'in-flight' };
+  dailyBackupInFlight = true;
   try {
     {
       if (!db) return { success: false, error: 'no db' };
@@ -1190,6 +1229,8 @@ async function runDailyBackupIfDue() {
   } catch (e) {
     console.error('[Backup] daily check failed:', e.message);
     return { success: false, error: e.message };
+  } finally {
+    dailyBackupInFlight = false;
   }
 }
 
@@ -2521,6 +2562,50 @@ function setupIpcHandlers(ipcMain, app) {
          ORDER BY COALESCE(NULLIF(TRIM(i.pickup_at), ''), i.invoice_date) ASC, i.id DESC
          LIMIT 300`).all(...params);
       return { success: true, data: rows };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  // ─── Importing a shop's customer list from a spreadsheet ─────────────────
+  // The file is read again on commit, not taken from the window, so what is
+  // imported is what is in the file.
+  ipcMain.handle('import:preview', (_, filePath) => {
+    try {
+      requirePerm('customers.edit');
+      return { success: true, data: buildCustomerImport(filePath) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('import:commit', (_, filePath) => {
+    try {
+      requirePerm('customers.edit');
+      const rows = buildCustomerImport(filePath);
+      const fresh = rows.filter(r => r.status === 'new');
+      if (!fresh.length) {
+        return { success: true, data: { inserted: 0, skipped: rows.length, rows } };
+      }
+      const cols = db.prepare('PRAGMA table_info(customers)').all().map(c => c.name);
+      const hasAddress = cols.indexOf('address') >= 0;
+      const hasNotes = cols.indexOf('notes') >= 0;
+      const sql = `INSERT INTO customers (name, phone, phone_norm, opening_balance, current_balance${hasAddress ? ', address' : ''}${hasNotes ? ', notes' : ''})
+                   VALUES (?, ?, ?, ?, ?${hasAddress ? ', ?' : ''}${hasNotes ? ', ?' : ''})`;
+      const stmt = db.prepare(sql);
+      const tx = db.transaction(() => {
+        for (const r of fresh) {
+          const args = [r.name, r.phone, r.phone, Number(r.balance) || 0, Number(r.balance) || 0];
+          if (hasAddress) args.push(r.address || null);
+          if (hasNotes) args.push(null);
+          stmt.run(...args);
+        }
+      });
+      tx();
+      logAudit('import_customers', 'customers', null, null,
+        { file: path.basename(String(filePath)), inserted: fresh.length, skipped: rows.length - fresh.length },
+        'استيراد ' + fresh.length + ' عميل من ملف');
+      return { success: true, data: { inserted: fresh.length, skipped: rows.length - fresh.length, rows } };
     } catch (err) {
       return { success: false, error: err.message };
     }

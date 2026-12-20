@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>استيراد العملاء</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #F0F2F7; font-family: inherit; }
+    .wrap { display: flex; flex-direction: column; height: 100vh; padding: 24px; gap: 16px; box-sizing: border-box; }
+    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+    .header-title { font-size: 24px; font-weight: 900; color: #111; }
+    .header-subtitle { font-size: 12px; color: #8a8a8a; font-weight: 600; margin-top: 4px; }
+    .btn { height: 38px; border-radius: 12px; font-size: 13px; font-weight: 700; padding: 0 16px; border: 1px solid transparent; font-family: inherit; cursor: pointer; }
+    .btn-primary { background: #111; color: #fff; border-color: #111; }
+    .btn-outline { background: #fff; color: #111; border-color: #e3e3e3; }
+    .btn:disabled { opacity: .45; cursor: default; }
+    .pick { background: #fff; border: 1px solid #ececec; border-radius: 16px; padding: 18px 20px; display: flex; align-items: center; gap: 14px; flex-wrap: wrap; }
+    .pick .file { font-size: 12.5px; font-weight: 700; color: #555; direction: ltr; }
+    .counts { display: flex; gap: 10px; flex-wrap: wrap; }
+    .cnt { background: #fff; border: 1px solid #ececec; border-radius: 12px; padding: 10px 16px; font-size: 12.5px; font-weight: 800; }
+    .cnt b { font-size: 16px; display: block; margin-top: 2px; }
+    .cnt.new b { color: #2e7d32; }
+    .cnt.dup b { color: #b26a00; }
+    .cnt.bad b { color: #E05252; }
+    .card { flex: 1; min-height: 0; background: #fff; border: 1px solid #ececec; border-radius: 16px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
+    thead th { position: sticky; top: 0; background: #fff; color: #8a8a8a; text-align: right; font-size: 11.5px; font-weight: 700; padding: 11px 14px; border-bottom: 1px solid #ececec; white-space: nowrap; }
+    tbody td { padding: 10px 14px; border-bottom: 1px solid #f3f3f3; }
+    tbody tr:last-child td { border-bottom: 0; }
+    .st { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 3px 9px; }
+    .st.new { background: #eef7ee; color: #2e7d32; }
+    .st.duplicate { background: #fff3e0; color: #b26a00; }
+    .st.invalid { background: #fdecec; color: #E05252; }
+    .phone { direction: ltr; text-align: right; color: #555; }
+    .empty { text-align: center; color: #8a8a8a; font-weight: 700; padding: 44px 0; }
+    .hint { font-size: 12px; color: #8a8a8a; font-weight: 600; line-height: 1.9; }
+  </style>
+  <script src="js/skeleton-v14.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <div>
+      <div class="header-title">استيراد العملاء من ملف</div>
+      <div class="header-subtitle">شوف كل سطر هيتعمل فيه إيه قبل ما أي حاجة تتسجل. العميل اللي رقمه موجود مش هيتكرر.</div>
+    </div>
+  </header>
+
+  <div class="pick">
+    <button class="btn btn-primary" onclick="chooseFile()">اختار ملف Excel أو CSV</button>
+    <span class="file" id="fileName">مفيش ملف مختار</span>
+    <div style="flex:1"></div>
+    <button class="btn btn-outline" id="commitBtn" onclick="commitImport()" disabled>استورد الجديد فقط</button>
+  </div>
+
+  <div class="counts" id="counts"></div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>السطر</th>
+          <th>الاسم</th>
+          <th>الموبايل</th>
+          <th>الرصيد</th>
+          <th>الحالة</th>
+          <th>ملاحظة</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="6" class="empty">اختار ملف عشان نشوف اللي جواه</td></tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="hint">
+    الأعمدة اللي بنقراها: الاسم، الموبايل، الرصيد (اختياري)، العنوان (اختياري). لو الملف من غير عناوين، بناخد أول عمود اسم وتاني عمود موبايل.
+  </div>
+</div>
+
+<script src="js/shared/common.js"></script>
+<script src="js/import.js"></script>
+<script src="js/shell-v14.js"></script>
+</body>
+</html>

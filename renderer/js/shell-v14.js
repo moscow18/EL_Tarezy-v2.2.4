@@ -37,6 +37,7 @@
     set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
     returns: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/>',
     audit: '<path d="M9 3h6a2 2 0 0 1 2 2v0h1a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1v0a2 2 0 0 1 2-2z"/><path d="M8 12h8M8 16h5"/>',
+    import: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/>',
     mywork: '<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2M8 11h8M8 15h5"/>'
   };
 
@@ -53,7 +54,8 @@
     ['appchat', 'شات العملاء', 'app-chat.html', 'appchat', 'appchat.view'],
     ['hr', 'شئون الموظفين', 'hr.html', 'hr', 'hr.view'],
     ['reports', 'التقارير', 'reports.html', 'reports', 'reports.view'],
-    ['audit', 'سجل العمليات', 'audit.html', null, 'audit.view']
+    ['audit', 'سجل العمليات', 'audit.html', null, 'audit.view'],
+    ['import', 'استيراد العملاء', 'import.html', null, 'import.run']
   ];
   const pills = [
     ['الرئيسية', 'main-dashboard.html', null, null],

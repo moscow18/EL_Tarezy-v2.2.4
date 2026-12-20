@@ -59,7 +59,9 @@ const COLUMNS = {
   "backups": [
     ['file_size_kb', "REAL"],
     ['backup_type', "TEXT DEFAULT '\u064a\u062f\u0648\u064a'"],
-    ['created_at', "TEXT DEFAULT datetime('now')"]
+    ['created_at', "TEXT DEFAULT datetime('now')"],
+    ['cloud_state', "TEXT"],
+    ['cloud_error', "TEXT"]
   ],
   "company_settings": [
     ['company_name', "TEXT DEFAULT 'EL-Tarzy'"],

@@ -309,6 +309,9 @@ app.whenReady().then(() => {
       }
     });
     global.__cloudSync = cloudSync;
+    // One copy a day, without anyone pressing anything. Started after the sync
+    // exists so the copy can leave the machine in the same breath.
+    try { require('./database/db').startDailyBackup(); } catch (e) { console.error('[Backup] daily scheduler not started:', e.message); }
     // The live socket is the shop's ear: a customer message pulls itself in and
     // every open screen is told to redraw, so nobody refreshes by hand.
     cloudSync.onLiveChange = (payload) => {

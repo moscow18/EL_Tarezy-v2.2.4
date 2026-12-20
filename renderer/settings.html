@@ -787,10 +787,25 @@
             </div>
           </div>
 
+          <div style="background:#f7f7f7;border:1px solid #ececec;border-radius:12px;padding:14px 16px;margin-bottom:18px;">
+            <div style="font-weight:800;font-size:13px;margin-bottom:4px;">نسخة تلقائية كل يوم</div>
+            <div style="font-size:12px;color:var(--text-muted);line-height:1.9;">
+              البرنامج بياخد نسخة لوحده مرة كل يوم من غير ما تدوس حاجة، وبيبعتها كمان للسحابة،
+              فلو الجهاز باظ البيانات مش بتروح معاه. بيتم الاحتفاظ بآخر 7 نسخ على السحابة.
+            </div>
+          </div>
+
           <div class="set-section-title" style="font-size:14px;border-bottom:1px solid var(--border);">
-            النسخ المتاحة
+            النسخ المتاحة على الجهاز
           </div>
           <div id="backupsList">
+            <div class="table-empty">جارٍ التحميل...</div>
+          </div>
+
+          <div class="set-section-title" style="font-size:14px;border-bottom:1px solid var(--border);margin-top:22px;">
+            النسخ على السحابة (خارج الجهاز)
+          </div>
+          <div id="cloudBackupsList">
             <div class="table-empty">جارٍ التحميل...</div>
           </div>
 

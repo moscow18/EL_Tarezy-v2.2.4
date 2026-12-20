@@ -1012,7 +1012,9 @@ async function createBackup(backupType = 'يدوي', customDir = null) {
   if (!dbPath) return { success: false, error: 'لم يتم العثور على مسار قاعدة البيانات' };
 
   const now = new Date();
-  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 19);
+  // milliseconds in the name: two copies taken in the same second must not
+  // overwrite each other.
+  const dateStr = now.toISOString().replace(/[:.]/g, '-').slice(0, 23);
   const fileName = `backup_${dateStr}.db`;
 
   let backupDir;
@@ -1041,7 +1043,23 @@ async function createBackup(backupType = 'يدوي', customDir = null) {
 
     copyBackupToExternal(destPath);
 
-    return { success: true, data: { fileName, filePath: destPath } };
+    // Off the machine: the same file goes to the shop's own row in the cloud
+    // through the token it already uses for invoices. A dead PC then costs a
+    // day, not six months. It never blocks the local file: if the upload fails
+    // the reason is written next to the copy instead.
+    let cloud = { success: false, error: 'المزامنة مش مفعّلة' };
+    try {
+      const sync = global.__cloudSync;
+      if (sync && typeof sync.pushBackup === 'function' && sync.isEnabled && sync.isEnabled()) {
+        cloud = await sync.pushBackup(destPath);
+      }
+    } catch (e) { cloud = { success: false, error: e.message }; }
+    try {
+      db.prepare('UPDATE backups SET cloud_state = ?, cloud_error = ? WHERE file_path = ?')
+        .run(cloud.success ? 'ok' : 'failed', cloud.success ? null : String(cloud.error || '').slice(0, 300), destPath);
+    } catch (e) {}
+
+    return { success: true, data: { fileName, filePath: destPath, cloud } };
   } catch (err) {
     // Fallback: copy file directly
     try {
@@ -1064,6 +1082,103 @@ async function createBackup(backupType = 'يدوي', customDir = null) {
 }
 
 // ─── Copy latest backup to external path ────────────────────────────────────
+// ─── Is this file really the shop's database? ────────────────────────────────
+// Read it with a throwaway read-only connection: a file that is not a database,
+// or one whose own integrity check fails, never gets near the real data.
+function inspectBackupFile(filePath) {
+  const Database = require('better-sqlite3');
+  if (!filePath || !fs.existsSync(filePath)) {
+    return { success: false, error: 'ملف النسخة الاحتياطية غير موجود' };
+  }
+  let conn = null;
+  try {
+    conn = new Database(filePath, { readonly: true, fileMustExist: true });
+    const integrity = conn.pragma('integrity_check', { simple: true });
+    if (String(integrity).toLowerCase() !== 'ok') {
+      return { success: false, error: 'الملف تالف — فحص السلامة رجّع: ' + String(integrity).slice(0, 120) };
+    }
+    const tables = conn.prepare("SELECT name FROM sqlite_master WHERE type = 'table'").all().map(r => r.name);
+    const missing = ['invoices', 'customers', 'company_settings'].filter(t => tables.indexOf(t) < 0);
+    if (missing.length) {
+      return { success: false, error: 'الملف مش قاعدة بيانات المحل — ناقصه: ' + missing.join('، ') };
+    }
+    const invoices = Number(conn.prepare('SELECT COUNT(*) AS n FROM invoices').get().n);
+    const customers = Number(conn.prepare('SELECT COUNT(*) AS n FROM customers').get().n);
+    let shopName = '';
+    try { shopName = (conn.prepare('SELECT company_name FROM company_settings WHERE id = 1').get() || {}).company_name || ''; } catch (e) {}
+    const st = fs.statSync(filePath);
+    return {
+      success: true,
+      data: {
+        filePath, invoices, customers, shopName,
+        sizeKb: Math.round(st.size / 1024),
+        modified: st.mtime.toISOString()
+      }
+    };
+  } catch (e) {
+    return { success: false, error: 'الملف مش مقروء كقاعدة بيانات: ' + e.message };
+  } finally {
+    try { if (conn) conn.close(); } catch (e) {}
+  }
+}
+
+// Replaces the shop's database with a file that already passed inspection, and
+// keeps a copy of what was there before it does.
+async function restoreFromFile(filePath, info) {
+  let safety = null;
+  try { safety = await createBackup('قبل الاسترجاع'); } catch (e) { safety = { success: false, error: e.message }; }
+  const dbPath = getDbPath();
+  db.close();
+  db = null;
+  fs.copyFileSync(filePath, dbPath);
+  const after = inspectBackupFile(dbPath);
+  try {
+    logAudit('restore_backup', 'backups', null, null,
+      { file: path.basename(filePath), invoices: info && info.invoices, customers: info && info.customers },
+      'استرجاع نسخة احتياطية');
+  } catch (e) {}
+  return {
+    success: true,
+    data: {
+      requiresRestart: true,
+      restored: info || null,
+      safetyFile: safety && safety.success ? safety.data.fileName : null,
+      verifiedAfter: after.success ? after.data : null
+    }
+  };
+}
+
+// Once a day, without anyone pressing anything. The check runs on start and
+// then hourly: if the newest automatic copy is older than twenty hours, take
+// another one. A shop that leaves the program open all week still gets a copy.
+async function runDailyBackupIfDue() {
+  try {
+    {
+      if (!db) return { success: false, error: 'no db' };
+      const last = db.prepare("SELECT created_at FROM backups WHERE backup_type = 'تلقائي' ORDER BY id DESC LIMIT 1").get();
+      const lastMs = last ? Date.parse(String(last.created_at).replace(' ', 'T')) : 0;
+      if (lastMs && Date.now() - lastMs < 20 * 3600 * 1000) return { success: true, skipped: 'recent' };
+      const res = await createBackup('تلقائي');
+      if (res && res.success) {
+        try { logAudit('auto_backup', 'backups', null, null, { file: res.data.fileName }, 'نسخة احتياطية يومية'); } catch (e) {}
+        console.log('[Backup] daily copy written:', res.data.fileName);
+        return { success: true, data: res.data };
+      }
+      console.error('[Backup] daily copy failed:', res && res.error);
+      return { success: false, error: res && res.error };
+    }
+  } catch (e) {
+    console.error('[Backup] daily check failed:', e.message);
+    return { success: false, error: e.message };
+  }
+}
+
+function startDailyBackup() {
+  const run = () => { runDailyBackupIfDue().catch(() => {}); };
+  setTimeout(run, 45 * 1000);
+  setInterval(run, 60 * 60 * 1000);
+}
+
 function copyBackupToExternal(srcFilePath) {
   try {
     const extDir = getExternalBackupPath();
@@ -2434,24 +2549,56 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
-  ipcMain.handle('backup:restore', (_, filePath) => {
+  // What is inside a file, before anyone commits to it.
+  ipcMain.handle('backup:inspect', (_, filePath) => {
     try {
-      requireAdmin();
-      if (!fs.existsSync(filePath)) {
-        return { success: false, error: 'ملف النسخة الاحتياطية غير موجود' };
+      requirePerm('backup.restore');
+      return inspectBackupFile(filePath);
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('backup:cloudList', async () => {
+    try {
+      requirePerm('backup.restore');
+      const sync = global.__cloudSync;
+      if (!sync || !sync.isEnabled || !sync.isEnabled()) {
+        return { success: false, error: 'المزامنة مع السحابة مش مفعّلة' };
       }
-      // Create safety backup first
-      createBackup('تلقائي قبل الاسترجاع');
+      return await sync.listCloudBackups();
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
 
-      const dbPath = getDbPath();
-      // Close current db
-      db.close();
-      db = null;
+  // Pull a cloud copy down and read it, so the confirmation can say what is in
+  // it before anything is replaced. The downloaded file is what gets restored.
+  ipcMain.handle('backup:cloudInspect', async (_, name) => {
+    try {
+      requirePerm('backup.restore');
+      const sync = global.__cloudSync;
+      if (!sync || !sync.isEnabled || !sync.isEnabled()) {
+        return { success: false, error: 'المزامنة مع السحابة مش مفعّلة' };
+      }
+      const tmp = path.join(appRef.getPath('temp'), 'cloud-restore-' + Date.now() + '.db');
+      const got = await sync.pullBackup(name, tmp);
+      if (!got.success) return got;
+      const check = inspectBackupFile(tmp);
+      if (!check.success) return check;
+      return { success: true, data: Object.assign({}, check.data, { tempPath: tmp, cloudName: name }) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
 
-      // Copy backup over current db
-      fs.copyFileSync(filePath, dbPath);
-
-      return { success: true, data: { requiresRestart: true } };
+  ipcMain.handle('backup:restore', async (_, filePath) => {
+    try {
+      requirePerm('backup.restore');
+      // Nothing replaces the shop's data until the file proves it opens.
+      const check = inspectBackupFile(filePath);
+      if (!check.success) return check;
+      return await restoreFromFile(filePath, check.data);
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -2696,6 +2843,9 @@ module.exports = {
   addTreasuryEntry, 
   getTreasuryBalance, 
   createBackup, 
+  startDailyBackup,
+  runDailyBackupIfDue,
+  inspectBackupFile,
   copyBackupToExternal, 
   getExternalBackupPath, 
   selectiveReset,

@@ -647,18 +647,114 @@ async function loadBackups() {
     return;
   }
 
+  const cloudTag = (b) => {
+    if (b.cloud_state === 'ok') return '<span style="color:#2e7d32;font-weight:800"> — على السحابة ✓</span>';
+    if (b.cloud_state === 'failed') return `<span style="color:#E05252;font-weight:800"> — مش على السحابة: ${(b.cloud_error || '').slice(0, 80)}</span>`;
+    return '';
+  };
   container.innerHTML = res.data.map(b => `
     <div class="backup-item ${b.exists ? '' : 'backup-item-missing'}">
       <div class="backup-item-info">
-        <div class="backup-item-name">{b.file_name}</div>
+        <div class="backup-item-name">${b.file_name}</div>
         <div class="backup-item-meta">
-          ${b.created_at} — ${b.file_size_kb} KB — ${b.backup_type}
+          ${b.created_at} — ${b.file_size_kb} KB — ${b.backup_type}${cloudTag(b)}
           ${b.exists ? '' : ' — الملف غير موجود'}
         </div>
       </div>
       ${b.exists ? `<button class="btn btn-sm btn-warning" onclick="restoreBackup('${b.file_path.replace(/\\/g, '\\\\')}')">استرجاع</button>` : ''}
     </div>
   `).join('');
+  loadCloudBackups();
+}
+
+// ─── the copies that left the machine ───────────────────────────────────────
+async function loadCloudBackups() {
+  const box = document.getElementById('cloudBackupsList');
+  if (!box) return;
+  box.innerHTML = '<div class="backup-item-meta">جاري التحقق من نسخ السحابة...</div>';
+  const res = await window.backup.cloudList();
+  if (!res.success) {
+    box.innerHTML = `<div class="backup-item-meta">${res.error || 'تعذر قراءة نسخ السحابة'}</div>`;
+    return;
+  }
+  const rows = res.data || [];
+  if (!rows.length) {
+    box.innerHTML = '<div class="backup-item-meta">مفيش نسخ على السحابة لسه — أول نسخة يومية هتروح لوحدها.</div>';
+    return;
+  }
+  box.innerHTML = rows.map(c => `
+    <div class="backup-item">
+      <div class="backup-item-info">
+        <div class="backup-item-name">${c.name}</div>
+        <div class="backup-item-meta">${String(c.created_at || '').replace('T', ' ').slice(0, 16)} — ${Math.round((Number(c.size_bytes) || 0) / 1024)} KB</div>
+      </div>
+      <button class="btn btn-sm btn-warning" onclick="restoreCloudBackup('${String(c.name).replace(/'/g, "\\'")}')">استرجاع من السحابة</button>
+    </div>`).join('');
+}
+
+// ─── restore: look inside first, then ask, then replace ────────────────────
+function backupSummary(info) {
+  return `<div style="text-align:right;font-size:13px;line-height:2">
+    <div><b>المحل:</b> ${info.shopName || '—'}</div>
+    <div><b>الفواتير:</b> ${info.invoices}</div>
+    <div><b>العملاء:</b> ${info.customers}</div>
+    <div><b>حجم الملف:</b> ${info.sizeKb} KB</div>
+    <div><b>آخر تعديل للملف:</b> ${String(info.modified || '').replace('T', ' ').slice(0, 16)}</div>
+  </div>`;
+}
+
+async function confirmAndRestore(inspectPromise, runRestore, sourceLabel) {
+  showToast('بنتأكد إن الملف بيفتح...', 'info');
+  const insp = await inspectPromise;
+  if (!insp || !insp.success) {
+    Swal.fire({ title: 'الملف مش صالح', text: (insp && insp.error) || 'مش قادرين نفتح الملف كقاعدة بيانات', icon: 'error', confirmButtonColor: '#111' });
+    return;
+  }
+  const r = await Swal.fire({
+    title: 'استرجاع ' + sourceLabel,
+    html: `<div style="font-size:13px;font-weight:700;margin-bottom:10px">الملف ده بيفتح وسليم، وده اللي جواه:</div>${backupSummary(insp.data)}
+      <div style="margin-top:14px;font-size:12.5px;color:#E05252;font-weight:800">كل البيانات الحالية هتتستبدل باللي في الملف. هنسيب نسخة من الوضع الحالي الأول.</div>`,
+    icon: 'warning',
+    showCancelButton: true,
+    confirmButtonColor: '#E05252',
+    cancelButtonColor: '#94A3B8',
+    confirmButtonText: 'استرجع',
+    cancelButtonText: 'إلغاء'
+  });
+  if (!r.isConfirmed) return;
+  showToast('جارٍ الاسترجاع...', 'info');
+  const res = await runRestore();
+  if (res && res.success) {
+    const after = res.data && res.data.verifiedAfter;
+    Swal.fire({
+      title: 'تم الاسترجاع',
+      html: `<div style="text-align:right;font-size:13px;line-height:2">
+        <div>النسخة اللي رجعت: <b>${res.data.restored ? res.data.restored.invoices : '—'}</b> فاتورة و <b>${res.data.restored ? res.data.restored.customers : '—'}</b> عميل.</div>
+        <div>بعد الاستبدال، الملف الجديد اتفتح واتأكدنا منه: <b>${after ? 'سليم' : 'محتاج مراجعة'}</b>.</div>
+        <div>نسخة الوضع القديم: <b>${res.data.safetyFile || '—'}</b></div>
+      </div>`,
+      icon: 'success',
+      confirmButtonColor: '#111',
+      confirmButtonText: 'إعادة تشغيل البرنامج'
+    }).then(() => { window.electron.restart(); });
+  } else {
+    Swal.fire({ title: 'الاسترجاع اترفض', text: (res && res.error) || 'حصل خطأ', icon: 'error', confirmButtonColor: '#111' });
+  }
+}
+
+async function restoreBackup(filePath) {
+  return confirmAndRestore(window.backup.inspect(filePath), () => window.backup.restore(filePath), 'نسخة على الجهاز');
+}
+
+async function restoreCloudBackup(name) {
+  // The cloud copy comes down first and gets read; the same file that was read
+  // is the one that gets restored, so the preview is not a guess.
+  const insp = await window.backup.cloudInspect(name);
+  if (!insp || !insp.success) {
+    Swal.fire({ title: 'النسخة مش صالحة', text: (insp && insp.error) || 'تعذر تنزيل النسخة', icon: 'error', confirmButtonColor: '#111' });
+    return;
+  }
+  return confirmAndRestore(Promise.resolve(insp), () => window.backup.restore(insp.data.tempPath), 'نسخة من السحابة');
 }
 
 async function createBackup() {

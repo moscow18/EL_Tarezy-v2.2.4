@@ -660,6 +660,51 @@ class CloudSync {
     }
   }
 
+  // ── off-machine backups ──────────────────────────────────────────────────
+  // The file leaves the shop PC through the same token-scoped door as the
+  // invoices: no service key on the customer's machine, and one shop can only
+  // ever see its own copies.
+  async pushBackup(localPath) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    const fs = require('fs');
+    const path = require('path');
+    try {
+      const buf = fs.readFileSync(localPath);
+      const res = await this.call('shop_backup_put', {
+        p_shop: this.config().shop_id, p_token: this.config().sync_token,
+        p_name: path.basename(localPath), p_data: buf.toString('base64')
+      });
+      if (res && res.error) throw new Error(res.error);
+      return { success: true };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  async listCloudBackups() {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    try {
+      const res = await this.call('shop_backup_list', { p_shop: this.config().shop_id, p_token: this.config().sync_token });
+      if (res && res.error) throw new Error(res.error);
+      return { success: true, data: Array.isArray(res) ? res : [] };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
+  async pullBackup(name, destPath) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    const fs = require('fs');
+    try {
+      const res = await this.call('shop_backup_get', { p_shop: this.config().shop_id, p_token: this.config().sync_token, p_name: name });
+      if (!res || res.error) throw new Error((res && res.error) || 'مش موجودة');
+      fs.writeFileSync(destPath, Buffer.from(res.data, 'base64'));
+      return { success: true, data: { path: destPath, createdAt: res.created_at } };
+    } catch (e) {
+      return { success: false, error: e.message };
+    }
+  }
+
   async pullPendingPayments() {
     if (!this.isEnabled()) return [];
     const cfg = this.config();

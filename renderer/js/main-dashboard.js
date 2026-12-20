@@ -124,7 +124,7 @@ async function loadCurrentUser() {
     currentUser = { id: s.employeeId, name: s.employeeName, role: s.role };
     document.getElementById('currentUserName').textContent = s.employeeName;
     document.getElementById('userAvatarLetter').textContent = (s.employeeName || 'م').charAt(0);
-    document.getElementById('userRoleBadge').textContent = s.role === 'admin' ? 'أدمن' : 'كاشير';
+    document.getElementById('userRoleBadge').textContent = s.roleLabel || ((s.role === 'owner' || s.role === 'admin') ? 'مالك المحل' : (s.role === 'manager' ? 'مدير' : 'كاشير'));
 
     // Store in sessionStorage for other pages
     sessionStorage.setItem('elTarzy_userId', s.userId);
@@ -161,7 +161,7 @@ async function loadCurrentUser() {
     };
     document.getElementById('currentUserName').textContent = currentUser.name;
     document.getElementById('userAvatarLetter').textContent = currentUser.name.charAt(0);
-    document.getElementById('userRoleBadge').textContent = role === 'admin' ? 'أدمن' : 'كاشير';
+    document.getElementById('userRoleBadge').textContent = sessionStorage.getItem('elTarzy_roleLabel') || ((role === 'owner' || role === 'admin') ? 'مالك المحل' : (role === 'manager' ? 'مدير' : 'كاشير'));
     applyRoleVisibility(role);
 
     if (sessionStorage.getItem('elTarzy_shiftId')) {

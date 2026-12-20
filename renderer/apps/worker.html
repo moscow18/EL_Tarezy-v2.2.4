@@ -171,10 +171,9 @@ function drawCats(){
   const el=$('#cats');if(!el)return;
   const counts={};
   catalog.forEach(s=>{const c=s.category_name||'عام';counts[c]=(counts[c]||0)+1;});
-  const allBtn=`<button class="cat${curCat==='__ALL__'?' on':''}" onclick="pickCat('__ALL__')"><img src="img/cat-tailor.jpg" alt=""><span>الكل (${catalog.length})</span></button>`;
+  const allBtn=`<button class="cat${curCat==='__ALL__'?' on':''}" onclick="pickCat('__ALL__')">الكل (${catalog.length})</button>`;
   const catBtns=catsOf().map(c=>{
-    const img=catImg(c)||'cat-tailor.jpg';
-    return `<button class="cat${curCat===c?' on':''}" title="${esc(c)}" onclick="pickCat(decodeURIComponent('${qs(c)}'))"><img src="img/${img}" alt=""><span>${esc(c)} (${counts[c]||0})</span></button>`;
+    return `<button class="cat${curCat===c?' on':''}" title="${esc(c)}" onclick="pickCat(decodeURIComponent('${qs(c)}'))">${esc(c)} (${counts[c]||0})</button>`;
   }).join('');
   el.innerHTML=catalog.length?(allBtn+catBtns):'<div class="mute">مفيش أصناف متسجلة عند صاحب المحل.</div>';
 }
@@ -193,7 +192,8 @@ function drawSvcs(){
   items.forEach(i=>{qtyByName[i.service_name]=(qtyByName[i.service_name]||0)+i.quantity;});
   el.innerHTML=list.map(s=>{
     const q=qtyByName[s.name]||0;
-    return `<button class="${q?'picked':''}" onclick="addSvc(${Number(s.id)||0})">${q?`<span class="sv-qty">×${q}</span>`:''}<span>${esc(s.name)}</span><span class="sv-cat">${esc(s.category_name||'عام')}</span></button>`;
+    const price = Number(s.sell_price || 0);
+    return `<button class="${q?'picked':''}" onclick="addSvc(${Number(s.id)||0})">${q?`<span class="sv-qty">×${q}</span>`:''}<span class="sv-name">${esc(s.name)}</span>${price > 0 ? `<span class="sv-price">${price} ج.م</span>` : ''}</button>`;
   }).join('')||'<div class="mute" style="grid-column:1/-1;text-align:center;padding:12px">مفيش خدمات مطابقة.</div>';
 }
 function addSvc(id){

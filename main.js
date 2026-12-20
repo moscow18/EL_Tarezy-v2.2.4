@@ -340,7 +340,27 @@ app.whenReady().then(() => {
       catch (e) { return { success: false, error: e.message }; }
     });
     ipcMain.handle('pay:confirm', async (_, invoiceCloudId) => {
-      try { return await cloudSync.confirmPayment(invoiceCloudId); }
+      try {
+        const res = await cloudSync.confirmPayment(invoiceCloudId);
+        if (res && res.success) {
+          for (const w of BrowserWindow.getAllWindows()) {
+            if (!w.isDestroyed()) w.webContents.send('data:changed');
+          }
+        }
+        return res;
+      }
+      catch (err) { return { success: false, error: err.message }; }
+    });
+    ipcMain.handle('pay:reject', async (_, invoiceCloudId, reason) => {
+      try {
+        const res = await cloudSync.rejectPayment(invoiceCloudId, reason);
+        if (res && res.success) {
+          for (const w of BrowserWindow.getAllWindows()) {
+            if (!w.isDestroyed()) w.webContents.send('data:changed');
+          }
+        }
+        return res;
+      }
       catch (err) { return { success: false, error: err.message }; }
     });
     ipcMain.handle('customers:releasePhone', async (_, customerId) => {

@@ -650,7 +650,19 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .pay-note{color:var(--mute);font-size:13px;line-height:1.7;margin-bottom:8px}
 .pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .pay-row b{font-family:monospace;font-weight:700}
+.pay-opts{display:flex;flex-direction:column;gap:8px;margin:8px 0 4px}
+.pay-opt{width:100%;text-align:right;background:#fff;border:1.5px solid var(--line);border-radius:14px;padding:12px 14px;cursor:pointer;font-family:inherit;transition:border-color .15s,background .15s}
+.pay-opt.selected{border-color:#111;background:#f8fafc;box-shadow:0 0 0 2px rgba(17,17,17,.08)}
+.pay-opt-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.pay-opt-name{display:inline-flex;align-items:center;font-size:15px;font-weight:800;color:#111}
+.pay-radio{width:18px;height:18px;border-radius:50%;border:2px solid #cbd5e1;display:inline-block;flex-shrink:0;position:relative}
+.pay-opt.selected .pay-radio{border-color:#111;background:#111}
+.pay-opt.selected .pay-radio::after{content:'';position:absolute;inset:4px;border-radius:50%;background:#fff}
+.pay-opt-val{font-family:monospace;font-size:15px;font-weight:800;color:#111;text-align:left}
+.pay-opt-holder{font-size:13px;font-weight:700;color:#555;margin-top:4px}
+.pay-reject-box{background:#fef2f2;border:1px solid #fecaca;color:#991b1b;border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.6;margin-bottom:10px}
 .pay-card .btn{margin-top:10px}
+.pay-card .btn:disabled{opacity:.55;cursor:not-allowed}
 
 /* The receipt link: one card, one field, one button. Nothing to wait for. */
 .link-panel{padding:18px 16px;margin:12px 0}

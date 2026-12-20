@@ -145,6 +145,7 @@ contextBridge.exposeInMainWorld('db', {
   releasePhone: (customerId) => ipcRenderer.invoke('customers:releasePhone', customerId),
   payPending: () => ipcRenderer.invoke('pay:pending'),
   payConfirm: (invoiceCloudId) => ipcRenderer.invoke('pay:confirm', invoiceCloudId),
+  payReject: (invoiceCloudId, reason) => ipcRenderer.invoke('pay:reject', invoiceCloudId, reason),
 
   expressPending: () => ipcRenderer.invoke('express:pending'),
   expressDecide: (invoiceCloudId, accept, percent) => ipcRenderer.invoke('express:decide', invoiceCloudId, accept, percent),

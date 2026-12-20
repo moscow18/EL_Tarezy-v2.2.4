@@ -1,4 +1,4 @@
-﻿<!DOCTYPE html>
+<!DOCTYPE html>
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8" />
@@ -290,7 +290,7 @@ async function loadUser() {
   }
   const user = res.data;
   document.getElementById('userName').textContent = user.employeeName || user.username;
-  document.getElementById('userRole').textContent = user.role === 'admin' ? 'مدير النظام' : 'كاشير';
+  document.getElementById('userRole').textContent = user.roleLabel || ((user.role === 'owner' || user.role === 'admin') ? 'مالك المحل' : (user.role === 'manager' ? 'مدير' : 'كاشير'));
   document.getElementById('userAvatar').textContent = (user.employeeName || user.username).charAt(0);
 
   // Update sessionStorage

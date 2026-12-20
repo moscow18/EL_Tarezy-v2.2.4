@@ -68,21 +68,19 @@ button.ghost.sm{padding:8px 10px;font-size:11.5px;font-weight:700}
 .exp-toggle button{margin:0;padding:7px 4px;font-size:11.5px;background:#f3f3f3;color:#333;border:1.5px solid transparent}
 .exp-toggle button.on{background:#fff1ed;color:var(--hero);border-color:var(--hero)}
 
-/* Compact visual categories & 2-column services grid */
-.cats{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);margin:2px 0 8px;padding:2px 0 6px}
-.cats button{width:auto;padding:4px 6px;margin:0;background:none;color:var(--mute);border-radius:10px;font-weight:700;font-size:11.5px;white-space:nowrap;border:1.5px solid transparent}
-.cats button.on{color:var(--ink);background:#f3f4f6;border-color:var(--ink)}
-.cats .cat{display:flex;flex-direction:column;align-items:center;gap:4px;min-width:60px;padding:4px}
-.cats .cat img{width:44px;height:44px;object-fit:cover;border-radius:10px;background:#f2f2f2;display:block}
-.cats .cat span{font-size:11px;line-height:1.15;max-width:68px;overflow:hidden;text-overflow:ellipsis}
-.cats .cat.on img{outline:2px solid var(--hero);outline-offset:1px}
+/* Clean text-only categories & 2-column services grid (full name + big price) */
+.cats{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);margin:4px 0 10px;padding:4px 0 8px}
+.cats button{width:auto;padding:8px 14px;margin:0;background:#fff;color:#333;border-radius:12px;font-weight:800;font-size:14px;white-space:nowrap;border:1.5px solid var(--line);line-height:1.3}
+.cats button.on{color:#fff;background:#111;border-color:#111}
+.cats .cat{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 
-#svcs{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:8px;max-height:290px;overflow-y:auto}
-#svcs button{width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:3px;text-align:right;background:#fff;color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:7px 8px;margin:0;font-weight:700;font-size:12px;position:relative}
+#svcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;max-height:340px;overflow-y:auto}
+#svcs button{width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px;text-align:right;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;margin:0;min-height:76px;position:relative}
 #svcs button.picked{border-color:var(--hero);background:#fffaf7}
 #svcs button:active{background:#f1f1f1}
-#svcs .sv-cat{font-size:10px;color:var(--mute);font-weight:600}
-#svcs .sv-qty{position:absolute;top:5px;left:6px;background:var(--hero);color:#fff;font-size:10px;font-weight:800;padding:1px 5px;border-radius:999px}
+#svcs .sv-name{font-size:14.5px;font-weight:800;line-height:1.4;white-space:normal;word-break:break-word;overflow-wrap:anywhere;color:#111}
+#svcs .sv-price{font-size:14.5px;font-weight:900;color:var(--hero);border-top:1px solid #f1f3f5;padding-top:6px;margin-top:auto}
+#svcs .sv-qty{position:absolute;top:6px;left:6px;background:var(--hero);color:#fff;font-size:11px;font-weight:900;padding:1px 6px;border-radius:999px}
 .qty{display:flex;align-items:center;gap:6px}
 .qty button{width:28px;height:28px;padding:0;margin:0;border-radius:8px;background:#eee;color:var(--ink);font-size:16px;line-height:1}
 .scan-cam-label{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px;border-radius:12px;background:var(--hero);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;margin:6px 0;text-align:center}

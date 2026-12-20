@@ -642,12 +642,27 @@ class CloudSync {
     if (!this.isEnabled()) return { success: false };
     const cfg = this.config();
     let row = {};
-    try { row = this.db.prepare('SELECT instapay_ipa, wallet_number FROM company_settings WHERE id = 1').get() || {}; } catch (e) { row = {}; }
+    try { row = this.db.prepare('SELECT instapay_ipa, wallet_number, wallet_name FROM company_settings WHERE id = 1').get() || {}; }
+    catch (e) {
+      try { row = this.db.prepare('SELECT instapay_ipa, wallet_number FROM company_settings WHERE id = 1').get() || {}; } catch (e2) { row = {}; }
+    }
     try {
-      const res = await this.call('shop_set_pay_details', {
-        p_shop: cfg.shop_id, p_token: cfg.sync_token,
-        p_instapay: row.instapay_ipa || '', p_wallet: row.wallet_number || ''
-      });
+      let res;
+      try {
+        res = await this.call('shop_set_pay_details', {
+          p_shop: cfg.shop_id, p_token: cfg.sync_token,
+          p_instapay: row.instapay_ipa || '',
+          p_wallet: row.wallet_number || '',
+          p_wallet_name: row.wallet_name || 'محمود محمد خليل'
+        });
+      } catch (e4) {
+        // Fallback if Supabase still has the 4-argument function signature
+        res = await this.call('shop_set_pay_details', {
+          p_shop: cfg.shop_id, p_token: cfg.sync_token,
+          p_instapay: row.instapay_ipa || '',
+          p_wallet: row.wallet_number || ''
+        });
+      }
       if (res && res.error) throw new Error(res.error);
       this.db.prepare("UPDATE sync_state SET last_pay_at = datetime('now'), last_pay_error = NULL WHERE id = 1").run();
       return { success: true };
@@ -710,32 +725,141 @@ class CloudSync {
     const cfg = this.config();
     this.db.exec(`CREATE TABLE IF NOT EXISTS pay_waiting (
       invoice_cloud_id TEXT PRIMARY KEY, invoice_number TEXT, customer_name TEXT,
-      customer_phone TEXT, net_total REAL, pay_method TEXT, pay_claimed_at TEXT)`);
+      customer_phone TEXT, net_total REAL, remaining REAL, pay_method TEXT, pay_claimed_at TEXT)`);
+    try {
+      const cols = this.db.prepare('PRAGMA table_info(pay_waiting)').all().map(c => c.name);
+      if (!cols.includes('remaining')) this.db.exec('ALTER TABLE pay_waiting ADD COLUMN remaining REAL');
+    } catch (e) {}
     const res = await this.call('shop_pending_payments', { p_shop: cfg.shop_id, p_token: cfg.sync_token });
     if (!Array.isArray(res)) return [];
+    const findLocal = this.db.prepare('SELECT remaining, net_total FROM invoices WHERE cloud_id = ? OR invoice_number = ? LIMIT 1');
     const ins = this.db.prepare(`INSERT OR REPLACE INTO pay_waiting
-      (invoice_cloud_id, invoice_number, customer_name, customer_phone, net_total, pay_method, pay_claimed_at)
-      VALUES (?,?,?,?,?,?,?)`);
+      (invoice_cloud_id, invoice_number, customer_name, customer_phone, net_total, remaining, pay_method, pay_claimed_at)
+      VALUES (?,?,?,?,?,?,?,?)`);
     const tx = this.db.transaction(() => {
       this.db.prepare('DELETE FROM pay_waiting').run();
-      for (const r of res) ins.run(r.id, r.invoice_number, r.customer_name, r.customer_phone, r.net_total, r.pay_method, r.pay_claimed_at);
+      for (const r of res) {
+        const local = findLocal.get(r.id, r.invoice_number || '');
+        const rem = local && local.remaining != null
+          ? Math.max(0, Number(local.remaining || 0))
+          : Math.max(0, Number(r.remaining != null ? r.remaining : (r.net_total || 0)));
+        const tot = local && local.net_total != null ? Number(local.net_total || 0) : Number(r.net_total || 0);
+        ins.run(r.id, r.invoice_number, r.customer_name, r.customer_phone, tot, rem, r.pay_method, r.pay_claimed_at);
+      }
     });
     tx();
     return res;
   }
 
   pendingPayments() {
-    try { return this.db.prepare('SELECT * FROM pay_waiting ORDER BY pay_claimed_at').all(); }
-    catch (e) { return []; }
+    try {
+      const rows = this.db.prepare('SELECT * FROM pay_waiting ORDER BY pay_claimed_at').all();
+      const findLocal = this.db.prepare('SELECT remaining, net_total FROM invoices WHERE cloud_id = ? OR invoice_number = ? LIMIT 1');
+      return rows.map(r => {
+        const local = findLocal.get(r.invoice_cloud_id, r.invoice_number || '');
+        const remaining = local && local.remaining != null
+          ? Math.max(0, Number(local.remaining || 0))
+          : Math.max(0, Number(r.remaining != null ? r.remaining : (r.net_total || 0)));
+        return { ...r, remaining };
+      });
+    } catch (e) { return []; }
   }
 
   async confirmPayment(invoiceCloudId) {
     if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
     const cfg = this.config();
     try {
+      const claim = this.db.prepare('SELECT * FROM pay_waiting WHERE invoice_cloud_id = ?').get(invoiceCloudId) || null;
       const res = await this.call('shop_confirm_pay', { p_shop: cfg.shop_id, p_token: cfg.sync_token, p_invoice: invoiceCloudId });
       if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل تأكيد الدفع' };
+
+      // Record the received payment in local SQLite (invoices + treasury + customer balance)
+      // so Finance and the Dashboard reflect the money immediately.
+      const inv = this.db.prepare('SELECT * FROM invoices WHERE cloud_id = ?').get(invoiceCloudId)
+        || (claim && claim.invoice_number ? this.db.prepare('SELECT * FROM invoices WHERE invoice_number = ?').get(claim.invoice_number) : null);
+
+      const methodRaw = String((claim && claim.pay_method) || 'instapay').toLowerCase();
+      const treasuryType = (methodRaw === 'wallet' || methodRaw === 'vodafone') ? 'فودافون كاش' : 'إنستا باي';
+      const amountToPay = inv
+        ? Math.max(0, Number(inv.remaining || 0))
+        : Math.max(0, Number((claim && (claim.remaining != null ? claim.remaining : claim.net_total)) || 0));
+
+      const dbMod = require('./database/db');
+      const settleTx = this.db.transaction(() => {
+        if (inv && amountToPay > 0) {
+          this.db.prepare(`
+            UPDATE invoices
+            SET amount_paid = COALESCE(amount_paid, 0) + ?,
+                remaining = MAX(0, COALESCE(remaining, 0) - ?)
+            WHERE id = ?
+          `).run(amountToPay, amountToPay, inv.id);
+
+          dbMod.addTreasuryEntry(
+            'إيراد',
+            `تأكيد دفع أونلاين (${treasuryType}) - فاتورة ${inv.invoice_number}`,
+            amountToPay,
+            treasuryType
+          );
+
+          if (inv.customer_id) {
+            this.db.prepare('UPDATE customers SET current_balance = MAX(0, COALESCE(current_balance, 0) - ?) WHERE id = ?')
+              .run(amountToPay, inv.customer_id);
+            try {
+              this.db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)')
+                .run(inv.customer_id, inv.id, 'تم تأكيد استلام الدفع',
+                  `تم تأكيد استلام مبلغ ${amountToPay} ج.م عن طريق ${treasuryType} لفاتورة ${inv.invoice_number}.`);
+            } catch (e) {}
+          }
+        }
+        try { this.db.prepare('DELETE FROM pay_waiting WHERE invoice_cloud_id = ?').run(invoiceCloudId); } catch (e) {}
+      });
+      settleTx();
+
       await this.pullPendingPayments().catch(() => {});
+      this.broadcast('change');
+      // Push updated invoice remaining=0 and confirmation notification to cloud
+      this.syncNow().catch(() => {});
+      return { success: true, amount: amountToPay, treasuryType };
+    } catch (e) { return { success: false, error: e.message }; }
+  }
+
+  async rejectPayment(invoiceCloudId, reason) {
+    if (!this.isEnabled()) return { success: false, error: 'المزامنة مش مفعّلة' };
+    const cleanReason = String(reason || '').trim();
+    if (!cleanReason) return { success: false, error: 'اكتب سبب الرفض الأول' };
+    const cfg = this.config();
+    try {
+      const claim = this.db.prepare('SELECT * FROM pay_waiting WHERE invoice_cloud_id = ?').get(invoiceCloudId) || null;
+      const inv = this.db.prepare('SELECT * FROM invoices WHERE cloud_id = ?').get(invoiceCloudId)
+        || (claim && claim.invoice_number ? this.db.prepare('SELECT * FROM invoices WHERE invoice_number = ?').get(claim.invoice_number) : null);
+
+      const res = await this.call('shop_reject_pay', {
+        p_shop: cfg.shop_id, p_token: cfg.sync_token,
+        p_invoice: invoiceCloudId, p_reason: cleanReason
+      });
+      if (!res || res.error) return { success: false, error: (res && res.error) || 'فشل رفض الدفع' };
+
+      const invNum = (inv && inv.invoice_number) || (claim && claim.invoice_number) || '';
+      const custId = inv && inv.customer_id;
+      const tx = this.db.transaction(() => {
+        if (custId) {
+          try {
+            this.db.prepare('INSERT INTO customer_notifications (customer_id, invoice_id, title, body) VALUES (?,?,?,?)')
+              .run(custId, inv.id, 'تم رفض تأكيد الدفع',
+                `تم رفض تأكيد الدفع لفاتورة ${invNum}. السبب: ${cleanReason}`);
+          } catch (e) {}
+          try {
+            this.db.prepare('INSERT INTO app_chat (customer_id, from_shop, body) VALUES (?, 1, ?)')
+              .run(custId, `❌ تم رفض تأكيد الدفع لفاتورة ${invNum}\nالسبب: ${cleanReason}`);
+          } catch (e) {}
+        }
+        try { this.db.prepare('DELETE FROM pay_waiting WHERE invoice_cloud_id = ?').run(invoiceCloudId); } catch (e) {}
+      });
+      tx();
+
+      await this.pullPendingPayments().catch(() => {});
+      this.broadcast('change');
+      this.syncNow().catch(() => {});
       return { success: true };
     } catch (e) { return { success: false, error: e.message }; }
   }

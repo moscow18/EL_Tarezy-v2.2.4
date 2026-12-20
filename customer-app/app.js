@@ -450,14 +450,38 @@
     $('detail-back').addEventListener('click', function () { setView('orders'); });
     $('detail-chat').addEventListener('click', function () { setView('chat'); });
     if ($('detail-paid')) {
-      $('detail-paid').addEventListener('click', function () {
-        var btn = $('detail-paid');
-        btn.disabled = true;
-        call('cust_pay_claim', { p_invoice: o.id, p_method: 'instapay' }).then(function () {
+      var selectedPayMethod = '';
+      var methodOpts = $('view-detail').querySelectorAll('.pay-opt');
+      var paidBtn = $('detail-paid');
+      var pickMethod = function (m) {
+        selectedPayMethod = m;
+        methodOpts.forEach(function (el) { el.classList.toggle('selected', el.dataset.method === m); });
+        if (paidBtn) {
+          paidBtn.disabled = false;
+          paidBtn.textContent = m === 'wallet'
+            ? 'دفعت عن طريق فودافون كاش'
+            : (m === 'instapay' ? 'دفعت عن طريق إنستا باي' : 'دفعت');
+        }
+        var pm = $('pay-msg');
+        if (pm) { pm.hidden = true; pm.textContent = ''; }
+      };
+      methodOpts.forEach(function (el) {
+        el.addEventListener('click', function () { pickMethod(el.dataset.method); });
+      });
+      if (methodOpts.length === 1) {
+        pickMethod(methodOpts[0].dataset.method);
+      }
+      paidBtn.addEventListener('click', function () {
+        var m = $('pay-msg');
+        if (!selectedPayMethod) {
+          if (m) { m.hidden = false; m.textContent = 'اختر طريقة الدفع أولاً (فودافون كاش أو إنستا باي)'; }
+          return;
+        }
+        paidBtn.disabled = true;
+        call('cust_pay_claim', { p_invoice: o.id, p_method: selectedPayMethod }).then(function () {
           refresh();
         }).catch(function (e) {
-          btn.disabled = false;
-          var m = $('pay-msg');
+          paidBtn.disabled = false;
           if (m) { m.hidden = false; m.textContent = (e && e.message) || 'حصلت مشكلة، جرب تاني'; }
         });
       });
@@ -506,10 +530,12 @@
   function payCard(o) {
     var shop = (state.data.me && state.data.me.shop) || {};
     var ipa = shop.instapay_ipa || '';
-    var wallet = shop.wallet_number || '';
+    var wallet = shop.wallet_number || '01065765552';
+    var walletName = shop.wallet_name || 'محمود محمد خليل';
     var st = String(o.pay_state || 'none');
     if (st === 'waiting') {
-      return '<div class="card detail-card pay-card"><div class="pay-head">في انتظار تأكيد الدفع</div>' +
+      var mLbl = o.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي';
+      return '<div class="card detail-card pay-card"><div class="pay-head">في انتظار تأكيد الدفع (' + mLbl + ')</div>' +
         '<div class="pay-note">المحل هيراجع التحويل ويأكد الاستلام. لو حوّلت بالفعل، استنى شوية ومفيش حاجة تانية تعملها.</div></div>';
     }
     if (st === 'paid') {
@@ -517,16 +543,38 @@
     }
     if (!ipa && !wallet) return '';
     var due = Number(o.remaining || 0);
-    var amount = due > 0 ? due : Number(o.net_total || 0);
-    if (amount <= 0) return '';
-    var lines = [];
-    if (ipa) lines.push('<div class="pay-row"><span><img class="pay-method-logo" src="instapay-mark.png" alt="InstaPay">إنستا باي</span><b dir="ltr">' + esc(ipa) + '</b></div>');
-    if (wallet) lines.push('<div class="pay-row"><span><img class="pay-method-logo" src="vodafone-mark.jpg" alt="Vodafone Cash" style="border-radius:4px;">فودافون كاش</span><b dir="ltr">' + esc(wallet) + '</b></div>');
+    if (due <= 0) return '';
+    var rejectBox = '';
+    if (st === 'rejected') {
+      rejectBox = '<div class="pay-reject-box"><b>تم رفض تأكيد الدفع السابق</b>' +
+        (o.pay_reject_reason ? '<div>السبب: ' + esc(o.pay_reject_reason) + '</div>' : '') +
+        '</div>';
+    }
+    var opts = [];
+    if (ipa) {
+      opts.push(
+        '<button type="button" class="pay-opt" data-method="instapay">' +
+          '<div class="pay-opt-top"><span class="pay-opt-name"><img class="pay-method-logo" src="instapay-mark.png" alt="InstaPay">إنستا باي</span><span class="pay-radio"></span></div>' +
+          '<div class="pay-opt-val" dir="ltr">' + esc(ipa) + '</div>' +
+        '</button>'
+      );
+    }
+    if (wallet) {
+      opts.push(
+        '<button type="button" class="pay-opt" data-method="wallet">' +
+          '<div class="pay-opt-top"><span class="pay-opt-name"><img class="pay-method-logo" src="vodafone-mark.jpg" alt="Vodafone Cash" style="border-radius:4px;">فودافون كاش</span><span class="pay-radio"></span></div>' +
+          '<div class="pay-opt-val" dir="ltr">' + esc(wallet) + '</div>' +
+          '<div class="pay-opt-holder">باسم: ' + esc(walletName) + '</div>' +
+        '</button>'
+      );
+    }
+    var both = opts.length > 1;
     return '<div class="card detail-card pay-card">' +
-      '<div class="pay-head">ادفع ' + fmtMoney(amount) + '</div>' +
-      '<div class="pay-note">حوّل المبلغ على العنوان ده، وبعدين اضغط دفعت. المحل هو اللي بيأكد الاستلام.</div>' +
-      lines.join('') +
-      '<button class="btn" id="detail-paid" type="button">دفعت</button>' +
+      rejectBox +
+      '<div class="pay-head">ادفع المتبقي: ' + fmtMoney(due) + '</div>' +
+      '<div class="pay-note">' + (both ? 'اختر الطريقة اللي هتحوّل بيها (إنستا باي أو فودافون كاش)، وبعد التحويل اضغط دفعت.' : 'حوّل المبلغ على العنوان ده، وبعدين اضغط دفعت. المحل هو اللي بيأكد الاستلام.') + '</div>' +
+      '<div class="pay-opts">' + opts.join('') + '</div>' +
+      '<button class="btn" id="detail-paid" type="button"' + (both ? ' disabled' : '') + '>' + (both ? 'اختر طريقة الدفع أولاً' : 'دفعت') + '</button>' +
       '<div class="pay-note" id="pay-msg" hidden></div>' +
       '</div>';
   }

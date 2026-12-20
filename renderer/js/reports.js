@@ -186,7 +186,7 @@ async function loadSalesReport() {
         <td style="white-space:nowrap;"><span style="color:var(--success);">${fmt(r.amount_paid)}</span> <span style="color:var(--danger);">/ ${fmt(r.remaining)}</span></td>
         <td><div class="rpt-actions">
           ${r.remaining > 0 && !r.is_returned ? `<button class="btn btn-sm btn-success" onclick="payInvoiceDebt(${r.id}, ${r.remaining})">تسديد</button>` : ''}
-          ${(r.amount_paid > 0 && sessionStorage.getItem('elTarzy_role') === 'admin') ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع</button>` : ''}
+          ${(r.amount_paid > 0 && ((typeof hasPerm === 'function' && hasPerm('invoice.return')) || sessionStorage.getItem('elTarzy_role') === 'owner' || sessionStorage.getItem('elTarzy_role') === 'admin')) ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع</button>` : ''}
           <button class="btn btn-sm btn-outline rpt-ico" title="طباعة الفاتورة" aria-label="طباعة" onclick='reprintPastInvoice(${JSON.stringify(r).replace(/\\x27/g,"&apos;")})'><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
         </div></td>
       </tr>
@@ -848,7 +848,8 @@ async function factoryReset() {
 // ─── Role Check & Quit ────────────────────────────────────────────────────────
 async function applyRoleVisibility() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role === 'cashier') {
+  const canReset = (typeof hasPerm === 'function' && hasPerm('reset.factory')) || role === 'owner' || role === 'admin';
+  if (!canReset) {
     const cleanupTab = document.getElementById('cleanupTab');
     if(cleanupTab) cleanupTab.style.display = 'none';
   }

@@ -165,7 +165,7 @@
 
       <div class="cards6">
         <button class="c5" onclick="openDrill('cash')"><div class="l"><span>صافي الدرج</span></div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div><div class="c5-num" id="homeWallet" dir="ltr">—</div></button>
+        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div><div class="c5-num" id="homeWallet" dir="ltr">—</div><div class="c5-sub" id="homeWalletName" style="margin-top:2px;font-size:11px;color:#555;font-weight:700;"></div></button>
         <button class="c5" onclick="openDrill('instapay')"><div class="l"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div><div class="c5-num" id="homeInstapay" dir="ltr">—</div></button>
         <button class="c5" onclick="openDrill('advances')"><div class="l"><span>السلف</span></div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
         <button class="c5" onclick="openDrill('expenses')"><div class="l"><span>مصروفات اليوم</span></div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
@@ -491,11 +491,14 @@
     const res = await window.db.getSettings();
     const s = (res && res.success && res.data) || {};
     const ipa = String(s.instapay_ipa || '').trim();
-    const wal = String(s.wallet_number || '').trim();
+    const wal = String(s.wallet_number || '01065765552').trim();
+    const wName = String(s.wallet_name || 'محمود محمد خليل').trim();
     const a = document.getElementById('homeInstapay');
     const b = document.getElementById('homeWallet');
+    const bn = document.getElementById('homeWalletName');
     if (a) { a.textContent = ipa || 'مش متظبط'; a.classList.toggle('missing', !ipa); a.title = ipa || 'اضبط الرقم من بيانات المحل'; }
     if (b) { b.textContent = wal || 'مش متظبط'; b.classList.toggle('missing', !wal); b.title = wal || 'اضبط الرقم من بيانات المحل'; }
+    if (bn) { bn.textContent = wal && wName ? ('باسم: ' + wName) : ''; }
   } catch (e) { /* the card simply keeps its dashes */ }
 })();
 </script>

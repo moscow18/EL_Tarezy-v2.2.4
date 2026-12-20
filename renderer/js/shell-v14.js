@@ -146,7 +146,7 @@
     }
     // No permission list in this tab yet (fresh window, or a session from an
     // older build): ask the main process once, then carry on.
-    const ask = (window.electron && window.electron.getSession) ? window.electron.getSession() : Promise.resolve(null);
+    const ask = (window.auth && window.auth.getSession) ? window.auth.getSession() : Promise.resolve(null);
     Promise.resolve(ask).then(res => {
       const d = (res && res.success && res.data) ? res.data : null;
       if (d && d.perms) {

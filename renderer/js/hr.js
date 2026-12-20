@@ -182,13 +182,13 @@ async function saveEmployee(){
     const res=await window.db.run(sql,params);
     if(res.success){
       const empType = document.getElementById('ne_type')?.value;
-      const userRole = (empType === 'مدير') ? 'admin' : 'cashier';
+      const mappedRole = (empType === 'مدير') ? 'manager' : 'cashier';
       if (username || editingEmployeeId) {
-        await window.db.run(`UPDATE users SET role=? WHERE username=? OR employee_id=?`, [userRole, username || '', editingEmployeeId]);
-        const curUser = sessionStorage.getItem('elTarzy_username');
-        if (curUser === username) {
-          sessionStorage.setItem('elTarzy_role', userRole);
-        }
+        // Never downgrade an owner/admin account when editing employee info
+        await window.db.run(
+          `UPDATE users SET role=? WHERE (username=? OR employee_id=?) AND role NOT IN ('owner','admin')`,
+          [mappedRole, username || '', editingEmployeeId]
+        );
       }
       showToast('تم تعديل بيانات الموظف بنجاح ✏️','success');
       clearNewEmployee();
@@ -1319,7 +1319,9 @@ async function loadEmpSales(){
 // ─── Admin Check & Quit ───────────────────────────────────────────────────────
 async function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin') {
+  const allowed = (typeof hasPerm === 'function' && hasPerm('hr.view')) ||
+    role === 'owner' || role === 'admin' || role === 'manager';
+  if (!allowed) {
     showToast('هذه الصفحة متاحة للمدير فقط', 'error');
     setTimeout(() => goBack(), 1000);
     return false;
@@ -1339,9 +1341,9 @@ window.electron.onConfirmBackupBeforeQuit(() => {
 });
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
-if (checkAdmin()) {
-  loadEmployees();
-}
+checkAdmin().then((ok) => {
+  if (ok) loadEmployees();
+});
 
 // ─── Live ────────────────────────────────────────────────────────────────────
 // A scan or a payment changes a tailor's numbers: redraw the open section.

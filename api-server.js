@@ -195,7 +195,7 @@ function createHandler(db, opts = {}) {
             .all('%' + (url.searchParams.get('q') || '') + '%', '%' + (url.searchParams.get('q') || '') + '%'));
         }
         if (p === '/api/tailor/services') {
-          return send(res, 200, db.prepare(`SELECT s.id, s.name, COALESCE(NULLIF(TRIM(c.name), ''), 'عام') AS category_name
+          return send(res, 200, db.prepare(`SELECT s.id, s.name, s.sell_price, COALESCE(NULLIF(TRIM(c.name), ''), 'عام') AS category_name
             FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
             ORDER BY COALESCE(NULLIF(TRIM(c.name), ''), 'عام'), s.name`).all());
         }

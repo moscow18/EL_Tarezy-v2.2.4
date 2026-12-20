@@ -153,51 +153,41 @@
       flex: 0 0 auto;
       display: inline-flex;
       align-items: center;
-      gap: 8px;
-      padding: 5px 12px 5px 14px;
+      justify-content: center;
+      padding: 9px 18px;
       background: #ffffff;
-      border: 1.5px solid #e5e7eb;
-      border-radius: 999px;
-      color: #374151;
+      border: 1.5px solid #e2e5eb;
+      border-radius: 12px;
+      color: #1f2937;
       font-family: var(--font);
-      font-size: 12.5px;
-      font-weight: 700;
+      font-size: 14.5px;
+      font-weight: 800;
       cursor: pointer;
       white-space: nowrap;
+      line-height: 1.3;
       transition: all .15s ease;
-    }
-    .pos2-cat-pill img {
-      width: 28px;
-      height: 28px;
-      border-radius: 50%;
-      object-fit: cover;
-      background: #f2f2f2;
-      border: 1px solid #e5e7eb;
-      flex-shrink: 0;
     }
     .pos2-cat-pill:hover {
       border-color: #111;
       color: #111;
+      background: #f8fafc;
     }
     .pos2-cat-pill.active {
       background: #111111;
       border-color: #111111;
       color: #ffffff;
     }
-    .pos2-cat-pill.active img {
-      border-color: rgba(255,255,255,0.35);
-    }
 
-    /* Visual Product Cards Grid */
+    /* Clean Text-Only Service Cards Grid (Full Name + Big Price) */
     .pos2-grid {
       flex: 1 1 0;
       min-height: 0;
       overflow-y: auto;
       display: grid;
-      grid-template-columns: repeat(auto-fill, minmax(142px, 1fr));
+      grid-template-columns: repeat(auto-fill, minmax(168px, 1fr));
       grid-auto-rows: max-content;
       gap: 10px;
-      padding: 2px 2px 10px;
+      padding: 2px 2px 12px;
       align-content: start;
     }
     .pos2-grid::-webkit-scrollbar { width: 6px; }
@@ -206,97 +196,71 @@
     .pos2-card {
       position: relative;
       background: #ffffff;
-      border: 1.5px solid #e9ebef;
-      border-radius: 16px;
-      padding: 8px;
+      border: 1.5px solid #e5e7eb;
+      border-radius: 14px;
+      padding: 14px 13px 12px;
+      min-height: 92px;
       display: flex;
       flex-direction: column;
-      gap: 7px;
+      justify-content: space-between;
+      gap: 10px;
       cursor: pointer;
       user-select: none;
-      transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease;
+      transition: transform .14s ease, border-color .14s ease, box-shadow .14s ease, background .14s ease;
     }
     .pos2-card:hover {
       border-color: #111111;
-      transform: translateY(-2px);
-      box-shadow: 0 8px 20px rgba(17,17,17,0.08);
+      background: #fcfcfd;
+      transform: translateY(-1px);
+      box-shadow: 0 6px 16px rgba(17,17,17,0.07);
     }
     .pos2-card:active {
       transform: scale(0.98);
     }
     .pos2-card.in-cart {
       border-color: #f26b3a;
-      box-shadow: 0 0 0 2px rgba(242,107,58,0.14);
+      background: #fffaf7;
+      box-shadow: 0 0 0 2px rgba(242,107,58,0.16);
     }
     .pos2-card-qty {
       position: absolute;
-      top: 12px;
-      left: 12px;
-      min-width: 24px;
-      height: 24px;
-      padding: 0 6px;
+      top: 8px;
+      left: 8px;
+      min-width: 26px;
+      height: 26px;
+      padding: 0 7px;
       border-radius: 999px;
       background: #f26b3a;
       color: #fff;
-      font-size: 11.5px;
-      font-weight: 800;
+      font-size: 12px;
+      font-weight: 900;
       display: flex;
       align-items: center;
       justify-content: center;
       box-shadow: 0 3px 8px rgba(242,107,58,0.35);
       z-index: 2;
     }
-    .pos2-card-img-wrap {
-      width: 100%;
-      aspect-ratio: 4 / 3;
-      border-radius: 11px;
-      overflow: hidden;
-      background: #f2f2f2;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-    }
-    .pos2-card-img-wrap img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      display: block;
-      transition: transform .22s ease;
-    }
-    .pos2-card:hover .pos2-card-img-wrap img {
-      transform: scale(1.04);
-    }
     .pos2-card-title {
-      font-size: 12.5px;
+      font-size: 15.5px;
       font-weight: 800;
       color: #111827;
-      line-height: 1.3;
-      min-height: 32px;
-      display: -webkit-box;
-      -webkit-line-clamp: 2;
-      -webkit-box-orient: vertical;
-      overflow: hidden;
-      padding: 0 2px;
+      line-height: 1.45;
+      white-space: normal;
+      word-break: break-word;
+      overflow-wrap: anywhere;
+      overflow: visible;
+      padding-left: 22px;
     }
     .pos2-card-foot {
       display: flex;
       align-items: center;
-      justify-content: space-between;
-      gap: 4px;
-      padding: 0 2px 2px;
+      justify-content: flex-start;
+      padding-top: 8px;
+      border-top: 1px solid #f1f3f5;
       margin-top: auto;
     }
-    .pos2-card-cat {
-      font-size: 10.5px;
-      font-weight: 600;
-      color: #6b7280;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-      max-width: 58%;
-    }
     .pos2-card-price {
-      font-size: 13px;
+      font-size: 16.5px;
       font-weight: 900;
       color: #f26b3a;
       white-space: nowrap;

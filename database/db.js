@@ -132,6 +132,16 @@ function migrateSchema() {
   try {
     require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
   } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
+  // Ensure the shop's updated Vodafone Cash number & holder name are populated
+  // when upgrading from an empty or old default value.
+  try {
+    db.prepare(`UPDATE company_settings
+      SET wallet_number = '01065765552'
+      WHERE id = 1 AND (wallet_number IS NULL OR TRIM(wallet_number) = '' OR TRIM(wallet_number) = '01016860665')`).run();
+    db.prepare(`UPDATE company_settings
+      SET wallet_name = 'محمود محمد خليل'
+      WHERE id = 1 AND (wallet_name IS NULL OR TRIM(wallet_name) = '')`).run();
+  } catch (e) {}
 
   const migrations = [
     {
@@ -400,6 +410,16 @@ function migrateSchema() {
   try {
     require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
   } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
+  // Ensure the shop's updated Vodafone Cash number & holder name are populated
+  // when upgrading from an empty or old default value.
+  try {
+    db.prepare(`UPDATE company_settings
+      SET wallet_number = '01065765552'
+      WHERE id = 1 AND (wallet_number IS NULL OR TRIM(wallet_number) = '' OR TRIM(wallet_number) = '01016860665')`).run();
+    db.prepare(`UPDATE company_settings
+      SET wallet_name = 'محمود محمد خليل'
+      WHERE id = 1 AND (wallet_name IS NULL OR TRIM(wallet_name) = '')`).run();
+  } catch (e) {}
   // Both are idempotent and own their indexes, triggers and extra tables.
   try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
@@ -945,7 +965,7 @@ function selectiveReset(options = {}) {
             if (currentUserId) {
               db.prepare('DELETE FROM users WHERE id != ?').run(currentUserId);
             } else {
-              const adminUser = db.prepare("SELECT id FROM users WHERE role='admin' ORDER BY id LIMIT 1").get();
+              const adminUser = db.prepare("SELECT id FROM users WHERE role IN ('owner','admin') ORDER BY id LIMIT 1").get();
               if (adminUser) {
                 db.prepare('DELETE FROM users WHERE id != ?').run(adminUser.id);
               }
@@ -2271,7 +2291,7 @@ function setupIpcHandlers(ipcMain, app) {
           report_save_path = ?,
           day_cutoff_hour = ?,
           default_turnaround_hours = ?,
-          instapay_ipa = ?, wallet_number = ?, paper_width_mm = ?, print_width_mm = ?,
+          instapay_ipa = ?, wallet_number = ?, wallet_name = ?, paper_width_mm = ?, print_width_mm = ?,
           receipt_printer = ?,
           tailor_change_pin = COALESCE(?, tailor_change_pin)
         WHERE id = 1
@@ -2300,6 +2320,7 @@ function setupIpcHandlers(ipcMain, app) {
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
+        String(data.wallet_name || 'محمود محمد خليل').trim(),
         ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 80),
         Math.min(78, Math.max(0, parseInt(data.print_width_mm, 10) || 0)),
         String(data.receipt_printer || '').trim(),

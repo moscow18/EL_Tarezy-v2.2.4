@@ -240,27 +240,39 @@ async function shopPayDetails() {
   try {
     const st = await window.db.getSettings();
     const d = (st && st.success && st.data) || {};
-    return { ipa: d.instapay_ipa || '', wallet: d.wallet_number || '' };
-  } catch (e) { return { ipa: '', wallet: '' }; }
+    return {
+      ipa: d.instapay_ipa || '',
+      wallet: d.wallet_number || '01065765552',
+      walletName: d.wallet_name || 'محمود محمد خليل'
+    };
+  } catch (e) { return { ipa: '', wallet: '01065765552', walletName: 'محمود محمد خليل' }; }
 }
 
 async function threadActions(phone, name) {
-  let claims = [], express = [], pay = { ipa: '', wallet: '' };
+  let claims = [], express = [], pay = { ipa: '', wallet: '01065765552', walletName: 'محمود محمد خليل' };
   try { claims = (await window.db.payPending()) || []; } catch (e) { claims = []; }
   try { express = (await window.db.expressPending()) || []; } catch (e) { express = []; }
   if (!claims.length && !express.length) return '';
   pay = await shopPayDetails();
   const mine = (r) => samePhone(r.customer_phone, phone) || (!phone && String(r.customer_name || '') === String(name || ''));
   const claimCards = claims.filter(mine).map(r => {
-    const method = r.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي';
-    const target = r.pay_method === 'wallet' ? (pay.wallet || 'غير مظبوط في الإعدادات') : (pay.ipa || 'غير مظبوط في الإعدادات');
+    const isWallet = r.pay_method === 'wallet' || r.pay_method === 'vodafone';
+    const method = isWallet ? 'فودافون كاش' : 'إنستا باي';
+    const target = isWallet
+      ? `${pay.wallet || 'غير مظبوط في الإعدادات'}${pay.walletName ? ' — باسم: ' + pay.walletName : ''}`
+      : (pay.ipa || 'غير مظبوط في الإعدادات');
+    const dueAmt = r.remaining != null ? Number(r.remaining) : Number(r.net_total || 0);
+    const totAmt = Number(r.net_total || 0);
     return `<div class="m cust claim">
-      <div style="font-weight:900;margin-bottom:2px;">العميل بيقول إنه حوّل ${esc(String(r.net_total || 0))} ج.م</div>
-      <div style="font-size:11px;line-height:1.6;">الفاتورة: <b>${esc(r.invoice_number || '')}</b><br>
+      <div style="font-weight:900;margin-bottom:2px;">العميل بيقول إنه حوّل المتبقي: ${esc(String(dueAmt))} ج.م</div>
+      <div style="font-size:11px;line-height:1.6;">الفاتورة: <b>${esc(r.invoice_number || '')}</b>${totAmt > dueAmt ? ` (إجمالي الفاتورة: ${esc(String(totAmt))} ج.م)` : ''}<br>
         الطريقة: <b>${esc(method)}</b><br>
         اتحوّل على: <b dir="ltr">${esc(target)}</b><br>
         ${r.pay_claimed_at ? 'وقت الإبلاغ: ' + esc(String(r.pay_claimed_at).replace('T', ' ').slice(0, 16)) : ''}</div>
-      <button class="btn btn-sm" style="margin-top:6px;" onclick="confirmPay('${esc(r.invoice_cloud_id)}')">تم استلام الدفع</button>
+      <div style="display:flex;gap:6px;margin-top:6px;">
+        <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}', ${dueAmt}, '${esc(method)}')">تم استلام الدفع</button>
+        <button class="btn btn-sm btn-outline" style="color:#b42318;border-color:#fecaca;" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
+      </div>
     </div>`;
   }).join('');
   const expCards = express.filter(mine).map(r => `
@@ -563,20 +575,70 @@ async function loadPayStrip() {
   try { rows = (await window.db.payPending()) || []; } catch (e) { rows = []; }
   if (!rows.length) { box.hidden = true; box.innerHTML = ''; return; }
   box.hidden = false;
-  box.innerHTML = '<div class="pay-title">مدفوعات مستنية التأكيد</div>' + rows.map(r => `
+  box.innerHTML = '<div class="pay-title">مدفوعات مستنية التأكيد</div>' + rows.map(r => {
+    const isWallet = r.pay_method === 'wallet' || r.pay_method === 'vodafone';
+    const methodLbl = isWallet ? 'فودافون كاش' : 'إنستا باي';
+    const dueAmt = r.remaining != null ? Number(r.remaining) : Number(r.net_total || 0);
+    const totAmt = Number(r.net_total || 0);
+    return `
     <div class="pay-item">
       <div><b>${esc(r.invoice_number || '')}</b> · ${esc(r.customer_name || '')}
-        <span class="mute">${esc(r.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي')} · ${esc(String(r.net_total || 0))} ج.م</span></div>
-      <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}')">تم استلام الدفع</button>
-    </div>`).join('');
+        <span class="mute">${esc(methodLbl)} · المتبقي: <b>${esc(String(dueAmt))} ج.م</b>${totAmt > dueAmt ? ` (إجمالي: ${esc(String(totAmt))} ج.م)` : ''}</span></div>
+      <div style="display:flex;gap:6px;">
+        <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}', ${dueAmt}, '${esc(methodLbl)}')">تم استلام الدفع</button>
+        <button class="btn btn-sm btn-outline" style="color:#b42318;border-color:#fecaca;" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
+      </div>
+    </div>`;
+  }).join('');
 }
-async function confirmPay(id) {
-  const ok = await Swal.fire({ title: 'تم استلام الدفع؟', text: 'اتأكد إن التحويل وصلك فعلاً قبل التأكيد.', icon: 'question',
-    showCancelButton: true, confirmButtonText: 'تم الاستلام', cancelButtonText: 'لسه', confirmButtonColor: '#111111' });
+async function confirmPay(id, dueAmt, methodLbl) {
+  const amtTxt = (dueAmt != null && !isNaN(dueAmt)) ? `مبلغ ${dueAmt} ج.م` : 'المبلغ المتبقي';
+  const mTxt = methodLbl ? ` (${methodLbl})` : '';
+  const ok = await Swal.fire({
+    title: 'تم استلام الدفع؟',
+    text: `تأكيد استلام ${amtTxt}${mTxt}؟ سيتم تسجيل المبلغ تلقائياً في الحسابات والداش بورد.`,
+    icon: 'question',
+    showCancelButton: true,
+    confirmButtonText: 'تم الاستلام',
+    cancelButtonText: 'لسه',
+    confirmButtonColor: '#111111'
+  });
   if (!ok.isConfirmed) return;
   const r = await window.db.payConfirm(id);
-  if (r && r.success) { showToast('تم تأكيد استلام الدفع', 'success'); loadPayStrip(); }
-  else showToast('تعذر التأكيد: ' + ((r && r.error) || 'خطأ'), 'error');
+  if (r && r.success) {
+    const msg = r.amount > 0
+      ? `تم تأكيد الاستلام وتسجيل ${r.amount} ج.م في ${r.treasuryType || 'الحسابات'}`
+      : 'تم تأكيد استلام الدفع';
+    showToast(msg, 'success');
+    loadPayStrip();
+    if (typeof loadMessages === 'function' && activeId) loadMessages();
+  } else {
+    showToast('تعذر التأكيد: ' + ((r && r.error) || 'خطأ'), 'error');
+  }
+}
+async function rejectPay(id, invNum) {
+  const { value: reason, isConfirmed } = await Swal.fire({
+    title: 'رفض تأكيد الدفع' + (invNum ? ' — ' + invNum : ''),
+    input: 'textarea',
+    inputLabel: 'سبب الرفض (هيظهر للعميل)',
+    inputPlaceholder: 'مثال: التحويل لم يصل بعد / المبلغ ناقص / رقم خاطئ...',
+    showCancelButton: true,
+    confirmButtonText: 'تأكيد الرفض',
+    cancelButtonText: 'إلغاء',
+    confirmButtonColor: '#b42318',
+    inputValidator: (v) => {
+      if (!v || !v.trim()) return 'اكتب سبب الرفض الأول';
+    }
+  });
+  if (!isConfirmed || !reason) return;
+  const r = await window.db.payReject(id, reason.trim());
+  if (r && r.success) {
+    showToast('تم رفض الدفع وإبلاغ العميل بالسبب', 'info');
+    loadPayStrip();
+    if (typeof loadMessages === 'function' && activeId) loadMessages();
+  } else {
+    showToast('تعذر الرفض: ' + ((r && r.error) || 'خطأ'), 'error');
+  }
 }
 
 // Orders where the customer asked for إكسبريس: the request is a decision for the

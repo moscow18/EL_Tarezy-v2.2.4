@@ -485,7 +485,11 @@ async function deleteService(id) {
 // ─── Admin Check & Quit ───────────────────────────────────────────────────────
 async function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin') {
+  let perms = [];
+  try { perms = JSON.parse(sessionStorage.getItem('elTarzy_perms') || '[]'); } catch (e) {}
+  const allowed = perms.includes('*') || perms.includes('services.view') ||
+    role === 'owner' || role === 'admin' || role === 'manager';
+  if (!allowed) {
     showToast('هذه الصفحة متاحة للمدير فقط', 'error');
     setTimeout(() => goBack(), 1000);
     return false;

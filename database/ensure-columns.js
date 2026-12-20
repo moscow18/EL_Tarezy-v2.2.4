@@ -97,7 +97,8 @@ const COLUMNS = {
     ['default_turnaround_hours', "INTEGER DEFAULT 48"],
     ['receipt_printer', "TEXT DEFAULT ''"],
     ['instapay_ipa', "TEXT DEFAULT ''"],
-    ['wallet_number', "TEXT DEFAULT ''"]
+    ['wallet_number', "TEXT DEFAULT ''"],
+    ['wallet_name', "TEXT DEFAULT 'محمود محمد خليل'"]
   ],
   "custody": [
     ['employee_id', "INTEGER"],

@@ -3,7 +3,9 @@ let currentLogoPath = null;
 
 function applySettingsRoleVisibility() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin') {
+  const canManageUsers = (typeof hasPerm === 'function' && hasPerm('users.manage')) ||
+    role === 'owner' || role === 'admin';
+  if (!canManageUsers) {
     const navCashier = document.getElementById('navItemCashier');
     if (navCashier) navCashier.style.display = 'none';
 
@@ -53,7 +55,9 @@ async function saveLoyalty() {
 function showSection(name) {
   if (name === 'points') loadLoyalty();
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin' && (name === 'cashier' || name === 'users')) {
+  const canManageUsers = (typeof hasPerm === 'function' && hasPerm('users.manage')) ||
+    role === 'owner' || role === 'admin';
+  if (!canManageUsers && (name === 'cashier' || name === 'users')) {
     name = 'store';
   }
 
@@ -84,7 +88,7 @@ function showSection(name) {
 // ─── Admin check ──────────────────────────────────────────────────────────────
 async function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role === 'admin') return true;
+  if (role === 'owner' || role === 'admin' || (typeof hasPerm === 'function' && hasPerm('settings.view'))) return true;
 
   const userCheckName = (
     sessionStorage.getItem('elTarzy_username') ||
@@ -147,7 +151,8 @@ async function loadSettings() {
   if (document.getElementById('instapayIpa')) document.getElementById('instapayIpa').value = s.instapay_ipa || '';
   // His invoice header already carries this number, so it is the default he
   // edits rather than a blank field. Saving makes it the stored value.
-  if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '01016860665';
+  if (document.getElementById('walletNumber')) document.getElementById('walletNumber').value = s.wallet_number || '01065765552';
+  if (document.getElementById('walletName')) document.getElementById('walletName').value = s.wallet_name || 'محمود محمد خليل';
   if (document.getElementById('paperWidth')) {
     const pw = parseInt(s.paper_width_mm, 10);
     document.getElementById('paperWidth').value = String([58, 80, 82].indexOf(pw) >= 0 ? pw : 80);
@@ -223,6 +228,7 @@ async function saveCashierPermissions() {
       default_turnaround_hours:  s.default_turnaround_hours || 48,
       instapay_ipa:              s.instapay_ipa || '',
       wallet_number:             s.wallet_number || '',
+      wallet_name:               s.wallet_name || 'محمود محمد خليل',
       paper_width_mm:            s.paper_width_mm || 80,
       print_width_mm:            parseInt(s.print_width_mm, 10) || 0,
       receipt_printer:           s.receipt_printer || '',
@@ -271,6 +277,7 @@ async function saveSettings() {
       default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
       instapay_ipa:              document.getElementById('instapayIpa')?.value.trim() || '',
       wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
+      wallet_name:               document.getElementById('walletName')?.value.trim() || 'محمود محمد خليل',
       print_width_mm:            Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0)),
       paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
                                    ? parseInt(document.getElementById('paperWidth').value, 10) : 80),

@@ -270,7 +270,8 @@ async function loadExpenses(){
   const res=await window.db.query(sql,params);
   const tbody=document.getElementById('expensesBody');
   const role = sessionStorage.getItem('elTarzy_role');
-  const isAdmin = role === 'admin';
+  const isAdmin = (typeof hasPerm === 'function' && hasPerm('treasury.entry')) ||
+    role === 'owner' || role === 'admin' || role === 'manager';
   if(!res.success||!res.data.length){tbody.innerHTML='<tr><td colspan="8" class="table-empty">لا توجد مصروفات</td></tr>';document.getElementById('expensesFoot').style.display='none';return;}
   // Save current data for printing
   window._currentExpensesData = res.data;
@@ -287,9 +288,11 @@ async function loadExpenses(){
   document.getElementById('expensesFoot').style.display='';
 }
 async function deleteExpense(id){
-  // Only admin can delete
+  // Only owner/manager (treasury.entry) can delete
   const role = sessionStorage.getItem('elTarzy_role');
-  if(role !== 'admin'){ showToast('الحذف متاح للمدير فقط','error'); return; }
+  const canDelete = (typeof hasPerm === 'function' && hasPerm('treasury.entry')) ||
+    role === 'owner' || role === 'admin' || role === 'manager';
+  if(!canDelete){ showToast('الحذف متاح للمدير فقط','error'); return; }
   const result = await Swal.fire({
     title: 'حذف المصروف',
     text: 'هل تريد حذف هذا المصروف؟ سيتم إرجاع المبلغ للخزينة تلقائياً.',
@@ -353,7 +356,9 @@ async function loadRevenues(){
 }
 async function deleteRevenue(id){
   const role = sessionStorage.getItem('elTarzy_role');
-  if(role !== 'admin'){ showToast('الحذف متاح للمدير فقط','error'); return; }
+  const canDelete = (typeof hasPerm === 'function' && hasPerm('treasury.entry')) ||
+    role === 'owner' || role === 'admin' || role === 'manager';
+  if(!canDelete){ showToast('الحذف متاح للمدير فقط','error'); return; }
   const result = await Swal.fire({
     title: 'حذف الإيراد',
     text: 'هل تريد بالتأكيد حذف هذا الإيراد؟ سيتم خصم المبلغ من الخزينة تلقائياً.',
@@ -514,7 +519,9 @@ async function loadStats(){
 // ─── Admin Check & Quit ───────────────────────────────────────────────────────
 async function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  if (role !== 'admin') {
+  const allowed = (typeof hasPerm === 'function' && hasPerm('finance.view')) ||
+    role === 'owner' || role === 'admin' || role === 'manager';
+  if (!allowed) {
     // Hide all tabs except Expenses
     const tabs = document.querySelectorAll('.fin-nav-btn');
     tabs.forEach((tab, idx) => {

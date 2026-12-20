@@ -1152,9 +1152,14 @@
       <div class="form-group">
         <label class="form-label">الدور</label>
         <select id="newUserRole" class="form-control">
-          <option value="cashier">كاشير</option>
-          <option value="admin">أدمن (مدير)</option>
+          <option value="cashier">كاشير — يبيع ويقبض، من غير أرباح ولا إعدادات</option>
+          <option value="manager">مدير — بيدير اليوم، من غير إعدادات المالك</option>
+          <option value="craftsman">خياط — بيشوف شغله هو بس</option>
+          <option value="owner">مالك المحل — كل حاجة</option>
         </select>
+        <div style="font-size:11px;color:var(--text-muted);margin-top:6px;">
+          الكاشير: نقطة البيع والدفع والعملاء. المدير: التقارير والحسابات والموظفين. الخياط: شغله بس.
+        </div>
       </div>
     </div>
     <div class="modal-footer">

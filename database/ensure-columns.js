@@ -51,7 +51,10 @@ const COLUMNS = {
     ['record_id', "INTEGER"],
     ['old_value', "TEXT"],
     ['new_value', "TEXT"],
-    ['created_at', "TEXT DEFAULT datetime('now')"]
+    ['created_at', "TEXT DEFAULT datetime('now')"],
+    ['actor_name', "TEXT"],
+    ['actor_role', "TEXT"],
+    ['note', "TEXT"]
   ],
   "backups": [
     ['file_size_kb', "REAL"],

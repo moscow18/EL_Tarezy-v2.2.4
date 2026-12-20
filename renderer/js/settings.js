@@ -509,7 +509,7 @@ async function loadUsers() {
       <td>${i + 1}</td>
       <td>${u.employee_name || '—'}</td>
       <td><strong>${u.username}</strong></td>
-      <td><span class="badge ${u.role === 'admin' ? 'badge-accent' : 'badge-info'}">${u.role === 'admin' ? 'أدمن' : 'كاشير'}</span></td>
+      <td><span class="badge ${(u.role === 'admin' || u.role === 'owner') ? 'badge-accent' : 'badge-info'}">${ROLE_AR[u.role] || u.role || '—'}</span></td>
       <td style="font-size:12px;">${u.last_login || '—'}</td>
       <td>
         <span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">
@@ -520,6 +520,9 @@ async function loadUsers() {
         <div class="table-actions">
           <button class="btn btn-sm btn-outline" onclick="toggleUser(${u.id})">
             ${u.is_active ? 'تعطيل' : 'تفعيل'}
+          </button>
+          <button class="btn btn-sm btn-outline" onclick="changeUserRole(${u.id}, '${u.role || ''}')">
+            الصلاحية
           </button>
           <button class="btn btn-sm btn-warning" onclick="showResetPassword(${u.id}, '${u.username}')">
             كلمة المرور
@@ -562,6 +565,41 @@ async function createUser() {
     closeModal('newUserModal');
     document.getElementById('newUserUsername').value = '';
     document.getElementById('newUserPassword').value = '';
+    loadUsers();
+  } else {
+    showToast('خطأ: ' + (res.error || ''), 'error');
+  }
+}
+
+const ROLE_AR = { owner: 'مالك المحل', admin: 'مالك المحل', manager: 'مدير', cashier: 'كاشير', craftsman: 'خياط' };
+
+async function changeUserRole(userId, currentRole) {
+  const current = (currentRole === 'admin') ? 'owner' : currentRole;
+  const { value: picked } = await Swal.fire({
+    title: 'تغيير صلاحية المستخدم',
+    html: `<div style="text-align:right;font-size:13px;line-height:2">
+      <div><b>مالك المحل</b> — كل حاجة، وبينشئ المستخدمين.</div>
+      <div><b>مدير</b> — بيدير اليوم: فواتير، تقارير، حسابات، موظفين. من غير إعدادات المالك.</div>
+      <div><b>كاشير</b> — بيع وقبض وعملاء. من غير أرباح ولا إعدادات.</div>
+      <div><b>خياط</b> — بيشوف شغله هو بس.</div>
+    </div>`,
+    input: 'select',
+    inputOptions: {
+      owner: 'مالك المحل',
+      manager: 'مدير',
+      cashier: 'كاشير',
+      craftsman: 'خياط'
+    },
+    inputValue: current || 'cashier',
+    showCancelButton: true,
+    confirmButtonText: 'حفظ',
+    cancelButtonText: 'إلغاء',
+    confirmButtonColor: '#111'
+  });
+  if (!picked) return;
+  const res = await window.users.setRole(userId, picked);
+  if (res.success) {
+    showToast('تم تغيير الصلاحية إلى ' + (ROLE_AR[picked] || picked), 'success');
     loadUsers();
   } else {
     showToast('خطأ: ' + (res.error || ''), 'error');

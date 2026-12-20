@@ -1,0 +1,74 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>شغلي</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
+  <style>
+    html, body { margin: 0; height: 100%; background: #F0F2F7; font-family: inherit; }
+    .wrap { display: flex; flex-direction: column; height: 100vh; padding: 24px; gap: 16px; box-sizing: border-box; }
+    .app-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+    .header-title { font-size: 24px; font-weight: 900; color: #111; }
+    .header-subtitle { font-size: 12px; color: #8a8a8a; font-weight: 600; margin-top: 4px; }
+    .chips { display: flex; gap: 8px; flex-wrap: wrap; }
+    .chip { font-family: inherit; font-size: 12.5px; font-weight: 800; color: #555; background: #fff; border: 1px solid #ececec; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+    .chip.on { background: #111; color: #fff; border-color: #111; }
+    .card { flex: 1; min-height: 0; background: #fff; border: 1px solid #ececec; border-radius: 16px; overflow: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    thead th { position: sticky; top: 0; background: #fff; color: #8a8a8a; text-align: right; font-size: 11.5px; font-weight: 700; padding: 12px 14px; border-bottom: 1px solid #ececec; white-space: nowrap; }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid #f3f3f3; vertical-align: top; }
+    tbody tr:last-child td { border-bottom: 0; }
+    tbody tr:hover td { background: #fafafa; }
+    .num { font-weight: 800; }
+    .cust { font-weight: 800; }
+    .phone { color: #8a8a8a; font-size: 11.5px; direction: ltr; }
+    .items { color: #555; font-size: 12px; line-height: 1.7; }
+    .st { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 3px 9px; background: #f3f3f3; color: #555; }
+    .st.work { background: #fff3e0; color: #b26a00; }
+    .st.ready { background: #eef7ee; color: #2e7d32; }
+    .empty { text-align: center; color: #8a8a8a; font-weight: 700; padding: 44px 0; }
+    .count { font-size: 12px; font-weight: 700; color: #8a8a8a; }
+  </style>
+  <script src="js/skeleton-v14.js"></script>
+</head>
+<body>
+<div class="wrap">
+  <header class="app-header">
+    <div>
+      <div class="header-title">شغلي</div>
+      <div class="header-subtitle">الفواتير المسندة إليك في المحل، بمواعيد الاستلام.</div>
+    </div>
+    <span class="count" id="count"></span>
+  </header>
+
+  <div class="chips">
+    <button class="chip on" data-st="">الكل</button>
+    <button class="chip" data-st="تحت الشغل">تحت الشغل</button>
+    <button class="chip" data-st="في انتظار الاستلام">جاهز للاستلام</button>
+    <button class="chip" data-st="تم التسليم">تم التسليم</button>
+  </div>
+
+  <div class="card">
+    <table>
+      <thead>
+        <tr>
+          <th>الفاتورة</th>
+          <th>العميل</th>
+          <th>الشغل</th>
+          <th>موعد الاستلام</th>
+          <th>الحالة</th>
+        </tr>
+      </thead>
+      <tbody id="rows">
+        <tr><td colspan="5" class="empty">جاري التحميل...</td></tr>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="js/shared/common.js"></script>
+<script src="js/mywork.js"></script>
+<script src="js/shell-v14.js"></script>
+</body>
+</html>

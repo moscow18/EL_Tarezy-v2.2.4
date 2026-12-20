@@ -276,7 +276,38 @@ function fmt(n) {
  */
 function checkAdmin() {
   const role = sessionStorage.getItem('elTarzy_role');
-  return role === 'admin';
+  return role === 'admin' || role === 'owner';
+}
+
+/**
+ * الصلاحيات اللي جاية من العملية الرئيسية مع الجلسة
+ * @returns {string[]}
+ */
+function currentPerms() {
+  try {
+    const raw = sessionStorage.getItem('elTarzy_perms');
+    return raw ? JSON.parse(raw) : [];
+  } catch (e) { return []; }
+}
+
+/**
+ * هل الدور الحالي مسموح له بالصلاحية دي؟ نفس القائمة اللي العملية
+ * الرئيسية بترفض بيها، فإخفاء زرار ورفض نداء حاجة واحدة مش حاجتين.
+ * @param {string} cap
+ * @returns {boolean}
+ */
+function hasPerm(cap) {
+  const perms = currentPerms();
+  if (!perms.length) return true; // main process is still the gate
+  return perms.indexOf('*') >= 0 || perms.indexOf(cap) >= 0;
+}
+
+function currentRole() {
+  return sessionStorage.getItem('elTarzy_role') || '';
+}
+
+function currentRoleLabel() {
+  return sessionStorage.getItem('elTarzy_roleLabel') || '';
 }
 
 /**
@@ -284,6 +315,10 @@ function checkAdmin() {
  * إخفاء أي عنصر يحمل كلاس .admin-only لو لم يكن المستخدم مديراً
  */
 function enforceAdminUI() {
+  // Anything that names a capability follows the role's own list.
+  document.querySelectorAll('[data-perm]').forEach(el => {
+    if (!hasPerm(el.getAttribute('data-perm'))) el.style.display = 'none';
+  });
   if (!checkAdmin()) {
     document.querySelectorAll('.admin-only').forEach(el => {
       el.style.display = 'none';

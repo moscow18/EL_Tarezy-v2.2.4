@@ -116,15 +116,15 @@
   <aside class="rail">
     <div class="rail-logo" id="navbarLogoIcon">ت</div>
     <div class="rail-item sidebar-nav-item active" title="الرئيسية" onclick="showHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">الرئيسية</span></div>
-    <div class="rail-item sidebar-nav-item" title="نقطة البيع" onclick="navigate('pos-invoice.html')"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></svg><span class="lbl">نقطة البيع</span></div>
-    <div class="rail-item sidebar-nav-item" title="العملاء" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">العملاء</span></div>
-    <div class="rail-item sidebar-nav-item" id="sidebarSectionFinance" title="الحسابات" onclick="navigate('finance.html')"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
-    <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
-    <div class="rail-item sidebar-nav-item" title="شات العملاء" onclick="navigate('app-chat.html')"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">شات العملاء</span><span id="sidebarAppChatBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
-    <div class="rail-item sidebar-nav-item" id="sidebarSectionHr" title="شئون الموظفين" onclick="navigate('hr.html')"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
-    <div class="rail-item sidebar-nav-item" title="التقارير" onclick="navigate('reports.html')"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span class="lbl">التقارير</span></div>
+    <div class="rail-item sidebar-nav-item" title="نقطة البيع" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></svg><span class="lbl">نقطة البيع</span></div>
+    <div class="rail-item sidebar-nav-item" title="العملاء" onclick="navigate('customers.html')" data-perm="customers.view"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">العملاء</span></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarSectionFinance" title="الحسابات" onclick="navigate('finance.html')" data-perm="finance.view"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
+    <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
+    <div class="rail-item sidebar-nav-item" title="شات العملاء" onclick="navigate('app-chat.html')" data-perm="appchat.view"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">شات العملاء</span><span id="sidebarAppChatBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarSectionHr" title="شئون الموظفين" onclick="navigate('hr.html')" data-perm="hr.view"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
+    <div class="rail-item sidebar-nav-item" title="التقارير" onclick="navigate('reports.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span class="lbl">التقارير</span></div>
     <div class="rail-sp"></div>
-    <div class="rail-item sidebar-nav-item" id="sidebarNavSettings" title="الإعدادات" onclick="navigate('settings.html')"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">الإعدادات</span></div>
+    <div class="rail-item sidebar-nav-item" id="sidebarNavSettings" title="الإعدادات" onclick="navigate('settings.html')" data-perm="settings.view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">الإعدادات</span></div>
   </aside>
 
   <div class="v14-main">
@@ -133,8 +133,8 @@
         <div class="av" id="userAvatarLetter">م</div>
         <div><div class="nm" id="currentUserName">مدير النظام</div><div class="rl" id="userRoleBadge">أدمن</div></div>
       </div>
-      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
-      <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
+      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')" data-perm="customers.view"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+      <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
       <div class="tb-btn" title="تطبيق الصنايعي (QR)" onclick="openWorkerAppQrDash()"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
       <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
     
@@ -142,12 +142,12 @@
       <div class="shift-indicator" id="shiftIndicator"><div class="shift-dot"></div><span>شيفت جارٍ</span></div>
       <div class="pills">
         <button class="pill active" onclick="showHome()">الرئيسية</button>
-        <button class="pill" onclick="navigate('pos-invoice.html')">نقطة البيع</button>
-        <button class="pill" onclick="navigate('returns.html')">المرتجعات</button>
-        <button class="pill" onclick="navigate('customers.html')">العملاء</button>
-        <button class="pill" onclick="navigate('whatsapp-chat.html')">المحادثات</button>
-        <button class="pill pill-opt" onclick="navigate('app-chat.html')">شات العملاء</button>
-        <button class="pill" onclick="navigate('reports.html')">التقارير</button>
+        <button class="pill" onclick="navigate('pos-invoice.html')" data-perm="pos.use">نقطة البيع</button>
+        <button class="pill" onclick="navigate('returns.html')" data-perm="invoice.return">المرتجعات</button>
+        <button class="pill" onclick="navigate('customers.html')" data-perm="customers.view">العملاء</button>
+        <button class="pill" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view">المحادثات</button>
+        <button class="pill pill-opt" onclick="navigate('app-chat.html')" data-perm="appchat.view">شات العملاء</button>
+        <button class="pill" onclick="navigate('reports.html')" data-perm="reports.view">التقارير</button>
       </div>
     </header>
 
@@ -173,12 +173,12 @@
       </div>
 
       <div class="quick">
-        <button class="qa" onclick="navigate('pos-invoice.html')"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>فاتورة بيع</button>
+        <button class="qa" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>فاتورة بيع</button>
         <button class="qa" onclick="showNewCustomerModal()"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/></svg>عميل جديد</button>
         <button class="qa" onclick="handleAttendance('in')"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>حضور</button>
         <button class="qa" onclick="handleAttendance('out')"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>انصراف</button>
         <button class="qa" id="btnOpenDrawer" onclick="handleOpenCashDrawer()"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 8l2-5h8l2 5M9 14h6"/></svg>فتح الدرج</button>
-        <button class="qa" onclick="navigate('reports.html')"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>التقارير</button>
+        <button class="qa" onclick="navigate('reports.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>التقارير</button>
         <button class="qa" onclick="showAdvanceModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M12 12v6"/></svg>سلفة</button>
         <button class="qa" onclick="showExpenseModal()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>مصروف</button>
       </div>

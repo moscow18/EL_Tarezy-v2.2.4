@@ -1,10 +1,29 @@
-// V14 app shell for inner pages: right icon rail + top pill nav. Existing page content is moved, not rewritten.
+'use strict';
+
+// V14 app shell for inner pages: right icon rail + top pill nav. Existing page
+// content is moved, not rewritten.
+//
+// The shell is also where a page decides whether this user may see it at all.
+// The list below is the same capability list the main process enforces, so a
+// page hidden here and a call refused there are the same rule.
 (function () {
   const page = (location.pathname.split('/').pop() || '').replace('.html', '');
-  const map = { 'pos-invoice': ['pos', 'pos'], 'returns': ['pos', 'pos'], 'customers': ['customers', 'customers'], 'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['appchat', 'appchat'],
-    'reports': ['reports', 'reports'], 'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null], 'settings': ['set', null],
-    'returns': ['returns', 'returns'] };
+  const map = {
+    'pos-invoice': ['pos', 'pos'], 'returns': ['returns', 'returns'], 'customers': ['customers', 'customers'],
+    'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['appchat', 'appchat'], 'reports': ['reports', 'reports'],
+    'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null],
+    'settings': ['set', null], 'audit': ['audit', null], 'mywork': ['mywork', null]
+  };
   const act = map[page] || [null, null];
+
+  // page → the capability it needs
+  const PAGE_CAP = {
+    'pos-invoice': 'pos.use', 'returns': 'invoice.return', 'customers': 'customers.view',
+    'whatsapp-chat': 'chat.view', 'app-chat': 'appchat.view', 'reports': 'reports.view',
+    'daily-report': 'reports.view', 'finance': 'finance.view', 'services': 'services.view',
+    'hr': 'hr.view', 'settings': 'settings.view', 'audit': 'audit.view', 'mywork': 'mywork.view'
+  };
+
   const ic = {
     home: '<path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/>',
     pos: '<circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/>',
@@ -16,12 +35,37 @@
     hr: '<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
     reports: '<path d="M18 20V10M12 20V4M6 20v-6"/>',
     set: '<circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M4.9 19.1L7 17M17 7l2.1-2.1"/>',
-    returns: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/>'
+    returns: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/>',
+    audit: '<path d="M9 3h6a2 2 0 0 1 2 2v0h1a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1v0a2 2 0 0 1 2-2z"/><path d="M8 12h8M8 16h5"/>',
+    mywork: '<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2M8 11h8M8 15h5"/>'
   };
-  const rail = [['home', 'الرئيسية', 'main-dashboard.html'], ['pos', 'نقطة البيع', 'pos-invoice.html'], ['returns', 'المرتجعات', 'returns.html', 'returns'], ['customers', 'العملاء', 'customers.html'], ['fin', 'الحسابات', 'finance.html', 'fin'],
-    ['svc', 'الخدمات والأصناف', 'services.html', 'fin'], ['chat', 'المحادثات', 'whatsapp-chat.html'],
-    ['appchat', 'شات العملاء', 'app-chat.html'], ['hr', 'شئون الموظفين', 'hr.html', 'hr'], ['reports', 'التقارير', 'reports.html']];
-  const pills = [['الرئيسية', 'main-dashboard.html', null], ['نقطة البيع', 'pos-invoice.html', 'pos'], ['المرتجعات', 'returns.html', 'returns'], ['العملاء', 'customers.html', 'customers'], ['الطلبات', 'pos-invoice.html', null], ['المحادثات', 'whatsapp-chat.html', 'chat'], ['شات العملاء', 'app-chat.html', 'appchat'], ['التقارير', 'reports.html', 'reports']];
+
+  // [icon, title, target, pill key, capability]
+  const rail = [
+    ['home', 'الرئيسية', 'main-dashboard.html', null, null],
+    ['pos', 'نقطة البيع', 'pos-invoice.html', 'pos', 'pos.use'],
+    ['returns', 'المرتجعات', 'returns.html', 'returns', 'invoice.return'],
+    ['mywork', 'شغلي', 'mywork.html', null, 'mywork.view'],
+    ['customers', 'العملاء', 'customers.html', 'customers', 'customers.view'],
+    ['fin', 'الحسابات', 'finance.html', 'fin', 'finance.view'],
+    ['svc', 'الخدمات والأصناف', 'services.html', 'fin', 'services.view'],
+    ['chat', 'المحادثات', 'whatsapp-chat.html', 'chat', 'chat.view'],
+    ['appchat', 'شات العملاء', 'app-chat.html', 'appchat', 'appchat.view'],
+    ['hr', 'شئون الموظفين', 'hr.html', 'hr', 'hr.view'],
+    ['reports', 'التقارير', 'reports.html', 'reports', 'reports.view'],
+    ['audit', 'سجل العمليات', 'audit.html', null, 'audit.view']
+  ];
+  const pills = [
+    ['الرئيسية', 'main-dashboard.html', null, null],
+    ['نقطة البيع', 'pos-invoice.html', 'pos', 'pos.use'],
+    ['المرتجعات', 'returns.html', 'returns', 'invoice.return'],
+    ['العملاء', 'customers.html', 'customers', 'customers.view'],
+    ['الطلبات', 'pos-invoice.html', null, 'pos.use'],
+    ['المحادثات', 'whatsapp-chat.html', 'chat', 'chat.view'],
+    ['شات العملاء', 'app-chat.html', 'appchat', 'appchat.view'],
+    ['التقارير', 'reports.html', 'reports', 'reports.view']
+  ];
+
   const css = `
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:76px;background:#fff;border-left:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
@@ -38,21 +82,40 @@
   #v14-top .chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px 14px 4px 6px;cursor:pointer}
   #v14-top .chip i{width:30px;height:30px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px}
   #v14-top .chip b{font-size:13px}
+  #v14-top .chip small{font-size:11px;color:#8a8a8a;font-weight:700}
   #v14-content{position:fixed;top:64px;right:76px;left:0;bottom:0;overflow:hidden;z-index:950}
   @media print{#v14-rail,#v14-top{display:none!important}#v14-content{position:static!important;overflow:visible!important}html,body{overflow:visible!important;height:auto!important}}
   #v14-content>.v14-root{height:100%!important;max-height:100%!important;width:100%!important}
   #v14-content .app-header{background:transparent!important;border-bottom:0!important}`;
-  function build() {
+
+  function readPerms() {
+    try {
+      const raw = sessionStorage.getItem('elTarzy_perms');
+      return raw ? JSON.parse(raw) : null;
+    } catch (e) { return null; }
+  }
+
+  function allowed(perms, cap) {
+    if (!cap) return true;
+    if (!perms) return true; // session not read yet: the main process still refuses
+    return perms.indexOf('*') >= 0 || perms.indexOf(cap) >= 0;
+  }
+
+  function build(perms) {
     if (document.getElementById('v14-rail')) return;
     document.body.classList.add('v14-' + page);
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
-    const role = sessionStorage.getItem('elTarzy_role');
+    const role = sessionStorage.getItem('elTarzy_role') || '';
+    const roleLabel = sessionStorage.getItem('elTarzy_roleLabel') || '';
     const nm = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || 'المستخدم';
     const r = document.createElement('div'); r.id = 'v14-rail';
-    r.innerHTML = '<div class="lg">ت</div>' + rail.map(x => `<div class="ri${(x[0] === act[0] || (x[0]==='home'&&false)) ? ' on' : ''}${x[3] && role === 'cashier' ? ' admin-only' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
-      `<div class="sp"></div><div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>`;
+    const railItems = rail.filter(x => allowed(perms, x[4]));
+    const showSettings = allowed(perms, 'settings.view');
+    r.innerHTML = '<div class="lg">ت</div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
+      `<div class="sp"></div>` + (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');
     const t = document.createElement('div'); t.id = 'v14-top';
-    t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b></div><div class="sp"></div>` + '<div class="pills">' + pills.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
+    const pillItems = pills.filter(p => allowed(perms, p[3]));
+    t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b>${roleLabel ? `<small>${roleLabel}</small>` : ''}</div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
     const c = document.createElement('div'); c.id = 'v14-content';
     const isFloating = (n) => n.id === 'receiptPrint' || /modal-overlay|toast-container/i.test(n.className || '');
     const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && !isFloating(n));
@@ -64,5 +127,38 @@
     document.body.prepend(c); document.body.prepend(t); document.body.prepend(r);
     document.querySelectorAll('[data-go]').forEach(e => e.addEventListener('click', () => { if (typeof navigate === 'function') navigate(e.dataset.go); else location.href = e.dataset.go; }));
   }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build); else build();
+
+  function block(message) {
+    document.body.innerHTML = `<div style="font-family:inherit;direction:rtl;display:flex;align-items:center;justify-content:center;height:100vh;background:#F0F2F7">
+      <div style="background:#fff;border:1px solid #ececec;border-radius:16px;padding:28px 32px;text-align:center;max-width:420px">
+        <div style="font-size:17px;font-weight:800;margin-bottom:8px">مش مسموح لك بالصفحة دي</div>
+        <div style="font-size:13px;color:#8a8a8a;font-weight:600;margin-bottom:18px">${message || 'الصلاحية دي مش من ضمن دورك في المحل.'}</div>
+        <a href="main-dashboard.html" style="display:inline-block;background:#111;color:#fff;border-radius:12px;padding:10px 22px;font-size:13px;font-weight:800;text-decoration:none">رجوع للرئيسية</a>
+      </div></div>`;
+  }
+
+  function start() {
+    let perms = readPerms();
+    if (perms) {
+      if (!allowed(perms, PAGE_CAP[page])) { block(); return; }
+      build(perms);
+      return;
+    }
+    // No permission list in this tab yet (fresh window, or a session from an
+    // older build): ask the main process once, then carry on.
+    const ask = (window.electron && window.electron.getSession) ? window.electron.getSession() : Promise.resolve(null);
+    Promise.resolve(ask).then(res => {
+      const d = (res && res.success && res.data) ? res.data : null;
+      if (d && d.perms) {
+        sessionStorage.setItem('elTarzy_perms', JSON.stringify(d.perms));
+        if (d.role) sessionStorage.setItem('elTarzy_role', d.role);
+        if (d.roleLabel) sessionStorage.setItem('elTarzy_roleLabel', d.roleLabel);
+        perms = d.perms;
+        if (!allowed(perms, PAGE_CAP[page])) { block(); return; }
+      }
+      build(perms);
+    }).catch(() => build(null));
+  }
+
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', start); else start();
 })();

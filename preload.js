@@ -53,6 +53,17 @@ contextBridge.exposeInMainWorld('users', {
   create: (userData) => ipcRenderer.invoke('users:create', userData),
   toggleActive: (userId) => ipcRenderer.invoke('users:toggleActive', userId),
   resetPassword: (userId, newPassword) => ipcRenderer.invoke('users:resetPassword', userId, newPassword),
+  setRole: (userId, role) => ipcRenderer.invoke('users:setRole', userId, role),
+
+});
+
+contextBridge.exposeInMainWorld('mywork', {
+  list: (status) => ipcRenderer.invoke('mywork:list', status || null),
+});
+
+contextBridge.exposeInMainWorld('audit', {
+  list: (filters) => ipcRenderer.invoke('audit:list', filters || {}),
+  facets: () => ipcRenderer.invoke('audit:facets'),
 });
 
 contextBridge.exposeInMainWorld('backup', {

@@ -299,6 +299,8 @@ async function loadUser() {
   sessionStorage.setItem('elTarzy_employeeName', user.employeeName);
   sessionStorage.setItem('elTarzy_username', user.username);
   sessionStorage.setItem('elTarzy_role', user.role);
+  if (user.roleLabel) sessionStorage.setItem('elTarzy_roleLabel', user.roleLabel);
+  if (user.perms) sessionStorage.setItem('elTarzy_perms', JSON.stringify(user.perms));
 }
 
 // ─── Start shift ──────────────────────────────────────────────────────────────

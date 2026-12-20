@@ -283,9 +283,17 @@ async function handleLogin(e) {
     sessionStorage.setItem('elTarzy_employeeName', user.employeeName);
     sessionStorage.setItem('elTarzy_username', user.username);
     sessionStorage.setItem('elTarzy_role', user.role);
+    sessionStorage.setItem('elTarzy_roleLabel', user.roleLabel || '');
+    sessionStorage.setItem('elTarzy_perms', JSON.stringify(user.perms || []));
     sessionStorage.setItem('elTarzy_shiftId', user.shiftId || '');
 
-    // Everyone needs to start a shift
+    // A craftsman has no drawer and no shift: his screen is his own work.
+    if (user.role === 'craftsman') {
+      window.electron.navigate('mywork.html');
+      return;
+    }
+
+    // Everyone else needs to start a shift
     if (user.shiftId) {
       // Already has an open shift, go to dashboard
       window.electron.navigate('main-dashboard.html');

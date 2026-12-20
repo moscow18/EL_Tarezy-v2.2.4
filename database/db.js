@@ -3,6 +3,7 @@
 const path = require('path');
 const fs = require('fs');
 const bcrypt = require('bcryptjs');
+const roles = require('./roles');
 
 let db = null;
 let appRef = null;
@@ -16,6 +17,35 @@ let currentSession = {
   shiftId: null,
   loginSessionId: null
 };
+
+// The shop's own cashier switches live in company_settings and can change while
+// somebody is logged in, so the capability list is computed on demand rather
+// than frozen at login.
+function currentCaps() {
+  let settings = null;
+  try { settings = db.prepare('SELECT * FROM company_settings WHERE id = 1').get() || null; } catch (e) { settings = null; }
+  return roles.capsFor(currentSession.role, settings);
+}
+
+function currentCapabilitySet() {
+  const caps = currentCaps();
+  return caps[0] === '*' ? { all: true, list: [] } : { all: false, list: caps };
+}
+
+function can(cap) {
+  if (!currentSession.userId) return false;
+  const caps = currentCaps();
+  return caps[0] === '*' || caps.indexOf(cap) >= 0;
+}
+
+function requirePerm(cap) {
+  if (!currentSession.userId) {
+    throw new Error('ACCESS_DENIED: لازم تسجل دخول الأول');
+  }
+  if (!can(cap)) {
+    throw new Error('ACCESS_DENIED: مش مسموح لك بـ' + ' ' + roles.capLabel(cap));
+  }
+}
 
 function getDb(app) {
   if (db) return db;
@@ -373,6 +403,8 @@ function migrateSchema() {
   // Both are idempotent and own their indexes, triggers and extra tables.
   try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
+  // The audit log is append-only, enforced by the database itself.
+  try { require('./roles').migrate(db, runSafe); } catch (e) { console.error('[DB] roles migrate failed:', e.message); }
 }
 
 function initSchema() {
@@ -388,20 +420,28 @@ function runSeed() {
 
 // ─── Role checking helper ─────────────────────────────────────────────────────
 function requireAdmin() {
-  if (currentSession.role !== 'admin') {
-    throw new Error('ACCESS_DENIED: هذه العملية متاحة للمدير فقط');
+  if (roles.normalizeRole(currentSession.role) !== 'owner') {
+    throw new Error('ACCESS_DENIED: هذه العملية متاحة لمالك المحل فقط');
   }
 }
 
 // ─── Audit log helper ─────────────────────────────────────────────────────────
-function logAudit(action, tableName, recordId, oldValue, newValue) {
+function logAudit(action, tableName, recordId, oldValue, newValue, note) {
   try {
+    let actorName = currentSession.username || null;
+    if (currentSession.employeeId) {
+      const emp = db.prepare('SELECT name FROM employees WHERE id = ?').get(currentSession.employeeId);
+      if (emp && emp.name) actorName = emp.name;
+    }
     db.prepare(`
-      INSERT INTO audit_log (user_id, action, table_name, record_id, old_value, new_value)
-      VALUES (?, ?, ?, ?, ?, ?)
+      INSERT INTO audit_log (user_id, action, table_name, record_id, old_value, new_value, actor_name, actor_role, note)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
     `).run(currentSession.userId, action, tableName, recordId,
       oldValue ? JSON.stringify(oldValue) : null,
-      newValue ? JSON.stringify(newValue) : null
+      newValue ? JSON.stringify(newValue) : null,
+      actorName,
+      currentSession.role ? roles.normalizeRole(currentSession.role) : null,
+      note || null
     );
   } catch (e) {
     console.error('Audit log error:', e.message);
@@ -602,6 +642,7 @@ function authenticateUser(username, password) {
     currentSession.shiftId = openShift.id;
   }
 
+  const caps = currentCapabilitySet();
   return {
     success: true,
     data: {
@@ -609,7 +650,9 @@ function authenticateUser(username, password) {
       employeeId: user.employee_id,
       employeeName: user.employee_name || user.username,
       username: user.username,
-      role: user.role,
+      role: roles.normalizeRole(user.role),
+      roleLabel: roles.roleLabel(user.role),
+      perms: caps.all ? ['*'] : caps.list,
       shiftId: currentSession.shiftId
     }
   };
@@ -646,6 +689,7 @@ function startShift(openingCash) {
   `).run(currentSession.employeeId, currentSession.userId, openingCash || 0, startTime);
 
   currentSession.shiftId = result.lastInsertRowid;
+  logAudit('open_shift', 'shifts', result.lastInsertRowid, null, { opening_cash: openingCash || 0 }, 'فتح شيفت');
   return { success: true, data: { shiftId: result.lastInsertRowid, alreadyOpen: false } };
 }
 
@@ -829,6 +873,10 @@ function endShift(shiftId, actualCash, actualVodafone, actualInstapay, notes) {
     currentSession.userId, shiftId
   );
 
+  logAudit('close_shift', 'shifts', shiftId,
+    { expected_cash: expectedCash, expected_vodafone: expectedVodafone, expected_instapay: expectedInstapay },
+    { actual_cash: actualCash, actual_vodafone: actualVodafone || 0, actual_instapay: actualInstapay || 0, cash_difference: cashDifference },
+    'قفل شيفت');
   currentSession.shiftId = null;
   return { success: true, data: { cashDifference, vodafoneDifference: vodafoneDiff, instapayDifference: instapayDiff } };
 }
@@ -845,6 +893,9 @@ function selectiveReset(options = {}) {
     db.pragma('foreign_keys = OFF');
 
     try {
+      // The log refuses deletes from everyone; a deliberate full reset is the
+      // one moment the owner may clear it, and that is recorded as a row first.
+      db.prepare('UPDATE audit_guard SET allow_delete = 1 WHERE id = 1').run();
       const resetTx = db.transaction(() => {
         const alwaysDelete = [
           'audit_log', 'login_sessions',
@@ -935,6 +986,12 @@ function selectiveReset(options = {}) {
     } finally {
       // ── إعادة تفعيل FK constraints دائماً حتى لو حدث خطأ ─────────────────
       db.pragma('foreign_keys = ON');
+      // Lock the log again whatever happened, then leave one row saying the
+      // wipe happened and who did it.
+      try { db.prepare('UPDATE audit_guard SET allow_delete = 0 WHERE id = 1').run(); } catch (e) {}
+      try {
+        logAudit('selective_reset', 'audit_log', null, null, { keepCustomers: !!options.keepCustomers, keepServices: !!options.keepServices, keepEmployees: !!options.keepEmployees, keepSettings: !!options.keepSettings }, 'تصفير بيانات المحل');
+      } catch (e) {}
     }
 
     if (errors.length > 0) {
@@ -1200,10 +1257,14 @@ function setupIpcHandlers(ipcMain, app) {
       const emp = db.prepare('SELECT name FROM employees WHERE id = ?').get(currentSession.employeeId);
       if (emp) employeeName = emp.name;
     }
+    const caps = currentCapabilitySet();
     return {
       success: true,
       data: {
         ...currentSession,
+        role: roles.normalizeRole(currentSession.role),
+        roleLabel: roles.roleLabel(currentSession.role),
+        perms: caps.all ? ['*'] : caps.list,
         employeeName
       }
     };
@@ -1242,28 +1303,63 @@ function setupIpcHandlers(ipcMain, app) {
   });
 
   // ─── Generic query ────────────────────────────────────────────────────────
-  ipcMain.handle('db:query', (_, sql, params) => query(sql, params || []));
-  ipcMain.handle('db:queryOne', (_, sql, params) => queryOne(sql, params || []));
+  // A craftsman's account has exactly one read door (mywork:list). Raw SQL would
+  // let any query see other people's work and the shop's money, so it is closed
+  // for that role outright.
+  ipcMain.handle('db:query', (_, sql, params) => {
+    if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+      return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+    }
+    return query(sql, params || []);
+  });
+  ipcMain.handle('db:queryOne', (_, sql, params) => {
+    if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+      return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+    }
+    return queryOne(sql, params || []);
+  });
   ipcMain.handle('db:run', (_, sql, params) => {
     const sqlLower = (sql || '').toLowerCase().trim();
+    const isWrite = sqlLower.startsWith('insert') || sqlLower.startsWith('update') || sqlLower.startsWith('delete') || sqlLower.startsWith('replace');
+    const isStructural = sqlLower.startsWith('drop') || sqlLower.startsWith('alter') || sqlLower.startsWith('create') || sqlLower.startsWith('vacuum');
+    const owner = roles.normalizeRole(currentSession.role) === 'owner';
+    if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+      return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+    }
 
-    // ─── Cashier restrictions ──────────────────────────────────────────────
-    if (currentSession.role === 'cashier') {
-      // Block destructive operations
-      if (sqlLower.startsWith('delete') || sqlLower.startsWith('drop') || sqlLower.startsWith('alter')) {
-        return { success: false, error: 'ACCESS_DENIED: هذه العملية متاحة للمدير فقط' };
+    // ─── Raw SQL is a door around every button, so it follows the role ─────
+    // The window draws what a role may use; this is what actually refuses.
+    if (!owner) {
+      if (!currentSession.userId) {
+        return { success: false, error: 'ACCESS_DENIED: لازم تسجل دخول الأول' };
       }
-      // Block price edits
-      if (sqlLower.includes('update services') && sqlLower.includes('sell_price')) {
-        return { success: false, error: 'ACCESS_DENIED: لا يمكنك تعديل الأسعار' };
+      if (isStructural) {
+        return { success: false, error: 'ACCESS_DENIED: هذه العملية متاحة لمالك المحل فقط' };
       }
-      // Block salary/settings/user table modifications
-      const protectedTables = ['salary_payments', 'company_settings', 'users', 'audit_log'];
-      for (const t of protectedTables) {
-        if ((sqlLower.startsWith('insert') || sqlLower.startsWith('update')) && sqlLower.includes(t)) {
-          return { success: false, error: 'ACCESS_DENIED: هذه العملية متاحة للمدير فقط' };
+      // The log is never written by hand, from anywhere.
+      if (sqlLower.includes('audit_log')) {
+        return { success: false, error: 'ACCESS_DENIED: سجل العمليات بيتكتب لوحده ومينفعش يتعدل' };
+      }
+      const touch = (t) => sqlLower.includes(t);
+      if (isWrite) {
+        if ((touch('salary_payments') || touch('company_settings') || touch('users')) && !can('settings.edit') && !can('finance.salaries')) {
+          return { success: false, error: 'ACCESS_DENIED: هذه العملية متاحة لمالك المحل فقط' };
+        }
+        if (touch('services') && touch('sell_price') && !can('services.edit')) {
+          return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بتعديل الأسعار' };
+        }
+        if ((touch('invoices') || touch('invoice_items')) && !can('invoice.edit') && !can('invoice.create')) {
+          return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بتعديل الفواتير' };
+        }
+        if (sqlLower.startsWith('delete') && !can('invoice.delete') && !can('settings.edit')) {
+          return { success: false, error: 'ACCESS_DENIED: الحذف متاح للمالك والمدير فقط' };
         }
       }
+    }
+
+    // A price change has to leave a trace whoever makes it, the owner included.
+    if (isWrite && sqlLower.includes('services') && sqlLower.includes('sell_price')) {
+      try { logAudit('change_price', 'services', null, null, { sql: (sql || '').substring(0, 300) }, 'تعديل سعر'); } catch (e) {}
     }
 
     // ─── Audit logging for write operations ────────────────────────────────
@@ -1296,6 +1392,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   ipcMain.handle('db:addTreasuryEntry', (_, type, description, amount, treasuryType) => {
     try {
+      requirePerm('treasury.entry');
       const balance = addTreasuryEntry(type, description, amount, treasuryType);
       return { success: true, data: balance };
     } catch (err) {
@@ -1326,6 +1423,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Save full invoice (transaction) ──────────────────────────────────────
   ipcMain.handle('db:saveInvoice', (_, invoiceData, items) => {
     try {
+      requirePerm('invoice.create');
       const saveInvoiceTx = db.transaction(() => {
         // V14: every invoice must show its tailor (held invoices may wait for assignment)
         if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
@@ -1445,6 +1543,16 @@ function setupIpcHandlers(ipcMain, app) {
       });
 
       const result = saveInvoiceTx();
+      // A discount is money leaving the drawer without a sale behind it, so it
+      // gets its own line in the log, whoever gave it.
+      const discAmt = Number(invoiceData.discount_amount || 0);
+      const discPct = Number(invoiceData.discount_percent || 0);
+      if (discAmt > 0 || discPct > 0) {
+        logAudit('apply_discount', 'invoices', result.invoiceId,
+          null,
+          { discount_amount: discAmt, discount_percent: discPct, net_total: Number(invoiceData.net_total || 0) },
+          'خصم على الفاتورة ' + result.invoiceNumber);
+      }
       return { success: true, data: result };
     } catch (err) {
       return { success: false, error: err.message };
@@ -1459,11 +1567,13 @@ function setupIpcHandlers(ipcMain, app) {
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:tailorGrant', (_, employeeId) => {
-    try { return { success: true, data: require('./redesign-v14').grantTailorAccess(db, employeeId) }; }
+    try {
+      requirePerm('craftsman.manage'); return { success: true, data: require('./redesign-v14').grantTailorAccess(db, employeeId) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:tailorRevoke', (_, employeeId) => {
-    try { require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
+    try {
+      requirePerm('craftsman.manage'); require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
     catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:craftsmanList', () => {
@@ -1498,6 +1608,7 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:craftsmanPrice', (_, id, prices, customerId) => {
     try {
+      requirePerm('services.edit');
       const data = require('./redesign-v14').priceCraftsmanInvoice(db, Number(id), prices || {}, customerId);
       // The craftsman's phone shows the priced invoice without a refresh.
       try {
@@ -1601,6 +1712,7 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('v14:appConfigGet', () => { try { return { success: true, data: appHostInfo() }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigSet', (_, cfg) => {
     try {
+      requirePerm('settings.edit');
       const host = String((cfg && cfg.host) || '').trim();
       if (host && !/^[A-Za-z0-9.\-]{1,100}$/.test(host)) return { success: false, error: 'العنوان غير صالح (مثال: 192.168.1.20)' };
       const port = parseInt(cfg && cfg.port) || 3737;
@@ -1626,6 +1738,7 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:loyaltySave', (_, data) => {
     try {
+      requirePerm('loyalty.manage');
       db.transaction(() => {
         db.prepare('UPDATE loyalty_settings SET enabled = ?, egp_per_point = ? WHERE id = 1')
           .run(data.enabled ? 1 : 0, Math.max(1, Number(data.egp_per_point) || 10));
@@ -1643,6 +1756,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Save return (transaction) ────────────────────────────────────────────
   ipcMain.handle('db:saveReturn', (_, returnData, returnItems) => {
     try {
+      requirePerm('invoice.return');
       const saveReturnTx = db.transaction(() => {
         const retStmt = db.prepare(`
           INSERT INTO returns (original_invoice_id, employee_id, return_date, total_returned, notes, shift_id)
@@ -1783,7 +1897,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Reverse Payment (Admin) ────────────────────────────────────────────────
   ipcMain.handle('db:reversePayment', (_, invoiceId, amountToReverse) => {
     try {
-      requireAdmin();
+      requirePerm('invoice.return');
       const reverseTx = db.transaction(() => {
         const inv = db.prepare('SELECT invoice_number, customer_id, remaining, amount_paid, treasury_type FROM invoices WHERE id = ?').get(invoiceId);
         if (!inv) throw new Error('الفاتورة غير موجودة');
@@ -1815,6 +1929,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Update Invoice Status ──────────────────────────────────────────────────
   ipcMain.handle('db:updateInvoiceStatus', (_, invoiceId, status) => {
     try {
+      requirePerm('invoice.edit');
       db.prepare('UPDATE invoices SET status = ? WHERE id = ?').run(status, invoiceId);
       try {
         const syncCloud = require('./sync-cloud');
@@ -1833,6 +1948,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Update Invoice Tailor (Protected by 6-digit PIN) ──────────────────────
   ipcMain.handle('db:updateInvoiceTailor', (_, { invoiceId, newTailorId, pin }) => {
     try {
+      requirePerm('invoice.tailor');
       // 1. فحص رمز الأمان المكون من 6 أرقام
       const settings = db.prepare('SELECT tailor_change_pin FROM company_settings WHERE id = 1').get();
       const expectedPin = settings?.tailor_change_pin || '123456';
@@ -1894,7 +2010,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Salary payment (transaction) ─────────────────────────────────────────
   ipcMain.handle('db:paySalary', (_, salaryData) => {
     try {
-      requireAdmin();
+      requirePerm('finance.salaries');
       const payTx = db.transaction(() => {
         const stmt = db.prepare(`
           INSERT INTO salary_payments (employee_id, month, gross_salary, total_advances,
@@ -1953,7 +2069,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Reverse Salary payment (transaction) ─────────────────────────────────
   ipcMain.handle('db:reverseSalaryPayment', (_, employeeId, month) => {
     try {
-      requireAdmin();
+      requirePerm('finance.salaries');
       const reverseTx = db.transaction(() => {
         const payments = db.prepare('SELECT * FROM salary_payments WHERE employee_id = ? AND month = ?').all(employeeId, month);
         if (!payments || payments.length === 0) {
@@ -2024,7 +2140,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   ipcMain.handle('db:updateSettings', (_, data) => {
     try {
-      requireAdmin();
+      requirePerm('settings.edit');
       db.prepare(`
         UPDATE company_settings SET
           company_name = ?, address = ?, phone = ?, logo_path = ?,
@@ -2084,7 +2200,7 @@ function setupIpcHandlers(ipcMain, app) {
   // تغيير رمز أمان تعديل الخياط مع التحقق من الرمز القديم
   ipcMain.handle('db:changeTailorPin', (_, { oldPin, newPin }) => {
     try {
-      requireAdmin();
+      requirePerm('settings.edit');
       const current = db.prepare('SELECT tailor_change_pin FROM company_settings WHERE id = 1').get();
       const actualPin = (current && current.tailor_change_pin) ? String(current.tailor_change_pin).trim() : '123456';
 
@@ -2118,7 +2234,7 @@ function setupIpcHandlers(ipcMain, app) {
   // حفظ رمز مرور تغيير الخياط بشكل منفصل ومباشر (توافق خلفي)
   ipcMain.handle('db:saveTailorChangePin', (_, pin) => {
     try {
-      requireAdmin();
+      requirePerm('settings.edit');
       const cleanPin = String(pin || '').trim();
       if (!cleanPin || cleanPin.length !== 6 || !/^\d{6}$/.test(cleanPin)) {
         return { success: false, error: 'يجب أن يتكون رمز المرور من 6 أرقام بالضبط (0-9)' };
@@ -2134,7 +2250,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── User management (admin only) ─────────────────────────────────────────
   ipcMain.handle('users:list', () => {
     try {
-      requireAdmin();
+      requirePerm('users.manage');
       const users = db.prepare(`
         SELECT u.id, u.employee_id, u.username, u.role, u.is_active, u.last_login, u.created_at,
                e.name as employee_name
@@ -2150,7 +2266,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   ipcMain.handle('users:create', (_, userData) => {
     try {
-      requireAdmin();
+      requirePerm('users.manage');
       const hash = bcrypt.hashSync(userData.password, 10);
       const result = db.prepare(`
         INSERT INTO users (employee_id, username, password_hash, role, is_active)
@@ -2165,7 +2281,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   ipcMain.handle('users:toggleActive', (_, userId) => {
     try {
-      requireAdmin();
+      requirePerm('users.manage');
       const user = db.prepare('SELECT is_active, username FROM users WHERE id = ?').get(userId);
       if (!user) return { success: false, error: 'المستخدم غير موجود' };
       const newStatus = user.is_active ? 0 : 1;
@@ -2179,7 +2295,7 @@ function setupIpcHandlers(ipcMain, app) {
 
   ipcMain.handle('users:resetPassword', (_, userId, newPassword) => {
     try {
-      requireAdmin();
+      requirePerm('users.manage');
       const hash = bcrypt.hashSync(newPassword, 10);
       db.prepare('UPDATE users SET password_hash = ? WHERE id = ?').run(hash, userId);
       logAudit('reset_password', 'users', userId, null, null);
@@ -2189,9 +2305,108 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
+  ipcMain.handle('users:setRole', (_, userId, newRole) => {
+    try {
+      requirePerm('users.manage');
+      const role = roles.normalizeRole(newRole);
+      if (!roles.ROLE_CAPS[role]) return { success: false, error: 'الدور غير معروف' };
+      const user = db.prepare('SELECT id, username, role FROM users WHERE id = ?').get(userId);
+      if (!user) return { success: false, error: 'المستخدم غير موجود' };
+      // The shop must always keep one owner who can get back in.
+      if (roles.normalizeRole(user.role) === 'owner' && role !== 'owner') {
+        const owners = db.prepare("SELECT COUNT(*) AS n FROM users WHERE is_active = 1 AND (role = 'owner' OR role = 'admin')").get();
+        if (Number(owners.n) <= 1) return { success: false, error: 'لازم يفضل مالك واحد على الأقل للمحل' };
+      }
+      db.prepare('UPDATE users SET role = ? WHERE id = ?').run(role, userId);
+      logAudit('change_role', 'users', userId, { role: user.role }, { role }, 'تغيير صلاحية ' + user.username + ' إلى ' + roles.roleLabel(role));
+      return { success: true, data: role };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  // ─── Audit log ────────────────────────────────────────────────────────────
+  // Read-only by construction: there is no update or delete path here, and the
+  // database refuses one anyway.
+  ipcMain.handle('audit:list', (_, filters) => {
+    try {
+      requirePerm('audit.view');
+      const f = filters || {};
+      const where = [];
+      const params = [];
+      if (f.from) { where.push('date(a.created_at) >= date(?)'); params.push(f.from); }
+      if (f.to) { where.push('date(a.created_at) <= date(?)'); params.push(f.to); }
+      if (f.userId) { where.push('a.user_id = ?'); params.push(Number(f.userId)); }
+      if (f.action) { where.push('a.action = ?'); params.push(f.action); }
+      if (f.q) {
+        where.push('(COALESCE(a.note,\'\') LIKE ? OR COALESCE(a.actor_name,\'\') LIKE ? OR a.action LIKE ? OR COALESCE(a.new_value,\'\') LIKE ?)');
+        const q = '%' + f.q + '%';
+        params.push(q, q, q, q);
+      }
+      const limit = Math.min(Math.max(Number(f.limit) || 200, 1), 1000);
+      const sql = `SELECT a.id, a.created_at, a.action, a.table_name, a.record_id,
+                          a.old_value, a.new_value, a.note,
+                          COALESCE(a.actor_name, e.name, u.username, 'النظام') AS actor,
+                          COALESCE(a.actor_role, u.role, '') AS role
+                   FROM audit_log a
+                   LEFT JOIN users u ON u.id = a.user_id
+                   LEFT JOIN employees e ON e.id = u.employee_id
+                   ${where.length ? 'WHERE ' + where.join(' AND ') : ''}
+                   ORDER BY a.id DESC
+                   LIMIT ${limit}`;
+      const rows = db.prepare(sql).all(...params);
+      const total = db.prepare(`SELECT COUNT(*) AS n FROM audit_log a ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`).get(...params);
+      return { success: true, data: { rows, total: Number(total.n) } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  // ─── The craftsman's own work ─────────────────────────────────────────────
+  // No tailor id comes from the window: it is the employee behind the login, so
+  // there is no argument to tamper with.
+  ipcMain.handle('mywork:list', (_, status) => {
+    try {
+      requirePerm('mywork.view');
+      if (!currentSession.employeeId) {
+        return { success: false, error: 'الحساب ده مش مربوط بموظف، فمفيش شغل يتعرض. كلّم صاحب المحل.' };
+      }
+      const params = [currentSession.employeeId];
+      let where = 'i.tailor_id = ?';
+      if (status) { where += ' AND i.status = ?'; params.push(String(status)); }
+      const rows = db.prepare(`
+        SELECT i.id, i.invoice_number, i.invoice_date, i.pickup_at, i.status,
+               c.name AS customer_name, c.phone AS customer_phone,
+               (SELECT GROUP_CONCAT(ii.service_name || ' ×' || ii.quantity, ' ، ')
+                  FROM invoice_items ii WHERE ii.invoice_id = i.id) AS items
+          FROM invoices i
+          LEFT JOIN customers c ON c.id = i.customer_id
+         WHERE ${where}
+         ORDER BY COALESCE(NULLIF(TRIM(i.pickup_at), ''), i.invoice_date) ASC, i.id DESC
+         LIMIT 300`).all(...params);
+      return { success: true, data: rows };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('audit:facets', () => {
+    try {
+      requirePerm('audit.view');
+      const people = db.prepare(`SELECT u.id, COALESCE(e.name, u.username) AS name, u.username, u.role
+        FROM users u LEFT JOIN employees e ON e.id = u.employee_id ORDER BY name`).all();
+      const actions = db.prepare(`SELECT action, COUNT(*) AS n FROM audit_log GROUP BY action ORDER BY n DESC`).all();
+      const first = db.prepare('SELECT MIN(created_at) AS first_at, COUNT(*) AS n FROM audit_log').get();
+      return { success: true, data: { people, actions, firstAt: first.first_at, count: Number(first.n) } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
   // ─── Backup ───────────────────────────────────────────────────────────────
   ipcMain.handle('backup:create', async (_, backupType) => {
     try {
+      requirePerm('backup.run');
       const result = await createBackup(backupType || 'يدوي');
       return result;
     } catch (err) {
@@ -2245,6 +2460,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Logo file copy ───────────────────────────────────────────────────────
   ipcMain.handle('settings:copyLogo', (_, sourcePath) => {
     try {
+      requirePerm('settings.edit');
       const logoDir = path.join(appRef.getPath('userData'), 'assets', 'logo');
       if (!fs.existsSync(logoDir)) {
         fs.mkdirSync(logoDir, { recursive: true });
@@ -2261,6 +2477,7 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Selective Reset ──────────────────────────────────────────────────────
   ipcMain.handle('db:selectiveReset', (_, options) => {
     try {
+      requirePerm('reset.factory');
       return selectiveReset(options);
     } catch (err) {
       return { success: false, error: err.message };

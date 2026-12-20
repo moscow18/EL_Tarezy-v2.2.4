@@ -132,7 +132,12 @@ async function loadCurrentUser() {
     sessionStorage.setItem('elTarzy_employeeName', s.employeeName);
     sessionStorage.setItem('elTarzy_username', s.username || '');
     sessionStorage.setItem('elTarzy_role', s.role);
+      if (s.roleLabel) sessionStorage.setItem('elTarzy_roleLabel', s.roleLabel);
+      if (s.perms) sessionStorage.setItem('elTarzy_perms', JSON.stringify(s.perms));
     sessionStorage.setItem('elTarzy_shiftId', s.shiftId || '');
+
+    // A craftsman's home is his own work, not the shop's money.
+    if (s.role === 'craftsman') { window.electron.navigate('mywork.html'); return; }
 
     // Apply role-based visibility
     applyRoleVisibility(s.role);
@@ -166,94 +171,17 @@ async function loadCurrentUser() {
 }
 
 async function applyRoleVisibility(role) {
-  if (role === 'cashier') {
-    // Hide standard admin-only sections first
-    document.querySelectorAll('.admin-only').forEach(el => {
-      el.style.display = 'none';
-    });
-
-    // Fetch granular settings
-    const res = await window.db.getSettings();
-    const s = (res && res.success && res.data) ? res.data : {};
-
-    const userCheckName = (
-      sessionStorage.getItem('elTarzy_username') ||
-      sessionStorage.getItem('elTarzy_employeeName') ||
-      (typeof currentUser !== 'undefined' && currentUser ? (currentUser.username || currentUser.name) : '') ||
-      document.getElementById('currentUserName')?.textContent ||
-      ''
-    ).toLowerCase();
-
-    const isMoscow = userCheckName.includes('moscow') || userCheckName.includes('موسكو');
-
-    // Control Sidebar sections
-    const secHr = document.getElementById('sidebarSectionHr');
-    if (secHr) secHr.style.display = s.cashier_hide_hr ? 'none' : '';
-
-    const secFinance = document.getElementById('sidebarSectionFinance');
-    if (secFinance) secFinance.style.display = s.cashier_hide_finance ? 'none' : '';
-
-    // Sidebar items
-    const sidebarItems = document.querySelectorAll('.sidebar-nav-item');
-    sidebarItems.forEach(item => {
-      const text = item.textContent.trim();
-      if (s.cashier_hide_reports && text.includes('التقارير')) item.style.display = 'none';
-      if (s.cashier_hide_hr && text.includes('شئون الموظفين')) item.style.display = 'none';
-      if (s.cashier_prevent_returns && text.includes('المرتجعات')) item.style.display = 'none';
-      if (s.cashier_hide_finance && (text.includes('الحسابات') || text.includes('الخدمات'))) item.style.display = 'none';
-      if (!isMoscow && s.cashier_prevent_settings && text.includes('الإعدادات')) item.style.display = 'none';
-    });
-
-    // إظهار زر الإعدادات ديناميكياً حسب إعدادات الأدمن أو لموسكو
-    const sidebarSettings = document.getElementById('sidebarNavSettings');
-    if (sidebarSettings) {
-      if (isMoscow || !s.cashier_prevent_settings) {
-        sidebarSettings.style.display = 'flex';
-      } else {
-        sidebarSettings.style.display = 'none';
-      }
-    }
-    document.querySelectorAll('[onclick*="settings.html"]').forEach(el => {
-      if (el.id === 'homePaySetup') {
-        if (!isMoscow && s.cashier_prevent_settings) el.style.display = 'none';
-        return;
-      }
-      if (isMoscow || !s.cashier_prevent_settings) {
-        el.style.display = 'flex';
-      } else {
-        el.style.display = 'none';
-      }
-    });
-
-    // Quick action buttons
-    document.querySelectorAll('.action-btn').forEach(btn => {
-      const label = btn.querySelector('.action-btn-label');
-      if (!label) return;
-      const text = label.textContent.trim();
-      
-      // Base allowed for cashier
-      let allowed = ['حضور', 'فاتورة بيع', 'انصراف', 'نهاية الشيفت', 'عميل جديد', 'فتح الدرج'];
-      
-      if (isMoscow || !s.cashier_prevent_settings) allowed.push('الإعدادات');
-      if (!s.cashier_prevent_returns) allowed.push('مرتجع بيع');
-      if (!s.cashier_hide_finance) {
-        allowed.push('الحسابات');
-        allowed.push('الخدمات');
-      }
-      if (!s.cashier_hide_hr) allowed.push('شئون الموظفين');
-      if (!s.cashier_hide_reports) allowed.push('التقارير');
-      
-      if (!allowed.includes(text)) {
-        btn.style.display = 'none';
-      } else {
-        btn.style.display = 'flex';
-      }
-    });
-  } else {
-    // Admin role
-    const sidebarSettings = document.getElementById('sidebarNavSettings');
-    if (sidebarSettings) sidebarSettings.style.display = 'flex';
-  }
+  // One rule for every role: anything that names a capability follows the
+  // role's own list, so a cashier does not see reports and a craftsman does not
+  // see the shop's money. The main process refuses the same calls anyway.
+  const perms = (typeof currentPerms === 'function') ? currentPerms() : [];
+  const allow = (cap) => !cap || !perms.length || perms.indexOf('*') >= 0 || perms.indexOf(cap) >= 0;
+  document.querySelectorAll('[data-perm]').forEach(el => {
+    if (!allow(el.getAttribute('data-perm'))) el.style.display = 'none';
+  });
+  document.querySelectorAll('.admin-only').forEach(el => {
+    if (!checkAdmin()) el.style.display = 'none';
+  });
 }
 
 

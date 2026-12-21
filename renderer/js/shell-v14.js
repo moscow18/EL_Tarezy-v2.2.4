@@ -12,7 +12,8 @@
     'pos-invoice': ['pos', 'pos'], 'returns': ['returns', 'returns'], 'customers': ['customers', 'customers'],
     'whatsapp-chat': ['chat', 'chat'], 'app-chat': ['appchat', 'appchat'], 'reports': ['reports', 'reports'],
     'daily-report': ['reports', 'reports'], 'finance': ['fin', null], 'services': ['svc', null], 'hr': ['hr', null],
-    'settings': ['set', null], 'audit': ['audit', null], 'mywork': ['mywork', null]
+    'settings': ['set', null], 'audit': ['audit', null], 'mywork': ['mywork', null],
+    'ask': ['ask', null]
   };
   const act = map[page] || [null, null];
 
@@ -21,7 +22,8 @@
     'pos-invoice': 'pos.use', 'returns': 'invoice.return', 'customers': 'customers.view',
     'whatsapp-chat': 'chat.view', 'app-chat': 'appchat.view', 'reports': 'reports.view',
     'daily-report': 'reports.view', 'finance': 'finance.view', 'services': 'services.view',
-    'hr': 'hr.view', 'settings': 'settings.view', 'audit': 'audit.view', 'mywork': 'mywork.view'
+    'hr': 'hr.view', 'settings': 'settings.view', 'audit': 'audit.view', 'mywork': 'mywork.view',
+    'ask': 'reports.view'
   };
 
   const ic = {
@@ -38,7 +40,8 @@
     returns: '<path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/>',
     audit: '<path d="M9 3h6a2 2 0 0 1 2 2v0h1a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1v0a2 2 0 0 1 2-2z"/><path d="M8 12h8M8 16h5"/>',
     import: '<path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/>',
-    mywork: '<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2M8 11h8M8 15h5"/>'
+    mywork: '<path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2M8 11h8M8 15h5"/>',
+    ask: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.7 8.4a2.4 2.4 0 1 1 3.3 2.3c-.6.2-.9.7-.9 1.3"/><circle cx="12" cy="15.2" r=".7"/>'
   };
 
   // [icon, title, target, pill key, capability]
@@ -54,6 +57,7 @@
     ['appchat', 'شات العملاء', 'app-chat.html', 'appchat', 'appchat.view'],
     ['hr', 'شئون الموظفين', 'hr.html', 'hr', 'hr.view'],
     ['reports', 'التقارير', 'reports.html', 'reports', 'reports.view'],
+    ['ask', 'اسأل نظامك', 'ask.html', null, 'reports.view'],
     ['audit', 'سجل العمليات', 'audit.html', null, 'audit.view'],
     ['import', 'استيراد العملاء', 'import.html', null, 'import.run']
   ];

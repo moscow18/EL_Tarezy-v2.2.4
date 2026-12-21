@@ -172,6 +172,13 @@ contextBridge.exposeInMainWorld('db', {
   deleteWhatsAppMessage: (id) => ipcRenderer.invoke('db:deleteWhatsAppMessage', id),
 });
 
+// ─── اسأل نظامك ───────────────────────────────────────────────────────────────
+// سؤال بالمصري، وإجابة من داتابيز المحل نفسها + الاستعلام اللي جابها.
+contextBridge.exposeInMainWorld('ask', {
+  question: (q) => ipcRenderer.invoke('ask:question', q),
+  suggest: () => ipcRenderer.invoke('ask:suggest'),
+});
+
 // ─── Live data ──────────────────────────────────────────────────────────────
 // Every screen that registers here is redrawn when the data changes anywhere:
 // a craftsman scanning on his phone, a pull from the cloud, or a save made on

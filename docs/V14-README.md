@@ -37,6 +37,7 @@ better-sqlite3 is built for Electron, so if `node` cannot load it, run the same 
 - Preview tooling: headless Chrome with a stubbed `window.db` only. Not yet run inside Electron.
 
 ## Later additions
+- **اسأل نظامك** (`renderer/ask.html` + `database/ask.js`): a page on the rail (next to التقارير) where the owner asks in Egyptian Arabic — "كام مبيعات النهاردة؟", "مين عنده فلوس عندنا؟", "فيه أوردرات متأخرة؟" — and the answer comes from the shop's own `el-tarzy.db` with the words it understood and the SQL behind it under every answer. Read-only, offline, no API key, no new dependency. Same `reports.view` capability as التقارير. Full notes: `docs/ASK-YOUR-SYSTEM.md`; tests: `tests/ask.test.js`, `tests/ask-shop.test.js`.
 - **HR tailors table**: HR page shows a tailors table (code, app access, last login, invoices today) with reset PIN, stop/enable and delete, plus an add-tailor card that creates the employee and grants app access in one step. Reset PIN keeps the code and issues a new PIN.
 - **POS**: white totals card, grey action buttons with black primaries, white service cards with coral prices, flat header, and a customer points card (balance, tier or points left to the next tier, points this invoice earns).
 - **Daily report**: flat tables on screen. Print (A4/thermal), PDF and WhatsApp-to-admin logic is unchanged.

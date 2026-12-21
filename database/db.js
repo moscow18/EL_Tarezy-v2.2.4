@@ -2737,6 +2737,30 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
+  // ─── اسأل نظامك: أسئلة بالمصري على داتابيز المحل ─────────────────────────
+  // الأرقام بتتقرا من نفس الداتابيز اللي الشاشات بتقرا منها، وكل إجابة بترجع
+  // الاستعلام اللي جابها. الصلاحية هي صلاحية التقارير: نفس اللي بيشوف المبيعات
+  // والحسابات هو اللي بيسأل، والكاشير ممنوع زي ما هو ممنوع من التقارير.
+  ipcMain.handle('ask:question', (_, question) => {
+    try {
+      requirePerm('reports.view');
+      const engine = require('./ask');
+      return { success: true, data: engine.ask(db, String(question || '')) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('ask:suggest', () => {
+    try {
+      requirePerm('reports.view');
+      const engine = require('./ask');
+      return { success: true, data: engine.suggest(db) };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
   // ─── Daily Report ─────────────────────────────────────────────────────────
   ipcMain.handle('db:getDailyReport', (_, date) => {
     return getDailyReport(date);

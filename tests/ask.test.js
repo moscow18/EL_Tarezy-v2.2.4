@@ -20,7 +20,9 @@ const snapshot = (function () {
   return out;
 })();
 
-function a(q, today) { return ask.ask(db, q, { today: today || TODAY }); }
+// الاختبار ده على حساب المالك: كل الصلاحيات
+const OWNER = () => true;
+function a(q, today) { return ask.ask(db, q, { today: today || TODAY, can: OWNER }); }
 function row(ans, label) { const r = ans.rows.find(x => x.label === label); return r ? r.value : undefined; }
 
 // ─── الأرقام: كل إجابة على حدة ──────────────────────────────────────────────

@@ -2741,11 +2741,16 @@ function setupIpcHandlers(ipcMain, app) {
   // الأرقام بتتقرا من نفس الداتابيز اللي الشاشات بتقرا منها، وكل إجابة بترجع
   // الاستعلام اللي جابها. الصلاحية هي صلاحية التقارير: نفس اللي بيشوف المبيعات
   // والحسابات هو اللي بيسأل، والكاشير ممنوع زي ما هو ممنوع من التقارير.
+  // الصلاحية بتتحسب هنا من الدور والضبط بتاع المحل، وبتتنفذ قبل أي استعلام:
+  // قاعدة الصفحة هي نفس صلاحية التقارير، وكل سؤال ليه صلاحية البيانات بتاعته
+  // (مرتبات، حسابات، عملاء، شؤون موظفين، سجل عمليات…). يعني المانجر بيسأل عن
+  // المبيعات والحسابات، ومش بيسأل عن مرتبات ولا خصومات، ومفيش استعلام بيتبني
+  // أصلاً للسؤال المرفوض.
   ipcMain.handle('ask:question', (_, question) => {
     try {
       requirePerm('reports.view');
       const engine = require('./ask');
-      return { success: true, data: engine.ask(db, String(question || '')) };
+      return { success: true, data: engine.ask(db, String(question || ''), { can }) };
     } catch (err) {
       return { success: false, error: err.message };
     }
@@ -2755,7 +2760,7 @@ function setupIpcHandlers(ipcMain, app) {
     try {
       requirePerm('reports.view');
       const engine = require('./ask');
-      return { success: true, data: engine.suggest(db) };
+      return { success: true, data: engine.suggest(db, can) };
     } catch (err) {
       return { success: false, error: err.message };
     }

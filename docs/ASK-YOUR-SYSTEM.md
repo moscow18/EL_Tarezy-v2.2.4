@@ -83,9 +83,48 @@ the truth: this reads numbers, it has no opinion. It says so and offers the numb
 
 ## Permission
 
-`reports.view` — the same capability that opens التقارير. The owner has everything, the manager has
-it, the cashier does not, so a cashier asking for the shop's takings is refused by the main process
-before any SQL runs (the page also blocks itself, like every other page in the shell).
+Two layers, both enforced in the main process. No new permission model: every question is
+gated on the capability that already governs that data elsewhere in the program, so what
+someone can ask is what they could already see by opening the same screen.
+
+**Layer 1 — the page and the IPC.** `reports.view`, the same capability as التقارير. The rail
+icon and the page are hidden without it, and `ask:question` / `ask:suggest` refuse before the
+engine is called. A cashier and a craftsman therefore have no page and no answers.
+
+**Layer 2 — each question type.** `ask.js` never runs a handler whose capability the caller
+lacks, and the check happens before any SQL is built (`tests/ask-permissions.test.js` counts
+`prepare()` calls and expects zero for a refused question).
+
+| Capability | Questions |
+| --- | --- |
+| `reports.view` | مبيعات، صافي، أوردرات بالحالات، جاهز للاستلام، متأخرات، تحت الشغل، معلقة، اتسلم، مواعيد الاستلام، إكسبرس، مرتجعات، فاتورة برقمها، أحسن خياط، شغل كل خياط، أحسن عميل، الشيفت |
+| `reports.profit` | قائمة الدخل والأرباح |
+| `finance.view` | مصاريف، أعلى أنواع المصروفات، إيرادات، الخزينة/الدرج/فودافون/إنستا باي، المشتريات، فلوس الموردين، الموردين |
+| `finance.salaries` | المرتبات، الخصومات، الحوافز |
+| `hr.view` | عدد الموظفين، الحضور والغياب، الإجازات، العهد، السلف |
+| `customers.view` | عدد العملاء، فلوس العملاء، كشف حساب عميل، النقاط |
+| `services.view` | الخدمات والأصناف وأسعارها |
+| `audit.view` | سجل العمليات |
+| `backup.run` | آخر نسخة احتياطية |
+| `appchat.view` | رسائل العملاء في التطبيق |
+
+What that means for the four roles the program has:
+
+- **مالك** — everything.
+- **مدير** — everything except المرتبات والخصومات والحوافز (`finance.salaries`), which the Dec 20
+  role policy denies him even though he can open التقارير. Asking any of them answers
+  «مش مسموح لك بالسؤال ده» and offers what he can ask.
+- **كاشير** — no page and no answers: the page needs `reports.view`, which the role no longer
+  grants, and the IPC refuses.
+- **خياط** — same: no page, no answers.
+
+A mixed answer is split rather than leaking: «عدد الموظفين» shows names, roles and whether they
+are active, and the salary column and `monthly_salary` in the SQL appear only for a caller with
+`finance.salaries`.
+
+Restricted questions are hidden everywhere the UI advertises data: the suggestion chips, the
+nearest-three suggestions after an unmatched question, and the full catalogue are all filtered by
+the same capability. A manager never sees «حسابات الرواتب» in his list of what he can ask.
 
 ## Adding a question
 
@@ -99,8 +138,9 @@ if any intent has no case.
 ## Tests
 
 ```
-node tests/ask.test.js        # 44 answers on a fixed shop, 45 phrasings, catalogue, read-only
-node tests/ask-shop.test.js   # login + permission + the real migrated database, shown SQL re-run
+node tests/ask.test.js              # 44 answers on a fixed shop, 45 phrasings, catalogue, read-only
+node tests/ask-permissions.test.js  # owner, manager, cashier, craftsman: what each gets and is refused
+node tests/ask-shop.test.js         # login, roles through the IPC, the real migrated database, shown SQL re-run
 ```
 
 `better-sqlite3` is built for Electron in this repo; if plain `node` cannot load it, run the files

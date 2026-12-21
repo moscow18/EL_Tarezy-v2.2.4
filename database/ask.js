@@ -1124,22 +1124,36 @@ function hTailorLoad(db, ctx) {
 }
 
 function hEmployees(db, ctx) {
-  const sql = `SELECT COUNT(*) AS total,
+  // عدد الموظفين وأدوارهم من صلاحية شؤون الموظفين، إنما مرتب كل واحد فدي
+  // بيانات مرتبات (finance.salaries). فلو اللي بيسأل مش من حقه المرتبات،
+  // الاستعلام نفسه ما بيجيبش المرتبات أصلاً.
+  const showPay = !!(ctx.can && ctx.can('finance.salaries'));
+  const sql = showPay
+    ? `SELECT COUNT(*) AS total,
   SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active,
-  SUM(CASE WHEN employee_type IN ('ترزي','خياط') OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%' THEN 1 ELSE 0 END) AS tailors,
-  COALESCE(SUM(CASE WHEN is_active = 1 THEN monthly_salary ELSE 0 END),0) AS payroll
+  SUM(CASE WHEN employee_type IN ('ترزي','خياط') OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%' THEN 1 ELSE 0 END) AS tailors
+  FROM employees`
+    : `SELECT COUNT(*) AS total,
+  SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active,
+  SUM(CASE WHEN employee_type IN ('ترزي','خياط') OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%' THEN 1 ELSE 0 END) AS tailors
   FROM employees`;
   const r = q1(db, sql, []) || {};
-  const list = q(db, `SELECT name, job_title, monthly_salary, is_active FROM employees
-  ORDER BY is_active DESC, name LIMIT ?`, [ctx.limit]);
+  const listSql = showPay
+    ? `SELECT name, job_title, monthly_salary, is_active FROM employees ORDER BY is_active DESC, name LIMIT ?`
+    : `SELECT name, job_title, is_active FROM employees ORDER BY is_active DESC, name LIMIT ?`;
+  const list = q(db, listSql, [ctx.limit]);
   return pack({
     understood: 'عدد الموظفين',
     title: 'الموظفين',
     value: String(r.active || 0), unit: 'موظف شغال',
     caption: 'من إجمالي ' + (r.total || 0) + ' — فيهم ' + tailorWord(r.tailors || 0),
-    rows: list.map(e => [e.name, e.job_title || '', (e.is_active ? money(e.monthly_salary) + ' ج' : 'موقوف')]),
-    sql: showSql(sql, []),
-    followups: ['حسابات الرواتب الشهر ده', 'شغل كل خياط']
+    rows: list.map(e => [
+      e.name,
+      e.job_title || '',
+      e.is_active ? (showPay ? money(e.monthly_salary) + ' ج' : 'شغال') : 'موقوف'
+    ]),
+    sql: showSql(listSql, [ctx.limit]),
+    followups: ['الحضور النهاردة', 'شغل كل خياط']
   });
 }
 
@@ -1366,186 +1380,186 @@ function hAppChat(db, ctx) {
 const INTENTS = [
   // ─── الفلوس والحسابات ─────────────────────────────────────────────────────
   {
-    id: 'invoice_lookup', group: 'الأوردرات والفواتير', weight: 40, run: hInvoiceLookup,
+    id: 'invoice_lookup', group: 'الأوردرات والفواتير', weight: 40, cap: 'reports.view', run: hInvoiceLookup,
     keys: ['فاتوره رقم', 'فاتوره رقمها', 'invoice'],
     examples: ['فاتورة رقم 1241 فيها ايه؟', 'بيانات فاتورة 1250']
   },
   {
-    id: 'customer_lookup', group: 'الناس والخياطين', weight: 30, run: hCustomerLookup,
+    id: 'customer_lookup', group: 'الناس والخياطين', weight: 30, cap: 'customers.view', run: hCustomerLookup,
     keys: ['كشف حساب', 'حساب العميل', 'بيانات العميل', 'رصيد العميل', 'ملف العميل', 'عميل اسمه'],
     examples: ['كشف حساب أحمد سامي', 'بيانات العميل محمود عبد العال']
   },
   {
-    id: 'service_price', group: 'الورشة والإعدادات', weight: 28, run: hServicePrice,
+    id: 'service_price', group: 'الورشة والإعدادات', weight: 28, cap: 'services.view', run: hServicePrice,
     keys: ['سعر الخدمه', 'سعر الصنف', 'بكام الخدمه', 'بكام الصنف', 'اسعار الخدمات', 'اسعار الاصناف',
       'اغلي الاصناف', 'اغلي الخدمات', 'سعر التعديل', 'سعر البدله'],
     examples: ['سعر تعديل بدلة كام؟', 'أغلى الأصناف عندنا']
   },
   {
-    id: 'payables', group: 'الفلوس والحسابات', weight: 24, run: hPayables,
+    id: 'payables', group: 'الفلوس والحسابات', weight: 24, cap: 'finance.view', run: hPayables,
     keys: ['فلوس الموردين', 'مستحق للموردين', 'حساب الموردين', 'عليا للموردين', 'فلوس للموردين'],
     examples: ['فلوس الموردين كام؟', 'مين الموردين اللي عليهم فلوس؟']
   },
   {
-    id: 'treasury', group: 'الفلوس والحسابات', weight: 24, run: hTreasury,
+    id: 'treasury', group: 'الفلوس والحسابات', weight: 24, cap: 'finance.view', run: hTreasury,
     keys: ['الخزينه', 'الخزنه', 'الدرج', 'فودافون كاش', 'فودافون', 'انستا باي', 'انستاباي', 'البنك', 'رصيد', 'الكاش اللي'],
     examples: ['رصيد الخزينة كام؟', 'فودافون كاش فيها كام؟', 'الدرج فيه كام دلوقتي؟']
   },
   {
-    id: 'salaries', group: 'الناس والخياطين', weight: 22, run: hSalaries,
-    keys: ['مرتبات', 'رواتب', 'راتب', 'حسابات الرواتب', 'المرتب', 'قبضوا'],
+    id: 'salaries', group: 'الناس والخياطين', weight: 22, cap: 'finance.salaries', run: hSalaries,
+    keys: ['مرتبات', 'رواتب', 'راتب', 'مرتب', 'حسابات الرواتب', 'المرتب', 'قبضوا', 'قبض'],
     examples: ['حسابات الرواتب الشهر ده', 'المرتبات اتصرفت قد ايه؟']
   },
   {
-    id: 'income', group: 'الفلوس والحسابات', weight: 22, run: hIncome,
+    id: 'income', group: 'الفلوس والحسابات', weight: 22, cap: 'reports.profit', run: hIncome,
     keys: ['قايمه الدخل', 'الارباح', 'ربح', 'مكسب', 'صافي الربح', 'دخل الشهر'],
     examples: ['قائمة الدخل الشهر ده', 'الأرباح الشهر ده كام؟']
   },
   {
-    id: 'attendance', group: 'الناس والخياطين', weight: 20, run: hAttendance,
+    id: 'attendance', group: 'الناس والخياطين', weight: 20, cap: 'hr.view', run: hAttendance,
     keys: ['حضور', 'انصراف', 'غياب', 'غايب', 'غايبين', 'غاب', 'حضر', 'حاضر', 'حاضرين', 'بصمه'],
     examples: ['مين حاضر النهاردة؟', 'الحضور والانصراف النهاردة']
   },
   {
-    id: 'loyalty', group: 'الناس والخياطين', weight: 18, run: hLoyalty,
+    id: 'loyalty', group: 'الناس والخياطين', weight: 18, cap: 'customers.view', run: hLoyalty,
     keys: ['نقاط', 'نقط', 'ولاء', 'نقطه'],
     examples: ['نقاط العملاء كام؟', 'مين عنده أكتر نقاط؟']
   },
   {
-    id: 'audit', group: 'الورشة والإعدادات', weight: 18, run: hAudit,
+    id: 'audit', group: 'الورشة والإعدادات', weight: 18, cap: 'audit.view', run: hAudit,
     keys: ['سجل العمليات', 'العمليات', 'مين عدل', 'مين عمل', 'التعديلات', 'سجل التعديل',
       'حركه', 'حركات', 'اخر حركه', 'اخر حركات'],
     examples: ['آخر العمليات في النظام', 'مين عدل النهاردة؟']
   },
   {
-    id: 'backups', group: 'الورشة والإعدادات', weight: 18, run: hBackups,
+    id: 'backups', group: 'الورشة والإعدادات', weight: 18, cap: 'backup.run', run: hBackups,
     keys: ['نسخه احتياطيه', 'نسخ احتياطي', 'الباك اب', 'backup', 'اخر نسخه'],
     examples: ['آخر نسخة احتياطية امتى؟']
   },
   {
-    id: 'shifts', group: 'الورشة والإعدادات', weight: 18, run: hShifts,
+    id: 'shifts', group: 'الورشة والإعدادات', weight: 18, cap: 'reports.view', run: hShifts,
     keys: ['شيفت', 'الورديه', 'فتح الدرج', 'قفل الدرج', 'فرق الكاش', 'الشفت'],
     examples: ['آخر شيفت كان فيه فرق كاش؟', 'الشيفت المفتوح من امتى؟']
   },
   {
-    id: 'custody', group: 'الناس والخياطين', weight: 18, run: hCustody,
+    id: 'custody', group: 'الناس والخياطين', weight: 18, cap: 'hr.view', run: hCustody,
     keys: ['عهد', 'عهده', 'العهد', 'ماكينه مع'],
     examples: ['العهد اللي في إيد الموظفين', 'فيه عهد مش مرتجعة؟']
   },
   {
-    id: 'leaves', group: 'الناس والخياطين', weight: 16, run: hLeaves,
+    id: 'leaves', group: 'الناس والخياطين', weight: 16, cap: 'hr.view', run: hLeaves,
     keys: ['اجازات', 'اجازه', 'اجازه مرضيه', 'غياب مأذون'],
     examples: ['الإجازات الشهر ده', 'مين خد اجازة؟']
   },
   {
-    id: 'deductions', group: 'الناس والخياطين', weight: 16, run: hDeductions,
+    id: 'deductions', group: 'الناس والخياطين', weight: 16, cap: 'finance.salaries', run: hDeductions,
     keys: ['خصومات', 'خصم', 'اتخصم'],
     examples: ['الخصومات الشهر ده كام؟']
   },
   {
-    id: 'incentives', group: 'الناس والخياطين', weight: 16, run: hIncentives,
+    id: 'incentives', group: 'الناس والخياطين', weight: 16, cap: 'finance.salaries', run: hIncentives,
     keys: ['حوافز', 'حافز', 'مكافأه', 'مكافاه'],
     examples: ['الحوافز الشهر ده كام؟']
   },
   {
-    id: 'purchases', group: 'الفلوس والحسابات', weight: 16, run: hPurchases,
+    id: 'purchases', group: 'الفلوس والحسابات', weight: 16, cap: 'finance.view', run: hPurchases,
     keys: ['مشتريات', 'مشتري', 'اشتريت', 'اشتري', 'شريات', 'فاتوره شراء', 'فواتير الشراء'],
     examples: ['المشتريات الشهر ده', 'اشتريت بكام الشهر ده؟']
   },
   {
-    id: 'revenues', group: 'الفلوس والحسابات', weight: 16, run: hRevenues,
+    id: 'revenues', group: 'الفلوس والحسابات', weight: 16, cap: 'finance.view', run: hRevenues,
     keys: ['ايرادات', 'ايراد', 'دخل تاني', 'دخل اخر', 'مصادر دخل'],
     examples: ['الإيرادات الشهر ده', 'كام إيراد دخل النهاردة؟']
   },
   {
-    id: 'returns', group: 'الأوردرات والفواتير', weight: 16, run: hReturns,
+    id: 'returns', group: 'الأوردرات والفواتير', weight: 16, cap: 'reports.view', run: hReturns,
     keys: ['مرتجعات', 'مرتجع', 'ارجاع', 'رجعت', 'اترجعت'],
     examples: ['المرتجعات الشهر ده', 'فيه مرتجعات النهاردة؟']
   },
   {
-    id: 'express', group: 'الأوردرات والفواتير', weight: 16, run: hExpress,
+    id: 'express', group: 'الأوردرات والفواتير', weight: 16, cap: 'reports.view', run: hExpress,
     keys: ['مستعجل', 'مستعجله', 'مستعجلين', 'اكسبرس', 'express', 'استعجال', 'عاجل'],
     examples: ['فيه أوردرات مستعجلة؟', 'الأوردرات الإكسبرس']
   },
   {
-    id: 'pickups_today', group: 'الأوردرات والفواتير', weight: 16, run: hPickupsToday,
+    id: 'pickups_today', group: 'الأوردرات والفواتير', weight: 16, cap: 'reports.view', run: hPickupsToday,
     keys: ['هيستلم', 'هيستلموا', 'استلام النهارده', 'مواعيد الاستلام', 'ميعاد الاستلام', 'هييجي يستلم'],
     examples: ['مين هيستلم النهاردة؟', 'مواعيد الاستلام النهاردة']
   },
   {
-    id: 'app_chat', group: 'الورشة والإعدادات', weight: 16, run: hAppChat,
+    id: 'app_chat', group: 'الورشة والإعدادات', weight: 16, cap: 'appchat.view', run: hAppChat,
     keys: ['رسايل العملاء', 'رسائل العملاء', 'شات العملاء', 'رسايل جديده', 'رسايل التطبيق'],
     examples: ['فيه رسايل عملاء جديدة؟', 'شات العملاء فيه ايه؟']
   },
   {
-    id: 'expenses_top', group: 'الفلوس والحسابات', weight: 16, run: hExpensesTop,
+    id: 'expenses_top', group: 'الفلوس والحسابات', weight: 16, cap: 'finance.view', run: hExpensesTop,
     keys: ['اعلي انواع المصروفات', 'اعلي انواع المصاريف', 'انواع المصروفات', 'اكتر مصاريف', 'اكبر مصاريف',
       'اكتر حاجه صرفنا', 'فين بتروح الفلوس', 'المصاريف علي ايه'],
     examples: ['أعلى أنواع المصروفات الشهر ده', 'أكتر حاجة صرفنا فيها']
   },
   {
-    id: 'employees', group: 'الناس والخياطين', weight: 14, run: hEmployees,
+    id: 'employees', group: 'الناس والخياطين', weight: 14, cap: 'hr.view', run: hEmployees,
     keys: ['موظفين', 'الموظفين', 'موظف', 'عمال', 'شغالين عندنا', 'شغال عندنا', 'مين شغال', 'فريق العمل'],
     examples: ['عدد الموظفين كام؟', 'مين شغال عندنا؟']
   },
   {
-    id: 'suppliers', group: 'الفلوس والحسابات', weight: 14, run: hSuppliers,
+    id: 'suppliers', group: 'الفلوس والحسابات', weight: 14, cap: 'finance.view', run: hSuppliers,
     keys: ['عدد الموردين', 'الموردين', 'موردين', 'المورد', 'مورد'],
     examples: ['عدد الموردين', 'مين الموردين بتوعنا؟']
   },
   {
-    id: 'services_count', group: 'الورشة والإعدادات', weight: 14, run: hServices,
+    id: 'services_count', group: 'الورشة والإعدادات', weight: 14, cap: 'services.view', run: hServices,
     keys: ['الخدمات', 'الاصناف', 'اقسام الخدمات', 'كام قسم', 'كام صنف', 'كام خدمه', 'الاقسام'],
     examples: ['عدد الخدمات والأصناف', 'كام قسم عندنا؟']
   },
   {
-    id: 'tailor_load', group: 'الناس والخياطين', weight: 14, run: hTailorLoad,
+    id: 'tailor_load', group: 'الناس والخياطين', weight: 14, cap: 'reports.view', run: hTailorLoad,
     keys: ['شغل كل خياط', 'شغل الخياطين', 'كل خياط معاه', 'توزيع الشغل', 'مين معاه شغل', 'حمل الشغل'],
     examples: ['شغل كل خياط دلوقتي', 'مين معاه شغل أكتر؟']
   },
   {
-    id: 'held', group: 'الأوردرات والفواتير', weight: 14, run: hHeld,
+    id: 'held', group: 'الأوردرات والفواتير', weight: 14, cap: 'reports.view', run: hHeld,
     keys: ['معلقه', 'معلق', 'مستنيه تسعير', 'مستنيه السعر', 'لسه ما اتسعرتش', 'بدون سعر', 'تحتاج تسعير'],
     examples: ['فيه فواتير معلقة؟', 'كام فاتورة مستنية تسعير؟']
   },
   {
-    id: 'late', group: 'الأوردرات والفواتير', weight: 14, run: hLate,
+    id: 'late', group: 'الأوردرات والفواتير', weight: 14, cap: 'reports.view', run: hLate,
     keys: ['متاخر', 'متاخره', 'متاخرين', 'اتاخر', 'اتاخرت', 'فات ميعاد', 'عدا ميعاده', 'مواعيدها فاتت', 'متأخر'],
     examples: ['فيه أوردرات متأخرة؟', 'مين اتأخر عليه الشغل؟']
   },
   {
-    id: 'ready', group: 'الأوردرات والفواتير', weight: 14, run: hReady,
+    id: 'ready', group: 'الأوردرات والفواتير', weight: 14, cap: 'reports.view', run: hReady,
     keys: ['جاهز للاستلام', 'جاهزه للاستلام', 'جاهزين للاستلام', 'مستني الاستلام', 'مستنيين الاستلام', 'جاهز', 'جاهزه', 'جاهزين', 'الجاهز'],
     examples: ['كام أوردر جاهز للاستلام؟', 'الجاهز للاستلام كام؟']
   },
   {
-    id: 'progress', group: 'الأوردرات والفواتير', weight: 12, run: hProgress,
+    id: 'progress', group: 'الأوردرات والفواتير', weight: 12, cap: 'reports.view', run: hProgress,
     keys: ['تحت الشغل', 'شغالين', 'قيد التنفيذ', 'جوه الورشه', 'في الورشه', 'شغل جاري'],
     examples: ['كام أوردر تحت الشغل؟', 'شغالين على ايه دلوقتي؟']
   },
   {
-    id: 'delivered', group: 'الأوردرات والفواتير', weight: 12, run: hDelivered,
+    id: 'delivered', group: 'الأوردرات والفواتير', weight: 12, cap: 'reports.view', run: hDelivered,
     keys: ['تم التسليم', 'اتسلم', 'اتسلمت', 'سلمنا', 'اتسلموا'],
     examples: ['كام أوردر اتسلم النهاردة؟', 'اتسلم قد ايه الشهر ده؟']
   },
   {
-    id: 'advances', group: 'الناس والخياطين', weight: 12, run: hAdvances,
+    id: 'advances', group: 'الناس والخياطين', weight: 12, cap: 'hr.view', run: hAdvances,
     keys: ['سلف', 'سلفه', 'عربون', 'مقدم'],
     examples: ['السلف الشهر ده كام؟', 'مين خد سلف؟']
   },
   {
-    id: 'tailor', group: 'الناس والخياطين', weight: 12, run: hTailor,
+    id: 'tailor', group: 'الناس والخياطين', weight: 12, cap: 'reports.view', run: hTailor,
     keys: ['احسن خياط', 'افضل خياط', 'اكتر خياط', 'خياط شاطر', 'شغل الخياط', 'خياط',
       'صنايعي', 'صنايعيه', 'اشطر خياط', 'اشطر صنايعي', 'احسن صنايعي'],
     examples: ['مين أحسن خياط الشهر ده؟', 'شغل الخياطين الشهر ده']
   },
   {
-    id: 'top_customer', group: 'الناس والخياطين', weight: 12, run: hTopCustomer,
+    id: 'top_customer', group: 'الناس والخياطين', weight: 12, cap: 'reports.view', run: hTopCustomer,
     keys: ['احسن عميل', 'افضل عميل', 'اكتر عميل', 'اكبر عميل', 'اعلي عميل'],
     examples: ['مين أحسن عميل الشهر ده؟', 'أكبر 5 عملاء']
   },
   {
-    id: 'receivables', group: 'الفلوس والحسابات', weight: 12, run: hReceivables,
+    id: 'receivables', group: 'الفلوس والحسابات', weight: 12, cap: 'customers.view', run: hReceivables,
     keys: ['فلوس عندنا', 'فلوس علي', 'فلوس على', 'الفلوس اللي عند', 'اكتر فلوس', 'اكبر فلوس', 'اكتر مديونيه',
       'عليهم باقي', 'اللي عليهم باقي', 'فواتير عليها باقي',
       'عليهم فلوس', 'عليه فلوس', 'مديون', 'مديونين',
@@ -1553,27 +1567,27 @@ const INTENTS = [
     examples: ['مين عنده فلوس عندنا؟', 'كام فلوس على العملاء؟']
   },
   {
-    id: 'customers', group: 'الناس والخياطين', weight: 10, run: hCustomers,
+    id: 'customers', group: 'الناس والخياطين', weight: 10, cap: 'customers.view', run: hCustomers,
     keys: ['عدد العملاء', 'كام عميل', 'عملاء جدد', 'عميل جديد', 'العملاء'],
     examples: ['كام عميل عندنا؟', 'عملاء جداد الشهر ده']
   },
   {
-    id: 'net', group: 'الفلوس والحسابات', weight: 10, run: hNet,
+    id: 'net', group: 'الفلوس والحسابات', weight: 10, cap: 'reports.view', run: hNet,
     keys: ['صافي', 'كسبنا', 'ربحنا', 'طلعنا كام', 'فاضلنا'],
     examples: ['صافي النهاردة كام؟', 'كسبنا كام النهاردة؟']
   },
   {
-    id: 'expenses', group: 'الفلوس والحسابات', weight: 10, run: hExpenses,
+    id: 'expenses', group: 'الفلوس والحسابات', weight: 10, cap: 'finance.view', run: hExpenses,
     keys: ['مصاريف', 'مصروف', 'صرفت', 'صرفنا', 'التكاليف'],
     examples: ['كام مصاريف النهاردة؟', 'المصاريف الشهر ده']
   },
   {
-    id: 'orders', group: 'الأوردرات والفواتير', weight: 10, run: hOrders,
+    id: 'orders', group: 'الأوردرات والفواتير', weight: 10, cap: 'reports.view', run: hOrders,
     keys: ['اوردر', 'اوردرات', 'طلبات', 'طلب', 'عدد الاوردرات'],
     examples: ['كام أوردر النهاردة؟', 'أوردرات الشهر ده']
   },
   {
-    id: 'sales', group: 'الفلوس والحسابات', weight: 10, run: hSales,
+    id: 'sales', group: 'الفلوس والحسابات', weight: 10, cap: 'reports.view', run: hSales,
     keys: ['مبيعات', 'بعنا', 'بعتنا', 'البيع', 'ايراد المبيعات', 'فاتور', 'عملنا كام', 'عمل كام', 'دخل'],
     examples: ['كام مبيعات النهاردة؟', 'مبيعات الشهر ده']
   }
@@ -1655,8 +1669,8 @@ function scoreIntent(intent, tokens, loose) {
 
 // دورين: الأول بالكلمة زي ما هي، ولو مفيش ولا نوع اتطابق ندور بالتقريب
 // (خطأ حرف واحد). كده الخطأ المطبعي مش بيغلب كلمة صحيحة موجودة في السؤال.
-function pickIntent(tokens, allowInvoiceLookup) {
-  const list = INTENTS.filter(it => allowInvoiceLookup || it.id !== 'invoice_lookup');
+function pickIntent(tokens, allowInvoiceLookup, can) {
+  const list = INTENTS.filter(it => (allowInvoiceLookup || it.id !== 'invoice_lookup') && (!can || can(it.cap)));
   for (const loose of [false, true]) {
     let best = null, bestScore = 0;
     for (const it of list) {
@@ -1669,10 +1683,11 @@ function pickIntent(tokens, allowInvoiceLookup) {
 }
 
 // ─── مفيش طريق مسدود: أقرب 3 أسئلة + القايمة كلها ────────────────────────────
-function nearest(tokens, limit) {
+function nearest(tokens, limit, can) {
   const words = tokens.filter(t => t.length >= 3 && !STOP.has(t));
   const scored = [];
   for (const it of INTENTS) {
+    if (can && !can(it.cap)) continue;
     const bank = new Set();
     it.examples.forEach(ex => norm(ex).split(' ').forEach(t => { if (t && !STOP.has(t)) bank.add(t); }));
     it.keys.forEach(k => k.split(' ').forEach(t => { if (t) bank.add(t); }));
@@ -1690,21 +1705,31 @@ function nearest(tokens, limit) {
     if (out.indexOf(q) < 0) out.push(q);
   }
   // لو لسه مش كاملين، نكمّل من الأسئلة المقترحة عشان مفيش طريق مسدود
-  for (const q of SUGGEST) {
+  for (const q of allowedSuggestions(can)) {
     if (out.length >= limit) break;
     if (out.indexOf(q) < 0) out.push(q);
   }
   return out;
 }
 
-function catalog() {
+function catalog(can) {
   const groups = [];
   for (const it of INTENTS) {
+    if (can && !can(it.cap)) continue;
     let g = groups.find(x => x.name === it.group);
     if (!g) { g = { name: it.group, questions: [] }; groups.push(g); }
     it.examples.forEach(q => { if (g.questions.indexOf(q) < 0) g.questions.push(q); });
   }
   return groups;
+}
+
+// الأسئلة المقترحة نفسها بتتفلتر بنفس الصلاحية، عشان مفيش سؤال معروض ومرفوض
+function allowedSuggestions(can) {
+  if (!can) return SUGGEST.slice();
+  return SUGGEST.filter(q => {
+    const it = pickIntent(fold(norm(q)).split(' '), false, () => true);
+    return it ? can(it.cap) : false;
+  });
 }
 
 const SUGGEST = [
@@ -1718,10 +1743,10 @@ const SUGGEST = [
 
 // ─── المدخل ──────────────────────────────────────────────────────────────────
 
-function hHelp(nq, db, today) {
+function hHelp(nq, db, today, can) {
   let sugg = [];
-  try { sugg = nearest(nq ? nq.split(' ') : [], 3); } catch (e) { sugg = []; }
-  if (!sugg.length) sugg = SUGGEST.slice(0, 3);
+  try { sugg = nearest(nq ? nq.split(' ') : [], 3, can); } catch (e) { sugg = []; }
+  if (!sugg.length) sugg = allowedSuggestions(can).slice(0, 3);
   return {
     kind: 'help',
     understood: 'مش واضح',
@@ -1741,10 +1766,10 @@ function hHelp(nq, db, today) {
 // رأي، وبيقدّم أقرب أسئلة بيانات ممكن تفيد.
 const ADVICE = /رايك|رأيك|نصيحه|نصيحة|تنصح|اعمل ايه|اعمل إيه|اعملها ازاي|ازود|ازوّد|ازاي ازيد|شايف الشغل|ايه رايك|اقترح|اقتراح|تنصحني/;
 
-function hAdvice(nq) {
+function hAdvice(nq, can) {
   let sugg = [];
-  try { sugg = nearest(nq.split(' '), 3); } catch (e) {}
-  if (!sugg.length) sugg = SUGGEST.slice(0, 3);
+  try { sugg = nearest(nq.split(' '), 3, can); } catch (e) {}
+  if (!sugg.length) sugg = allowedSuggestions(can).slice(0, 3);
   return {
     kind: 'help',
     understood: 'سؤال رأي',
@@ -1753,14 +1778,34 @@ function hAdvice(nq) {
     caption: 'أنا بقرا أرقام من داتابيز المحل بس — مفيش عندي رأي ولا نصايح. إنما أقدر أوريك الأرقام اللي بتساعدك تقرر:',
     rows: [], sql: '',
     followups: sugg,
-    catalog: catalog()
+    catalog: catalog(can)
+  };
+}
+
+// سؤال عن بيانات مش من صلاحية اللي بيسأل: بنقولها صريحة، وبنقدّم اللي يقدر يسأله
+function hDenied(intent, nq, can) {
+  let sugg = [];
+  try { sugg = nearest(nq ? nq.split(' ') : [], 3, can); } catch (e) { sugg = []; }
+  if (!sugg.length) sugg = allowedSuggestions(can).slice(0, 3);
+  return {
+    intent: intent.id,
+    kind: 'denied',
+    understood: 'مش مسموح',
+    title: 'مش مسموح لك بالسؤال ده',
+    value: '', unit: '',
+    caption: 'السؤال ده عن بيانات مش من ضمن صلاحيتك في المحل. اللي تقدر تسأل عنه:',
+    rows: [], sql: '',
+    followups: sugg,
+    catalog: catalog(can)
   };
 }
 
 function ask(db, question, opts) {
   const today = (opts && opts.today) ? new Date(opts.today) : new Date();
+  // الصلاحية جاية من العملية الرئيسية (roles.capsFor)، ومفيش صلاحية معناها مفيش إجابة
+  const can = (opts && typeof opts.can === 'function') ? opts.can : function () { return false; };
   const nq = norm(question);
-  if (!nq) return hHelp('', db, today);
+  if (!nq) return hHelp('', db, today, can);
   const fq = fold(nq);
   const tokens = fq.split(' ').filter(Boolean);
 
@@ -1770,36 +1815,55 @@ function ask(db, question, opts) {
   }
 
   const ctx = {
-    db, period, today, nq: fq, tokens,
+    db, period, today, nq: fq, tokens, can,
     range: periodRange(period, today),
     limit: readLimit(fq),
     entity: null,
     invoiceNumber: null
   };
 
+  // ─── 1) المطابقة من غير داتابيز، والصلاحية قبل أي استعلام ────────────────
+  // نوع السؤال بيتعرف من الكلمات بس. لو اللي بيسأل مش من حقه النوع ده، بنقفل
+  // هنا ومفيش أي SELECT بيتبني أصلاً.
+  const preIntent = pickIntent(tokens, /فاتوره|invoice/.test(fq) && /(?:فاتوره|invoice|رقم)\s*#?\s*([a-z]{0,4}-?\d{1,10})/i.test(fq), null);
+  if (preIntent && !can(preIntent.cap)) return hDenied(preIntent, fq, can);
+
   // رقم فاتورة في السؤال
   const invM = fq.match(/(?:فاتوره|invoice|رقم)\s*#?\s*([a-z]{0,4}-?\d{1,10})/i);
   if (invM && /فاتوره|invoice/.test(fq)) ctx.invoiceNumber = invM[1];
 
+  const tagged = (ans, id) => { if (ans && !ans.intent) ans.intent = id; return ans; };
+  const deny = (id) => {
+    const it = INTENTS.find(x => x.id === id) || { id: id, cap: '' };
+    return hDenied(it, fq, can);
+  };
+
+  // ─── 2) الاسم اللي في السؤال بيحدد نوع الإجابة ───────────────────────────
   try {
     ctx.entity = findEntity(db, tokens);
   } catch (e) { ctx.entity = null; }
 
-  // الاسم اللي في السؤال بيحدد نوع الإجابة لوحده
-  const tagged = (ans, id) => { if (ans && !ans.intent) ans.intent = id; return ans; };
-
   if (ctx.entity) {
-    if (ctx.entity.type === 'service' && /سعر|بكام|تمن/.test(fq)) return tagged(hServicePrice(db, ctx), 'service_price');
-    if (ctx.entity.type === 'customer' && /كشف|حساب|بيانات|رصيد|ملف/.test(fq)) return tagged(hCustomerLookup(db, ctx), 'customer_lookup');
-    if (ctx.entity.type === 'employee' && /شغل|اوردر|فاتور|خلص|سلم|عمل/.test(fq)) return tagged(hTailor(db, ctx), 'tailor');
+    if (ctx.entity.type === 'service' && /سعر|بكام|تمن/.test(fq)) {
+      return can('services.view') ? tagged(hServicePrice(db, ctx), 'service_price') : deny('service_price');
+    }
+    if (ctx.entity.type === 'customer' && /كشف|حساب|بيانات|رصيد|ملف/.test(fq)) {
+      return can('customers.view') ? tagged(hCustomerLookup(db, ctx), 'customer_lookup') : deny('customer_lookup');
+    }
+    if (ctx.entity.type === 'employee' && /شغل|اوردر|فاتور|خلص|سلم|عمل/.test(fq)) {
+      return can('reports.view') ? tagged(hTailor(db, ctx), 'tailor') : deny('tailor');
+    }
   }
 
-  if (ctx.invoiceNumber) return tagged(hInvoiceLookup(db, ctx), 'invoice_lookup');
+  if (ctx.invoiceNumber) {
+    return can('reports.view') ? tagged(hInvoiceLookup(db, ctx), 'invoice_lookup') : deny('invoice_lookup');
+  }
 
-  if (ADVICE.test(fq)) return tagged(hAdvice(fq), 'advice');
+  if (ADVICE.test(fq)) return tagged(hAdvice(fq, can), 'advice');
 
-  const intent = pickIntent(tokens, !!ctx.invoiceNumber);
-  if (!intent) return hHelp(fq, db, today);
+  // ─── 3) النوع اللي اتطابق، وبعدها التنفيذ ────────────────────────────────
+  const intent = pickIntent(tokens, !!ctx.invoiceNumber, can);
+  if (!intent) return hHelp(fq, db, today, can);
   try {
     const out = intent.run(db, ctx);
     if (out && !out.intent) out.intent = intent.id;
@@ -1812,19 +1876,24 @@ function ask(db, question, opts) {
       value: '', unit: '',
       caption: String(err && err.message ? err.message : err),
       rows: [], sql: '',
-      followups: SUGGEST.slice(0, 3),
-      catalog: catalog()
+      followups: allowedSuggestions(can).slice(0, 3),
+      catalog: catalog(can)
     };
   }
 }
 
-function suggest(db) {
+function suggest(db, can) {
   let shop = '';
   try {
     const r = db.prepare('SELECT company_name FROM company_settings WHERE id = 1').get();
     shop = (r && r.company_name) || '';
   } catch (e) { shop = ''; }
-  return { questions: SUGGEST.slice(), shop, today: arDate(isoDay(new Date())), catalog: catalog() };
+  return {
+    questions: allowedSuggestions(can),
+    shop,
+    today: arDate(isoDay(new Date())),
+    catalog: catalog(can)
+  };
 }
 
 module.exports = { ask, suggest, norm, fold, periodRange, catalog, SUGGEST, INTENTS, READY_STATUSES };

@@ -56,12 +56,63 @@ h.call('ask:question', 'مين أحسن خياط الشهر ده؟');
 h.call('ask:question', 'فيه أوردرات متأخرة؟');
 assert.strictEqual(db.prepare('SELECT total_changes() AS c').get().c, before, 'ask wrote to the database');
 
-// ─── الكاشير ممنوع زي ما هو ممنوع من التقارير ──────────────────────────────
-h.call('auth:logout');
-db.prepare("INSERT INTO users (employee_id, username, password_hash, role, is_active) VALUES (NULL, 'cashier1', 'x', 'cashier', 1)").run();
+// ─── الأدوار: المدير بيسأل، والكاشير والخياط ممنوعين ────────────────────────
 const roles = require(path.join(__dirname, '..', 'database/roles.js'));
+const bcrypt = require('bcryptjs');
 assert.strictEqual(roles.capsFor('cashier').indexOf('reports.view'), -1, 'cashier must not have reports.view');
 assert.ok(roles.capsFor('manager').indexOf('reports.view') >= 0, 'manager lost reports.view');
+assert.strictEqual(roles.capsFor('manager').indexOf('finance.salaries'), -1, 'manager must not have salaries');
 assert.ok(roles.capsFor('owner')[0] === '*', 'owner lost full access');
+
+const mkUser = (username, role) => db.prepare(
+  'INSERT INTO users (employee_id, username, password_hash, role, is_active) VALUES (NULL, ?, ?, ?, 1)'
+).run(username, bcrypt.hashSync('1234', 10), role).lastInsertRowid;
+mkUser('manager1', 'manager');
+mkUser('cashier1', 'cashier');
+mkUser('craftsman1', 'craftsman');
+
+function loginAs(username) {
+  h.call('auth:logout');
+  const r = h.call('auth:login', username, '1234');
+  assert.ok(r.success, username + ' login failed: ' + JSON.stringify(r));
+}
+
+// المدير: بيسأل عن المبيعات والحسابات، وممنوع من المرتبات والخصومات
+loginAs('manager1');
+const mSales = h.call('ask:question', 'كام مبيعات النهاردة؟');
+assert.ok(mSales.success, 'manager sales failed: ' + mSales.error);
+assert.notStrictEqual(mSales.data.kind, 'denied', 'manager refused a report he can open');
+assert.strictEqual(mSales.data.value, '1,250', 'manager sales value: ' + mSales.data.value);
+
+for (const q of ['حسابات الرواتب الشهر ده', 'المرتبات الشهر ده كام؟', 'الخصومات الشهر ده', 'الحوافز الشهر ده']) {
+  const r = h.call('ask:question', q);
+  assert.ok(r.success, 'manager ask failed: ' + r.error);
+  assert.strictEqual(r.data.kind, 'denied', 'manager got an answer for ' + q + ': ' + r.data.kind);
+  assert.strictEqual(r.data.sql, '', 'SQL built for a refused question: ' + q);
+}
+const mSug = h.call('ask:suggest');
+assert.ok(mSug.success, 'manager suggest failed');
+const mQs = (mSug.data.catalog || []).reduce((all, g) => all.concat(g.questions), []);
+assert.ok(mQs.length > 20, 'manager catalogue too small');
+for (const q of ['حسابات الرواتب الشهر ده', 'الخصومات الشهر ده', 'الحوافز الشهر ده']) {
+  assert.strictEqual(mQs.indexOf(q), -1, 'refused question in manager catalogue: ' + q);
+  assert.strictEqual((mSug.data.questions || []).indexOf(q), -1, 'refused question in manager chips: ' + q);
+}
+
+// الكاشير والخياط: الصفحة نفسها ممنوعة (زي التقارير)، والاستدعاء المباشر بيترفض
+for (const who of ['cashier1', 'craftsman1']) {
+  loginAs(who);
+  const r = h.call('ask:question', 'كام مبيعات النهاردة؟');
+  assert.strictEqual(r.success, false, who + ' was answered');
+  assert.ok(/ACCESS_DENIED|تسجل/.test(r.error || ''), who + ' refusal message: ' + r.error);
+  const s2 = h.call('ask:suggest');
+  assert.strictEqual(s2.success, false, who + ' got suggestions');
+}
+
+// المالك: كل حاجة
+loginAs('admin');
+const oSal = h.call('ask:question', 'حسابات الرواتب الشهر ده');
+assert.ok(oSal.success && oSal.data.kind !== 'denied', 'owner refused salaries');
+assert.ok(oSal.data.sql, 'owner got no SQL for salaries');
 
 console.log('ALL OK ask-shop');

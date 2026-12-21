@@ -105,7 +105,7 @@
     const wrap = el('div', 'ask-msg');
     const card = el('div', 'ask-card');
 
-    if (a.kind !== 'help' && a.kind !== 'error') {
+    if (a.kind !== 'help' && a.kind !== 'error' && a.kind !== 'denied') {
       card.appendChild(el('div', 'ask-kicker', esc(a.title)));
       const isNum = /^[\d,]+$/.test(a.value || '');
       const fig = el('div', 'ask-figure' + (isNum ? '' : ' name'));
@@ -138,7 +138,7 @@
     }
 
     // مفيش طريق مسدود: أقرب أسئلة + القايمة كلها
-    if (a.kind === 'help' || a.kind === 'error') {
+    if (a.kind === 'help' || a.kind === 'error' || a.kind === 'denied') {
       if (a.catalog && a.catalog.length) CATALOG = a.catalog;
       if (a.followups && a.followups.length) {
         card.appendChild(el('div', 'ask-sub', 'يمكن تقصد:'));
@@ -155,7 +155,7 @@
     wrap.appendChild(card);
 
     // تحت كل إجابة: السؤال اتفهم إزاي + الاستعلام اللي جاب الرقم
-    if (a.kind !== 'help' && a.kind !== 'error' && a.understood) {
+    if (a.kind !== 'help' && a.kind !== 'error' && a.kind !== 'denied' && a.understood) {
       const lookup = el('div', 'ask-lookup');
       lookup.innerHTML = ICON_SEARCH + '<span>سألت عن: ' + esc(a.understood) + '</span><span class="sp"></span>';
       if (a.sql) {

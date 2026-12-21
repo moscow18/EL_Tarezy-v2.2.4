@@ -1,192 +1,214 @@
-// اسأل نظامك: كل إجابة لازم تطلع من داتابيز المحل نفسها، والأرقام تطابق اللي
-// محسوب بالإيد على بيانات ثابتة. وكمان: مفيش أي كتابة في الداتابيز.
+// اسأل نظامك: كل إجابة لازم تطلع من داتابيز المحل، والأرقام تطابق اللي محسوب
+// بالإيد على بيانات ثابتة. وكمان: مفيش أي كتابة في الداتابيز، وكل سؤال في
+// القايمة بيرد فعلاً (مفيش طريق مسدود).
 const assert = require('assert');
-const fs = require('fs');
-const os = require('os');
 const path = require('path');
 const Database = require('better-sqlite3');
 
 const root = path.join(__dirname, '..');
 const ask = require(path.join(root, 'database/ask.js'));
-const { ensureColumns } = require(path.join(root, 'database/ensure-columns.js'));
+const fx = require(path.join(__dirname, 'fixtures/ask-shop.js'));
 
-const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'elt-ask-'));
-const db = new Database(path.join(dir, 'el-tarzy.db'));
-db.pragma('foreign_keys = ON');
-db.exec(fs.readFileSync(path.join(root, 'database/schema.sql'), 'utf8'));
-ensureColumns(db, () => {});
-
-const TODAY = '2026-12-21';
-const YEST = '2026-12-20';
-const D2 = '2026-12-19';
-const D3 = '2026-12-18';
-const day = (d) => d;
-
-const cust = (name) => db.prepare('INSERT INTO customers (name, phone, created_at) VALUES (?,?,?)')
-  .run(name, '01000000000', '2026-12-01 10:00:00').lastInsertRowid;
-const A = cust('أحمد سامي'), B = cust('محمود عبد العال'), C = cust('مصطفى كامل');
-
-const emp = (name, type) => db.prepare('INSERT INTO employees (name, job_title, employee_type, is_active) VALUES (?,?,?,1)')
-  .run(name, 'خياط', type || 'خياط').lastInsertRowid;
-const T1 = emp('عم صابر'), T2 = emp('محمد عبد الرحمن');
-
-function invoice(o) {
-  const id = db.prepare(`INSERT INTO invoices
-    (invoice_number, customer_id, tailor_id, invoice_date, net_total, amount_paid, remaining,
-     status, is_returned, is_held, needs_pricing, ready_at, delivered_at, pickup_at)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`).run(
-    o.num, o.customer_id, o.tailor_id || null, o.date, o.net_total, o.paid, o.remaining,
-    o.status, o.returned || 0, o.held || 0, o.pricing || 0,
-    o.ready_at || null, o.delivered_at || null, o.pickup_at || null).lastInsertRowid;
-  db.prepare('INSERT INTO invoice_items (invoice_id, service_name, sell_price, quantity, total) VALUES (?,?,?,1,?)')
-    .run(id, o.item || 'بدلة', o.net_total, o.net_total);
-  return id;
-}
-
-// النهاردة: فاتورة متسلمة بالكامل + فاتورة تحت الشغل عليها باقي + معلقة من الصنايعي + مرتجعة
-invoice({ num: 'INV-1', customer_id: A, tailor_id: T1, date: TODAY, net_total: 1000, paid: 1000, remaining: 0, status: 'تم التسليم', delivered_at: TODAY + ' 12:00:00', item: 'بدلة كاملة' });
-invoice({ num: 'INV-2', customer_id: B, tailor_id: T2, date: TODAY, net_total: 500, paid: 200, remaining: 300, status: 'تحت الشغل' });
-invoice({ num: 'INV-3', customer_id: C, date: TODAY, net_total: 0, paid: 0, remaining: 0, status: 'تحت الشغل', held: 1, pricing: 1, item: 'قميص' });
-invoice({ num: 'INV-4', customer_id: C, date: TODAY, net_total: 900, paid: 900, remaining: 0, status: 'تم التسليم', returned: 1 });
-// امبارح: جاهز للاستلام (ميعاده عدى بس الشغل خلص - مش متأخر)
-invoice({ num: 'INV-5', customer_id: A, tailor_id: T1, date: YEST, net_total: 800, paid: 800, remaining: 0, status: 'في انتظار الاستلام', ready_at: YEST + ' 09:00:00', pickup_at: YEST + ' 10:00:00' });
-// من 3 أيام: تحت الشغل وميعاد استلامه عدى من يومين
-invoice({ num: 'INV-6', customer_id: B, tailor_id: T2, date: D3, net_total: 700, paid: 0, remaining: 700, status: 'تحت الشغل', pickup_at: D2 + ' 17:00:00' });
-
-const exp = (type, amount, date) => db.prepare('INSERT INTO expenses (type_name, amount, date, description) VALUES (?,?,?,?)')
-  .run(type, amount, date, type);
-exp('قماش', 300, TODAY);
-exp('بوفيه', 100, TODAY);
-exp('كهرباء', 250, YEST);
-
-db.prepare("INSERT INTO advances (employee_id, amount, date, notes) VALUES (?,?,?,?)").run(T1, 500, TODAY, 'سلفة');
-db.prepare("INSERT INTO advances (employee_id, amount, date, notes) VALUES (?,?,?,?)").run(T2, 300, '2026-11-10', 'سلفة قديمة');
+const { db } = fx.build(Database, root);
+const TODAY = fx.TODAY;
 
 const before = db.prepare('SELECT total_changes() AS c').get().c;
-const snap = (function () {
+const snapshot = (function () {
   const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
   const out = {};
   for (const t of tables) out[t.name] = db.prepare('SELECT COUNT(*) AS c FROM "' + t.name + '"').get().c;
   return out;
 })();
 
-function a(question, today) {
-  return ask.ask(db, question, { today: today || TODAY });
-}
-function rowsOf(ans) { return ans.rows.map(r => [r.label, r.value]); }
+function a(q, today) { return ask.ask(db, q, { today: today || TODAY }); }
 function row(ans, label) { const r = ans.rows.find(x => x.label === label); return r ? r.value : undefined; }
 
-// ─── مبيعات النهاردة ────────────────────────────────────────────────────────
-let s = a('كام مبيعات النهاردة؟');
-assert.strictEqual(s.value, '1,500', 'sales today value: ' + s.value);
-assert.strictEqual(row(s, 'عدد الأوردرات'), '3 أوردر', 'order count: ' + row(s, 'عدد الأوردرات'));
-assert.strictEqual(row(s, 'متوسط الأوردر'), '500 ج', 'average: ' + row(s, 'متوسط الأوردر'));
-assert.strictEqual(row(s, 'أكبر أوردر'), '1,000 ج');
-assert.strictEqual(row(s, 'لسه متبقي منها'), '300 ج');
-assert.strictEqual(s.understood, 'مبيعات النهاردة');
-assert.ok(/^SELECT/i.test(s.sql), 'sql shown is not a SELECT');
+// ─── الأرقام: كل إجابة على حدة ──────────────────────────────────────────────
+const cases = [
+  ['كام مبيعات النهاردة؟', 'مبيعات النهاردة', '1,500'],
+  ['مبيعات الشهر ده', 'مبيعات الشهر ده', '3,000'],
+  ['اجمالي المبيعات من الأول', 'مبيعات من الأول', '4,500'],
+  ['كام أوردر النهاردة؟', 'أوردرات النهاردة', '4'],
+  ['فيه أوردرات متأخرة؟', 'أوردرات متأخرة', '1'],
+  ['كام أوردر جاهز للاستلام؟', 'جاهز للاستلام', '1'],
+  ['كام أوردر تحت الشغل؟', 'شغالين دلوقتي على', '2'],
+  ['فيه فواتير معلقة؟', 'معلقة مستنية تسعير', '1'],
+  ['كام أوردر اتسلم النهاردة؟', 'اتسلم النهاردة', '1'],
+  ['مين هيستلم النهاردة؟', 'هيستلموا النهاردة', '1'],
+  ['فيه أوردرات مستعجلة؟', 'أوردرات مستعجلة (إكسبرس)', '1'],
+  ['المرتجعات الشهر ده', 'مرتجعات الشهر ده', '900'],
+  ['مين عنده فلوس عندنا؟', 'فلوس عند العملاء', '1,000'],
+  ['مين أحسن عميل الشهر ده؟', 'أحسن عميل الشهر ده', 'أحمد سامي'],
+  ['كام عميل عندنا؟', 'عملاء المحل', '4'],
+  ['نقاط العملاء', 'نقاط الولاء', '650'],
+  ['كام مصاريف النهاردة؟', 'مصاريف النهاردة', '400'],
+  ['أعلى أنواع المصروفات الشهر ده', 'أعلى أنواع المصروفات الشهر ده', '300'],
+  ['كام إيرادات النهاردة؟', 'إيرادات النهاردة', '200'],
+  ['صافي النهاردة كام؟', 'صافي النهاردة', '-3,600'],
+  ['قايمة الدخل الشهر ده', 'الأرباح الشهر ده', '-2,270'],
+  ['رصيد الخزينة كام؟', 'رصيد الخزينة دلوقتي', '400'],
+  ['فودافون كاش فيها كام؟', 'رصيد فودافون كاش دلوقتي', '300'],
+  ['السلف الشهر ده كام؟', 'سلف الموظفين الشهر ده', '500'],
+  ['الخصومات الشهر ده', 'خصومات الموظفين', '100'],
+  ['الحوافز الشهر ده', 'حوافز الموظفين', '250'],
+  ['حسابات الرواتب الشهر ده', 'حسابات الرواتب — ديسمبر', '3,200'],
+  ['مين حاضر النهاردة؟', 'الحضور النهاردة', '2'],
+  ['الاجازات الشهر ده', 'إجازات الشهر ده', '1'],
+  ['العهد اللي في إيد الموظفين', 'عهد مش مرتجعة', '1'],
+  ['عدد الموظفين', 'الموظفين', '3'],
+  ['شغل كل خياط', 'شغل الخياطين دلوقتي', '3'],
+  ['مين أحسن خياط الشهر ده؟', 'أحسن خياط الشهر ده', 'عم صابر'],
+  ['عدد الخدمات والأصناف', 'الخدمات والأصناف', '3'],
+  ['سعر تعديل بدلة', 'سعر تعديل بدلة', '280'],
+  ['سجل العمليات', 'آخر العمليات', '1'],
+  ['آخر نسخة احتياطية', 'آخر نسخة احتياطية', '21 ديسمبر'],
+  ['آخر شيفت كان فيه فرق كاش؟', 'آخر شيفت مقفول', '-50 ج'],
+  ['فيه رسايل عملاء جديدة؟', 'رسائل العملاء الجديدة', '1'],
+  ['فلوس الموردين', 'فلوس عند الموردين', '1,200'],
+  ['المشتريات الشهر ده', 'المشتريات الشهر ده', '2,000'],
+  ['عدد الموردين', 'الموردين', '1'],
+  ['فاتورة رقم INV-2 فيها ايه؟', 'فاتورة INV-2 — محمود عبد العال', '500'],
+  ['كشف حساب أحمد سامي', 'كشف حساب أحمد سامي', '0']
+];
 
-// ─── فلوس العملاء ───────────────────────────────────────────────────────────
-let r = a('مين عنده فلوس عندنا؟');
-assert.strictEqual(r.value, '1,000', 'receivables: ' + r.value);
-assert.strictEqual(r.caption, 'عند عميل واحد', 'receivables caption: ' + r.caption);
-assert.deepStrictEqual(rowsOf(r), [['محمود عبد العال', '1,000 ج']], 'receivables rows: ' + JSON.stringify(rowsOf(r)));
-assert.strictEqual(r.rows[0].sub, 'فاتورتين', 'receivables sub: ' + r.rows[0].sub);
-
-// ─── متأخرات ────────────────────────────────────────────────────────────────
-let l = a('فيه أوردرات متأخرة؟');
-assert.strictEqual(l.value, '1', 'late count: ' + l.value);
-assert.strictEqual(l.rows[0].value, 'متأخر يومين', 'late days: ' + l.rows[0].value);
-
-// ─── جاهز للاستلام ──────────────────────────────────────────────────────────
-let rd = a('كام أوردر جاهز للاستلام؟');
-assert.strictEqual(rd.value, '1', 'ready count: ' + rd.value);
-assert.strictEqual(rd.rows[0].label, 'أحمد سامي');
-
-// ─── تحت الشغل ──────────────────────────────────────────────────────────────
-let pr = a('كام أوردر تحت الشغل؟');
-// المعلقة (INV-3) مش «تحت الشغل» — مستنية تسعير الأول
-assert.strictEqual(pr.value, '2', 'in progress (INV-2, INV-6): ' + pr.value);
-
-// ─── مصاريف ─────────────────────────────────────────────────────────────────
-let e = a('كام مصاريف النهاردة؟');
-assert.strictEqual(e.value, '400', 'expenses today: ' + e.value);
-assert.strictEqual(e.caption, '2 حركة مصروف');
-let eY = a('مصاريف امبارح');
-assert.strictEqual(eY.value, '250', 'expenses yesterday: ' + eY.value);
-
-// ─── صافي ───────────────────────────────────────────────────────────────────
-let n = a('صافي النهاردة كام؟');
-// المدفوع من فواتير النهاردة (1,000 + 200 + 0) − مصاريف (400) − سلفة اليوم (500) = 300
-assert.strictEqual(n.value, '300', 'net today: ' + n.value);
-assert.strictEqual(row(n, 'السلف والمرتبات'), '500 ج');
-assert.strictEqual(row(n, 'الدخل (المدفوع + إيرادات)'), '1,200 ج');
-
-// ─── سلف ────────────────────────────────────────────────────────────────────
-let adv = a('السلف الشهر ده كام؟');
-assert.strictEqual(adv.value, '500', 'advances this month: ' + adv.value);
-assert.strictEqual(adv.rows[0].label, 'عم صابر');
-assert.strictEqual(adv.caption, 'سلفة واحدة في الشهر ده', 'advances caption: ' + adv.caption);
-
-// ─── عملاء ──────────────────────────────────────────────────────────────────
-let c = a('كام عميل عندنا؟');
-assert.strictEqual(c.value, '3');
-assert.strictEqual(row(c, 'اتعاملوا معانا آخر 30 يوم'), '3 عملاء');
-
-// ─── أحسن عميل ──────────────────────────────────────────────────────────────
-let tc = a('مين أحسن عميل الشهر ده؟');
-assert.strictEqual(tc.value, 'أحمد سامي', 'top customer: ' + tc.value);
-assert.strictEqual(row(tc, 'إجمالي اللي اتحسب'), '1,800 ج');
-
-// ─── أحسن خياط ──────────────────────────────────────────────────────────────
-let t = a('مين أحسن خياط الشهر ده؟');
-assert.strictEqual(t.value, 'عم صابر', 'best tailor: ' + t.value);
-assert.strictEqual(row(t, 'أوردرات خلصها'), '1 أوردر');
-assert.strictEqual(t.caption, '1 أوردر متسلم من خياط واحد', 'tailor caption: ' + t.caption);
-
-// ─── اتسلم ──────────────────────────────────────────────────────────────────
-let d = a('كام أوردر اتسلم النهاردة؟');
-assert.strictEqual(d.value, '1', 'delivered today: ' + d.value);
-assert.strictEqual(d.caption, 'بقيمة 1,000 ج');
-
-// ─── أوردرات النهاردة بالحالات ──────────────────────────────────────────────
-let o = a('كام أوردر النهاردة؟');
-assert.strictEqual(o.value, '4', 'orders today (all statuses): ' + o.value);
-assert.deepStrictEqual(rowsOf(o).slice().sort(), [['تحت الشغل', '2 أوردر'], ['تم التسليم', '2 أوردر']].sort(), 'status split: ' + JSON.stringify(rowsOf(o)));
-
-// ─── معلقة ──────────────────────────────────────────────────────────────────
-let h = a('فيه فواتير معلقة؟');
-assert.strictEqual(h.value, '1', 'held count: ' + h.value);
-assert.strictEqual(h.rows[0].label, 'مصطفى كامل');
-
-// ─── مش فاهم ────────────────────────────────────────────────────────────────
-let u = a('الجو النهاردة عامل ايه');
-assert.strictEqual(u.kind, 'help');
-assert.strictEqual(u.sql, '');
-assert.ok(u.followups.length >= 3);
-
-// ─── كل استعلام معروض لازم يكون قراءة ──────────────────────────────────────
-const questions = ask.SUGGEST.concat(['صافي الشهر ده', 'مين أحسن خياط الأسبوع ده', 'فيه فواتير معلقة؟', 'كام عميل', 'أوردرات امبارح']);
-for (const qq of questions) {
-  const ans = a(qq);
-  if (ans.sql) assert.ok(/^\s*(SELECT|WITH)\b/i.test(ans.sql), 'not read-only: ' + qq + ' → ' + ans.sql.slice(0, 40));
-  assert.ok(ans.understood && ans.title, 'missing understood/title for ' + qq);
+for (const [q, title, value] of cases) {
+  const ans = a(q);
+  assert.notStrictEqual(ans.kind, 'help', 'سؤال اتفهم غلط: ' + q);
+  assert.strictEqual(ans.title, title, 'عنوان مختلف لـ ' + q + ': ' + ans.title);
+  assert.strictEqual(ans.value, value, 'رقم مختلف لـ ' + q + ': ' + ans.value);
+  assert.ok(ans.sql && /^\s*(SELECT|WITH)\b/i.test(ans.sql), 'الاستعلام مش قراءة في ' + q);
+  assert.ok(ans.understood, 'مفيش «سألت عن» في ' + q);
 }
+
+// ─── تفاصيل جوه الإجابة ────────────────────────────────────────────────────
+let s = a('كام مبيعات النهاردة؟');
+assert.strictEqual(row(s, 'عدد الأوردرات'), '3 أوردر');
+assert.strictEqual(row(s, 'متوسط الأوردر'), '500 ج');
+assert.strictEqual(row(s, 'أكبر أوردر'), '1,000 ج');
+assert.strictEqual(s.rows.find(r => r.label === 'أكبر أوردر').sub, 'أحمد سامي');
+
+let r = a('مين عنده فلوس عندنا؟');
+assert.strictEqual(r.caption, 'عند عميل واحد');
+assert.strictEqual(r.rows[0].label, 'محمود عبد العال');
+assert.strictEqual(r.rows[0].sub, 'فاتورتين');
+
+let t = a('مين أحسن خياط الشهر ده؟');
+assert.strictEqual(row(t, 'أوردرات خلصها'), '1 أوردر');
+assert.strictEqual(row(t, 'قيمة الشغل'), '1,000 ج');
+
+let c = a('كشف حساب أحمد سامي');
+assert.strictEqual(row(c, 'إجمالي اللي دفع'), '1,800 ج');
+assert.strictEqual(row(c, 'عدد الأوردرات'), '2 أوردر');
+assert.strictEqual(row(c, 'نقاطه'), '250 نقطة');
+
+let inv = a('فاتورة رقم INV-2 فيها ايه؟');
+assert.strictEqual(row(inv, 'الباقي'), '300 ج');
+assert.strictEqual(row(inv, 'المدفوع'), '200 ج');
+assert.ok(inv.caption.indexOf('محمد عبد الرحمن') >= 0, 'الخياط مش في وصف الفاتورة');
+
+// الفترة بتتغير من الكلمة
+assert.strictEqual(a('مبيعات امبارح').value, '800');
+assert.strictEqual(a('مبيعات الشهر اللي فات').value, '1,500');
+assert.strictEqual(a('مصاريف امبارح').value, '250');
+
+// «أكبر 3» بتحدد عدد الصفوف
+const top3 = a('أكبر 3 عملاء');
+assert.ok(top3.rows.length <= 3, 'limit مش متطبق: ' + top3.rows.length);
+
+// ─── الصياغات: نفس السؤال بألفاظ كتير، والأخطاء المطبعية ────────────────────
+const phrasings = [
+  ['كام مبعات النهارده', 'مبيعات النهاردة'],
+  ['كام مبيغات النهاردة', 'مبيعات النهاردة'],
+  ['الشهر ده عملنا بكام', 'مبيعات الشهر ده'],
+  ['المحل عمل كام النهاردة', 'مبيعات النهاردة'],
+  ['كاام مصاريف انهارده', 'مصاريف النهاردة'],
+  ['كام مصريف النهارده', 'مصاريف النهاردة'],
+  ['النهاردة صرفنا كام', 'مصاريف النهاردة'],
+  ['فيه اوورد متاخر', 'أوردرات متأخرة'],
+  ['الاووردات المتاخره', 'أوردرات متأخرة'],
+  ['الفواتير المتاخره', 'أوردرات متأخرة'],
+  ['فيه اوردرات مستعجله', 'أوردرات مستعجلة (إكسبرس)'],
+  ['الجاهز للستلام كام', 'جاهز للاستلام'],
+  ['كام اوردر تحت الشغل', 'شغالين دلوقتي على'],
+  ['المعلقه كام', 'معلقة مستنية تسعير'],
+  ['مين عندو فلوس عندنا', 'فلوس عند العملاء'],
+  ['مين عليهم فلووس', 'فلوس عند العملاء'],
+  ['اللي مديونين', 'فلوس عند العملاء'],
+  ['مستحقات المحل', 'فلوس عند العملاء'],
+  ['الفواتير اللي عليهم باقي', 'فلوس عند العملاء'],
+  ['اكتر عميل بيصرف', 'أحسن عميل الشهر ده'],
+  ['مين اشطر خياط', 'أحسن خياط الشهر ده'],
+  ['احسن صنايعي الشهر', 'أحسن خياط الشهر ده'],
+  ['الخزنه فيه كام', 'رصيد الخزينة دلوقتي'],
+  ['الكاش اللي في الدرج', 'رصيد الخزينة دلوقتي'],
+  ['فلوس فودافون كاش', 'رصيد فودافون كاش دلوقتي'],
+  ['المرتبات اتصرفت قد ايه', 'حسابات الرواتب — ديسمبر'],
+  ['السلفه بتاعت الشهر', 'سلف الموظفين الشهر ده'],
+  ['مين غاب النهارده', 'الحضور النهاردة'],
+  ['العهد اللي مع الموظفين', 'عهد مش مرتجعة'],
+  ['بكام القميص', 'سعر قميص'],
+  ['تمن تعديل بدله', 'سعر تعديل بدلة'],
+  ['سعر البدله الكامله', 'سعر بدلة كاملة'],
+  ['اخر نسخه من الداتا', 'آخر نسخة احتياطية'],
+  ['اخر حركه في النظام', 'آخر العمليات'],
+  ['الشفت اللي فات', 'آخر شيفت مقفول'],
+  ['شات العملاء فيه جديد', 'رسائل العملاء الجديدة'],
+  ['الموردين عليهم كام', 'الموردين'],
+  ['فواتير الشراء', 'المشتريات النهاردة'],
+  ['اقسام الخدمات', 'الخدمات والأصناف'],
+  ['مين اكتر واحد عنده نقاط', 'نقاط الولاء'],
+  ['صافي الربح الشهر ده', 'الأرباح الشهر ده'],
+  ['طلبات الشهر ده', 'أوردرات الشهر ده'],
+  ['اوردرات امبارح', 'أوردرات امبارح'],
+  ['فاتوره inv-1', 'فاتورة INV-1 — أحمد سامي'],
+  ['حساب هشام الشريف', 'كشف حساب هشام الشريف']
+];
+for (const [q, title] of phrasings) {
+  const ans = a(q);
+  assert.strictEqual(ans.title, title, 'صياغة مختلفة لـ «' + q + '»: ' + ans.title);
+}
+
+// ─── كل نوع سؤال في المحرك ليه اختبار ───────────────────────────────────────
+const seen = new Set();
+cases.forEach(([q]) => { const ans = a(q); if (ans.intent) seen.add(ans.intent); });
+phrasings.forEach(([q]) => { const ans = a(q); if (ans.intent) seen.add(ans.intent); });
+for (const it of ask.INTENTS) {
+  assert.ok(seen.has(it.id), 'نوع سؤال من غير اختبار: ' + it.id);
+}
+
+// ─── مفيش طريق مسدود ────────────────────────────────────────────────────────
+const help = a('ابويا كان بيقول ايه عن الصبر');
+assert.strictEqual(help.kind, 'help');
+assert.strictEqual(help.sql, '');
+assert.strictEqual(help.followups.length, 3, 'لازم 3 اقتراحات');
+assert.ok(help.catalog && help.catalog.length >= 3, 'القايمة مش راجعة');
+assert.ok(help.catalog.reduce((n, g) => n + g.questions.length, 0) >= 30, 'القايمة صغيرة');
+
+// كل سؤال في القايمة لازم يرد فعلاً
+for (const group of help.catalog) {
+  for (const q of group.questions) {
+    const ans = a(q);
+    assert.notStrictEqual(ans.kind, 'help', 'سؤال في القايمة مش بيرد: ' + q);
+    assert.notStrictEqual(ans.kind, 'error', 'سؤال في القايمة بيكسر: ' + q + ' — ' + ans.caption);
+    assert.ok(ans.sql, 'سؤال في القايمة من غير استعلام: ' + q);
+  }
+}
+
+// سؤال رأي: بيقول الحقيقة بدل ما يخترع
+const advice = a('رأيك في الشغل الشهر ده');
+assert.strictEqual(advice.kind, 'help');
+assert.strictEqual(advice.title, 'ده سؤال رأي مش رقم');
+assert.strictEqual(advice.followups.length, 3);
 
 // ─── مفيش أي كتابة في داتابيز المحل ─────────────────────────────────────────
-const after = db.prepare('SELECT total_changes() AS c').get().c;
-assert.strictEqual(after, before, 'the ask engine wrote to the database');
-
-// ─── ولا صف اتغير ولا اتزود ──────────────────────────────────────────────────
-function snapshot() {
-  const tables = db.prepare("SELECT name FROM sqlite_master WHERE type='table' AND name NOT LIKE 'sqlite_%'").all();
-  const out = {};
-  for (const t of tables) out[t.name] = db.prepare('SELECT COUNT(*) AS c FROM "' + t.name + '"').get().c;
-  return out;
-}
-const snapAfter = snapshot();
-for (const t of Object.keys(snapAfter)) {
-  assert.strictEqual(snapAfter[t], snap[t], 'rows changed in ' + t);
+assert.strictEqual(db.prepare('SELECT total_changes() AS c').get().c, before, 'الأداة كتبت في الداتابيز');
+for (const t2 of Object.keys(snapshot)) {
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS c FROM "' + t2 + '"').get().c, snapshot[t2], 'صفوف اتغيرت في ' + t2);
 }
 
-console.log('ALL OK ask');
+// ─── نص السؤال عمره ما بيبقى SQL ─────────────────────────────────────────────
+const inj = a('DELETE FROM invoices; DROP TABLE invoices');
+assert.strictEqual(inj.kind, 'help');
+assert.strictEqual(db.prepare('SELECT COUNT(*) AS c FROM invoices').get().c, 7, 'الجداول اتلمست من نص السؤال');
+
+console.log('ALL OK ask (' + cases.length + ' intent, ' + phrasings.length + ' phrasing)');

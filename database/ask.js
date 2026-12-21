@@ -22,6 +22,7 @@ const MONTHS_AR = ['يناير', 'فبراير', 'مارس', 'أبريل', 'ما
 // داتابيزات قديمة، و«جديدة» في نسخ أقدم. كلهم معناهم واحد: مستني العميل.
 const READY_STATUSES = ['في انتظار الاستلام', 'جاهز للاستلام', 'جديدة'];
 const DONE_STATUS = 'تم التسليم';
+const WORK_STATUSES = ['تحت الشغل', 'استلام الطلب', 'قيد التنفيذ'];
 
 // ─── أدوات ───────────────────────────────────────────────────────────────────
 
@@ -41,8 +42,6 @@ function money(n) {
   const v = Math.round(Number(n) || 0);
   return String(v).replace(/\B(?=(\d{3})+(?!\d))/g, ',');
 }
-
-function num(n) { return money(n); }
 
 function invWord(n) {
   if (n === 1) return 'فاتورة واحدة';
@@ -72,6 +71,18 @@ function advWord(n) {
   if (n === 2) return 'سلفتين';
   if (n >= 3 && n <= 10) return n + ' سلف';
   return n + ' سلفة';
+}
+function empWord(n) {
+  if (n === 1) return 'موظف واحد';
+  if (n === 2) return 'موظفين';
+  if (n >= 3 && n <= 10) return n + ' موظفين';
+  return n + ' موظف';
+}
+function ordWord(n) {
+  if (n === 1) return 'أوردر واحد';
+  if (n === 2) return 'أوردرين';
+  if (n >= 3 && n <= 10) return n + ' أوردرات';
+  return n + ' أوردر';
 }
 
 // بنعرض الاستعلام بالأرقام اللي اتشغلت فعلاً بدل علامات الاستفهام، عشان اللي
@@ -103,56 +114,35 @@ function q1(db, sql, params) {
 function norm(s) {
   s = String(s || '');
   s = s.replace(/[\u064B-\u0652\u0640]/g, '');   // تشكيل وتطويل
-  s = s.replace(/[أإآ]/g, 'ا');
+  s = s.replace(/[أإآٱ]/g, 'ا');
   s = s.replace(/ى/g, 'ي').replace(/ة/g, 'ه').replace(/ؤ/g, 'و').replace(/ئ/g, 'ي');
   s = s.replace(/[٠-٩]/g, d => String('٠١٢٣٤٥٦٧٨٩'.indexOf(d)));  // أرقام عربية
-  s = s.replace(/[؟?!.,،;:"']/g, ' ');
-  return s.replace(/\s+/g, ' ').trim();
+  s = s.replace(/[؟?!.,،;:"'’“”«»]/g, ' ');
+  s = s.replace(/\s+/g, ' ').trim();
+  return s;
+}
+
+// الأخطاء المطبعية الشائعة في الكيبورد العربي: «كام» بتتكتب «كاام»، و«اوردر»
+// «اوورد». بنطوي الحروف المكررة في كلمة للبحث بس (مش للعرض).
+function fold(s) {
+  return norm(s).replace(/(\p{L})\1+/gu, '$1');
 }
 
 const PERIODS = [
-  ['lastmonth', [/الشهر اللي فات/, /الشهر الماضي/, /شهر اللي فات/]],
-  ['yesterday', [/امبارح/, /\bامس\b/, /البارح/, /امس/]],
-  ['week', [/الاسبوع/, /اخر 7/, /اخر سبع/, /7 ايام/, /اخر اسبوع/]],
+  ['lastmonth', [/الشهر اللي فات/, /الشهر الي فات/, /الشهر الماضي/, /شهر اللي فات/, /شهر الي فات/, /الشهرالسابق/]],
+  ['yesterday', [/امبارح/, /\bامس\b/, /البارح/, /امس/, /يوم امس/]],
+  ['last30', [/اخر 30/, /اخر تلاتين/, /اخر ثلاثين/, /30 يوم/]],
+  ['week', [/الاسبوع/, /اخر 7/, /اخر سبع/, /7 ايام/, /اخر اسبوع/, /هذا الاسبوع/]],
+  ['year', [/السنه/, /العام/, /هذي السنه/]],
+  ['all', [/من الاول/, /كل الفتره/, /كل الفترات/, /من زمان/, /اجمالي عام/, /من يوم ما فتحنا/]],
   ['month', [/الشهر/, /شهر/]],
-  ['today', [/النهارده/, /النهاردة/, /\bاليوم\b/, /دلوقتي/, /حالا/]]
+  ['today', [/النهارده/, /النهاردة/, /\bاليوم\b/, /دلوقتي/, /حالا/, /اليوم ده/]]
 ];
 
 const PERIOD_LABEL = {
-  today: 'النهاردة', yesterday: 'امبارح', week: 'آخر 7 أيام',
-  month: 'الشهر ده', lastmonth: 'الشهر اللي فات'
+  today: 'النهاردة', yesterday: 'امبارح', week: 'آخر 7 أيام', last30: 'آخر 30 يوم',
+  month: 'الشهر ده', lastmonth: 'الشهر اللي فات', year: 'السنة دي', all: 'من الأول'
 };
-
-const RULES = {
-  held: [/معلقه/, /معلق/, /مستنيه تسعير/, /مستنيه السعر/, /لسه ما اتسعرتش/, /بدون سعر/, /تحتاج تسعير/],
-  late: [/متاخر/, /اتاخر/, /فات ميعاد/, /عدا ميعاده/, /مواعيدها فاتت/, /اتاخرت/],
-  ready: [/جاهز للاستلام/, /جاهزه للاستلام/, /جاهزين للاستلام/, /مستني الاستلام/, /مستنيين الاستلام/, /جاهز/],
-  advances: [/سلف/, /سلفه/, /عربون/, /مقدم/],
-  tailor: [/خياط/, /خياطين/, /صنايعي/, /صنايعيه/, /ترزي/, /مين شغله/, /الورشه/, /شغل الخياطين/],
-  top_customer: [/احسن عميل/, /افضل عميل/, /اكتر عميل/, /اكبر عميل/],
-  receivables: [/فلوس عندنا/, /عليهم فلوس/, /عليه فلوس/, /مديون/, /مديونين/, /ديون/,
-    /باقي عليه/, /متبقي/, /مستحق/, /مش دفع/, /مادفع/, /حسابهم/, /الباقي/],
-  net: [/صافي/, /الدرج/, /كسبنا كام/, /ربحنا كام/],
-  expenses: [/مصاريف/, /مصروف/, /صرفت/, /صرفنا/, /التكاليف/],
-  customers: [/كام عميل/, /عدد العملاء/, /عملاء جدد/, /عميل جديد/, /العملاء/],
-  delivered: [/تم التسليم/, /اتسلم/, /اتسلمت/, /سلمنا/],
-  progress: [/تحت الشغل/, /شغالين/, /قيد التنفيذ/, /جوه الورشه/, /في الورشه/],
-  sales: [/مبيعات/, /بعنا/, /بعتنا/, /البيع/, /ايراد/, /دخل/, /فاتور/, /كسب/, /عملنا/, /طلعنا/],
-  orders: [/كام اوردر/, /عدد الاوردرات/, /اوردرات النهارده/, /كام طلب/, /اوردر/, /طلبات/]
-};
-
-// الأخص الأول: «معلقة» قبل «مصاريف»، و«متأخر» قبل «جاهز»…
-const CHAIN = ['held', 'late', 'ready', 'advances', 'tailor', 'top_customer',
-  'receivables', 'net', 'expenses', 'customers', 'delivered', 'progress', 'sales', 'orders'];
-
-const SUGGEST = [
-  'كام مبيعات النهاردة؟',
-  'مين عنده فلوس عندنا؟',
-  'فيه أوردرات متأخرة؟',
-  'مين أحسن خياط الشهر ده؟',
-  'كام مصاريف النهاردة؟',
-  'كام أوردر جاهز للاستلام؟'
-];
 
 function periodRange(period, today) {
   const t = new Date(today.getFullYear(), today.getMonth(), today.getDate());
@@ -164,6 +154,10 @@ function periodRange(period, today) {
     const d = new Date(t); d.setDate(d.getDate() - 6);
     return [isoDay(d), isoDay(t)];
   }
+  if (period === 'last30') {
+    const d = new Date(t); d.setDate(d.getDate() - 29);
+    return [isoDay(d), isoDay(t)];
+  }
   if (period === 'month') {
     return [isoDay(new Date(t.getFullYear(), t.getMonth(), 1)), isoDay(t)];
   }
@@ -172,17 +166,33 @@ function periodRange(period, today) {
     const hi = new Date(t.getFullYear(), t.getMonth(), 0);
     return [isoDay(lo), isoDay(hi)];
   }
+  if (period === 'year') {
+    return [isoDay(new Date(t.getFullYear(), 0, 1)), isoDay(t)];
+  }
+  if (period === 'all') {
+    return ['1900-01-01', isoDay(t)];
+  }
   return [isoDay(t), isoDay(t)];
 }
 
+function monthKey(d) { return d.getFullYear() + '-' + pad(d.getMonth() + 1); }
+
 function spanText(lo, hi, count) {
   if (lo === hi) return 'من ' + invWord(count) + ' بتاريخ ' + arDate(lo);
+  if (String(lo).slice(0, 4) === '1900') return 'من ' + invWord(count) + ' من أول ما بدأت لـ ' + arDate(hi);
   return 'من ' + invWord(count) + ' من ' + arDate(lo) + ' لـ ' + arDate(hi);
+}
+
+function rangeLabel(lo, hi) {
+  if (lo === hi) return arDate(lo);
+  if (String(lo).slice(0, 4) === '1900') return 'من الأول لـ ' + arDate(hi);
+  return 'من ' + arDate(lo) + ' لـ ' + arDate(hi);
 }
 
 // ─── شكل الإجابة ─────────────────────────────────────────────────────────────
 function pack(o) {
   return {
+    intent: o.intent || '',
     kind: o.kind || 'num',
     understood: o.understood,
     title: o.title,
@@ -195,7 +205,96 @@ function pack(o) {
   };
 }
 
-// ─── الإجابات ────────────────────────────────────────────────────────────────
+function emptyAnswer(o) {
+  return pack(Object.assign({ kind: 'name', value: 'مفيش' }, o));
+}
+
+// ─── مين المقصود في السؤال ───────────────────────────────────────────────────
+// لو السؤال فيه اسم خياط أو عميل أو صنف موجود في الداتابيز، الإجابة بتتحسب
+// عليه. الاسم لازم يتطابق كامل (مش «محمد» لو فيه عشرة محمدين).
+// الأسماء بتتقري مرة كل دقيقة بدل ما تتقري مع كل سؤال (محل فيه آلاف العملاء)
+let NAMES_CACHE = null;
+let NAMES_AT = 0;
+
+function loadNames(db, force) {
+  const now = Date.now();
+  if (!force && NAMES_CACHE && now - NAMES_AT < 60000) return NAMES_CACHE;
+  const out = { employees: [], customers: [], services: [] };
+  try {
+    out.employees = db.prepare('SELECT id, name FROM employees').all()
+      .map(r => ({ id: r.id, name: r.name, key: fold(r.name) }))
+      .filter(r => r.key && r.key.length >= 4);
+  } catch (e) {}
+  try {
+    out.customers = db.prepare('SELECT id, name FROM customers LIMIT 5000').all()
+      .map(r => ({ id: r.id, name: r.name, key: fold(r.name) }))
+      .filter(r => r.key && r.key.length >= 4);
+  } catch (e) {}
+  try {
+    out.services = db.prepare('SELECT id, name, sell_price FROM services').all()
+      .map(r => ({ id: r.id, name: r.name, price: r.sell_price, key: fold(r.name) }))
+      .filter(r => r.key && r.key.length >= 4);
+  } catch (e) {}
+  NAMES_CACHE = out;
+  NAMES_AT = now;
+  return out;
+}
+
+// الأسماء اللي بتتكرر (محمد، أحمد) مش بنطابقها لوحدها: لازم الاسم يبقى مميز.
+function uniqueByKey(list) {
+  const seen = {};
+  list.forEach(r => { seen[r.key] = (seen[r.key] || 0) + 1; });
+  return list.filter(r => seen[r.key] === 1);
+}
+
+function findEntity(db, tokens) {
+  const names = loadNames(db);
+  const hits = [];
+  const scan = (list, type) => {
+    for (const r of uniqueByKey(list)) {
+      const keyTokens = r.key.split(' ').filter(Boolean);
+      if (!keyTokens.length) continue;
+      if (keyTokens.length === 1 && keyTokens[0].length < 4) continue;
+      for (let i = 0; i + keyTokens.length <= tokens.length; i++) {
+        let ok = true;
+        for (let j = 0; j < keyTokens.length; j++) {
+          if (!tokEq(tokens[i + j], keyTokens[j], false)) { ok = false; break; }
+        }
+        if (ok) { hits.push({ type, row: r, len: r.key.length }); break; }
+      }
+    }
+  };
+  scan(names.employees, 'employee');
+  scan(names.customers, 'customer');
+  scan(names.services, 'service');
+  if (!hits.length) return null;
+  hits.sort((a, b) => b.len - a.len);
+  const best = hits[0];
+  // نفس الاسم في جدولين: بنرجّح اللي السؤال بيقول نوعه
+  if (hits.length > 1 && hits[0].len === hits[1].len && hits[0].type !== hits[1].type) {
+    const nq = tokens.join(' ');
+    if (/خياط|صنايعي|موظف|شغل|راتب|سلفه|حضور/.test(nq)) {
+      const emp = hits.find(h => h.type === 'employee');
+      if (emp) return emp;
+    }
+    if (/عميل|عمله|حساب|فواتير/.test(nq)) {
+      const c = hits.find(h => h.type === 'customer');
+      if (c) return c;
+    }
+  }
+  return best;
+}
+
+// «أكبر 5 عملاء» و«أعلى 3 مصاريف»: الرقم اللي في السؤال هو عدد الصفوف.
+function readLimit(nq) {
+  const m = nq.match(/(?:اكبر|اكتر|اعلي|اول|اخر|افضل|احسن)\s+(\d{1,2})/);
+  if (m) return Math.max(1, Math.min(20, parseInt(m[1], 10)));
+  const m2 = nq.match(/(\d{1,2})\s*(?:عملاء|عملاء|خياطين|فواتير|اوردرات|مصاريف|اصناف|موظفين)/);
+  if (m2) return Math.max(1, Math.min(20, parseInt(m2[1], 10)));
+  return 5;
+}
+
+// ─── إجابات الفلوس والحسابات ─────────────────────────────────────────────────
 
 function hSales(db, ctx) {
   const [lo, hi] = ctx.range;
@@ -218,164 +317,39 @@ function hSales(db, ctx) {
    AND COALESCE(is_held,0) = 0 AND remaining > 0`, params);
   if (due && Number(due.r) > 0) rows.push(['لسه متبقي منها', money(due.r) + ' ج']);
 
+  const paid = q1(db, `SELECT COALESCE(SUM(amount_paid),0) AS p FROM invoices
+ WHERE invoice_date BETWEEN ? AND ? AND COALESCE(is_returned,0) = 0`, params);
+  if (paid) rows.push(['المدفوع منها', money(paid.p) + ' ج']);
+
   return pack({
     understood: 'مبيعات ' + PERIOD_LABEL[ctx.period],
     title: 'مبيعات ' + PERIOD_LABEL[ctx.period],
     value: money(head.total), unit: 'ج',
     caption: head.orders ? spanText(lo, hi, head.orders) : 'مفيش فواتير في الفترة دي',
     rows, sql: showSql(sql, params),
-    followups: ['مين عنده فلوس عندنا؟', 'كام مصاريف النهاردة؟']
+    followups: ['مين عنده فلوس عندنا؟', 'كام مصاريف النهاردة؟', 'صافي النهاردة كام؟']
   });
 }
 
-function hReceivables(db, ctx) {
-  const sql = `SELECT c.name AS name, SUM(i.remaining) AS bal, COUNT(*) AS n
-  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
- WHERE i.remaining > 0 AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
- GROUP BY c.id ORDER BY bal DESC`;
-  const all = q(db, sql, []);
-  const total = all.reduce((a, r) => a + Number(r.bal || 0), 0);
-  const out = all.slice(0, 5).map(r => [r.name || 'عميل نقدي', money(r.bal) + ' ج', invWord(r.n)]);
-  if (all.length > 5) {
-    const rest = all.slice(5).reduce((a, r) => a + Number(r.bal || 0), 0);
-    out.push(['و' + (all.length - 5) + ' عميل غيرهم', money(rest) + ' ج']);
-  }
-  return pack({
-    understood: 'فلوس العملاء اللي عندنا',
-    title: 'فلوس عند العملاء',
-    value: money(total), unit: 'ج',
-    caption: 'عند ' + custWord(all.length),
-    rows: out, sql: showSql(sql, []),
-    followups: ['مين أحسن عميل الشهر ده؟', 'فيه أوردرات متأخرة؟']
-  });
-}
-
-function hLate(db, ctx) {
-  const today = isoDay(ctx.today);
-  // المتأخر هو شغل لسه في الورشة وميعاده عدى. الأوردر اللي خلص ومستني العميل
-  // مش متأخر علينا — ده بيتحسب في «جاهز للاستلام».
-  const marks = READY_STATUSES.map(() => '?').join(',');
-  const sql = `SELECT c.name AS name, i.pickup_at AS pickup_at, i.invoice_number AS num
-  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
- WHERE i.pickup_at IS NOT NULL AND TRIM(i.pickup_at) <> ''
-   AND date(i.pickup_at) < date(?)
-   AND i.status <> ? AND i.status NOT IN (${marks})
-   AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
- ORDER BY i.pickup_at ASC`;
-  const params = [today, DONE_STATUS].concat(READY_STATUSES);
+function hOrders(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT status, COUNT(*) AS n
+  FROM invoices WHERE invoice_date BETWEEN ? AND ?
+ GROUP BY status ORDER BY n DESC, status ASC`;
+  const params = [lo, hi];
   const rows = q(db, sql, params);
-  const out = [];
-  for (const r of rows.slice(0, 5)) {
-    const d = String(r.pickup_at).slice(0, 10);
-    const days = Math.max(0, Math.round((new Date(today + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000));
-    out.push([r.name || 'عميل نقدي', 'متأخر ' + dayWord(days), 'فاتورة ' + (r.num || '') + ' — ميعادها ' + arDate(d)]);
-  }
-  if (rows.length > 5) out.push(['و' + (rows.length - 5) + ' أوردر غيرهم', '', 'الأقدم الأول']);
+  const total = rows.reduce((a, r) => a + Number(r.n || 0), 0);
   return pack({
-    understood: 'الأوردرات المتأخرة',
-    title: 'أوردرات متأخرة',
-    value: String(rows.length), unit: 'أوردر',
-    caption: 'ميعاد استلامها عدى ولسه ما اتسلمتش',
-    rows: out, sql: showSql(sql, params),
+    understood: 'أوردرات ' + PERIOD_LABEL[ctx.period],
+    title: 'أوردرات ' + PERIOD_LABEL[ctx.period],
+    value: String(total), unit: 'أوردر',
+    caption: 'موزعة على الحالات كده',
+    rows: rows.map(r => [r.status || 'بدون حالة', r.n + ' أوردر']),
+    sql: showSql(sql, params),
     followups: ['كام أوردر جاهز للاستلام؟', 'كام أوردر تحت الشغل؟']
   });
 }
 
-function hReady(db, ctx) {
-  const marks = READY_STATUSES.map(() => '?').join(',');
-  const sql = `SELECT c.name AS name, i.net_total AS total, i.ready_at AS ready_at,
-       i.invoice_number AS num, i.status AS status
-  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
- WHERE i.status IN (${marks}) AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
- ORDER BY COALESCE(i.ready_at, i.invoice_date) ASC`;
-  const params = READY_STATUSES.slice();
-  const rows = q(db, sql, params);
-  const out = rows.slice(0, 5).map(r => [
-    r.name || 'عميل نقدي', money(r.total) + ' ج',
-    'فاتورة ' + (r.num || '') + (r.ready_at ? ' — جاهز من ' + arDate(r.ready_at) : '')
-  ]);
-  if (rows.length > 5) out.push(['و' + (rows.length - 5) + ' أوردر غيرهم', '', '']);
-  return pack({
-    understood: 'الأوردرات الجاهزة للاستلام',
-    title: 'جاهز للاستلام',
-    value: String(rows.length), unit: 'أوردر',
-    caption: 'مستنية العميل ييجي يستلم',
-    rows: out, sql: showSql(sql, params),
-    followups: ['فيه أوردرات متأخرة؟', 'كام مبيعات النهاردة؟']
-  });
-}
-
-function hTailor(db, ctx) {
-  let period = ctx.period;
-  if (period !== 'month' && period !== 'week' && period !== 'lastmonth') period = 'month';
-  const [lo, hi] = periodRange(period, ctx.today);
-  const sql = `SELECT e.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
-  FROM invoices i JOIN employees e ON e.id = i.tailor_id
- WHERE i.status = ? AND date(COALESCE(i.delivered_at, i.invoice_date)) BETWEEN ? AND ?
-   AND COALESCE(i.is_returned,0) = 0
- GROUP BY e.id ORDER BY n DESC, v DESC`;
-  const params = [DONE_STATUS, lo, hi];
-  let rows = q(db, sql, params);
-  let usedSql = sql, usedParams = params;
-  if (!rows.length) {
-    usedSql = `SELECT e.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
-  FROM invoices i JOIN employees e ON e.id = i.tailor_id
- WHERE i.status = ? AND COALESCE(i.is_returned,0) = 0
- GROUP BY e.id ORDER BY n DESC, v DESC`;
-    usedParams = [DONE_STATUS];
-    rows = q(db, usedSql, usedParams);
-  }
-  if (!rows.length) {
-    return pack({
-      understood: 'أحسن خياط', title: 'أحسن خياط',
-      value: 'مفيش', unit: '', caption: 'مفيش أوردرات متسلمة لسه',
-      rows: [], sql: showSql(usedSql, usedParams),
-      followups: ['كام أوردر تحت الشغل؟', 'كام أوردر جاهز للاستلام؟']
-    });
-  }
-  const best = rows[0];
-  const out = [
-    ['أوردرات خلصها', best.n + ' أوردر'],
-    ['قيمة الشغل', money(best.v) + ' ج'],
-    ['متوسط الأوردر', money(Number(best.v) / Number(best.n)) + ' ج']
-  ];
-  if (rows.length > 1) out.push(['بعده', rows[1].name + ' — ' + rows[1].n + ' أوردر']);
-  const caption = rows.length === 1 && period !== ctx.period
-    ? 'مفيش شغل متسلم في الفترة دي، فالأرقام على كل الشغل المسجل'
-    : rows[0].n + ' أوردر متسلم من ' + tailorWord(rows.length);
-  return pack({
-    kind: 'name',
-    understood: 'أحسن خياط في ' + PERIOD_LABEL[period],
-    title: 'أحسن خياط ' + PERIOD_LABEL[period],
-    value: best.name, unit: '',
-    caption, rows: out, sql: showSql(usedSql, usedParams),
-    followups: ['كام أوردر تحت الشغل؟', 'كام أوردر جاهز للاستلام؟']
-  });
-}
-
-function hExpenses(db, ctx) {
-  const [lo, hi] = ctx.range;
-  const sql = `SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS n
-  FROM expenses WHERE date BETWEEN ? AND ?`;
-  const params = [lo, hi];
-  const head = q1(db, sql, params) || { total: 0, n: 0 };
-  const catsSql = `SELECT type_name AS cat, SUM(amount) AS a
-  FROM expenses WHERE date BETWEEN ? AND ?
- GROUP BY type_name ORDER BY a DESC`;
-  const cats = q(db, catsSql, params);
-  const out = cats.slice(0, 4).map(c => [c.cat || 'مصروف', money(c.a) + ' ج']);
-  return pack({
-    understood: 'مصاريف ' + PERIOD_LABEL[ctx.period],
-    title: 'مصاريف ' + PERIOD_LABEL[ctx.period],
-    value: money(head.total), unit: 'ج',
-    caption: head.n ? head.n + ' حركة مصروف' : 'مفيش مصاريف في الفترة دي',
-    rows: out, sql: showSql(sql, params),
-    followups: ['صافي النهاردة كام؟', 'كام مبيعات النهاردة؟']
-  });
-}
-
-// صافي اليوم بنفس حساب تقرير اليوم اللي بيتبعت كل يوم:
-// (المدفوع من فواتير اليوم + الإيرادات) − (المصاريف + المرتجعات) − (السلف + المرتبات)
 function hNet(db, ctx) {
   const [lo, hi] = ctx.range;
   const sql = `SELECT
@@ -391,41 +365,294 @@ function hNet(db, ctx) {
   const inc = Number(r.paid || 0) + Number(r.revenue || 0);
   const exp = Number(r.expenses || 0) + Number(r.returns || 0);
   const adv = Number(r.advances || 0) + Number(r.salaries || 0);
-  const net = inc - exp - adv;
-  const out = [
-    ['الدخل (المدفوع + إيرادات)', money(inc) + ' ج'],
-    ['المصاريف والمرتجعات', money(exp) + ' ج'],
-    ['السلف والمرتبات', money(adv) + ' ج']
-  ];
   return pack({
     understood: 'صافي ' + PERIOD_LABEL[ctx.period],
     title: 'صافي ' + PERIOD_LABEL[ctx.period],
-    value: money(net), unit: 'ج',
+    value: money(inc - exp - adv), unit: 'ج',
     caption: 'الدخل ناقص المصاريف والسلف — نفس حساب تقرير اليوم',
-    rows: out, sql: showSql(sql, params),
-    followups: ['كام مصاريف النهاردة؟', 'مين عنده فلوس عندنا؟']
+    rows: [
+      ['الدخل (المدفوع + إيرادات)', money(inc) + ' ج'],
+      ['المصاريف والمرتجعات', money(exp) + ' ج'],
+      ['السلف والمرتبات', money(adv) + ' ج']
+    ],
+    sql: showSql(sql, params),
+    followups: ['كام مصاريف النهاردة؟', 'قائمة الدخل الشهر ده', 'رصيد الخزينة كام؟']
+  });
+}
+
+function hExpenses(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS n
+  FROM expenses WHERE date BETWEEN ? AND ?`;
+  const params = [lo, hi];
+  const head = q1(db, sql, params) || { total: 0, n: 0 };
+  const cats = q(db, `SELECT type_name AS cat, SUM(amount) AS a, COUNT(*) AS n
+  FROM expenses WHERE date BETWEEN ? AND ?
+ GROUP BY type_name ORDER BY a DESC LIMIT ?`, [lo, hi, ctx.limit]);
+  return pack({
+    understood: 'مصاريف ' + PERIOD_LABEL[ctx.period],
+    title: 'مصاريف ' + PERIOD_LABEL[ctx.period],
+    value: money(head.total), unit: 'ج',
+    caption: head.n ? head.n + ' حركة مصروف' : 'مفيش مصاريف في الفترة دي',
+    rows: cats.map(c => [c.cat || 'مصروف', money(c.a) + ' ج', c.n + ' حركة']),
+    sql: showSql(sql, params),
+    followups: ['أعلى أنواع المصروفات الشهر ده', 'صافي النهاردة كام؟', 'كام إيرادات الشهر ده؟']
+  });
+}
+
+function hExpensesTop(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT type_name AS cat, SUM(amount) AS a, COUNT(*) AS n
+  FROM expenses WHERE date BETWEEN ? AND ?
+ GROUP BY type_name ORDER BY a DESC LIMIT ?`;
+  const params = [lo, hi, ctx.limit];
+  const rows = q(db, sql, params);
+  const total = q1(db, 'SELECT COALESCE(SUM(amount),0) AS t FROM expenses WHERE date BETWEEN ? AND ?', [lo, hi]);
+  return pack({
+    kind: rows.length ? 'num' : 'name',
+    understood: 'أعلى أنواع المصروفات ' + PERIOD_LABEL[ctx.period],
+    title: 'أعلى أنواع المصروفات ' + PERIOD_LABEL[ctx.period],
+    value: rows.length ? money(rows[0].a) : 'مفيش', unit: rows.length ? 'ج' : '',
+    caption: rows.length ? (rows[0].cat || '') + ' — أعلى نوع، والإجمالي ' + money(total.t) + ' ج' : 'مفيش مصاريف في الفترة دي',
+    rows: rows.map(r => [r.cat || 'مصروف', money(r.a) + ' ج', r.n + ' حركة']),
+    sql: showSql(sql, params),
+    followups: ['كام مصاريف النهاردة؟', 'صافي النهاردة كام؟']
+  });
+}
+
+function hRevenues(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT COALESCE(SUM(amount),0) AS total, COUNT(*) AS n
+  FROM revenues WHERE date BETWEEN ? AND ?`;
+  const params = [lo, hi];
+  const head = q1(db, sql, params) || { total: 0, n: 0 };
+  const rows = q(db, `SELECT description, amount, date FROM revenues
+  WHERE date BETWEEN ? AND ? ORDER BY date DESC LIMIT ?`, [lo, hi, ctx.limit]);
+  return pack({
+    understood: 'إيرادات ' + PERIOD_LABEL[ctx.period],
+    title: 'إيرادات ' + PERIOD_LABEL[ctx.period],
+    value: money(head.total), unit: 'ج',
+    caption: head.n ? head.n + ' حركة إيراد' : 'مفيش إيرادات في الفترة دي',
+    rows: rows.map(r => [r.description || 'إيراد', money(r.amount) + ' ج', arDate(r.date)]),
+    sql: showSql(sql, params),
+    followups: ['صافي النهاردة كام؟', 'كام مصاريف النهاردة؟']
+  });
+}
+
+// قائمة الدخل: نفس حساب شاشة التقارير (مبيعات + إيرادات − تكلفة + مرتجعات +
+// مصاريف + مرتبات).
+function hIncome(db, ctx) {
+  // قائمة الدخل في البرنامج شهرية، فلو مفيش فترة في السؤال بنحسب الشهر
+  let period = ctx.period;
+  if (period === 'today' || period === 'yesterday') period = 'month';
+  const [lo, hi] = periodRange(period, ctx.today);
+  const sql = `SELECT
+  (SELECT COALESCE(SUM(net_total),0) FROM invoices
+    WHERE invoice_date BETWEEN ? AND ? AND COALESCE(is_returned,0) = 0) AS sales,
+  (SELECT COALESCE(SUM(amount),0) FROM revenues WHERE date BETWEEN ? AND ?) AS other_rev,
+  (SELECT COALESCE(SUM(ii.quantity * s.cost_price),0)
+     FROM invoice_items ii
+     JOIN invoices i ON ii.invoice_id = i.id
+     LEFT JOIN services s ON ii.service_id = s.id
+    WHERE i.invoice_date BETWEEN ? AND ?) AS cogs,
+  (SELECT COALESCE(SUM(total_returned),0) FROM returns WHERE return_date BETWEEN ? AND ?) AS returns,
+  (SELECT COALESCE(SUM(amount),0) FROM expenses WHERE date BETWEEN ? AND ?) AS expenses,
+  (SELECT COALESCE(SUM(net_salary),0) FROM salary_payments WHERE paid_date BETWEEN ? AND ?) AS salaries`;
+  const params = [lo, hi, lo, hi, lo, hi, lo, hi, lo, hi, lo, hi];
+  const r = q1(db, sql, params) || {};
+  const rev = Number(r.sales || 0) + Number(r.other_rev || 0);
+  const exp = Number(r.cogs || 0) + Number(r.returns || 0) + Number(r.expenses || 0) + Number(r.salaries || 0);
+  return pack({
+    understood: 'قائمة الدخل ' + PERIOD_LABEL[period],
+    title: 'الأرباح ' + PERIOD_LABEL[period],
+    value: money(rev - exp), unit: 'ج',
+    caption: 'الإيراد ناقص التكلفة والمصاريف — نفس حساب قائمة الدخل',
+    rows: [
+      ['المبيعات', money(r.sales) + ' ج'],
+      ['إيرادات أخرى', money(r.other_rev) + ' ج'],
+      ['تكلفة الأصناف', money(r.cogs) + ' ج'],
+      ['المرتجعات', money(r.returns) + ' ج'],
+      ['المصاريف', money(r.expenses) + ' ج'],
+      ['المرتبات المدفوعة', money(r.salaries) + ' ج']
+    ],
+    sql: showSql(sql, params),
+    followups: ['صافي النهاردة كام؟', 'كام مصاريف الشهر ده؟']
+  });
+}
+
+function hTreasury(db, ctx) {
+  const sql = `SELECT treasury_type, COALESCE(SUM(CASE WHEN type = 'إيراد' THEN amount ELSE -amount END),0) AS bal
+  FROM treasury GROUP BY treasury_type ORDER BY bal DESC`;
+  const rows = q(db, sql, []);
+  const wanted = /فودافون|فودا/.test(ctx.nq) ? 'فودافون كاش'
+    : /انستا|insta/.test(ctx.nq) ? 'إنستا باي'
+      : /بنك|البنك/.test(ctx.nq) ? 'البنك'
+        : /درج|خزنه|خزينه|كاش/.test(ctx.nq) ? 'الخزينة' : null;
+  const pick = wanted ? rows.find(r => r.treasury_type === wanted) : null;
+  const today = q1(db, `SELECT COALESCE(SUM(CASE WHEN type = 'إيراد' THEN amount ELSE -amount END),0) AS d
+  FROM treasury WHERE date = ?${wanted ? ' AND treasury_type = ?' : ''}`,
+  wanted ? [isoDay(ctx.today), wanted] : [isoDay(ctx.today)]);
+  const total = rows.reduce((a, r) => a + Number(r.bal || 0), 0);
+  const shown = pick ? Number(pick.bal || 0) : total;
+  return pack({
+    kind: 'num',
+    understood: 'رصيد ' + (wanted || 'الخزائن'),
+    title: 'رصيد ' + (wanted || 'الخزائن') + ' دلوقتي',
+    value: money(shown), unit: 'ج',
+    caption: 'حركة النهاردة ' + (Number(today && today.d) >= 0 ? '+' : '') + money(today && today.d) + ' ج',
+    rows: rows.map(r => [r.treasury_type || 'خزنة', money(r.bal) + ' ج']),
+    sql: showSql(sql, []),
+    followups: ['حركة الخزينة النهاردة', 'صافي النهاردة كام؟']
   });
 }
 
 function hAdvances(db, ctx) {
   let period = ctx.period;
-  if (period !== 'month' && period !== 'week' && period !== 'lastmonth') period = 'month';
+  if (period === 'today' || period === 'yesterday') period = 'month';
   const [lo, hi] = periodRange(period, ctx.today);
+  const byEmp = ctx.entity && ctx.entity.type === 'employee';
   const sql = `SELECT e.name AS name, SUM(a.amount) AS v, COUNT(*) AS n
   FROM advances a JOIN employees e ON e.id = a.employee_id
- WHERE a.date BETWEEN ? AND ?
+ WHERE a.date BETWEEN ? AND ?${byEmp ? ' AND a.employee_id = ?' : ''}
  GROUP BY e.id ORDER BY v DESC`;
-  const params = [lo, hi];
+  const params = byEmp ? [lo, hi, ctx.entity.row.id] : [lo, hi];
   const rows = q(db, sql, params);
   const total = rows.reduce((a, r) => a + Number(r.v || 0), 0);
-  const out = rows.map(r => [r.name, money(r.v) + ' ج', advWord(r.n)]);
   return pack({
     understood: 'سلف الموظفين ' + PERIOD_LABEL[period],
     title: 'سلف الموظفين ' + PERIOD_LABEL[period],
     value: money(total), unit: 'ج',
     caption: advWord(rows.reduce((a, r) => a + Number(r.n || 0), 0)) + ' في ' + PERIOD_LABEL[period],
+    rows: rows.map(r => [r.name, money(r.v) + ' ج', advWord(r.n)]),
+    sql: showSql(sql, params),
+    followups: ['الخصومات الشهر ده', 'حسابات الرواتب الشهر ده']
+  });
+}
+
+function hDeductions(db, ctx) {
+  const [lo, hi] = periodRange(ctx.period === 'today' ? 'month' : ctx.period, ctx.today);
+  const byEmp = ctx.entity && ctx.entity.type === 'employee';
+  const sql = `SELECT e.name AS name, SUM(d.amount) AS v, COUNT(*) AS n
+  FROM deductions d JOIN employees e ON e.id = d.employee_id
+ WHERE d.date BETWEEN ? AND ?${byEmp ? ' AND d.employee_id = ?' : ''}
+ GROUP BY e.id ORDER BY v DESC`;
+  const params = byEmp ? [lo, hi, ctx.entity.row.id] : [lo, hi];
+  const rows = q(db, sql, params);
+  const total = rows.reduce((a, r) => a + Number(r.v || 0), 0);
+  return pack({
+    understood: 'الخصومات',
+    title: 'خصومات الموظفين',
+    value: money(total), unit: 'ج',
+    caption: rows.length ? 'على ' + empWord(rows.length) + ' — ' + rangeLabel(lo, hi) : 'مفيش خصومات في الفترة دي',
+    rows: rows.map(r => [r.name, money(r.v) + ' ج', r.n + ' خصم']),
+    sql: showSql(sql, params),
+    followups: ['الحوافز الشهر ده', 'حسابات الرواتب الشهر ده']
+  });
+}
+
+function hIncentives(db, ctx) {
+  const [lo, hi] = periodRange(ctx.period === 'today' ? 'month' : ctx.period, ctx.today);
+  const byEmp = ctx.entity && ctx.entity.type === 'employee';
+  const sql = `SELECT e.name AS name, SUM(i.amount) AS v, COUNT(*) AS n
+  FROM incentives i JOIN employees e ON e.id = i.employee_id
+ WHERE i.date BETWEEN ? AND ?${byEmp ? ' AND i.employee_id = ?' : ''}
+ GROUP BY e.id ORDER BY v DESC`;
+  const params = byEmp ? [lo, hi, ctx.entity.row.id] : [lo, hi];
+  const rows = q(db, sql, params);
+  const total = rows.reduce((a, r) => a + Number(r.v || 0), 0);
+  return pack({
+    understood: 'الحوافز',
+    title: 'حوافز الموظفين',
+    value: money(total), unit: 'ج',
+    caption: rows.length ? 'لـ ' + empWord(rows.length) + ' — ' + rangeLabel(lo, hi) : 'مفيش حوافز في الفترة دي',
+    rows: rows.map(r => [r.name, money(r.v) + ' ج', r.n + ' حافز']),
+    sql: showSql(sql, params),
+    followups: ['الخصومات الشهر ده', 'حسابات الرواتب الشهر ده']
+  });
+}
+
+function hSalaries(db, ctx) {
+  const month = monthKey(ctx.today);
+  const sql = `SELECT COALESCE(SUM(net_salary),0) AS paid, COUNT(*) AS n
+  FROM salary_payments WHERE month = ?`;
+  const params = [month];
+  const head = q1(db, sql, params) || { paid: 0, n: 0 };
+  const paidList = q(db, `SELECT e.name AS name, s.net_salary AS v
+  FROM salary_payments s JOIN employees e ON e.id = s.employee_id
+ WHERE s.month = ? ORDER BY s.net_salary DESC LIMIT ?`, [month, ctx.limit]);
+  const due = q1(db, `SELECT COUNT(*) AS n, COALESCE(SUM(e.monthly_salary),0) AS v
+  FROM employees e
+ WHERE e.is_active = 1 AND COALESCE(e.monthly_salary,0) > 0
+   AND e.id NOT IN (SELECT employee_id FROM salary_payments WHERE month = ?)`, [month]);
+  return pack({
+    understood: 'مرتبات شهر ' + MONTHS_AR[ctx.today.getMonth()],
+    title: 'حسابات الرواتب — ' + MONTHS_AR[ctx.today.getMonth()],
+    value: money(head.paid), unit: 'ج',
+    caption: 'اتصرف لـ ' + empWord(head.n) + ' من إجمالي المستحق',
+    rows: paidList.map(r => [r.name, money(r.v) + ' ج', 'اتصرف'])
+      .concat(due && due.n ? [['لسه ما استلموش', money(due.v) + ' ج', empWord(due.n)]] : []),
+    sql: showSql(sql, params),
+    followups: ['السلف الشهر ده كام؟', 'الخصومات الشهر ده']
+  });
+}
+
+function hReceivables(db, ctx) {
+  const byCust = ctx.entity && ctx.entity.type === 'customer';
+  const sql = `SELECT c.name AS name, SUM(i.remaining) AS bal, COUNT(*) AS n
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE i.remaining > 0 AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0${byCust ? ' AND i.customer_id = ?' : ''}
+ GROUP BY c.id ORDER BY bal DESC`;
+  const params = byCust ? [ctx.entity.row.id] : [];
+  const all = q(db, sql, params);
+  const total = all.reduce((a, r) => a + Number(r.bal || 0), 0);
+  const out = all.slice(0, ctx.limit).map(r => [r.name || 'عميل نقدي', money(r.bal) + ' ج', invWord(r.n)]);
+  if (all.length > ctx.limit) {
+    const rest = all.slice(ctx.limit).reduce((a, r) => a + Number(r.bal || 0), 0);
+    out.push(['و' + (all.length - ctx.limit) + ' عميل غيرهم', money(rest) + ' ج']);
+  }
+  return pack({
+    understood: byCust ? 'فلوس ' + ctx.entity.row.name : 'فلوس العملاء اللي عندنا',
+    title: 'فلوس عند العملاء',
+    value: money(total), unit: 'ج',
+    caption: 'عند ' + custWord(all.length),
     rows: out, sql: showSql(sql, params),
-    followups: ['صافي النهاردة كام؟', 'كام مصاريف النهاردة؟']
+    followups: ['مين أحسن عميل الشهر ده؟', 'مين عنده أكتر فلوس؟']
+  });
+}
+
+function hTopCustomer(db, ctx) {
+  let period = ctx.period;
+  if (period === 'today' || period === 'yesterday') period = 'month';
+  const [lo, hi] = periodRange(period, ctx.today);
+  const sql = `SELECT c.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
+  FROM invoices i JOIN customers c ON c.id = i.customer_id
+ WHERE i.invoice_date BETWEEN ? AND ? AND COALESCE(i.is_returned,0) = 0
+ GROUP BY c.id ORDER BY v DESC LIMIT ?`;
+  const params = [lo, hi, ctx.limit];
+  const rows = q(db, sql, params);
+  if (!rows.length) {
+    return emptyAnswer({
+      understood: 'أحسن عميل ' + PERIOD_LABEL[period],
+      title: 'أحسن عميل ' + PERIOD_LABEL[period],
+      caption: 'مفيش فواتير في الفترة دي',
+      sql: showSql(sql, params),
+      followups: ['كام مبيعات النهاردة؟', 'كام عميل عندنا؟']
+    });
+  }
+  const best = rows[0];
+  const out = [
+    ['إجمالي اللي اتحسب', money(best.v) + ' ج'],
+    ['عدد الأوردرات', best.n + ' أوردر']
+  ];
+  rows.slice(1).forEach(r => out.push([r.name, money(r.v) + ' ج', r.n + ' أوردر']));
+  return pack({
+    kind: 'name',
+    understood: 'أحسن عميل ' + PERIOD_LABEL[period],
+    title: 'أحسن عميل ' + PERIOD_LABEL[period],
+    value: best.name, unit: '',
+    caption: 'أكتر عميل صرف عندنا — ' + rangeLabel(lo, hi),
+    rows: out, sql: showSql(sql, params),
+    followups: ['مين عنده فلوس عندنا؟', 'كام عميل عندنا؟']
   });
 }
 
@@ -441,117 +668,225 @@ function hCustomers(db, ctx) {
     WHERE invoice_date >= ? AND COALESCE(is_returned,0) = 0) AS busy`;
   const params = [monthStart, sinceIso];
   const r = q1(db, sql, params) || { total: 0, fresh: 0, busy: 0 };
-  const out = [
-    ['عملاء جداد الشهر ده', custWord(r.fresh)],
-    ['اتعاملوا معانا آخر 30 يوم', custWord(r.busy)]
-  ];
   return pack({
     understood: 'عدد العملاء',
     title: 'عملاء المحل',
     value: String(r.total), unit: 'عميل',
     caption: 'في داتابيز المحل (' + arDate(today) + ')',
+    rows: [
+      ['عملاء جداد الشهر ده', custWord(r.fresh)],
+      ['اتعاملوا معانا آخر 30 يوم', custWord(r.busy)]
+    ],
+    sql: showSql(sql, params),
+    followups: ['مين أحسن عميل الشهر ده؟', 'مين عنده فلوس عندنا؟']
+  });
+}
+
+// كشف حساب عميل بالاسم: فلوسه، أوردراته، وآخر أوردر
+function hCustomerLookup(db, ctx) {
+  const c = ctx.entity && ctx.entity.type === 'customer' ? ctx.entity.row : null;
+  if (!c) {
+    const rows = q(db, `SELECT c.name, c.phone, COALESCE(SUM(i.remaining),0) AS due, COUNT(i.id) AS n
+    FROM customers c LEFT JOIN invoices i ON i.customer_id = c.id AND COALESCE(i.is_returned,0) = 0
+   GROUP BY c.id ORDER BY due DESC LIMIT ?`, [ctx.limit]);
+    return pack({
+      kind: 'name',
+      understood: 'كشف حساب العملاء',
+      title: 'كشف حساب العملاء',
+      value: String(rows.length), unit: 'عميل',
+      caption: 'أكتر العملاء اللي عليهم فلوس',
+      rows: rows.map(r => [r.name, money(r.due) + ' ج', (r.phone || '') + ' — ' + r.n + ' فاتورة']),
+      sql: showSql(`SELECT c.name, COALESCE(SUM(i.remaining),0) AS due FROM customers c
+  LEFT JOIN invoices i ON i.customer_id = c.id GROUP BY c.id ORDER BY due DESC LIMIT ?`, [ctx.limit]),
+      followups: ['مين عنده فلوس عندنا؟', 'أحسن عميل الشهر ده']
+    });
+  }
+  const sql = `SELECT c.name AS name, c.phone AS phone,
+  (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id AND COALESCE(i.is_returned,0) = 0) AS orders,
+  (SELECT COALESCE(SUM(i.remaining),0) FROM invoices i WHERE i.customer_id = c.id
+     AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0) AS due,
+  (SELECT COALESCE(SUM(i.net_total),0) FROM invoices i WHERE i.customer_id = c.id
+     AND COALESCE(i.is_returned,0) = 0) AS spent,
+  (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_order,
+  COALESCE(c.points_balance,0) AS points
+  FROM customers c WHERE c.id = ?`;
+  const params = [c.id];
+  const r = q1(db, sql, params) || {};
+  return pack({
+    kind: 'name',
+    understood: 'كشف حساب ' + r.name,
+    title: 'كشف حساب ' + r.name,
+    value: money(r.due), unit: 'ج',
+    caption: (r.phone || 'من غير رقم') + ' — عليه ' + money(r.due) + ' ج',
+    rows: [
+      ['إجمالي اللي دفع', money(r.spent) + ' ج'],
+      ['عدد الأوردرات', (r.orders || 0) + ' أوردر'],
+      ['آخر أوردر', r.last_order ? arDate(r.last_order) : 'مفيش'],
+      ['نقاطه', money(r.points) + ' نقطة']
+    ],
+    sql: showSql(sql, params),
+    followups: ['مين عنده فلوس عندنا؟', 'أحسن عميل الشهر ده']
+  });
+}
+
+function hPayables(db, ctx) {
+  const sql = `SELECT COALESCE(s.name,'مورد') AS name, COALESCE(SUM(p.remaining),0) AS due, COUNT(*) AS n
+  FROM purchases p LEFT JOIN suppliers s ON s.id = p.supplier_id
+ WHERE p.remaining > 0 GROUP BY p.supplier_id ORDER BY due DESC`;
+  const rows = q(db, sql, []);
+  const total = rows.reduce((a, r) => a + Number(r.due || 0), 0);
+  return pack({
+    understood: 'فلوس الموردين',
+    title: 'فلوس عند الموردين',
+    value: money(total), unit: 'ج',
+    caption: rows.length ? 'على ' + rows.length + ' مورد' : 'مفيش فلوس مستحقة للموردين',
+    rows: rows.slice(0, ctx.limit).map(r => [r.name, money(r.due) + ' ج', r.n + ' فاتورة شراء']),
+    sql: showSql(sql, []),
+    followups: ['المشتريات الشهر ده', 'عدد الموردين']
+  });
+}
+
+function hPurchases(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT COUNT(*) AS n, COALESCE(SUM(total),0) AS total,
+       COALESCE(SUM(amount_paid),0) AS paid, COALESCE(SUM(remaining),0) AS rem
+  FROM purchases WHERE purchase_date BETWEEN ? AND ?`;
+  const params = [lo, hi];
+  const r = q1(db, sql, params) || { n: 0, total: 0, paid: 0, rem: 0 };
+  return pack({
+    understood: 'مشتريات ' + PERIOD_LABEL[ctx.period],
+    title: 'المشتريات ' + PERIOD_LABEL[ctx.period],
+    value: money(r.total), unit: 'ج',
+    caption: r.n ? r.n + ' فاتورة شراء — ' + rangeLabel(lo, hi) : 'مفيش مشتريات في الفترة دي',
+    rows: [
+      ['المدفوع', money(r.paid) + ' ج'],
+      ['المتبقي للموردين', money(r.rem) + ' ج']
+    ],
+    sql: showSql(sql, params),
+    followups: ['فلوس الموردين', 'كام مصاريف النهاردة؟']
+  });
+}
+
+function hSuppliers(db, ctx) {
+  const sql = `SELECT COUNT(*) AS n,
+  (SELECT COALESCE(SUM(remaining),0) FROM purchases WHERE remaining > 0) AS due
+  FROM suppliers`;
+  const r = q1(db, sql, []) || { n: 0, due: 0 };
+  const list = q(db, `SELECT name, COALESCE(current_balance,0) AS bal FROM suppliers ORDER BY name LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'عدد الموردين',
+    title: 'الموردين',
+    value: String(r.n), unit: 'مورد',
+    caption: 'إجمالي المستحق لهم ' + money(r.due) + ' ج',
+    rows: list.map(s => [s.name, money(s.bal) + ' ج']),
+    sql: showSql(sql, []),
+    followups: ['المشتريات الشهر ده', 'فلوس الموردين']
+  });
+}
+
+function hLoyalty(db, ctx) {
+  const sql = `SELECT COUNT(*) AS n, COALESCE(SUM(points_balance),0) AS pts
+  FROM customers WHERE COALESCE(points_balance,0) > 0`;
+  const r = q1(db, sql, []) || { n: 0, pts: 0 };
+  const top = q(db, `SELECT name, COALESCE(points_balance,0) AS p FROM customers
+  WHERE COALESCE(points_balance,0) > 0 ORDER BY p DESC LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'نقاط العملاء',
+    title: 'نقاط الولاء',
+    value: money(r.pts), unit: 'نقطة',
+    caption: 'عند ' + custWord(r.n) + ' — كل 1000 ج بتعمل خصم 10%',
+    rows: top.map(t => [t.name, money(t.p) + ' نقطة']),
+    sql: showSql(sql, []),
+    followups: ['أحسن عميل الشهر ده', 'كام عميل عندنا؟']
+  });
+}
+
+// ─── إجابات الأوردرات والفواتير ──────────────────────────────────────────────
+
+function hReady(db, ctx) {
+  const byTailor = ctx.entity && ctx.entity.type === 'employee';
+  const marks = READY_STATUSES.map(() => '?').join(',');
+  const sql = `SELECT c.name AS name, i.net_total AS total, i.ready_at AS ready_at,
+       i.invoice_number AS num, i.status AS status
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE i.status IN (${marks}) AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0${byTailor ? ' AND i.tailor_id = ?' : ''}
+ ORDER BY COALESCE(i.ready_at, i.invoice_date) ASC`;
+  const params = READY_STATUSES.concat(byTailor ? [ctx.entity.row.id] : []);
+  const rows = q(db, sql, params);
+  const out = rows.slice(0, ctx.limit).map(r => [
+    r.name || 'عميل نقدي', money(r.total) + ' ج',
+    'فاتورة ' + (r.num || '') + (r.ready_at ? ' — جاهز من ' + arDate(r.ready_at) : '')
+  ]);
+  if (rows.length > ctx.limit) out.push(['و' + (rows.length - ctx.limit) + ' أوردر غيرهم', '', '']);
+  return pack({
+    understood: 'الأوردرات الجاهزة للاستلام',
+    title: 'جاهز للاستلام',
+    value: String(rows.length), unit: 'أوردر',
+    caption: 'مستنية العميل ييجي يستلم',
     rows: out, sql: showSql(sql, params),
-    followups: ['مين أحسن عميل الشهر ده؟']
+    followups: ['مين هيستلم النهاردة؟', 'فيه أوردرات متأخرة؟']
+  });
+}
+
+function hLate(db, ctx) {
+  const today = isoDay(ctx.today);
+  // المتأخر هو شغل لسه في الورشة وميعاده عدى. الأوردر اللي خلص ومستني العميل
+  // مش متأخر علينا — ده بيتحسب في «جاهز للاستلام».
+  const marks = READY_STATUSES.map(() => '?').join(',');
+  const byTailor = ctx.entity && ctx.entity.type === 'employee';
+  const sql = `SELECT c.name AS name, i.pickup_at AS pickup_at, i.invoice_number AS num
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE i.pickup_at IS NOT NULL AND TRIM(i.pickup_at) <> ''
+   AND date(i.pickup_at) < date(?)
+   AND i.status <> ? AND i.status NOT IN (${marks})
+   AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0${byTailor ? ' AND i.tailor_id = ?' : ''}
+ ORDER BY i.pickup_at ASC`;
+  const params = [today, DONE_STATUS].concat(READY_STATUSES, byTailor ? [ctx.entity.row.id] : []);
+  const rows = q(db, sql, params);
+  const out = [];
+  for (const r of rows.slice(0, ctx.limit)) {
+    const d = String(r.pickup_at).slice(0, 10);
+    const days = Math.max(0, Math.round((new Date(today + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000));
+    out.push([r.name || 'عميل نقدي', 'متأخر ' + dayWord(days), 'فاتورة ' + (r.num || '') + ' — ميعادها ' + arDate(d)]);
+  }
+  if (rows.length > ctx.limit) out.push(['و' + (rows.length - ctx.limit) + ' أوردر غيرهم', '', 'الأقدم الأول']);
+  return pack({
+    understood: 'الأوردرات المتأخرة',
+    title: 'أوردرات متأخرة',
+    value: String(rows.length), unit: 'أوردر',
+    caption: 'ميعاد استلامها عدى ولسه ما اتسلمتش',
+    rows: out, sql: showSql(sql, params),
+    followups: ['كام أوردر جاهز للاستلام؟', 'كام أوردر تحت الشغل؟']
   });
 }
 
 function hProgress(db, ctx) {
-  const sql = `SELECT c.name AS name, i.invoice_date AS d, i.invoice_number AS num
+  const byTailor = ctx.entity && ctx.entity.type === 'employee';
+  const marks = WORK_STATUSES.map(() => '?').join(',');
+  const sql = `SELECT c.name AS name, i.invoice_date AS d, i.invoice_number AS num, i.tailor_id AS tid
   FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
- WHERE i.status = 'تحت الشغل' AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
+ WHERE i.status IN (${marks}) AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0${byTailor ? ' AND i.tailor_id = ?' : ''}
  ORDER BY i.invoice_date ASC`;
-  const rows = q(db, sql, []);
+  const params = WORK_STATUSES.concat(byTailor ? [ctx.entity.row.id] : []);
+  const rows = q(db, sql, params);
   const out = [];
-  for (const r of rows.slice(0, 5)) {
+  const todayIso = isoDay(ctx.today);
+  for (const r of rows.slice(0, ctx.limit)) {
     const d = String(r.d || '').slice(0, 10);
-    const days = d ? Math.max(0, Math.round((new Date(isoDay(ctx.today) + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000)) : 0;
+    const days = d ? Math.max(0, Math.round((new Date(todayIso + 'T00:00:00') - new Date(d + 'T00:00:00')) / 86400000)) : 0;
     out.push([r.name || 'عميل نقدي', 'من ' + dayWord(days), 'فاتورة ' + (r.num || '')]);
   }
-  if (rows.length > 5) out.push(['و' + (rows.length - 5) + ' أوردر غيرهم', '', '']);
+  if (rows.length > ctx.limit) out.push(['و' + (rows.length - ctx.limit) + ' أوردر غيرهم', '', '']);
   return pack({
     understood: 'أوردرات تحت الشغل',
     title: 'شغالين دلوقتي على',
     value: String(rows.length), unit: 'أوردر',
     caption: 'داخلين الورشة ولسه ما خلصوش',
-    rows: out, sql: showSql(sql, []),
-    followups: ['كام أوردر جاهز للاستلام؟', 'فيه أوردرات متأخرة؟']
-  });
-}
-
-function hOrders(db, ctx) {
-  const [lo, hi] = ctx.range;
-  const sql = `SELECT status, COUNT(*) AS n
-  FROM invoices WHERE invoice_date BETWEEN ? AND ?
- GROUP BY status ORDER BY n DESC, status ASC`;
-  const params = [lo, hi];
-  const rows = q(db, sql, params);
-  const total = rows.reduce((a, r) => a + Number(r.n || 0), 0);
-  const out = rows.map(r => [r.status || 'بدون حالة', r.n + ' أوردر']);
-  return pack({
-    understood: 'أوردرات ' + PERIOD_LABEL[ctx.period],
-    title: 'أوردرات ' + PERIOD_LABEL[ctx.period],
-    value: String(total), unit: 'أوردر',
-    caption: 'موزعة على الحالات كده',
     rows: out, sql: showSql(sql, params),
-    followups: ['كام مبيعات النهاردة؟', 'كام أوردر جاهز للاستلام؟']
+    followups: ['كام أوردر جاهز للاستلام؟', 'شغل كل خياط']
   });
 }
 
-function hDelivered(db, ctx) {
-  const [lo, hi] = ctx.range;
-  const sql = `SELECT COUNT(*) AS n, COALESCE(SUM(net_total),0) AS v
-  FROM invoices
- WHERE status = ? AND date(COALESCE(delivered_at, invoice_date)) BETWEEN ? AND ?
-   AND COALESCE(is_returned,0) = 0`;
-  const params = [DONE_STATUS, lo, hi];
-  const r = q1(db, sql, params) || { n: 0, v: 0 };
-  return pack({
-    understood: 'أوردرات اتسلمت ' + PERIOD_LABEL[ctx.period],
-    title: 'اتسلم ' + PERIOD_LABEL[ctx.period],
-    value: String(r.n), unit: 'أوردر',
-    caption: 'بقيمة ' + money(r.v) + ' ج',
-    rows: [], sql: showSql(sql, params),
-    followups: ['كام أوردر جاهز للاستلام؟']
-  });
-}
-
-function hTopCustomer(db, ctx) {
-  let period = ctx.period;
-  if (period !== 'month' && period !== 'week' && period !== 'lastmonth') period = 'month';
-  const [lo, hi] = periodRange(period, ctx.today);
-  const sql = `SELECT c.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
-  FROM invoices i JOIN customers c ON c.id = i.customer_id
- WHERE i.invoice_date BETWEEN ? AND ? AND COALESCE(i.is_returned,0) = 0
- GROUP BY c.id ORDER BY v DESC`;
-  const params = [lo, hi];
-  const rows = q(db, sql, params);
-  if (!rows.length) {
-    return pack({
-      understood: 'أحسن عميل ' + PERIOD_LABEL[period],
-      title: 'أحسن عميل ' + PERIOD_LABEL[period],
-      value: 'مفيش', unit: '', caption: 'مفيش فواتير في الفترة دي',
-      rows: [], sql: showSql(sql, params),
-      followups: ['كام مبيعات النهاردة؟']
-    });
-  }
-  const best = rows[0];
-  const out = [
-    ['إجمالي اللي اتحسب', money(best.v) + ' ج'],
-    ['عدد الأوردرات', best.n + ' أوردر']
-  ];
-  if (rows.length > 1) out.push(['بعده', rows[1].name + ' — ' + money(rows[1].v) + ' ج']);
-  return pack({
-    kind: 'name',
-    understood: 'أحسن عميل ' + PERIOD_LABEL[period],
-    title: 'أحسن عميل ' + PERIOD_LABEL[period],
-    value: best.name, unit: '',
-    caption: 'أكتر عميل صرف عندنا',
-    rows: out, sql: showSql(sql, params),
-    followups: ['مين عنده فلوس عندنا؟', 'كام مبيعات النهاردة؟']
-  });
-}
-
-// فواتير الصنايعي اللي لسه مستنية تسعير من صاحب المحل
 function hHeld(db, ctx) {
   const sql = `SELECT c.name AS name, i.invoice_number AS num, i.invoice_date AS d,
        (SELECT GROUP_CONCAT(ii.service_name, ' ، ') FROM invoice_items ii
@@ -561,69 +896,926 @@ function hHeld(db, ctx) {
    AND COALESCE(i.is_returned,0) = 0
  ORDER BY i.invoice_date ASC`;
   const rows = q(db, sql, []);
-  const out = rows.slice(0, 5).map(r => [
+  const out = rows.slice(0, ctx.limit).map(r => [
     r.name || 'عميل نقدي', 'فاتورة ' + (r.num || ''),
     (r.items || 'من غير سعر') + (r.d ? ' — ' + arDate(r.d) : '')
   ]);
-  if (rows.length > 5) out.push(['و' + (rows.length - 5) + ' فاتورة غيرهم', '', '']);
+  if (rows.length > ctx.limit) out.push(['و' + (rows.length - ctx.limit) + ' فاتورة غيرهم', '', '']);
   return pack({
     understood: 'الفواتير المعلقة اللي مستنية تسعير',
     title: 'معلقة مستنية تسعير',
     value: String(rows.length), unit: 'فاتورة',
     caption: 'كتبها الصنايعي من الموبايل ومستنية صاحب المحل يحط السعر',
     rows: out, sql: showSql(sql, []),
-    followups: ['كام أوردر جاهز للاستلام؟', 'كام أوردر تحت الشغل؟']
+    followups: ['كام أوردر تحت الشغل؟', 'كام أوردر جاهز للاستلام؟']
   });
 }
 
-const HANDLERS = {
-  sales: hSales, receivables: hReceivables, late: hLate, ready: hReady,
-  tailor: hTailor, expenses: hExpenses, net: hNet, advances: hAdvances,
-  customers: hCustomers, progress: hProgress, orders: hOrders,
-  delivered: hDelivered, top_customer: hTopCustomer, held: hHeld
-};
+function hDelivered(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const byTailor = ctx.entity && ctx.entity.type === 'employee';
+  const sql = `SELECT COUNT(*) AS n, COALESCE(SUM(net_total),0) AS v
+  FROM invoices
+ WHERE status = ? AND date(COALESCE(delivered_at, invoice_date)) BETWEEN ? AND ?
+   AND COALESCE(is_returned,0) = 0${byTailor ? ' AND tailor_id = ?' : ''}`;
+  const params = byTailor ? [DONE_STATUS, lo, hi, ctx.entity.row.id] : [DONE_STATUS, lo, hi];
+  const r = q1(db, sql, params) || { n: 0, v: 0 };
+  return pack({
+    understood: 'أوردرات اتسلمت ' + PERIOD_LABEL[ctx.period],
+    title: 'اتسلم ' + PERIOD_LABEL[ctx.period],
+    value: String(r.n), unit: 'أوردر',
+    caption: 'بقيمة ' + money(r.v) + ' ج',
+    rows: [], sql: showSql(sql, params),
+    followups: ['كام أوردر جاهز للاستلام؟', 'مبيعات ' + PERIOD_LABEL[ctx.period]]
+  });
+}
 
-function hHelp() {
+// مين هيستلم النهاردة: الأوردرات اللي ميعاد استلامها النهاردة ولسه ما اتسلمتش
+function hPickupsToday(db, ctx) {
+  const today = isoDay(ctx.today);
+  const sql = `SELECT c.name AS name, i.pickup_at AS pickup_at, i.invoice_number AS num, i.status AS status
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE i.pickup_at IS NOT NULL AND date(i.pickup_at) = date(?)
+   AND i.status <> ? AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
+ ORDER BY i.pickup_at ASC`;
+  const params = [today, DONE_STATUS];
+  const rows = q(db, sql, params);
+  const out = rows.slice(0, ctx.limit).map(r => {
+    const t = String(r.pickup_at).slice(11, 16);
+    return [r.name || 'عميل نقدي', (r.status || ''), 'فاتورة ' + (r.num || '') + (t ? ' — الساعة ' + t : '')];
+  });
+  return pack({
+    understood: 'الاستلام النهاردة',
+    title: 'هيستلموا النهاردة',
+    value: String(rows.length), unit: 'أوردر',
+    caption: rows.length ? 'ميعاد استلامهم النهاردة' : 'مفيش مواعيد استلام النهاردة',
+    rows: out, sql: showSql(sql, params),
+    followups: ['كام أوردر جاهز للاستلام؟', 'فيه أوردرات متأخرة؟']
+  });
+}
+
+function hExpress(db, ctx) {
+  const sql = `SELECT c.name AS name, i.invoice_number AS num, i.express_percent AS pct, i.status AS status
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE COALESCE(i.express_percent,0) > 0 AND i.status <> ? AND COALESCE(i.is_returned,0) = 0
+ ORDER BY i.id DESC`;
+  const rows = q(db, sql, [DONE_STATUS]);
+  const out = rows.slice(0, ctx.limit).map(r => [
+    r.name || 'عميل نقدي', '+' + money(r.pct) + '%', 'فاتورة ' + (r.num || '') + ' — ' + (r.status || '')
+  ]);
+  return pack({
+    understood: 'الأوردرات المستعجلة',
+    title: 'أوردرات مستعجلة (إكسبرس)',
+    value: String(rows.length), unit: 'أوردر',
+    caption: 'لسه ما اتسلموش وعليهم زيادة إكسبرس',
+    rows: out, sql: showSql(sql, []),
+    followups: ['كام أوردر تحت الشغل؟', 'فيه أوردرات متأخرة؟']
+  });
+}
+
+function hReturns(db, ctx) {
+  const [lo, hi] = ctx.range;
+  const sql = `SELECT COUNT(*) AS n, COALESCE(SUM(total_returned),0) AS v
+  FROM returns WHERE return_date BETWEEN ? AND ?`;
+  const params = [lo, hi];
+  const head = q1(db, sql, params) || { n: 0, v: 0 };
+  const rows = q(db, `SELECT r.return_date AS d, r.total_returned AS v, i.invoice_number AS num,
+       c.name AS name
+  FROM returns r LEFT JOIN invoices i ON i.id = r.original_invoice_id
+  LEFT JOIN customers c ON c.id = i.customer_id
+ WHERE r.return_date BETWEEN ? AND ? ORDER BY r.return_date DESC LIMIT ?`, [lo, hi, ctx.limit]);
+  return pack({
+    understood: 'المرتجعات ' + PERIOD_LABEL[ctx.period],
+    title: 'مرتجعات ' + PERIOD_LABEL[ctx.period],
+    value: money(head.v), unit: 'ج',
+    caption: head.n ? invWord(head.n) + ' مرتجعة' : 'مفيش مرتجعات في الفترة دي',
+    rows: rows.map(r => [r.name || 'عميل نقدي', money(r.v) + ' ج', 'فاتورة ' + (r.num || '') + ' — ' + arDate(r.d)]),
+    sql: showSql(sql, params),
+    followups: ['كام مبيعات ' + PERIOD_LABEL[ctx.period] + '؟', 'صافي ' + PERIOD_LABEL[ctx.period] + ' كام؟']
+  });
+}
+
+// فاتورة واحدة بالرقم: بياناتها وعناصرها
+function hInvoiceLookup(db, ctx) {
+  const num = ctx.invoiceNumber;
+  const sql = `SELECT i.invoice_number AS num, i.invoice_date AS d, i.status AS status,
+       i.net_total AS total, i.amount_paid AS paid, i.remaining AS rem, i.payment_method AS pay,
+       c.name AS customer, c.phone AS phone, e.name AS tailor, i.pickup_at AS pickup
+  FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+  LEFT JOIN employees e ON e.id = i.tailor_id
+ WHERE UPPER(i.invoice_number) = UPPER(?)`;
+  const params = [num];
+  const inv = q1(db, sql, params);
+  if (!inv) {
+    return emptyAnswer({
+      understood: 'فاتورة رقم ' + num,
+      title: 'مفيش فاتورة بالرقم ده',
+      caption: 'اتأكد من رقم الفاتورة، أو اسأل عن الفواتير اللي عليها باقي',
+      sql: showSql(sql, params),
+      followups: ['مين عنده فلوس عندنا؟', 'كام أوردر النهاردة؟']
+    });
+  }
+  const items = q(db, `SELECT service_name, quantity, total FROM invoice_items WHERE invoice_id =
+  (SELECT id FROM invoices WHERE UPPER(invoice_number) = UPPER(?))`, [num]);
+  return pack({
+    kind: 'name',
+    understood: 'فاتورة رقم ' + (inv.num || num),
+    title: 'فاتورة ' + (inv.num || num) + ' — ' + (inv.customer || 'عميل نقدي'),
+    value: money(inv.total), unit: 'ج',
+    caption: (inv.status || '') + ' — ' + arDate(inv.d) + (inv.tailor ? ' — الخياط ' + inv.tailor : ''),
+    rows: items.map(it => [it.service_name || 'صنف', money(it.total) + ' ج', 'عدد ' + it.quantity])
+      .concat([
+        ['المدفوع', money(inv.paid) + ' ج'],
+        ['الباقي', money(inv.rem) + ' ج'],
+        ['طريقة الدفع', inv.pay || ''],
+        ['موعد الاستلام', inv.pickup ? arDate(inv.pickup) : 'مش محدد']
+      ]),
+    sql: showSql(sql, params),
+    followups: ['مين عنده فلوس عندنا؟', 'كام أوردر جاهز للاستلام؟']
+  });
+}
+
+// ─── إجابات الناس والورشة ────────────────────────────────────────────────────
+
+function hTailor(db, ctx) {
+  let period = ctx.period;
+  if (period === 'today' || period === 'yesterday') period = 'month';
+  const [lo, hi] = periodRange(period, ctx.today);
+  const byTailor = ctx.entity && ctx.entity.type === 'employee';
+  const sql = `SELECT e.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
+  FROM invoices i JOIN employees e ON e.id = i.tailor_id
+ WHERE i.status = ? AND date(COALESCE(i.delivered_at, i.invoice_date)) BETWEEN ? AND ?
+   AND COALESCE(i.is_returned,0) = 0${byTailor ? ' AND e.id = ?' : ''}
+ GROUP BY e.id ORDER BY n DESC, v DESC`;
+  const params = byTailor ? [DONE_STATUS, lo, hi, ctx.entity.row.id] : [DONE_STATUS, lo, hi];
+  let rows = q(db, sql, params);
+  let usedSql = sql, usedParams = params;
+  if (!rows.length) {
+    usedSql = `SELECT e.name AS name, COUNT(*) AS n, COALESCE(SUM(i.net_total),0) AS v
+  FROM invoices i JOIN employees e ON e.id = i.tailor_id
+ WHERE i.status = ? AND COALESCE(i.is_returned,0) = 0${byTailor ? ' AND e.id = ?' : ''}
+ GROUP BY e.id ORDER BY n DESC, v DESC`;
+    usedParams = byTailor ? [DONE_STATUS, ctx.entity.row.id] : [DONE_STATUS];
+    rows = q(db, usedSql, usedParams);
+  }
+  if (!rows.length) {
+    if (byTailor) {
+      const openSql = `SELECT COUNT(*) AS n, COALESCE(SUM(net_total),0) AS v FROM invoices
+  WHERE tailor_id = ? AND status <> ? AND COALESCE(is_returned,0) = 0 AND COALESCE(is_held,0) = 0`;
+      const open = q1(db, openSql, [ctx.entity.row.id, DONE_STATUS]) || { n: 0, v: 0 };
+      return emptyAnswer({
+        understood: 'شغل ' + ctx.entity.row.name,
+        title: 'شغل ' + ctx.entity.row.name,
+        caption: open.n
+          ? 'مفيش أوردرات متسلمة في الفترة دي — معاه ' + open.n + ' أوردر شغال بقيمة ' + money(open.v) + ' ج'
+          : 'مفيش أوردرات متسلمة ولا شغال لسه',
+        sql: showSql(openSql, [ctx.entity.row.id, DONE_STATUS]),
+        followups: ['شغل كل خياط', 'كام أوردر تحت الشغل؟']
+      });
+    }
+    return emptyAnswer({
+      understood: 'أحسن خياط', title: 'أحسن خياط',
+      caption: 'مفيش أوردرات متسلمة لسه',
+      sql: showSql(usedSql, usedParams),
+      followups: ['شغل كل خياط', 'كام أوردر تحت الشغل؟']
+    });
+  }
+  const best = rows[0];
+  const out = [
+    ['أوردرات خلصها', best.n + ' أوردر'],
+    ['قيمة الشغل', money(best.v) + ' ج'],
+    ['متوسط الأوردر', money(Number(best.v) / Number(best.n)) + ' ج']
+  ];
+  rows.slice(1, ctx.limit).forEach(r => out.push([r.name, r.n + ' أوردر', money(r.v) + ' ج']));
+  const caption = (rows.length === 1 && period !== ctx.period)
+    ? 'مفيش شغل متسلم في الفترة دي، فالأرقام على كل الشغل المسجل'
+    : best.n + ' أوردر متسلم من ' + tailorWord(rows.length);
+  return pack({
+    kind: 'name',
+    understood: 'أحسن خياط في ' + PERIOD_LABEL[period],
+    title: 'أحسن خياط ' + PERIOD_LABEL[period],
+    value: best.name, unit: '',
+    caption, rows: out, sql: showSql(usedSql, usedParams),
+    followups: ['شغل كل خياط', 'كام أوردر جاهز للاستلام؟']
+  });
+}
+
+// شغل كل خياط دلوقتي: اللي في إيده ولسه ما اتسلمش
+function hTailorLoad(db, ctx) {
+  const sql = `SELECT e.name AS name,
+       SUM(CASE WHEN i.status <> ? THEN 1 ELSE 0 END) AS open_n,
+       COALESCE(SUM(CASE WHEN i.status <> ? THEN i.net_total ELSE 0 END),0) AS open_v,
+       SUM(CASE WHEN i.status = ? THEN 1 ELSE 0 END) AS done_n
+  FROM invoices i JOIN employees e ON e.id = i.tailor_id
+ WHERE COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0
+ GROUP BY e.id ORDER BY open_n DESC`;
+  const params = [DONE_STATUS, DONE_STATUS, DONE_STATUS];
+  const rows = q(db, sql, params);
+  const open = rows.reduce((a, r) => a + Number(r.open_n || 0), 0);
+  return pack({
+    understood: 'شغل كل خياط',
+    title: 'شغل الخياطين دلوقتي',
+    value: String(open), unit: 'أوردر مفتوح',
+    caption: 'عند ' + tailorWord(rows.length) + ' — اللي في الإيد واللي خلص',
+    rows: rows.map(r => [r.name, r.open_n + ' مفتوح', 'خلص ' + r.done_n + ' — بقيمة ' + money(r.open_v) + ' ج']),
+    sql: showSql(sql, params),
+    followups: ['أحسن خياط الشهر ده', 'كام أوردر تحت الشغل؟']
+  });
+}
+
+function hEmployees(db, ctx) {
+  const sql = `SELECT COUNT(*) AS total,
+  SUM(CASE WHEN is_active = 1 THEN 1 ELSE 0 END) AS active,
+  SUM(CASE WHEN employee_type IN ('ترزي','خياط') OR job_title LIKE '%خياط%' OR job_title LIKE '%ترزي%' OR job_title LIKE '%صنايعي%' THEN 1 ELSE 0 END) AS tailors,
+  COALESCE(SUM(CASE WHEN is_active = 1 THEN monthly_salary ELSE 0 END),0) AS payroll
+  FROM employees`;
+  const r = q1(db, sql, []) || {};
+  const list = q(db, `SELECT name, job_title, monthly_salary, is_active FROM employees
+  ORDER BY is_active DESC, name LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'عدد الموظفين',
+    title: 'الموظفين',
+    value: String(r.active || 0), unit: 'موظف شغال',
+    caption: 'من إجمالي ' + (r.total || 0) + ' — فيهم ' + tailorWord(r.tailors || 0),
+    rows: list.map(e => [e.name, e.job_title || '', (e.is_active ? money(e.monthly_salary) + ' ج' : 'موقوف')]),
+    sql: showSql(sql, []),
+    followups: ['حسابات الرواتب الشهر ده', 'شغل كل خياط']
+  });
+}
+
+function hAttendance(db, ctx) {
+  const today = isoDay(ctx.today);
+  const sql = `SELECT
+  (SELECT COUNT(*) FROM attendance WHERE date = ?) AS present,
+  (SELECT COUNT(*) FROM attendance WHERE date = ? AND COALESCE(late_minutes,0) > 0) AS late,
+  (SELECT COUNT(*) FROM attendance WHERE date = ? AND check_out IS NOT NULL) AS left_early,
+  (SELECT COUNT(*) FROM employees WHERE is_active = 1) AS active`;
+  const params = [today, today, today];
+  const r = q1(db, sql, params) || {};
+  const absent = q(db, `SELECT e.name FROM employees e
+ WHERE e.is_active = 1
+   AND e.id NOT IN (SELECT employee_id FROM attendance WHERE date = ?)
+   AND e.id NOT IN (SELECT employee_id FROM leaves WHERE leave_date = ?)
+ ORDER BY e.name LIMIT ?`, [today, today, ctx.limit]);
+  return pack({
+    understood: 'الحضور النهاردة',
+    title: 'الحضور النهاردة',
+    value: String(r.present || 0), unit: 'حاضر',
+    caption: 'من ' + empWord(r.active || 0) + ' شغالين — منهم ' + (r.late || 0) + ' متأخر',
+    rows: absent.map(a => [a.name, 'غايب', 'مفيش تسجيل حضور']),
+    sql: showSql(sql, params),
+    followups: ['الإجازات الشهر ده', 'حسابات الرواتب الشهر ده']
+  });
+}
+
+function hLeaves(db, ctx) {
+  const [lo, hi] = periodRange(ctx.period === 'today' ? 'month' : ctx.period, ctx.today);
+  const sql = `SELECT COUNT(*) AS n FROM leaves WHERE leave_date BETWEEN ? AND ?`;
+  const params = [lo, hi];
+  const head = q1(db, sql, params) || { n: 0 };
+  const rows = q(db, `SELECT e.name, l.leave_date, l.reason FROM leaves l
+  LEFT JOIN employees e ON e.id = l.employee_id
+ WHERE l.leave_date BETWEEN ? AND ? ORDER BY l.leave_date DESC LIMIT ?`, [lo, hi, ctx.limit]);
+  return pack({
+    understood: 'الإجازات ' + PERIOD_LABEL[ctx.period],
+    title: 'إجازات ' + PERIOD_LABEL[ctx.period],
+    value: String(head.n), unit: 'إجازة',
+    caption: rangeLabel(lo, hi),
+    rows: rows.map(r => [r.name || 'موظف', arDate(r.leave_date), r.reason || '']),
+    sql: showSql(sql, params),
+    followups: ['الحضور النهاردة', 'عدد الموظفين']
+  });
+}
+
+function hCustody(db, ctx) {
+  const sql = `SELECT e.name AS name, c.item_name AS item, c.quantity AS qty, c.date_given AS d
+  FROM custody c LEFT JOIN employees e ON e.id = c.employee_id
+ WHERE c.date_returned IS NULL ORDER BY c.date_given ASC`;
+  const rows = q(db, sql, []);
+  return pack({
+    understood: 'العهد اللي في إيد الموظفين',
+    title: 'عهد مش مرتجعة',
+    value: String(rows.length), unit: 'عهدة',
+    caption: 'لسه مع الموظفين وما رجعتش',
+    rows: rows.slice(0, ctx.limit).map(r => [r.name || 'موظف', (r.item || '') + ' ×' + r.qty, arDate(r.d)]),
+    sql: showSql(sql, []),
+    followups: ['عدد الموظفين', 'الحضور النهاردة']
+  });
+}
+
+function hServices(db, ctx) {
+  const sql = `SELECT
+  (SELECT COUNT(*) FROM services) AS services,
+  (SELECT COUNT(*) FROM service_categories) AS cats,
+  (SELECT COALESCE(AVG(sell_price),0) FROM services WHERE sell_price > 0) AS avg_price`;
+  const r = q1(db, sql, []) || {};
+  const cats = q(db, `SELECT c.name AS cat, COUNT(s.id) AS n, COALESCE(AVG(s.sell_price),0) AS avg
+  FROM service_categories c LEFT JOIN services s ON s.category_id = c.id
+ GROUP BY c.id ORDER BY n DESC LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'عدد الخدمات والأصناف',
+    title: 'الخدمات والأصناف',
+    value: String(r.services || 0), unit: 'صنف',
+    caption: 'في ' + (r.cats || 0) + ' قسم — متوسط السعر ' + money(r.avg_price) + ' ج',
+    rows: cats.map(c => [c.cat, c.n + ' صنف', 'متوسط ' + money(c.avg) + ' ج']),
+    sql: showSql(sql, []),
+    followups: ['سعر تعديل بدلة', 'كام مبيعات النهاردة؟']
+  });
+}
+
+function hServicePrice(db, ctx) {
+  const s = ctx.entity && ctx.entity.type === 'service' ? ctx.entity.row : null;
+  if (s) {
+    const sql = `SELECT s.name AS name, s.sell_price AS sell, s.cost_price AS cost, c.name AS cat
+  FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
+ WHERE s.id = ?`;
+    const params = [s.id];
+    const r = q1(db, sql, params) || {};
+    return pack({
+      kind: 'name',
+      understood: 'سعر ' + r.name,
+      title: 'سعر ' + r.name,
+      value: money(r.sell), unit: 'ج',
+      caption: (r.cat || '') + ' — التكلفة ' + money(r.cost) + ' ج',
+      rows: [], sql: showSql(sql, params),
+      followups: ['عدد الخدمات والأصناف', 'كام مبيعات النهاردة؟']
+    });
+  }
+  const sql = `SELECT s.name AS name, s.sell_price AS sell, c.name AS cat
+  FROM services s LEFT JOIN service_categories c ON c.id = s.category_id
+ ORDER BY s.sell_price DESC LIMIT ?`;
+  const rows = q(db, sql, [ctx.limit]);
+  return pack({
+    kind: 'name',
+    understood: 'أغلى الأصناف',
+    title: 'أغلى الأصناف',
+    value: rows.length ? money(rows[0].sell) : 'مفيش', unit: rows.length ? 'ج' : '',
+    caption: rows.length ? rows[0].name : 'مفيش أصناف مسجلة',
+    rows: rows.map(r => [r.name, money(r.sell) + ' ج', r.cat || '']),
+    sql: showSql(sql, [ctx.limit]),
+    followups: ['عدد الخدمات والأصناف']
+  });
+}
+
+function hAudit(db, ctx) {
+  const today = isoDay(ctx.today);
+  const sql = `SELECT COUNT(*) AS n FROM audit_log WHERE date(created_at) = date(?)`;
+  const params = [today];
+  const head = q1(db, sql, params) || { n: 0 };
+  const rows = q(db, `SELECT action, table_name, actor_name, created_at FROM audit_log
+  ORDER BY id DESC LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'سجل العمليات',
+    title: 'آخر العمليات',
+    value: String(head.n), unit: 'عملية النهاردة',
+    caption: 'آخر ' + rows.length + ' حركة في سجل العمليات',
+    rows: rows.map(r => [r.action || '', (r.actor_name || '') + (r.table_name ? ' — ' + r.table_name : ''), String(r.created_at || '').slice(0, 16)]),
+    sql: showSql(sql, params),
+    followups: ['كام أوردر النهاردة؟', 'آخر نسخة احتياطية']
+  });
+}
+
+function hShifts(db, ctx) {
+  const sql = `SELECT id, start_time, end_time, status, opening_cash, expected_cash,
+       actual_cash_counted, cash_difference, total_sales, invoice_count
+  FROM shifts ORDER BY id DESC LIMIT 1`;
+  const s = q1(db, sql, []);
+  if (!s) {
+    return emptyAnswer({
+      understood: 'الشيفت',
+      title: 'مفيش شيفتات',
+      caption: 'مفيش شيفت مفتوح ولا مقفول لسه',
+      sql: showSql(sql, []),
+      followups: ['رصيد الخزينة كام؟']
+    });
+  }
+  const open = s.status === 'مفتوح';
+  return pack({
+    kind: 'name',
+    understood: 'آخر شيفت',
+    title: open ? 'الشيفت المفتوح' : 'آخر شيفت مقفول',
+    value: open ? 'مفتوح' : money(s.cash_difference) + ' ج',
+    unit: open ? '' : 'فرق الكاش',
+    caption: 'بدأ ' + String(s.start_time || '').slice(0, 16) + (s.end_time ? ' — قفل ' + String(s.end_time).slice(0, 16) : ''),
+    rows: [
+      ['الكاش الافتتاحي', money(s.opening_cash) + ' ج'],
+      ['المفروض في الدرج', money(s.expected_cash) + ' ج'],
+      ['اللي اتعد', money(s.actual_cash_counted) + ' ج'],
+      ['المبيعات', money(s.total_sales) + ' ج', (s.invoice_count || 0) + ' فاتورة']
+    ],
+    sql: showSql(sql, []),
+    followups: ['رصيد الخزينة كام؟', 'كام مبيعات النهاردة؟']
+  });
+}
+
+function hBackups(db, ctx) {
+  const sql = `SELECT file_name, created_at, file_size_kb, backup_type FROM backups
+  ORDER BY id DESC LIMIT 1`;
+  const b = q1(db, sql, []);
+  if (!b) {
+    return emptyAnswer({
+      understood: 'آخر نسخة احتياطية',
+      title: 'مفيش نسخة احتياطية',
+      caption: 'مفيش نسخة متسجلة في البرنامج',
+      sql: showSql(sql, []),
+      followups: ['سجل العمليات']
+    });
+  }
+  return pack({
+    kind: 'name',
+    understood: 'آخر نسخة احتياطية',
+    title: 'آخر نسخة احتياطية',
+    value: arDate(b.created_at),
+    unit: '',
+    caption: (b.backup_type || '') + ' — ' + money(b.file_size_kb) + ' كيلوبايت',
+    rows: [['الملف', b.file_name || '']],
+    sql: showSql(sql, []),
+    followups: ['سجل العمليات']
+  });
+}
+
+function hAppChat(db, ctx) {
+  // نفس حساب شارة «شات العملاء» على الرئيسية
+  const sql = `SELECT COALESCE(SUM(
+    (SELECT COUNT(*) FROM app_chat x WHERE x.customer_id = c.id AND x.from_shop = 0
+      AND x.id > COALESCE((SELECT MAX(y.id) FROM app_chat y WHERE y.customer_id = c.id
+        AND y.from_shop = 1 AND y.body NOT LIKE 'طلبك رقم%'), 0))
+  ), 0) AS total
+  FROM customers c WHERE EXISTS (SELECT 1 FROM app_chat a WHERE a.customer_id = c.id AND a.from_shop = 0)`;
+  const r = q1(db, sql, []) || { total: 0 };
+  const last = q(db, `SELECT c.name AS name, a.body AS body, a.created_at AS d
+  FROM app_chat a LEFT JOIN customers c ON c.id = a.customer_id
+ WHERE a.from_shop = 0 ORDER BY a.id DESC LIMIT ?`, [ctx.limit]);
+  return pack({
+    understood: 'رسائل العملاء في التطبيق',
+    title: 'رسائل العملاء الجديدة',
+    value: String(r.total), unit: 'رسالة',
+    caption: r.total ? 'مستنية رد من المحل' : 'مفيش رسائل مستنية رد',
+    rows: last.map(m => [m.name || 'عميل', String(m.body || '').slice(0, 40), String(m.d || '').slice(0, 16)]),
+    sql: showSql(sql, []),
+    followups: ['كام عميل عندنا؟', 'كام أوردر جاهز للاستلام؟']
+  });
+}
+
+// ─── قاموس الأسئلة ───────────────────────────────────────────────────────────
+// كل نوع سؤال له كلمات مفتاحية (بالعامية وبالفصحى وبأشهر الأخطاء)، ووزن بيحدد
+// مين يكسب لو أكتر من نوع اتطابقوا. الكلمات مكتوبة بعد التطبيع: ة→ه، أ→ا، ى→ي.
+//
+// المقارنة بتسامح خطأ حرف في الكلمات الطويلة (distance ≤1 من 4 حروف، ≤2 من 7)
+// عشان «اوورد» و«اوردر» و«مبعات» و«مبيعات» يوصلوا لنفس الحاجة.
+const INTENTS = [
+  // ─── الفلوس والحسابات ─────────────────────────────────────────────────────
+  {
+    id: 'invoice_lookup', group: 'الأوردرات والفواتير', weight: 40, run: hInvoiceLookup,
+    keys: ['فاتوره رقم', 'فاتوره رقمها', 'invoice'],
+    examples: ['فاتورة رقم 1241 فيها ايه؟', 'بيانات فاتورة 1250']
+  },
+  {
+    id: 'customer_lookup', group: 'الناس والخياطين', weight: 30, run: hCustomerLookup,
+    keys: ['كشف حساب', 'حساب العميل', 'بيانات العميل', 'رصيد العميل', 'ملف العميل', 'عميل اسمه'],
+    examples: ['كشف حساب أحمد سامي', 'بيانات العميل محمود عبد العال']
+  },
+  {
+    id: 'service_price', group: 'الورشة والإعدادات', weight: 28, run: hServicePrice,
+    keys: ['سعر الخدمه', 'سعر الصنف', 'بكام الخدمه', 'بكام الصنف', 'اسعار الخدمات', 'اسعار الاصناف',
+      'اغلي الاصناف', 'اغلي الخدمات', 'سعر التعديل', 'سعر البدله'],
+    examples: ['سعر تعديل بدلة كام؟', 'أغلى الأصناف عندنا']
+  },
+  {
+    id: 'payables', group: 'الفلوس والحسابات', weight: 24, run: hPayables,
+    keys: ['فلوس الموردين', 'مستحق للموردين', 'حساب الموردين', 'عليا للموردين', 'فلوس للموردين'],
+    examples: ['فلوس الموردين كام؟', 'مين الموردين اللي عليهم فلوس؟']
+  },
+  {
+    id: 'treasury', group: 'الفلوس والحسابات', weight: 24, run: hTreasury,
+    keys: ['الخزينه', 'الخزنه', 'الدرج', 'فودافون كاش', 'فودافون', 'انستا باي', 'انستاباي', 'البنك', 'رصيد', 'الكاش اللي'],
+    examples: ['رصيد الخزينة كام؟', 'فودافون كاش فيها كام؟', 'الدرج فيه كام دلوقتي؟']
+  },
+  {
+    id: 'salaries', group: 'الناس والخياطين', weight: 22, run: hSalaries,
+    keys: ['مرتبات', 'رواتب', 'راتب', 'حسابات الرواتب', 'المرتب', 'قبضوا'],
+    examples: ['حسابات الرواتب الشهر ده', 'المرتبات اتصرفت قد ايه؟']
+  },
+  {
+    id: 'income', group: 'الفلوس والحسابات', weight: 22, run: hIncome,
+    keys: ['قايمه الدخل', 'الارباح', 'ربح', 'مكسب', 'صافي الربح', 'دخل الشهر'],
+    examples: ['قائمة الدخل الشهر ده', 'الأرباح الشهر ده كام؟']
+  },
+  {
+    id: 'attendance', group: 'الناس والخياطين', weight: 20, run: hAttendance,
+    keys: ['حضور', 'انصراف', 'غياب', 'غايب', 'غايبين', 'غاب', 'حضر', 'حاضر', 'حاضرين', 'بصمه'],
+    examples: ['مين حاضر النهاردة؟', 'الحضور والانصراف النهاردة']
+  },
+  {
+    id: 'loyalty', group: 'الناس والخياطين', weight: 18, run: hLoyalty,
+    keys: ['نقاط', 'نقط', 'ولاء', 'نقطه'],
+    examples: ['نقاط العملاء كام؟', 'مين عنده أكتر نقاط؟']
+  },
+  {
+    id: 'audit', group: 'الورشة والإعدادات', weight: 18, run: hAudit,
+    keys: ['سجل العمليات', 'العمليات', 'مين عدل', 'مين عمل', 'التعديلات', 'سجل التعديل',
+      'حركه', 'حركات', 'اخر حركه', 'اخر حركات'],
+    examples: ['آخر العمليات في النظام', 'مين عدل النهاردة؟']
+  },
+  {
+    id: 'backups', group: 'الورشة والإعدادات', weight: 18, run: hBackups,
+    keys: ['نسخه احتياطيه', 'نسخ احتياطي', 'الباك اب', 'backup', 'اخر نسخه'],
+    examples: ['آخر نسخة احتياطية امتى؟']
+  },
+  {
+    id: 'shifts', group: 'الورشة والإعدادات', weight: 18, run: hShifts,
+    keys: ['شيفت', 'الورديه', 'فتح الدرج', 'قفل الدرج', 'فرق الكاش', 'الشفت'],
+    examples: ['آخر شيفت كان فيه فرق كاش؟', 'الشيفت المفتوح من امتى؟']
+  },
+  {
+    id: 'custody', group: 'الناس والخياطين', weight: 18, run: hCustody,
+    keys: ['عهد', 'عهده', 'العهد', 'ماكينه مع'],
+    examples: ['العهد اللي في إيد الموظفين', 'فيه عهد مش مرتجعة؟']
+  },
+  {
+    id: 'leaves', group: 'الناس والخياطين', weight: 16, run: hLeaves,
+    keys: ['اجازات', 'اجازه', 'اجازه مرضيه', 'غياب مأذون'],
+    examples: ['الإجازات الشهر ده', 'مين خد اجازة؟']
+  },
+  {
+    id: 'deductions', group: 'الناس والخياطين', weight: 16, run: hDeductions,
+    keys: ['خصومات', 'خصم', 'اتخصم'],
+    examples: ['الخصومات الشهر ده كام؟']
+  },
+  {
+    id: 'incentives', group: 'الناس والخياطين', weight: 16, run: hIncentives,
+    keys: ['حوافز', 'حافز', 'مكافأه', 'مكافاه'],
+    examples: ['الحوافز الشهر ده كام؟']
+  },
+  {
+    id: 'purchases', group: 'الفلوس والحسابات', weight: 16, run: hPurchases,
+    keys: ['مشتريات', 'مشتري', 'اشتريت', 'اشتري', 'شريات', 'فاتوره شراء', 'فواتير الشراء'],
+    examples: ['المشتريات الشهر ده', 'اشتريت بكام الشهر ده؟']
+  },
+  {
+    id: 'revenues', group: 'الفلوس والحسابات', weight: 16, run: hRevenues,
+    keys: ['ايرادات', 'ايراد', 'دخل تاني', 'دخل اخر', 'مصادر دخل'],
+    examples: ['الإيرادات الشهر ده', 'كام إيراد دخل النهاردة؟']
+  },
+  {
+    id: 'returns', group: 'الأوردرات والفواتير', weight: 16, run: hReturns,
+    keys: ['مرتجعات', 'مرتجع', 'ارجاع', 'رجعت', 'اترجعت'],
+    examples: ['المرتجعات الشهر ده', 'فيه مرتجعات النهاردة؟']
+  },
+  {
+    id: 'express', group: 'الأوردرات والفواتير', weight: 16, run: hExpress,
+    keys: ['مستعجل', 'مستعجله', 'مستعجلين', 'اكسبرس', 'express', 'استعجال', 'عاجل'],
+    examples: ['فيه أوردرات مستعجلة؟', 'الأوردرات الإكسبرس']
+  },
+  {
+    id: 'pickups_today', group: 'الأوردرات والفواتير', weight: 16, run: hPickupsToday,
+    keys: ['هيستلم', 'هيستلموا', 'استلام النهارده', 'مواعيد الاستلام', 'ميعاد الاستلام', 'هييجي يستلم'],
+    examples: ['مين هيستلم النهاردة؟', 'مواعيد الاستلام النهاردة']
+  },
+  {
+    id: 'app_chat', group: 'الورشة والإعدادات', weight: 16, run: hAppChat,
+    keys: ['رسايل العملاء', 'رسائل العملاء', 'شات العملاء', 'رسايل جديده', 'رسايل التطبيق'],
+    examples: ['فيه رسايل عملاء جديدة؟', 'شات العملاء فيه ايه؟']
+  },
+  {
+    id: 'expenses_top', group: 'الفلوس والحسابات', weight: 16, run: hExpensesTop,
+    keys: ['اعلي انواع المصروفات', 'اعلي انواع المصاريف', 'انواع المصروفات', 'اكتر مصاريف', 'اكبر مصاريف',
+      'اكتر حاجه صرفنا', 'فين بتروح الفلوس', 'المصاريف علي ايه'],
+    examples: ['أعلى أنواع المصروفات الشهر ده', 'أكتر حاجة صرفنا فيها']
+  },
+  {
+    id: 'employees', group: 'الناس والخياطين', weight: 14, run: hEmployees,
+    keys: ['موظفين', 'الموظفين', 'موظف', 'عمال', 'شغالين عندنا', 'شغال عندنا', 'مين شغال', 'فريق العمل'],
+    examples: ['عدد الموظفين كام؟', 'مين شغال عندنا؟']
+  },
+  {
+    id: 'suppliers', group: 'الفلوس والحسابات', weight: 14, run: hSuppliers,
+    keys: ['عدد الموردين', 'الموردين', 'موردين', 'المورد', 'مورد'],
+    examples: ['عدد الموردين', 'مين الموردين بتوعنا؟']
+  },
+  {
+    id: 'services_count', group: 'الورشة والإعدادات', weight: 14, run: hServices,
+    keys: ['الخدمات', 'الاصناف', 'اقسام الخدمات', 'كام قسم', 'كام صنف', 'كام خدمه', 'الاقسام'],
+    examples: ['عدد الخدمات والأصناف', 'كام قسم عندنا؟']
+  },
+  {
+    id: 'tailor_load', group: 'الناس والخياطين', weight: 14, run: hTailorLoad,
+    keys: ['شغل كل خياط', 'شغل الخياطين', 'كل خياط معاه', 'توزيع الشغل', 'مين معاه شغل', 'حمل الشغل'],
+    examples: ['شغل كل خياط دلوقتي', 'مين معاه شغل أكتر؟']
+  },
+  {
+    id: 'held', group: 'الأوردرات والفواتير', weight: 14, run: hHeld,
+    keys: ['معلقه', 'معلق', 'مستنيه تسعير', 'مستنيه السعر', 'لسه ما اتسعرتش', 'بدون سعر', 'تحتاج تسعير'],
+    examples: ['فيه فواتير معلقة؟', 'كام فاتورة مستنية تسعير؟']
+  },
+  {
+    id: 'late', group: 'الأوردرات والفواتير', weight: 14, run: hLate,
+    keys: ['متاخر', 'متاخره', 'متاخرين', 'اتاخر', 'اتاخرت', 'فات ميعاد', 'عدا ميعاده', 'مواعيدها فاتت', 'متأخر'],
+    examples: ['فيه أوردرات متأخرة؟', 'مين اتأخر عليه الشغل؟']
+  },
+  {
+    id: 'ready', group: 'الأوردرات والفواتير', weight: 14, run: hReady,
+    keys: ['جاهز للاستلام', 'جاهزه للاستلام', 'جاهزين للاستلام', 'مستني الاستلام', 'مستنيين الاستلام', 'جاهز', 'جاهزه', 'جاهزين', 'الجاهز'],
+    examples: ['كام أوردر جاهز للاستلام؟', 'الجاهز للاستلام كام؟']
+  },
+  {
+    id: 'progress', group: 'الأوردرات والفواتير', weight: 12, run: hProgress,
+    keys: ['تحت الشغل', 'شغالين', 'قيد التنفيذ', 'جوه الورشه', 'في الورشه', 'شغل جاري'],
+    examples: ['كام أوردر تحت الشغل؟', 'شغالين على ايه دلوقتي؟']
+  },
+  {
+    id: 'delivered', group: 'الأوردرات والفواتير', weight: 12, run: hDelivered,
+    keys: ['تم التسليم', 'اتسلم', 'اتسلمت', 'سلمنا', 'اتسلموا'],
+    examples: ['كام أوردر اتسلم النهاردة؟', 'اتسلم قد ايه الشهر ده؟']
+  },
+  {
+    id: 'advances', group: 'الناس والخياطين', weight: 12, run: hAdvances,
+    keys: ['سلف', 'سلفه', 'عربون', 'مقدم'],
+    examples: ['السلف الشهر ده كام؟', 'مين خد سلف؟']
+  },
+  {
+    id: 'tailor', group: 'الناس والخياطين', weight: 12, run: hTailor,
+    keys: ['احسن خياط', 'افضل خياط', 'اكتر خياط', 'خياط شاطر', 'شغل الخياط', 'خياط',
+      'صنايعي', 'صنايعيه', 'اشطر خياط', 'اشطر صنايعي', 'احسن صنايعي'],
+    examples: ['مين أحسن خياط الشهر ده؟', 'شغل الخياطين الشهر ده']
+  },
+  {
+    id: 'top_customer', group: 'الناس والخياطين', weight: 12, run: hTopCustomer,
+    keys: ['احسن عميل', 'افضل عميل', 'اكتر عميل', 'اكبر عميل', 'اعلي عميل'],
+    examples: ['مين أحسن عميل الشهر ده؟', 'أكبر 5 عملاء']
+  },
+  {
+    id: 'receivables', group: 'الفلوس والحسابات', weight: 12, run: hReceivables,
+    keys: ['فلوس عندنا', 'فلوس علي', 'فلوس على', 'الفلوس اللي عند', 'اكتر فلوس', 'اكبر فلوس', 'اكتر مديونيه',
+      'عليهم باقي', 'اللي عليهم باقي', 'فواتير عليها باقي',
+      'عليهم فلوس', 'عليه فلوس', 'مديون', 'مديونين',
+      'ديون', 'باقي عليه', 'متبقي', 'مستحق', 'مستحقات', 'مش دفع', 'مادفع', 'حسابهم', 'الباقي عند'],
+    examples: ['مين عنده فلوس عندنا؟', 'كام فلوس على العملاء؟']
+  },
+  {
+    id: 'customers', group: 'الناس والخياطين', weight: 10, run: hCustomers,
+    keys: ['عدد العملاء', 'كام عميل', 'عملاء جدد', 'عميل جديد', 'العملاء'],
+    examples: ['كام عميل عندنا؟', 'عملاء جداد الشهر ده']
+  },
+  {
+    id: 'net', group: 'الفلوس والحسابات', weight: 10, run: hNet,
+    keys: ['صافي', 'كسبنا', 'ربحنا', 'طلعنا كام', 'فاضلنا'],
+    examples: ['صافي النهاردة كام؟', 'كسبنا كام النهاردة؟']
+  },
+  {
+    id: 'expenses', group: 'الفلوس والحسابات', weight: 10, run: hExpenses,
+    keys: ['مصاريف', 'مصروف', 'صرفت', 'صرفنا', 'التكاليف'],
+    examples: ['كام مصاريف النهاردة؟', 'المصاريف الشهر ده']
+  },
+  {
+    id: 'orders', group: 'الأوردرات والفواتير', weight: 10, run: hOrders,
+    keys: ['اوردر', 'اوردرات', 'طلبات', 'طلب', 'عدد الاوردرات'],
+    examples: ['كام أوردر النهاردة؟', 'أوردرات الشهر ده']
+  },
+  {
+    id: 'sales', group: 'الفلوس والحسابات', weight: 10, run: hSales,
+    keys: ['مبيعات', 'بعنا', 'بعتنا', 'البيع', 'ايراد المبيعات', 'فاتور', 'عملنا كام', 'عمل كام', 'دخل'],
+    examples: ['كام مبيعات النهاردة؟', 'مبيعات الشهر ده']
+  }
+];
+
+// ─── المطابقة ────────────────────────────────────────────────────────────────
+
+const STOP = new Set(('كام مين فيه فيها في من على عن ايه هو هي احسبلي قولي عايز اعرف النظام المحل ' +
+  'عندنا بتاع بتاعت حاليا دلواتي النهارده النهاردة امبارح الشهر الاسبوع السنه الشهراللي فات ' +
+  'اللي ده دي كده ازاي ايه؟ كله كل لي مع ولا او ثم ان انا انت').split(' ').filter(Boolean));
+
+function lev(a, b) {
+  if (a === b) return 0;
+  const m = a.length, n = b.length;
+  if (!m) return n;
+  if (!n) return m;
+  let prev = new Array(n + 1);
+  let cur = new Array(n + 1);
+  for (let j = 0; j <= n; j++) prev[j] = j;
+  for (let i = 1; i <= m; i++) {
+    cur[0] = i;
+    for (let j = 1; j <= n; j++) {
+      const cost = a[i - 1] === b[j - 1] ? 0 : 1;
+      cur[j] = Math.min(prev[j] + 1, cur[j - 1] + 1, prev[j - 1] + cost);
+    }
+    const t = prev; prev = cur; cur = t;
+  }
+  return prev[n];
+}
+
+// «الخياطين» و«خياطين» و«بالخياط» و«بكام» كلهم نفس الكلمة: بنشيل «ال» وبعدها
+// حرف جر واحد (ب/ل/ك/ف/و) لو الكلمة لسه فيها 3 حروف على الأقل.
+function strip(t) {
+  let x = String(t).replace(/^(وال|بال|كال|فال|لل|ال)/, '');
+  if (x.length >= 4 && /^[بلطفو]/.test(x)) x = x.slice(1);
+  return x;
+}
+
+function tokEq(a, b, loose) {
+  if (a === b) return true;
+  const A = strip(fold(a)), B = strip(fold(b));
+  if (A === B) return true;
+  if (!loose) return false;            // المطابقة العادية: الكلمة زي ما هي
+  const maxLen = Math.max(A.length, B.length);
+  if (Math.abs(A.length - B.length) > 2) return false;
+  const d = lev(A, B);
+  if (maxLen >= 8) return d <= 2;
+  if (maxLen >= 5) return d <= 1;
+  return false;
+}
+
+// كلمة مفتاحية من كلمة أو أكتر، بترجع عدد المرات اللي اتلقت فيها
+function keyHits(tokens, kw, loose) {
+  const kwTokens = kw.split(' ').filter(Boolean);
+  if (!kwTokens.length) return 0;
+  let hits = 0;
+  for (let i = 0; i + kwTokens.length <= tokens.length; i++) {
+    let ok = true;
+    for (let j = 0; j < kwTokens.length; j++) {
+      if (!tokEq(tokens[i + j], kwTokens[j], loose)) { ok = false; break; }
+    }
+    if (ok) hits++;
+  }
+  return hits;
+}
+
+function scoreIntent(intent, tokens, loose) {
+  let score = 0, matched = 0;
+  for (const kw of intent.keys) {
+    const h = keyHits(tokens, kw, loose);
+    if (h > 0) {
+      matched += h;
+      score += kw.indexOf(' ') >= 0 ? 2 : 1;
+    }
+  }
+  if (!matched) return 0;
+  return intent.weight + score * 2;
+}
+
+// دورين: الأول بالكلمة زي ما هي، ولو مفيش ولا نوع اتطابق ندور بالتقريب
+// (خطأ حرف واحد). كده الخطأ المطبعي مش بيغلب كلمة صحيحة موجودة في السؤال.
+function pickIntent(tokens, allowInvoiceLookup) {
+  const list = INTENTS.filter(it => allowInvoiceLookup || it.id !== 'invoice_lookup');
+  for (const loose of [false, true]) {
+    let best = null, bestScore = 0;
+    for (const it of list) {
+      const sc = scoreIntent(it, tokens, loose);
+      if (sc > bestScore) { best = it; bestScore = sc; }
+    }
+    if (best) return best;
+  }
+  return null;
+}
+
+// ─── مفيش طريق مسدود: أقرب 3 أسئلة + القايمة كلها ────────────────────────────
+function nearest(tokens, limit) {
+  const words = tokens.filter(t => t.length >= 3 && !STOP.has(t));
+  const scored = [];
+  for (const it of INTENTS) {
+    const bank = new Set();
+    it.examples.forEach(ex => norm(ex).split(' ').forEach(t => { if (t && !STOP.has(t)) bank.add(t); }));
+    it.keys.forEach(k => k.split(' ').forEach(t => { if (t) bank.add(t); }));
+    let hit = 0;
+    for (const w of words) {
+      for (const b of bank) { if (tokEq(w, b)) { hit += 1; break; } }
+    }
+    if (hit > 0) scored.push({ it, hit });
+  }
+  scored.sort((a, b) => b.hit - a.hit);
+  const out = [];
+  for (const s of scored) {
+    if (out.length >= limit) break;
+    const q = s.it.examples[0];
+    if (out.indexOf(q) < 0) out.push(q);
+  }
+  // لو لسه مش كاملين، نكمّل من الأسئلة المقترحة عشان مفيش طريق مسدود
+  for (const q of SUGGEST) {
+    if (out.length >= limit) break;
+    if (out.indexOf(q) < 0) out.push(q);
+  }
+  return out;
+}
+
+function catalog() {
+  const groups = [];
+  for (const it of INTENTS) {
+    let g = groups.find(x => x.name === it.group);
+    if (!g) { g = { name: it.group, questions: [] }; groups.push(g); }
+    it.examples.forEach(q => { if (g.questions.indexOf(q) < 0) g.questions.push(q); });
+  }
+  return groups;
+}
+
+const SUGGEST = [
+  'كام مبيعات النهاردة؟',
+  'مين عنده فلوس عندنا؟',
+  'فيه أوردرات متأخرة؟',
+  'مين أحسن خياط الشهر ده؟',
+  'كام مصاريف النهاردة؟',
+  'كام أوردر جاهز للاستلام؟'
+];
+
+// ─── المدخل ──────────────────────────────────────────────────────────────────
+
+function hHelp(nq, db, today) {
+  let sugg = [];
+  try { sugg = nearest(nq ? nq.split(' ') : [], 3); } catch (e) { sugg = []; }
+  if (!sugg.length) sugg = SUGGEST.slice(0, 3);
   return {
     kind: 'help',
     understood: 'مش واضح',
     title: 'مش فاهم السؤال ده',
     value: '',
     unit: '',
-    caption: 'اسألني بالمصري عن المبيعات، المصاريف، فلوس العملاء، المتأخرات، أو شغل الصنايعية.',
+    caption: 'اسألني عن أي حاجة في المحل بالمصري — المبيعات، المصاريف، العملاء، الخياطين، الأوردرات، الخزينة، الموظفين. يمكن تقصد واحدة من دول:',
     rows: [],
     sql: '',
-    followups: SUGGEST.slice(0, 4)
+    followups: sugg,
+    catalog: catalog()
   };
 }
 
-// ─── المدخل ──────────────────────────────────────────────────────────────────
+// الأسئلة اللي مش عن بيانات: «رأيك في الشغل»، «أعمل إيه عشان أزوّد المبيعات».
+// دي محتاجة موديل لغوي (إنترنت واشتراك)، فالبرنامج بيقول الحقيقة بدل ما يخترع
+// رأي، وبيقدّم أقرب أسئلة بيانات ممكن تفيد.
+const ADVICE = /رايك|رأيك|نصيحه|نصيحة|تنصح|اعمل ايه|اعمل إيه|اعملها ازاي|ازود|ازوّد|ازاي ازيد|شايف الشغل|ايه رايك|اقترح|اقتراح|تنصحني/;
+
+function hAdvice(nq) {
+  let sugg = [];
+  try { sugg = nearest(nq.split(' '), 3); } catch (e) {}
+  if (!sugg.length) sugg = SUGGEST.slice(0, 3);
+  return {
+    kind: 'help',
+    understood: 'سؤال رأي',
+    title: 'ده سؤال رأي مش رقم',
+    value: '', unit: '',
+    caption: 'أنا بقرا أرقام من داتابيز المحل بس — مفيش عندي رأي ولا نصايح. إنما أقدر أوريك الأرقام اللي بتساعدك تقرر:',
+    rows: [], sql: '',
+    followups: sugg,
+    catalog: catalog()
+  };
+}
 
 function ask(db, question, opts) {
   const today = (opts && opts.today) ? new Date(opts.today) : new Date();
-  const n = norm(question);
-  if (!n) return hHelp();
+  const nq = norm(question);
+  if (!nq) return hHelp('', db, today);
+  const fq = fold(nq);
+  const tokens = fq.split(' ').filter(Boolean);
 
   let period = 'today';
   for (const [name, pats] of PERIODS) {
-    if (pats.some(p => p.test(n))) { period = name; break; }
+    if (pats.some(p => p.test(nq))) { period = name; break; }
   }
-  const ctx = { db, period, today, range: periodRange(period, today) };
-  for (const intent of CHAIN) {
-    if (RULES[intent].some(p => p.test(n))) {
-      try {
-        return HANDLERS[intent](db, ctx);
-      } catch (err) {
-        return {
-          kind: 'error', understood: 'حصلت مشكلة وأنا بجيب الرقم',
-          title: 'مش قادر أجيب الرقم ده', value: '', unit: '',
-          caption: String(err && err.message ? err.message : err),
-          rows: [], sql: '', followups: SUGGEST.slice(0, 3)
-        };
-      }
-    }
+
+  const ctx = {
+    db, period, today, nq: fq, tokens,
+    range: periodRange(period, today),
+    limit: readLimit(fq),
+    entity: null,
+    invoiceNumber: null
+  };
+
+  // رقم فاتورة في السؤال
+  const invM = fq.match(/(?:فاتوره|invoice|رقم)\s*#?\s*([a-z]{0,4}-?\d{1,10})/i);
+  if (invM && /فاتوره|invoice/.test(fq)) ctx.invoiceNumber = invM[1];
+
+  try {
+    ctx.entity = findEntity(db, tokens);
+  } catch (e) { ctx.entity = null; }
+
+  // الاسم اللي في السؤال بيحدد نوع الإجابة لوحده
+  const tagged = (ans, id) => { if (ans && !ans.intent) ans.intent = id; return ans; };
+
+  if (ctx.entity) {
+    if (ctx.entity.type === 'service' && /سعر|بكام|تمن/.test(fq)) return tagged(hServicePrice(db, ctx), 'service_price');
+    if (ctx.entity.type === 'customer' && /كشف|حساب|بيانات|رصيد|ملف/.test(fq)) return tagged(hCustomerLookup(db, ctx), 'customer_lookup');
+    if (ctx.entity.type === 'employee' && /شغل|اوردر|فاتور|خلص|سلم|عمل/.test(fq)) return tagged(hTailor(db, ctx), 'tailor');
   }
-  return hHelp();
+
+  if (ctx.invoiceNumber) return tagged(hInvoiceLookup(db, ctx), 'invoice_lookup');
+
+  if (ADVICE.test(fq)) return tagged(hAdvice(fq), 'advice');
+
+  const intent = pickIntent(tokens, !!ctx.invoiceNumber);
+  if (!intent) return hHelp(fq, db, today);
+  try {
+    const out = intent.run(db, ctx);
+    if (out && !out.intent) out.intent = intent.id;
+    return out;
+  } catch (err) {
+    return {
+      kind: 'error',
+      understood: 'حصلت مشكلة وأنا بجيب الرقم',
+      title: 'مش قادر أجيب الرقم ده',
+      value: '', unit: '',
+      caption: String(err && err.message ? err.message : err),
+      rows: [], sql: '',
+      followups: SUGGEST.slice(0, 3),
+      catalog: catalog()
+    };
+  }
 }
 
 function suggest(db) {
@@ -632,7 +1824,7 @@ function suggest(db) {
     const r = db.prepare('SELECT company_name FROM company_settings WHERE id = 1').get();
     shop = (r && r.company_name) || '';
   } catch (e) { shop = ''; }
-  return { questions: SUGGEST.slice(), shop, today: arDate(isoDay(new Date())) };
+  return { questions: SUGGEST.slice(), shop, today: arDate(isoDay(new Date())), catalog: catalog() };
 }
 
-module.exports = { ask, suggest, norm, periodRange, SUGGEST, READY_STATUSES };
+module.exports = { ask, suggest, norm, fold, periodRange, catalog, SUGGEST, INTENTS, READY_STATUSES };

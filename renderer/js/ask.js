@@ -12,8 +12,12 @@
   const input = document.getElementById('askInput');
   const scroll = document.getElementById('askScroll');
   const empty = document.getElementById('askEmpty');
+  const panel = document.getElementById('askCatalog');
+  const panelBody = document.getElementById('askCatalogBody');
 
   const ICON_SEARCH = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="11" cy="11" r="6.5"></circle><path d="M16 16l4 4"></path></svg>';
+
+  let CATALOG = [];
 
   const esc = (s) => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 
@@ -47,11 +51,61 @@
     return wrap;
   }
 
+  function chip(text, cls) {
+    const b = el('button', 'ask-chip' + (cls ? ' ' + cls : ''));
+    b.type = 'button';
+    b.textContent = text;
+    b.addEventListener('click', function () { ask(text); });
+    return b;
+  }
+
+  // ─── قايمة كل الأسئلة ────────────────────────────────────────────────────
+  async function openCatalog() {
+    if (!panel) return;
+    panel.hidden = false;
+    if (!CATALOG.length) {
+      // القايمة بتيجي مع الاقتراحات؛ لو مش موجودة بنطلبها تاني بدل ما نعرض شاشة فاضية
+      renderCatalog();
+      try {
+        const res = await window.ask.suggest();
+        if (res && res.success && res.data && (res.data.catalog || []).length) {
+          CATALOG = res.data.catalog;
+          renderCatalog();
+        }
+      } catch (e) {}
+      return;
+    }
+    renderCatalog();
+  }
+  function closeCatalog() { if (panel) panel.hidden = true; }
+
+  function renderCatalog() {
+    if (!panelBody) return;
+    panelBody.innerHTML = '';
+    (CATALOG || []).forEach(function (g) {
+      const box = el('div', 'ask-cat-group');
+      box.appendChild(el('div', 'ask-cat-title', esc(g.name)));
+      const wrap = el('div', 'ask-cat-qs');
+      (g.questions || []).forEach(function (q) {
+        const b = el('button', 'ask-cat-q');
+        b.type = 'button';
+        b.textContent = q;
+        b.addEventListener('click', function () { closeCatalog(); ask(q); });
+        wrap.appendChild(b);
+      });
+      box.appendChild(wrap);
+      panelBody.appendChild(box);
+    });
+    if (!(CATALOG || []).length) {
+      panelBody.appendChild(el('div', 'ask-cat-title', 'مش قادر أجيب القايمة دلوقتي'));
+    }
+  }
+
   function renderAnswer(a) {
     const wrap = el('div', 'ask-msg');
     const card = el('div', 'ask-card');
 
-    if (a.kind !== 'help') {
+    if (a.kind !== 'help' && a.kind !== 'error') {
       card.appendChild(el('div', 'ask-kicker', esc(a.title)));
       const isNum = /^[\d,]+$/.test(a.value || '');
       const fig = el('div', 'ask-figure' + (isNum ? '' : ' name'));
@@ -83,22 +137,25 @@
       card.appendChild(rows);
     }
 
-    if (a.kind === 'help' && a.followups && a.followups.length) {
-      const box = el('div', 'ask-suggest');
-      a.followups.forEach(function (q) {
-        const b = el('button', 'ask-chip');
-        b.type = 'button';
-        b.textContent = q;
-        b.addEventListener('click', function () { ask(q); });
-        box.appendChild(b);
-      });
-      card.appendChild(box);
+    // مفيش طريق مسدود: أقرب أسئلة + القايمة كلها
+    if (a.kind === 'help' || a.kind === 'error') {
+      if (a.catalog && a.catalog.length) CATALOG = a.catalog;
+      if (a.followups && a.followups.length) {
+        card.appendChild(el('div', 'ask-sub', 'يمكن تقصد:'));
+        const box = el('div', 'ask-suggest');
+        a.followups.forEach(function (q) { box.appendChild(chip(q)); });
+        card.appendChild(box);
+      }
+      const all = el('button', 'ask-all-btn', 'شوف كل الأسئلة');
+      all.type = 'button';
+      all.addEventListener('click', openCatalog);
+      card.appendChild(all);
     }
 
     wrap.appendChild(card);
 
     // تحت كل إجابة: السؤال اتفهم إزاي + الاستعلام اللي جاب الرقم
-    if (a.kind !== 'help' && a.understood) {
+    if (a.kind !== 'help' && a.kind !== 'error' && a.understood) {
       const lookup = el('div', 'ask-lookup');
       lookup.innerHTML = ICON_SEARCH + '<span>سألت عن: ' + esc(a.understood) + '</span><span class="sp"></span>';
       if (a.sql) {
@@ -158,6 +215,16 @@
     ask(input.value);
   });
 
+  const openBtn = document.getElementById('askAllBtn');
+  if (openBtn) openBtn.addEventListener('click', openCatalog);
+  const closeBtn = document.getElementById('askCatalogClose');
+  if (closeBtn) closeBtn.addEventListener('click', closeCatalog);
+  if (panel) {
+    panel.addEventListener('click', function (e) {
+      if (e.target === panel) closeCatalog();
+    });
+  }
+
   async function boot() {
     try {
       const res = await window.ask.suggest();
@@ -165,13 +232,8 @@
       if (info.today) {
         document.getElementById('askToday').textContent = (info.shop ? info.shop + ' · ' : '') + info.today;
       }
-      (info.questions || []).forEach(function (q) {
-        const b = el('button', 'ask-chip');
-        b.type = 'button';
-        b.textContent = q;
-        b.addEventListener('click', function () { ask(q); });
-        chipsEl.appendChild(b);
-      });
+      CATALOG = info.catalog || [];
+      (info.questions || []).forEach(function (q) { chipsEl.appendChild(chip(q)); });
     } catch (e) { /* الشيبس اختيارية */ }
     input.focus();
   }

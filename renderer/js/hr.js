@@ -12,6 +12,10 @@ const sectionTitles = {
 window.hrCache = window.hrCache || {};
 
 function showSection(name){
+  if(name==='salary' && !canSeePay()){
+    if(typeof showToast==='function') showToast('الرواتب مش متاحة لحسابك','error');
+    return;
+  }
   document.querySelectorAll('.section').forEach(s=>s.classList.remove('active'));
   document.querySelectorAll('.hr-nav-btn').forEach(b=>b.classList.remove('active'));
   document.getElementById('section-'+name).classList.add('active');
@@ -130,10 +134,10 @@ async function loadEmployees(){
         <div class="name">${e.name}</div>
         <div class="meta">${e.job_title||'—'} | ${e.phone||'—'} | ${e.is_active?'<span class="badge badge-success">نشط</span>':'<span class="badge badge-danger">غير نشط</span>'}</div>
         <div class="meta">تطبيق الصنايعي: ${e.app_access?('مفعل · الكود '+e.app_code+(e.app_last_login?' · آخر دخول '+e.app_last_login:'')):'غير مفعل'}</div>
-        <div class="meta">الراتب: ${fmt(e.monthly_salary)} جنيه | ساعات: ${e.work_hours_per_day} | إجازة شهرية: ${e.monthly_leave_days != null ? e.monthly_leave_days : 2} يوم</div>
+        <div class="meta">${canSeePay() ? `الراتب: ${fmt(e.monthly_salary)} جنيه | ` : ''}ساعات: ${e.work_hours_per_day} | إجازة شهرية: ${e.monthly_leave_days != null ? e.monthly_leave_days : 2} يوم</div>
       </div>
       <div class="emp-card-actions">
-        <button class="btn btn-sm btn-info" onclick="openEmpDetails(${e.id})">تفاصيل</button>
+        ${canSeePay() ? `<button class="btn btn-sm btn-info" onclick="openEmpDetails(${e.id})">تفاصيل</button>` : ''}
         <button class="btn btn-sm btn-outline" onclick="editEmployee(${e.id})">تعديل</button>
         <button class="btn btn-sm btn-outline" onclick="toggleAppAccess(${e.id})">${e.app_access?'إيقاف وصول التطبيق':'تفعيل تطبيق الصنايعي'}</button>
         <button class="btn btn-sm btn-danger" onclick="deleteEmployee(${e.id})">حذف</button>
@@ -154,11 +158,13 @@ async function saveEmployee(){
 
   if(editingEmployeeId){
     // ── وضع التعديل ──
+    const payAllowed = canSeePay();
+    const salaryVal = parseFloat(document.getElementById('ne_salary')?.value)||0;
     const data=[
       name,
       parseInt(document.getElementById('ne_age').value)||null,
       document.getElementById('ne_phone').value.trim(),
-      parseFloat(document.getElementById('ne_salary').value)||0,
+      ...(payAllowed ? [salaryVal] : []),
       parseFloat(document.getElementById('ne_hours').value)||8,
       document.getElementById('ne_jobtitle').value.trim(),
       document.getElementById('ne_hiredate').value,
@@ -173,10 +179,10 @@ async function saveEmployee(){
     const salaryType=document.getElementById('ne_salary_type')?.value||'ثابت';
     let sql, params;
     if(password){
-      sql=`UPDATE employees SET name=?,age=?,phone=?,monthly_salary=?,work_hours_per_day=?,job_title=?,hire_date=?,employee_type=?,username=?,password=?,is_active=?,commission_percent=?,monthly_leave_days=?,salary_type=? WHERE id=?`;
+      sql=`UPDATE employees SET name=?,age=?,phone=?,${payAllowed ? 'monthly_salary=?,' : ''}work_hours_per_day=?,job_title=?,hire_date=?,employee_type=?,username=?,password=?,is_active=?,commission_percent=?,monthly_leave_days=?,salary_type=? WHERE id=?`;
       params=[...data.slice(0,9), password, ...data.slice(9,-1), salaryType, editingEmployeeId];
     } else {
-      sql=`UPDATE employees SET name=?,age=?,phone=?,monthly_salary=?,work_hours_per_day=?,job_title=?,hire_date=?,employee_type=?,username=?,is_active=?,commission_percent=?,monthly_leave_days=?,salary_type=? WHERE id=?`;
+      sql=`UPDATE employees SET name=?,age=?,phone=?,${payAllowed ? 'monthly_salary=?,' : ''}work_hours_per_day=?,job_title=?,hire_date=?,employee_type=?,username=?,is_active=?,commission_percent=?,monthly_leave_days=?,salary_type=? WHERE id=?`;
       params=[...data.slice(0,-1), salaryType, editingEmployeeId];
     }
     const res=await window.db.run(sql,params);
@@ -198,9 +204,10 @@ async function saveEmployee(){
   } else {
     // ── وضع الإضافة ──
     const salaryType=document.getElementById('ne_salary_type')?.value||'ثابت';
+    const payAllowedAdd = canSeePay();
     const data=[name,parseInt(document.getElementById('ne_age').value)||null,
       document.getElementById('ne_phone').value.trim(),
-      parseFloat(document.getElementById('ne_salary').value)||0,
+      ...(payAllowedAdd ? [parseFloat(document.getElementById('ne_salary')?.value)||0] : []),
       parseFloat(document.getElementById('ne_hours').value)||8,
       document.getElementById('ne_jobtitle').value.trim(),
       document.getElementById('ne_hiredate').value,
@@ -212,7 +219,7 @@ async function saveEmployee(){
       leaveDays,
       salaryType];
     const res=await window.db.run(
-      `INSERT INTO employees (name,age,phone,monthly_salary,work_hours_per_day,job_title,hire_date,employee_type,username,password,is_active,commission_percent,monthly_leave_days,salary_type) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,data);
+      `INSERT INTO employees (name,age,phone,${payAllowedAdd ? 'monthly_salary,' : ''}work_hours_per_day,job_title,hire_date,employee_type,username,password,is_active,commission_percent,monthly_leave_days,salary_type) VALUES (?,?,?,${payAllowedAdd ? '?,' : ''}?,?,?,?,?,?,?,?,?,?)`,data);
     if(res.success){showToast('تم إضافة الموظف بنجاح ','success');clearNewEmployee();showSection('employees');}
     else showToast('خطأ: '+res.error,'error');
   }
@@ -235,6 +242,11 @@ let currentEmpDetailsId = null;
 let currentEmpDetailsData = {};
 
 async function openEmpDetails(id) {
+  // The sheet is a pay computation from top to bottom.
+  if(!canSeePay()){
+    if(typeof showToast==='function') showToast('ورقة الحساب للمالك بس','error');
+    return;
+  }
   currentEmpDetailsId = id;
   const emp = employees.find(e => e.id === id);
   if(!emp) return;
@@ -529,7 +541,8 @@ function editEmployee(id){
   document.getElementById('ne_name').value=emp.name||'';
   document.getElementById('ne_age').value=emp.age||'';
   document.getElementById('ne_phone').value=emp.phone||'';
-  document.getElementById('ne_salary').value=emp.monthly_salary||'';
+  const salInput = document.getElementById('ne_salary');
+  if (salInput) salInput.value = emp.monthly_salary || '';
   document.getElementById('ne_hours').value=emp.work_hours_per_day||8;
   document.getElementById('ne_jobtitle').value=emp.job_title||'';
   document.getElementById('ne_hiredate').value=emp.hire_date||'';
@@ -920,6 +933,12 @@ async function printAdvancesReport(mode) {
     iframe.contentWindow.focus();
     iframe.contentWindow.print();
   }, 300);
+}
+
+// Pay figures are the owner's: the main process refuses them for anyone else,
+// and the screens that show them simply do not draw them.
+function canSeePay() {
+  return (typeof hasPerm === 'function') ? hasPerm('finance.salaries') : false;
 }
 
 // ─── Deductions ───────────────────────────────────────────────────────────────
@@ -1340,8 +1359,27 @@ window.electron.onConfirmBackupBeforeQuit(() => {
   });
 });
 
+// ─── Pay is the owner's ───────────────────────────────────────────────────────
+// The main process already refuses the numbers; this keeps the screens honest
+// so a manager never sees an empty salary box or a tab that refuses to open.
+function applyPayVisibility(){
+  if (canSeePay()) return;
+  document.querySelectorAll('.hr-nav-btn').forEach(b => {
+    if (b.getAttribute('onclick') && b.getAttribute('onclick').indexOf("'salary'") >= 0) b.remove();
+  });
+  const sec = document.getElementById('section-salary');
+  if (sec) sec.remove();
+  ['ne_salary', 'ne_salary_type'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    const group = el.closest('.form-group');
+    if (group) group.style.display = 'none';
+  });
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 checkAdmin().then((ok) => {
+  applyPayVisibility();
   if (ok) loadEmployees();
 });
 

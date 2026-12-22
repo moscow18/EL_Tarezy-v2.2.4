@@ -89,6 +89,7 @@ contextBridge.exposeInMainWorld('db', {
   queryOne: (sql, params) => ipcRenderer.invoke('db:queryOne', sql, params),
   run: (sql, params) => ipcRenderer.invoke('db:run', sql, params),
   getDailyReport: (date) => ipcRenderer.invoke('db:getDailyReport', date),
+  costTotals: (startDate, endDate, month) => ipcRenderer.invoke('report:costTotals', startDate, endDate, month),
 
   // Invoice
   generateInvoiceNumber: () => ipcRenderer.invoke('db:previewInvoiceNumber'),

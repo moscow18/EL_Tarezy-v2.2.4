@@ -38,6 +38,63 @@ function can(cap) {
   return caps[0] === '*' || caps.indexOf(cap) >= 0;
 }
 
+// ─── Payroll is a column-level secret, not a screen ─────────────────────────
+// A manager runs the day and sees the people; what each one is paid belongs to
+// the owner. That has to hold for every read, including a plain SELECT * that
+// the window wrote itself, so it is enforced here rather than in a screen.
+const PAY_COLUMN_RE = /(monthly_salary|gross_salary|net_salary)/i;
+const PAY_TABLE_RE = /\bsalary_payments\b/i;
+
+function sqlTouchesPayroll(sql) {
+  const t = String(sql || '');
+  return PAY_TABLE_RE.test(t) || PAY_COLUMN_RE.test(t);
+}
+
+function maySeePay() {
+  return can('finance.salaries');
+}
+
+function stripPayColumns(row) {
+  if (!row || typeof row !== 'object') return row;
+  for (const k of Object.keys(row)) {
+    if (PAY_COLUMN_RE.test(k)) delete row[k];
+  }
+  return row;
+}
+
+// An audit row keeps the numbers it recorded, so it has to be redacted too:
+// a manager may read the log, but not what a salary payment put in it. The pay
+// components count as pay: net, gross, advances, deductions, incentives and the
+// cash that was handed over.
+const AUDIT_PAY_KEY_RE = /(monthly_salary|gross_salary|net_salary|total_advances|deductions|incentives|cash_amount|vodafone_amount|instapay_amount)/i;
+
+function stripPayFromAuditRow(row) {
+  if (!row || typeof row !== 'object') return row;
+  for (const k of ['old_value', 'new_value']) {
+    const raw = row[k];
+    if (typeof raw !== 'string' || !raw) continue;
+    let parsed;
+    try { parsed = JSON.parse(raw); } catch (e) { continue; }
+    const clean = (v) => {
+      if (Array.isArray(v)) return v.map(clean);
+      if (!v || typeof v !== 'object') return v;
+      const out = {};
+      for (const key of Object.keys(v)) {
+        if (AUDIT_PAY_KEY_RE.test(key)) continue;
+        out[key] = clean(v[key]);
+      }
+      return out;
+    };
+    row[k] = JSON.stringify(clean(parsed));
+  }
+  return row;
+}
+
+function stripPayFromRows(rows) {
+  if (Array.isArray(rows)) return rows.map(stripPayColumns);
+  return stripPayColumns(rows);
+}
+
 function requirePerm(cap) {
   if (!currentSession.userId) {
     throw new Error('ACCESS_DENIED: لازم تسجل دخول الأول');
@@ -1393,6 +1450,23 @@ function getDailyReport(date) {
       ORDER BY t.time ASC
     `).all(dateLike);
 
+    // Pay is the owner's. For anyone else the day's payroll rows leave the
+    // payload entirely and the money is folded into the advances total, so the
+    // day's outflow still adds up without naming what anyone is paid.
+    if (!maySeePay()) {
+      return {
+        success: true,
+        data: {
+          summary: Object.assign({}, summary, {
+            advances: advancesTotal + salariesTotal,
+            salaries: 0
+          }),
+          treasuryBalances, invoices, expenses, advances, attendance, returns,
+          treasury, salaries: [], revenues, todayPaymentsOnOldInvoices, advanceRefunds
+        }
+      };
+    }
+
     return {
       success: true,
       data: { summary, treasuryBalances, invoices, expenses, advances, attendance, returns, treasury, salaries, revenues, todayPaymentsOnOldInvoices, advanceRefunds }
@@ -1486,13 +1560,27 @@ function setupIpcHandlers(ipcMain, app) {
     if (roles.normalizeRole(currentSession.role) === 'craftsman') {
       return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
     }
-    return query(sql, params || []);
+    if (!maySeePay() && sqlTouchesPayroll(sql)) {
+      return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بأرقام المرتبات' };
+    }
+    const res = query(sql, params || []);
+    if (!maySeePay() && res && res.success && res.data) {
+      res.data = stripPayFromRows(res.data);
+    }
+    return res;
   });
   ipcMain.handle('db:queryOne', (_, sql, params) => {
     if (roles.normalizeRole(currentSession.role) === 'craftsman') {
       return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
     }
-    return queryOne(sql, params || []);
+    if (!maySeePay() && sqlTouchesPayroll(sql)) {
+      return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بأرقام المرتبات' };
+    }
+    const res = queryOne(sql, params || []);
+    if (!maySeePay() && res && res.success && res.data) {
+      res.data = stripPayColumns(res.data);
+    }
+    return res;
   });
   ipcMain.handle('db:run', (_, sql, params) => {
     const sqlLower = (sql || '').toLowerCase().trim();
@@ -1517,6 +1605,9 @@ function setupIpcHandlers(ipcMain, app) {
         return { success: false, error: 'ACCESS_DENIED: سجل العمليات بيتكتب لوحده ومينفعش يتعدل' };
       }
       const touch = (t) => sqlLower.includes(t);
+      if (isWrite && !maySeePay() && sqlTouchesPayroll(sql)) {
+        return { success: false, error: 'ACCESS_DENIED: المرتبات للمالك فقط' };
+      }
       if (isWrite) {
         if ((touch('salary_payments') || touch('company_settings') || touch('users')) && !can('settings.edit') && !can('finance.salaries')) {
           return { success: false, error: 'ACCESS_DENIED: هذه العملية متاحة لمالك المحل فقط' };
@@ -2533,6 +2624,7 @@ function setupIpcHandlers(ipcMain, app) {
                    LIMIT ${limit}`;
       const rows = db.prepare(sql).all(...params);
       const total = db.prepare(`SELECT COUNT(*) AS n FROM audit_log a ${where.length ? 'WHERE ' + where.join(' AND ') : ''}`).get(...params);
+      if (!maySeePay()) rows.forEach(stripPayFromAuditRow);
       return { success: true, data: { rows, total: Number(total.n) } };
     } catch (err) {
       return { success: false, error: err.message };
@@ -2769,6 +2861,33 @@ function setupIpcHandlers(ipcMain, app) {
   // ─── Daily Report ─────────────────────────────────────────────────────────
   ipcMain.handle('db:getDailyReport', (_, date) => {
     return getDailyReport(date);
+  });
+
+  // ─── Income statement costs ───────────────────────────────────────────────
+  // The payroll line is a pay figure, so for anyone who may not see pay it is
+  // added into the expenses total here, before the numbers reach the window.
+  // The statement stays arithmetically right without naming what anyone earns.
+  ipcMain.handle('report:costTotals', (_, startDate, endDate, month) => {
+    if (!currentSession.userId) {
+      return { success: false, error: 'ACCESS_DENIED: لازم تسجل دخول الأول' };
+    }
+    if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+      return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+    }
+    try {
+      const exp = db.prepare('SELECT COALESCE(SUM(amount),0) AS t FROM expenses WHERE date BETWEEN ? AND ?')
+        .get(startDate, endDate);
+      const expenses = (exp && exp.t) || 0;
+      const sal = db.prepare('SELECT COALESCE(SUM(net_salary),0) AS t FROM salary_payments WHERE month = ?')
+        .get(month);
+      const salaries = (sal && sal.t) || 0;
+      if (!maySeePay()) {
+        return { success: true, data: { expenses: expenses + salaries, salaries: null } };
+      }
+      return { success: true, data: { expenses, salaries } };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
   });
 
   // ─── WhatsApp Messages & Chat IPC ─────────────────────────────────────────

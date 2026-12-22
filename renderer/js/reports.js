@@ -566,13 +566,12 @@ async function loadIncomeStatement() {
   const retRes = await window.db.queryOne(`SELECT COALESCE(SUM(total_returned),0) as t FROM returns WHERE return_date BETWEEN ? AND ?`, [startDate, endDate]);
   const returns = retRes.data?.t || 0;
   
-  // Expenses
-  const expRes = await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as t FROM expenses WHERE date BETWEEN ? AND ?`, [startDate, endDate]);
-  const expenses = expRes.data?.t || 0;
-  
-  // Salaries Paid
-  const salRes = await window.db.queryOne(`SELECT COALESCE(SUM(net_salary),0) as t FROM salary_payments WHERE month=?`, [month]);
-  const salaries = salRes.data?.t || 0;
+  // Expenses and the payroll line. The main process adds the payroll into the
+  // expenses total for anyone who may not see pay, so the statement still adds
+  // up without showing what anyone earns.
+  const costRes = await window.db.costTotals(startDate, endDate, month);
+  const expenses = costRes?.data?.expenses || 0;
+  const salaries = costRes?.data?.salaries;   // null when pay is not this account's
   
   // COGS (Approximate via items for the period)
   const cogsRes = await window.db.queryOne(`
@@ -595,7 +594,12 @@ async function loadIncomeStatement() {
   document.getElementById('inc_cogs').textContent = fmt(cogs);
   document.getElementById('inc_returns').textContent = fmt(returns);
   document.getElementById('inc_expenses').textContent = fmt(expenses);
-  document.getElementById('inc_salaries').textContent = fmt(salaries);
+  const salEl = document.getElementById('inc_salaries');
+  if (salEl) {
+    const salRow = salEl.closest('.flex') || salEl.parentElement;
+    if (salaries == null) { if (salRow) salRow.style.display = 'none'; }
+    else { if (salRow) salRow.style.display = ''; salEl.textContent = fmt(salaries); }
+  }
   document.getElementById('inc_total_exp').textContent = fmt(totalExp);
   
   const netEl = document.getElementById('inc_net_income');

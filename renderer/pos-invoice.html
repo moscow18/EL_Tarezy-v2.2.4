@@ -1007,6 +1007,32 @@
     .pos2-table tbody td { vertical-align: middle; }
     .pos2-table tbody tr { height: 54px; }
     .pos2-del-btn { color: var(--accent-live); }
+
+  /* checkout + saved: the pieces these two bring with them, on tokens */
+  #checkoutModal .checkout-summary-box{background:var(--ink-fill);color:var(--ink-fill-text);border-radius:14px}
+  #checkoutModal .paid-input-wrapper input{height:56px!important;font-family:var(--f-mono)!important;font-size:24px!important;font-weight:600!important;color:var(--ink)!important;background:var(--surface)!important;border:1px solid var(--line)!important;border-radius:12px!important}
+  #checkoutModal .paid-input-wrapper input:focus{background:var(--surface)!important;border-color:var(--ink)!important}
+  #checkoutModal .paid-input-wrapper .currency-badge{color:var(--ink-3)!important;font-weight:600!important}
+  html[data-theme='dark'] #checkoutModal .paid-input-wrapper input{background:var(--surface-2)!important}
+  #savedModal .modal-title{color:var(--ink)!important}
+  #savedModal .modal-body svg{stroke:var(--ink)!important}
+  #savedModal #savedInvNum{font-family:var(--f-mono);font-size:19px;color:var(--ink)!important}
+  #savedModal #savedInvTotal{font-family:var(--f-mono);color:var(--ink-2)!important}
+  #savedModal .modal-footer{justify-content:flex-start!important;flex-wrap:wrap}
+  #savedModal .pop-primary{flex:0 0 auto;padding:0 22px}
+
+  /* checkout: the payment cards keep their brand marks, lose their own chrome */
+  #checkoutModal .pay-method-card{background:var(--surface);border:1px solid var(--line);border-radius:14px;box-shadow:none}
+  #checkoutModal .pay-method-card:hover{background:var(--surface-2);border-color:var(--line);transform:none}
+  #checkoutModal .pay-method-card.active{border-color:var(--ink);background:var(--surface-2);box-shadow:none}
+  #checkoutModal .pay-method-card .method-name{color:var(--ink-2);font-weight:600;font-size:12.5px}
+  #checkoutModal .pay-method-card.active .method-name{color:var(--ink);font-weight:700}
+  #checkoutModal .pay-method-card.active .check-circle{background:var(--ink-fill);border-color:var(--ink-fill);color:var(--ink-fill-text)}
+  #checkoutModal .form-label{color:var(--ink-2)!important;font-weight:600!important;font-size:12.5px!important}
+  #savedModal .pop-primary{background:var(--accent)!important;color:#fff!important}
+
+  #savedModal .pop-ghost{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
+  #savedModal .pop-ghost:hover{background:var(--surface-2)!important;color:var(--ink)!important}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -1242,7 +1268,7 @@
 
 <!-- Payment & Checkout Modal -->
 <div class="modal-overlay" id="checkoutModal">
-  <div class="modal" style="max-width:520px;">
+  <div class="modal pop" style="max-width:520px;">
     <div class="modal-header">
       <div class="modal-title">
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
@@ -1271,7 +1297,7 @@
 
       <div class="form-group mb-3">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
-          ✂️ اختيار الخياط / الصنايعي المنفذ *
+          اختيار الخياط / الصنايعي المنفذ *
         </label>
         <select id="checkoutTailorSelect" class="form-control" style="height:42px;font-size:14px;font-weight:600;">
           <option value="">-- اختر الصنايعي / الخياط --</option>
@@ -1285,7 +1311,7 @@
 
       <div class="form-group mb-3">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
-          💳 طريقة الدفع *
+          طريقة الدفع *
         </label>
         <div class="pay-methods-grid">
           <div class="pay-method-card active" id="methodCard-cash" onclick="selectPaymentMethodCard('نقدي')">
@@ -1323,8 +1349,8 @@
       </div>
     </div>
     <div class="modal-footer" style="padding:14px 24px;background:#f8fafc;border-top:1px solid var(--border);display:flex;justify-content:space-between;">
-      <button class="btn btn-outline" onclick="closeModal('checkoutModal')">إلغاء</button>
-      <button class="btn btn-success" id="btnConfirmCheckout" onclick="executeConfirmedCheckout()" style="padding:0 24px;font-size:14px;font-weight:700;">
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('checkoutModal')">إلغاء</button>
+      <button class="btn btn-success pop-primary" id="btnConfirmCheckout" onclick="executeConfirmedCheckout()" style="padding:0 24px;font-size:14px;font-weight:700;">
         تأكيد وحفظ الفاتورة ✓
       </button>
     </div>
@@ -1333,7 +1359,7 @@
 
 <!-- Saved Invoice Success Modal -->
 <div class="modal-overlay" id="savedModal">
-  <div class="modal modal-sm">
+  <div class="modal modal-sm pop">
     <div class="modal-header">
       <div class="modal-title" style="color:var(--success);">تم حفظ الفاتورة</div>
       <button class="modal-close" onclick="closeModal('savedModal')">✕</button>
@@ -1344,9 +1370,9 @@
       <div style="font-size:13px;color:var(--text-muted);margin-top:8px;" id="savedInvTotal"></div>
     </div>
     <div class="modal-footer" style="justify-content:center;gap:8px;">
-      <button class="btn btn-primary" onclick="printAndReset()">طباعة وفاتورة جديدة</button>
-      <button class="btn btn-success" onclick="newInvoice()">فاتورة جديدة</button>
-      <button class="btn btn-outline" id="savedModalWaBtn" onclick="sendWhatsApp()" style="background:#111111;color:#fff;border-color:#111111;">واتساب</button>
+      <button class="btn btn-primary pop-primary" onclick="printAndReset()">طباعة وفاتورة جديدة</button>
+      <button class="btn btn-success pop-ghost" onclick="newInvoice()">فاتورة جديدة</button>
+      <button class="btn btn-outline pop-ghost" id="savedModalWaBtn" onclick="sendWhatsApp()">واتساب</button>
     </div>
   </div>
 </div>

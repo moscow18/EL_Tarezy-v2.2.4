@@ -22,7 +22,7 @@ body{background:var(--bg)}
 .badge-danger{color:var(--danger)!important}
 .key-badge{background:none!important;border:0!important;color:var(--text-muted)!important}
 /* flat cards, buttons */
-.card,.set-section,.emp-card,.modal,.modal-content{box-shadow:none!important;border:1px solid var(--border);background:#fff}
+.card,.set-section,.emp-card,.modal,.modal-content{box-shadow:none!important;border:1px solid var(--border);background:var(--surface)}
 .btn{box-shadow:none!important;border-radius:14px}
 .btn-primary,.btn-accent{background:#111!important;color:#fff!important;border-color:#111!important;background-image:none!important}
 .btn-outline,.btn-info{background:#f1f1f1!important;color:#111!important;border-color:#f1f1f1!important}
@@ -101,11 +101,11 @@ body.v14-settings #v14-content .app-layout>.main-content>.content-area,body.v14-
 body.v14-settings #v14-content .app-layout>.sidebar [onclick^="goBack"]{display:none!important}
 /* V14 modals: flat, centered, 22px, soft dim */
 .modal-overlay{background:rgba(17,17,17,.35)!important;backdrop-filter:none!important}
-.modal,.modal-content{border-radius:22px!important;background:#fff!important;box-shadow:0 12px 40px rgba(0,0,0,.12)!important;border:0!important}
-.modal-header{border-bottom:1px solid #f1f1f1!important;background:#fff!important;color:#111!important}
-.modal-title{font-weight:800!important;font-size:18px!important;color:#111!important}
-.modal-close{background:#f1f1f1!important;color:#111!important;border-radius:50%!important;border:0!important}
-.modal-footer{border-top:1px solid #f1f1f1!important;background:#fff!important}
+.modal,.modal-content{border-radius:22px!important;background:var(--surface)!important;box-shadow:0 12px 40px rgba(0,0,0,.12)!important;border:0!important}
+.modal-header{border-bottom:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important}
+.modal-title{font-weight:800!important;font-size:18px!important;color:var(--ink)!important}
+.modal-close{background:var(--surface-2)!important;color:var(--ink)!important;border-radius:50%!important;border:0!important}
+.modal-footer{border-top:1px solid var(--line)!important;background:var(--surface)!important}
 .swal2-popup{border-radius:22px!important;font-family:inherit!important}
 .swal2-styled.swal2-confirm{background:#111!important;border-radius:14px!important;box-shadow:none!important}
 .swal2-styled.swal2-cancel,.swal2-styled.swal2-deny{background:#f1f1f1!important;color:#111!important;border-radius:14px!important}

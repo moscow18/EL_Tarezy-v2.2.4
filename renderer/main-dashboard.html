@@ -69,7 +69,11 @@
   .c-quick{grid-column:span 8}
   .c-week{grid-column:span 12}
   .c-last{grid-column:span 12}
-  .band{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+  .band{display:grid;grid-template-columns:repeat(4,1fr);gap:0}
+  .band > div{padding:0 18px;min-width:0}
+  .band > div:first-child{padding-inline-start:0}
+  .band > div:last-child{padding-inline-end:0}
+  .band > div + div{border-inline-start:1px solid var(--line-2)}
   .band h3{font-family:var(--f-display);font-size:var(--fs-h3);font-weight:600;color:var(--ink);margin:0 0 6px}
   .brow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:var(--fs-sm);color:var(--ink)}
   .brow:last-child{border-bottom:0}

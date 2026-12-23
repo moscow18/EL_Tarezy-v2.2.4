@@ -5,6 +5,8 @@
   <title>EL-TARZY — نقطة البيع والفواتير</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
+  <script src="js/theme.js"></script>
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     body { overflow: hidden; background: #f4f5f7 !important; }
@@ -838,7 +840,174 @@
     }
     .paid-input-wrapper input:focus { background: #fff !important; border-color: #111 !important; }
     .paid-input-wrapper .currency-badge { position: absolute; left: 14px; font-size: 14px; font-weight: 800; color: #64748b; pointer-events: none; }
-  </style>
+  
+    /* ── v15 POS restyle: identity type, colour and breathing room ───── */
+    body { background: var(--paper) !important; color: var(--ink); font-family: var(--f-body); }
+    .pos2-shell { background: var(--paper); }
+    .pos2-catalog { padding: 16px 18px 14px 12px; gap: 12px; }
+
+    .pos2-search-box, .pos2-barcode-box {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px; box-shadow: none;
+    }
+    .pos2-search-box input, .pos2-barcode-box input {
+      font-family: var(--f-body); font-size: 13px; color: var(--ink); background: transparent;
+    }
+    .pos2-search-box:focus-within, .pos2-barcode-box:focus-within { border-color: var(--ink); }
+
+    .pos2-chip-btn {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 10px;
+      color: var(--ink); font-family: var(--f-body); font-size: 12.5px; font-weight: 500;
+      height: 38px; padding: 0 14px; box-shadow: none;
+    }
+    .pos2-chip-btn:hover { border-color: var(--ink-3); background: var(--surface-2); }
+    .pos2-chip-btn.warn { border-color: var(--line); color: var(--ink); background: var(--surface); }
+    .pos2-chip-btn.warn:hover { background: var(--surface-2); }
+    .pos2-chip-badge { background: var(--accent-live); color: #fff; font-family: var(--f-fig); font-size: 10px; font-weight: 600; }
+
+    .pos2-cats { gap: 6px; }
+    .pos2-cat-pill {
+      border: 1px solid var(--line); background: transparent; color: var(--ink-2);
+      font-family: var(--f-body); font-size: 13px; font-weight: 500;
+      padding: 7px 14px; border-radius: 999px; box-shadow: none;
+    }
+    .pos2-cat-pill:hover { color: var(--ink); border-color: var(--ink-3); background: transparent; }
+    .pos2-cat-pill.active { background: var(--ink); color: var(--paper); border-color: var(--ink); font-weight: 600; }
+
+    .pos2-grid { gap: 12px; padding: 2px 2px 14px; }
+    .pos2-card {
+      background: var(--surface); border: 1px solid var(--line); border-radius: 12px;
+      padding: 14px 14px 0; min-height: 106px; gap: 0; justify-content: flex-start; box-shadow: none;
+    }
+    .pos2-card:hover { border-color: var(--ink); background: var(--surface); transform: none; box-shadow: none; }
+    .pos2-card.in-cart { border-color: var(--accent-live); box-shadow: inset 0 0 0 1px var(--accent-live); background: var(--surface); }
+    .pos2-card-title {
+      font-size: 14px; font-weight: 500; color: var(--ink); line-height: 1.55; padding-left: 0;
+    }
+    .pos2-card.in-cart .pos2-card-title { padding-left: 26px; }
+    .pos2-card-qty {
+      background: var(--accent-live); color: #fff; font-family: var(--f-fig); font-size: 11px; font-weight: 600;
+      min-width: 22px; height: 22px; top: 10px; left: 10px; box-shadow: none;
+    }
+    .pos2-card-foot { border-top: 1px solid var(--line-2); margin-top: auto; padding: 10px 0 12px; }
+    .pos2-card-price { font-family: var(--f-fig); font-size: 14.5px; font-weight: 500; color: var(--ink); }
+
+    .pos2-cart { background: var(--surface); border-left: 1px solid var(--line); }
+    .pos2-cart-head { border-bottom: 1px solid var(--line); }
+    .pos2-inv-pill { font-family: var(--f-fig); font-size: 12px; background: var(--ink); color: var(--paper); }
+    .pos2-meta-row1 select, .pos2-meta-row1 input[type="date"],
+    .pos2-meta-row1 input[type="time"], .pos2-cust-wrap input, .pos2-pickup-wrap input {
+      font-family: var(--f-body); font-size: 12.5px; color: var(--ink);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    }
+    .pos2-field label { font-family: var(--f-body); font-size: 11px; color: var(--ink-3); font-weight: 500; }
+
+    .pos2-table thead th {
+      font-family: var(--f-body); font-size: 11px; font-weight: 600; color: var(--ink-3);
+      background: var(--surface); border-bottom: 1px solid var(--line); padding: 9px 8px;
+    }
+    .pos2-table tbody td { font-size: 13px; color: var(--ink); border-bottom: 1px solid var(--line-2); padding: 9px 8px; }
+    .pos2-table tbody tr:hover { background: var(--surface-2); }
+    .pos2-num-input, .pos2-qty-ctrl input { font-family: var(--f-fig); color: var(--ink); }
+    .pos2-empty { font-family: var(--f-body); font-size: 13px; color: var(--ink-3); }
+
+    .pos2-dock { gap: 9px; }
+    .pos2-adjust-row label { font-family: var(--f-body); font-size: 11px; color: var(--ink-3); }
+    .pos2-adjust-row input {
+      font-family: var(--f-fig); font-size: 12.5px; color: var(--ink);
+      background: var(--surface); border: 1px solid var(--line); border-radius: 8px;
+    }
+    .pos2-express-seg { border: 1px solid var(--line); border-radius: 9px; overflow: hidden; }
+    .pos2-express-seg button { font-family: var(--f-body); font-size: 12px; color: var(--ink-2); background: var(--surface); }
+    .pos2-express-seg button.is-on { background: var(--ink); color: var(--paper); }
+    .pos2-notes-input { font-family: var(--f-body); font-size: 12.5px; background: var(--surface); border: 1px solid var(--line); color: var(--ink); }
+
+    .pos2-totals { background: var(--ink-fill); color: var(--ink-fill-text); border-radius: 12px; padding: 12px 16px; gap: 10px; }
+    .pos2-tot-lbl { font-family: var(--f-body); font-size: 10.5px; color: inherit; opacity: .62; font-weight: 500; }
+    .pos2-tot-val { font-family: var(--f-fig); font-size: 15px; font-weight: 500; color: inherit; }
+    .pos2-tot-val.net { font-size: 24px; font-weight: 600; color: inherit; }
+
+    .pos2-actions-main { gap: 8px; }
+    .pos2-btn { border-radius: 10px; height: 42px; font-family: var(--f-body); font-size: 13px; font-weight: 600; }
+    .pos2-btn-save { background: var(--accent-live); color: #fff; }
+    .pos2-btn-save:hover { background: var(--accent-live); filter: brightness(.93); }
+    .pos2-btn-print { background: var(--ink-fill); color: var(--ink-fill-text); }
+    .pos2-btn-print:hover { background: var(--ink-fill); filter: brightness(.93); }
+    .pos2-btn-wa { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    .pos2-btn-wa:hover { background: var(--surface-2); border-color: var(--ink-3); }
+
+    .pos2-actions-sub { gap: 7px; }
+    .pos2-sub-btn {
+      background: transparent; border: 1px solid var(--line); color: var(--ink-2);
+      font-family: var(--f-body); font-size: 11.5px; font-weight: 500; height: 32px; border-radius: 9px;
+    }
+    .pos2-sub-btn:hover { color: var(--ink); border-color: var(--ink-3); background: var(--surface-2); }
+    .pos2-sub-btn.danger { color: var(--accent-live); border-color: var(--line); }
+
+    .pos2-grid::-webkit-scrollbar-thumb, .pos2-table-wrap::-webkit-scrollbar-thumb { background: var(--line); }
+    .pos2-cats::-webkit-scrollbar-thumb { background: var(--line); }
+
+    /* ── category row: v14.css forces an underlined grey tab with !important ── */
+    #categoryBtns .pos2-cat-pill {
+      background: transparent !important; border: 1px solid var(--line) !important;
+      border-radius: 999px !important; color: var(--ink-2) !important;
+      padding: 7px 14px !important; font-size: 13px !important; font-weight: 500 !important;
+      font-family: var(--f-body) !important; line-height: 1.3 !important;
+    }
+    #categoryBtns .pos2-cat-pill:hover { color: var(--ink) !important; border-color: var(--ink-3) !important; }
+    #categoryBtns .pos2-cat-pill.active {
+      background: var(--ink) !important; color: var(--paper) !important;
+      border: 1px solid var(--ink) !important; border-bottom: 1px solid var(--ink) !important;
+      font-weight: 600 !important;
+    }
+
+    /* ── panels that were painted white and stayed white in dark ── */
+    .pos2-cart-head { background: var(--surface); }
+    .pos2-table-wrap { background: var(--surface); }
+    .pos2-cust-results { background: var(--surface); border: 1px solid var(--line); }
+    .pos2-dock { background: var(--surface); border-top: 1px solid var(--line); }
+    .pos2-add-cust-btn { background: var(--ink); color: var(--paper); border: 1px solid var(--ink); }
+    .pos2-add-cust-btn:hover { background: var(--ink-2); border-color: var(--ink-2); }
+
+    /* ── totals: inverted block in light, quiet panel in dark ── */
+    html[data-theme='dark'] .pos2-totals {
+      background: var(--surface-2); border: 1px solid var(--line);
+    }
+    html[data-theme='dark'] .pos2-tot-val.net { color: var(--accent-live); }
+
+    /* toolbar: never clip a control at the panel edge - wrap instead */
+    .pos2-toolbar { flex-wrap: wrap; row-gap: 8px; }
+    .pos2-chip-btn { height: 36px; padding: 0 12px; font-size: 12px; }
+    .pos2-tot-val.net { color: inherit !important; }
+    html[data-theme='dark'] .pos2-tot-val.net { color: var(--accent-live) !important; }
+    .pos2-sub-btn.danger { background: transparent !important; }
+
+    /* toolbar is a row of controls, not a card: drop the white slab behind them */
+    .pos2-toolbar { background: transparent; border: 0; border-radius: 0; padding: 0 0 2px; }
+    /* hierarchy: the sale+print button is the primary, the rest are quiet */
+    .pos2-btn-print { background: var(--accent-live); color: #fff; }
+    .pos2-btn-print:hover { background: var(--accent-live); filter: brightness(.93); }
+    .pos2-btn-save { background: var(--ink-fill); color: var(--ink-fill-text); }
+    .pos2-btn-save:hover { background: var(--ink-fill); filter: brightness(.93); }
+    #discountDisplay, #expressDisplay { color: inherit !important; opacity: .85; }
+
+    /* dark: the totals panel is a quiet surface, so its text must be ink not fill-text */
+    html[data-theme='dark'] .pos2-totals { color: var(--ink); }
+    html[data-theme='dark'] .pos2-tot-lbl { opacity: .55; }
+    /* dark: keep only one bright element in the action row - the primary */
+    html[data-theme='dark'] .pos2-btn-save { background: transparent; color: var(--ink); border: 1px solid var(--line); }
+    html[data-theme='dark'] .pos2-btn-save:hover { background: var(--surface-2); }
+
+    /* cart row inputs: light boxes were glaring inside the dark table */
+    .pos2-num-input, .pos2-qty-ctrl input {
+      background: var(--surface-2); border-color: var(--line); color: var(--ink);
+    }
+    .pos2-qty-ctrl { background: var(--surface-2); border-color: var(--line); }
+    .pos2-qty-ctrl button { color: var(--ink); }
+    .pos2-qty-ctrl input { border-left-color: var(--line); border-right-color: var(--line); }
+    .pos2-table tbody td { vertical-align: middle; }
+    .pos2-table tbody tr { height: 54px; }
+    .pos2-del-btn { color: var(--accent-live); }
+</style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>

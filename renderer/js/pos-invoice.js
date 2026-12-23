@@ -1,3 +1,5 @@
+/* display-only: dd/mm/yyyy */
+function dmy(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'/'+m[2]+'/'+m[1] : (v||''); }
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 let posAllInvoices = [];
@@ -35,7 +37,7 @@ function renderPosHistory(invoices) {
           return `<span style="display:inline-block;white-space:nowrap;vertical-align:middle;padding:4px 10px;border-radius:8px;font-weight:700;line-height:1.25;font-size:12px;${tone}">${st}</span>`;
         })()}</td>
         <td style="padding:12px; font-weight:bold; color:var(--success);">${fmt(inv.dynamic_net_total)}</td>
-        <td style="padding:12px; font-size:12px; color:var(--text-muted);">${inv.invoice_date}</td>
+        <td style="padding:12px; font-size:12px; color:var(--text-muted);">${dmy(inv.invoice_date)}</td>
         <td style="padding:12px; text-align:center;">
           <div style="display:flex;gap:4px;justify-content:center;">
             <button style="background:var(--accent);border:none;color:#fff;padding:6px 12px;border-radius:4px;cursor:pointer;font-size:11px;font-weight:bold;" onclick='reprintPastInvoice(${JSON.stringify(inv).replace(/\x27/g,"&apos;")})'>عرض وطباعة</button>

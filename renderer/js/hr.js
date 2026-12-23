@@ -1,3 +1,5 @@
+/* display-only: dd/mm/yyyy + 24h time */
+function pdtFull(v){ const s=String(v||'').replace('T',' '); const m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ ](\d{2}:\d{2}))?/); return m ? m[3]+'/'+m[2]+'/'+m[1]+(m[4]?' '+m[4]:'') : s; }
 /* display-only: dd/mm/yyyy for print dates */
 function pdt(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'/'+m[2]+'/'+m[1] : (v||''); }
 /* brand: the invoice lockup, embedded so it survives print and PDF */
@@ -680,9 +682,9 @@ async function loadAttendance(){
   }
   tbody.innerHTML = res.data.map(r => `<tr>
     <td style="font-weight:600;">${r.emp_name||'—'}</td>
-    <td>${r.date}</td>
-    <td style="color:var(--success);font-weight:700;">${r.check_in ? r.check_in.split('T')[1]?.slice(0,5)||r.check_in : '—'}</td>
-    <td>${r.check_out ? `<span style="color:var(--primary);font-weight:700;">${r.check_out.split('T')[1]?.slice(0,5)||r.check_out}</span>` : '<span class="badge badge-warning">لم ينصرف</span>'}</td>
+    <td>${pdt(r.date)}</td>
+    <td style="color:var(--success);font-weight:700;">${r.check_in ? pdtFull(r.check_in) : '—'}</td>
+    <td>${r.check_out ? `<span style="color:var(--primary);font-weight:700;">${pdtFull(r.check_out)}</span>` : '<span class="badge badge-warning">لم ينصرف</span>'}</td>
     <td style="color:var(--danger);">${r.late_minutes||0}</td>
     <td style="color:var(--success);">${r.extra_minutes||0}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteAttendance(${r.id})">حذف</button></td>
@@ -700,7 +702,7 @@ async function loadLeaves(){
   const res=await window.db.query('SELECT l.*,e.name as emp_name FROM leaves l LEFT JOIN employees e ON l.employee_id=e.id ORDER BY l.id DESC LIMIT 100',[]);
   const tbody=document.getElementById('leavesBody');
   if(!res.success||!res.data.length){tbody.innerHTML='<tr><td colspan="4" class="table-empty">لا توجد إجازات</td></tr>';return;}
-  tbody.innerHTML=res.data.map(r=>`<tr><td>${r.emp_name}</td><td>${r.leave_date}</td><td>${r.reason||'—'}</td>
+  tbody.innerHTML=res.data.map(r=>`<tr><td>${r.emp_name}</td><td>${pdt(r.leave_date)}</td><td>${r.reason||'—'}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteLeave(${r.id})">حذف</button></td></tr>`).join('');
 }
 async function deleteLeave(id){await window.db.run('DELETE FROM leaves WHERE id=?',[id]);loadLeaves();}
@@ -917,7 +919,7 @@ async function loadDeductions(){
   const tbody=document.getElementById('deductionsBody');
   if(!res.success||!res.data.length){tbody.innerHTML='<tr><td colspan="5" class="table-empty">لا توجد خصومات</td></tr>';return;}
   tbody.innerHTML=res.data.map(r=>`<tr><td>${r.emp_name}</td><td style="color:var(--danger);font-weight:700;">${fmt(r.amount)} جنيه</td>
-    <td>${r.reason||'—'}</td><td>${r.date}</td>
+    <td>${r.reason||'—'}</td><td>${pdt(r.date)}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteDed(${r.id})">حذف</button></td></tr>`).join('');
 }
 async function deleteDed(id){if(!confirm('حذف؟'))return;await window.db.run('DELETE FROM deductions WHERE id=?',[id]);loadDeductions();}
@@ -935,7 +937,7 @@ async function loadIncentives(){
   const tbody=document.getElementById('incentivesBody');
   if(!res.success||!res.data.length){tbody.innerHTML='<tr><td colspan="5" class="table-empty">لا توجد حوافز</td></tr>';return;}
   tbody.innerHTML=res.data.map(r=>`<tr><td>${r.emp_name}</td><td style="color:var(--success);font-weight:700;">${fmt(r.amount)} جنيه</td>
-    <td>${r.reason||'—'}</td><td>${r.date}</td>
+    <td>${r.reason||'—'}</td><td>${pdt(r.date)}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteInc(${r.id})">حذف</button></td></tr>`).join('');
 }
 async function deleteInc(id){if(!confirm('حذف؟'))return;await window.db.run('DELETE FROM incentives WHERE id=?',[id]);loadIncentives();}
@@ -1268,7 +1270,7 @@ async function loadEmpSales(){
       totals.rem += (r.remaining||0);
       return `<tr>
         <td style="font-weight:700;">${r.invoice_number}</td>
-        <td>${r.customer_name||'عميل نقدي'}</td><td>${r.invoice_date}</td>
+        <td>${r.customer_name||'عميل نقدي'}</td><td>${pdt(r.invoice_date)}</td>
         <td style="color:var(--accent);font-weight:700;">${fmt(r.dynamic_net_total)}</td>
         <td style="color:var(--success);">${fmt(r.amount_paid)}</td>
         <td style="color:var(--danger);">${fmt(r.remaining)}</td>
@@ -1282,7 +1284,7 @@ async function loadEmpSales(){
       // so we don't subtract them from totals.t again. We just display them for info.
       return `<tr class="bg-red-50">
         <td style="font-weight:700;color:var(--danger);">مرتجع لـ ${r.invoice_number}</td>
-        <td>${r.customer_name||'عميل نقدي'}</td><td>${r.return_date}</td>
+        <td>${r.customer_name||'عميل نقدي'}</td><td>${pdt(r.return_date)}</td>
         <td style="color:var(--danger);font-weight:700;">-${fmt(r.total_returned)}</td>
         <td style="color:var(--danger);">-</td>
         <td style="color:var(--danger);">-</td>

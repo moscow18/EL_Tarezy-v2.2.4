@@ -19,7 +19,10 @@ function statusClass(st) {
 
 function fmtDate(v) {
   if (!v) return '—';
-  return String(v).replace('T', ' ').slice(0, 16);
+  const s = String(v).replace('T', ' ');
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[ ](\d{2}:\d{2}))?/);
+  if (!m) return s;
+  return m[3] + '/' + m[2] + '/' + m[1] + (m[4] ? ' ' + m[4] : '');
 }
 
 async function loadMyWork() {

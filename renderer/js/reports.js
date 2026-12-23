@@ -1,3 +1,5 @@
+/* display-only: dd/mm/yyyy */
+function dmy(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'/'+m[2]+'/'+m[1] : (v||''); }
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 
@@ -175,7 +177,7 @@ async function loadSalesReport() {
     return `
       <tr class="${r.is_returned?'bg-red-50':''}">
         <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span style="color:var(--danger);font-size:12px;">مرتجع</span>':''}</td>
-        <td>${r.invoice_date}</td>
+        <td>${dmy(r.invoice_date)}</td>
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
         <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'} <span class="pen">✎</span></button></td>
@@ -501,7 +503,7 @@ async function loadPurchasesReport() {
     total += (r.total || 0); paid += (r.amount_paid || 0); rem += (r.remaining || 0);
     return `
       <tr style="border-bottom:1px solid var(--border);">
-        <td style="font-weight:700;">${r.purchase_date}</td>
+        <td style="font-weight:700;">${dmy(r.purchase_date)}</td>
         <td>${r.supplier_name || '—'}</td>
         <td style="color:var(--accent); font-weight:700;">${fmt(r.total)}</td>
         <td style="color:var(--success);">${fmt(r.amount_paid)}</td>

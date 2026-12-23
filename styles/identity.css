@@ -235,3 +235,14 @@ html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !importa
 html[data-theme='dark'] .pop .form-control,
 html[data-theme='dark'] .pop .pop-money{background:var(--surface-2)!important;border-color:var(--line)!important}
 html[data-theme='dark'] .pop .modal-close{background:var(--surface-2)!important;border-color:var(--line)!important}
+
+/* Dark cards now come from the tokens above, which exposed the legacy
+   coloured footer buttons on the popups that are not rebuilt yet: a green
+   pill and a pink pill on a dark card. Calm them here so no popup is worse
+   in dark than it was. Light mode is untouched - those popups keep their
+   old look until their own pass. */
+html[data-theme='dark'] .modal .modal-footer .btn-success{background:var(--ink-fill)!important;color:var(--ink-fill-text)!important;border-color:var(--ink-fill)!important}
+html[data-theme='dark'] .modal .modal-footer .btn-primary{background:none!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal .modal-footer .btn-danger{background:none!important;color:var(--accent)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal .modal-footer .btn-outline{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal .modal-footer .btn-outline:hover{background:var(--surface-2)!important;color:var(--ink)!important}

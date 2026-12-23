@@ -294,6 +294,9 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 .now-wide{ width:auto; min-width:0; max-width:980px; }
 .wa-now .now-main{ width:100%; }
 .set-section input[type=checkbox], .set-section input[type=radio]{ accent-color:var(--accent); }
+.set-section .form-group > .form-label{ display:block; margin-bottom:9px; }
+#ly_rate{ max-width:220px; }
+
 .wa-now #waStatusCard{ border:0!important; background:transparent!important; padding:0!important; }
 .pay-rows{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
 .pay-row{ display:flex; align-items:baseline; justify-content:space-between; gap:18px; border-top:1px solid var(--line-2); padding-top:9px; }
@@ -711,7 +714,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     var boxes = document.querySelectorAll('#section-users .set-grid input[type=checkbox]');
     var on = 0;
     boxes.forEach(function (b) { if (b.checked) on++; });
-    set('permNowCount', boxes.length ? (on + ' من ' + boxes.length + ' شاشة') : '—');
+    set('permNowCount', boxes.length ? (on + ' من أصل ' + boxes.length + ' شاشة') : '—');
   }
   function loyalty() {
     var on = c('ly_enabled');

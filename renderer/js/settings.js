@@ -1536,32 +1536,32 @@ function updateWaUI(status) {
   text.textContent = status.label || 'غير مهيأ';
 
   if (status.statusType === 'connected' || status.statusType === 'configured') {
-    dot.style.background = '#111111';
+    dot.style.background = 'var(--ink)';
     hint.textContent = status.provider === 'cloud_api' ? 'مستعد لإرسال القوالب عبر Meta' : 'الجلسة محفوظة — جاهز للإرسال';
     disconnectBtn.style.display = status.provider === 'web_js' ? 'inline-flex' : 'none';
     qrSection.style.display = 'none';
   } 
   else if (status.statusType === 'qr_pending') {
-    dot.style.background = '#f59e0b';
+    dot.style.background = 'var(--accent)';
     hint.textContent = 'افتح واتساب وامسح الكود أدناه';
     disconnectBtn.style.display = 'none';
     qrSection.style.display = 'block';
   } 
   else if (status.statusType === 'idle') {
-    dot.style.background = '#f59e0b';
+    dot.style.background = 'var(--accent)';
     hint.textContent = 'جاري تشغيل الواتساب...';
     disconnectBtn.style.display = 'none';
     qrSection.style.display = 'none';
   }
   else if (status.statusType === 'unconfigured') {
-    dot.style.background = '#ef4444';
+    dot.style.background = 'var(--accent)';
     hint.textContent = 'يرجى مراجعة إعدادات Meta Cloud API وإعادة الحفظ';
     disconnectBtn.style.display = 'none';
     qrSection.style.display = 'none';
   }
   else {
     // disconnected, loading, etc.
-    dot.style.background = '#ef4444';
+    dot.style.background = 'var(--accent)';
     hint.textContent = 'جاري الاتصال... أو متوقف مؤقتاً';
     disconnectBtn.style.display = 'none';
     qrSection.style.display = 'none';

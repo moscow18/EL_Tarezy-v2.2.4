@@ -1648,15 +1648,23 @@ function buildReceiptHTML(inv) {
   const invNum = inv.invoiceNumber || inv.invoice_number || currentInvoiceNumber;
   const rawDate = inv.invoice_date || inv.created_at || new Date().toISOString();
   const d = new Date(String(rawDate).length <= 10 ? rawDate + 'T' + (inv.invoice_time || '00:00') : rawDate);
-  const date = isNaN(d) ? String(rawDate) : d.toLocaleDateString('ar-EG-u-nu-latn');
-  const time = inv.invoice_time || (isNaN(d) ? '' : d.toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit', second: '2-digit' }));
+  // his rule: dd/mm/yyyy and 24-hour times everywhere
+  const ddmm = (x) => String(x.getDate()).padStart(2, '0') + '/' + String(x.getMonth() + 1).padStart(2, '0') + '/' + x.getFullYear();
+  const hhmm = (x) => String(x.getHours()).padStart(2, '0') + ':' + String(x.getMinutes()).padStart(2, '0') + ':' + String(x.getSeconds()).padStart(2, '0');
+  const date = isNaN(d) ? String(rawDate) : ddmm(d);
+  // the printed time is the invoice's own time; a date with no time source
+  // must not print 00:00:00
+  const createdTime = (String(inv.created_at || '').match(/\d{2}:\d{2}(:\d{2})?/) || [])[0];
+  const time = inv.invoice_time || createdTime || '';
   const pickupAt = inv.pickup_at || (typeof readPickupAt === 'function' ? readPickupAt() : null);
 
   // One field per line, label on the right and value on the left, in his order.
   const row = (label, value, strong) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:2.5px;"><span style="white-space:nowrap;font-weight:400;">${label}</span><span style="font-weight:${strong ? '600' : '500'};text-align:left;word-break:break-word;">${value}</span></div>`;
 
+  // his rule: the slip carries the word EXPRESS in English and nothing else -
+  // no percentage, no surcharge line, no Arabic, no box
   const expressLabel = Number(inv.express_percent || 0) > 0
-    ? `<div style="text-align:center;margin:3px 0;"><span style="display:inline-block;font-size:10px;font-weight:500;letter-spacing:1px;border:1px solid #000;padding:1px 7px;">EXPRESS · مستعجل</span></div>` : '';
+    ? `<div style="text-align:center;margin:3px 0;font-size:11px;font-weight:600;letter-spacing:2px;direction:ltr;">EXPRESS</div>` : '';
 
   const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
   // His own artwork ships with the app, so the slip carries the shop's mark on a
@@ -1764,6 +1772,7 @@ function buildReceiptHTML(inv) {
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:3px;font-family:'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-size:17px;font-weight:700;line-height:1.4;">
         <span style="white-space:nowrap;">الصافي:</span><span style="text-align:left;">${fmt(inv.net_total || 0)} ${cur}</span>
       </div>
+      <div style="border-top:2px solid #000;margin:2px 0 4px;"></div>
       ${row('المدفوع:', `${fmt(inv.amount_paid || 0)} ${cur}`)}
       ${row('الباقي:', `${fmt(inv.remaining || 0)} ${cur}`)}
       ${invoiceNotesHTML}

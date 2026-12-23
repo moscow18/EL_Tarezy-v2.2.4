@@ -697,7 +697,7 @@ async function reprintPastInvoice(inv) {
     const date = inv.invoice_date;
     const pickupHTML = inv.pickup_at ? `<div style="display:flex;justify-content:space-between;margin-bottom:1px;"><span>الاستلام:</span><span style="font-weight:700;">${typeof fmtPickup === 'function' ? fmtPickup(inv.pickup_at) : inv.pickup_at}</span></div>` : '';
     const expressLabel = Number(inv.express_percent || 0) > 0
-      ? `<div style="text-align:center;"><div style="text-align:center;font-size:12px;font-weight:700;letter-spacing:2px;border:1.5px solid #000;padding:1px 6px;margin:2px auto;display:inline-block;">EXPRESS · مستعجل</div></div>` : '';
+      ? `<div style="text-align:center;font-size:11px;font-weight:600;letter-spacing:2px;direction:ltr;margin:2px 0;">EXPRESS</div>` : '';
     const subtotalNum = Number(inv.subtotal || 0);
     const discountNum = Number(inv.discount_amount || 0) + Number(inv.loyalty_discount || 0);
     const subtotal = fmt(subtotalNum);

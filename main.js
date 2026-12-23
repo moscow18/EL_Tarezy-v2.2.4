@@ -146,6 +146,8 @@ async function initWebhookAndTunnel(db, win) {
 // After a verified QR scan: also send the "order ready" WhatsApp message to the customer (never in test mode).
 async function sendReadyWhatsApp(db, r) {
   try {
+    // logged before the test-mode guard so the trigger list stays provable in a test copy
+    waTriggerLog('order_ready', { invoiceNumber: r && r.invoice_number });
     if (TEST_MODE) { console.log('[TEST MODE] ready message not sent for', r && r.invoice_number); return; }
     const row = db.prepare('SELECT c.name, c.phone, i.invoice_number FROM invoices i JOIN customers c ON c.id=i.customer_id WHERE i.id=?').get(r.id);
     if (!row || !row.phone || !String(row.phone).trim()) return;
@@ -153,6 +155,7 @@ async function sendReadyWhatsApp(db, r) {
     if (!provider) return;
     const st = await provider.getStatus();
     if (!st || !st.ready) return;
+    waTriggerLog('order_ready', { phone: row.phone, invoiceNumber: row.invoice_number });
     await provider.sendMessage({ type: 'order_ready', phone: row.phone, payload: { phone: row.phone, customerName: row.name, invoiceNumber: row.invoice_number }, settings: getShopSettings() });
   } catch (e) { logError('[V14] ready whatsapp failed: ' + e.message); }
 }
@@ -959,6 +962,32 @@ ipcMain.handle('whatsapp:getQR', async () => {
   }
 });
 
+// ─── Customer WhatsApp: exactly three events ────────────────────────────────
+// Order received, waiting for pickup, delivered. The craftsman's work-start
+// scan must never add a fourth: it writes an in-app notification only.
+// Payment receipts (full_payment / partial_payment) are their own feature and
+// are logged here but not part of the three order events.
+const CUSTOMER_ORDER_EVENTS = new Set(['invoice_confirm', 'order_ready', 'order_delivered']);
+function waTriggerLog(type, data) {
+  try {
+    const p = String((data && data.phone) || '');
+    const inv = (data && (data.invoiceNumber || data.invoice_number)) || '-';
+    console.log('[WA-TRIGGER] event=' + type + ' invoice=' + inv + ' phone=***' + p.slice(-4));
+  } catch (e) {}
+}
+async function sendCustomerEvent(type, data) {
+  waTriggerLog(type, data);
+  if (!data || !data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
+  if (type !== 'full_payment' && type !== 'partial_payment' && !CUSTOMER_ORDER_EVENTS.has(type)) {
+    console.log('[WA-BLOCKED] event=' + type + ' is not one of the three order messages');
+    return { success: false, error: 'نوع الرسالة غير مسموح' };
+  }
+  try {
+    await ensureStarted();
+    return await getActiveProvider().sendMessage({ type, phone: data.phone, payload: data, settings: getShopSettings() });
+  } catch (e) { return { success: false, error: e.message }; }
+}
+
 // Ø¥Ø±Ø³Ø§Ù„ Ù†ØµÙŠ Ø­Ø± (legacy â€” Ù„Ù„ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„ÙƒÙˆØ¯ Ø§Ù„Ù‚Ø¯ÙŠÙ…)
 ipcMain.handle('whatsapp:send', async (_, phone, message) => {
   await ensureStarted();
@@ -974,68 +1003,32 @@ ipcMain.handle('whatsapp:sendFile', async (_, phone, caption, filePath, extraDat
 
 // ØªØ£ÙƒÙŠØ¯ Ø§Ù„ÙØ§ØªÙˆØ±Ø© Ø¹Ù†Ø¯ Ø§Ù„Ø­ÙØ¸
 ipcMain.handle('whatsapp:sendInvoiceConfirm', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'invoice_confirm', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('invoice_confirm', data);
 });
 
 // الطلب جاهز للاستلام
 ipcMain.handle('whatsapp:sendOrderReady', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'order_ready', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('order_ready', data);
 });
 
 // تم التسليم
 ipcMain.handle('whatsapp:sendDelivered', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'order_delivered', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('order_delivered', data);
 });
 
 // تسديد كامل + تسليم
 ipcMain.handle('whatsapp:sendDeliveredWithFullPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('full_payment', data);
 });
 
 // Ø¯ÙØ¹Ø© Ø¬Ø²Ø¦ÙŠØ©
 ipcMain.handle('whatsapp:sendPartialPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'partial_payment', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('partial_payment', data);
 });
 
 // Ø³Ø¯Ø§Ø¯ ÙƒØ§Ù…Ù„ Ø¨Ø¯ÙˆÙ† ØªØ³Ù„ÙŠÙ… (Ù†ÙØ³ Ù†ÙˆØ¹ full_payment)
 ipcMain.handle('whatsapp:sendFullPayment', async (_, data) => {
-  if (!data.phone) return { success: false, error: 'لا يوجد رقم هاتف للعميل' };
-  try {
-    await ensureStarted();
-    return await getActiveProvider().sendMessage({
-      type: 'full_payment', phone: data.phone, payload: data, settings: getShopSettings(),
-    });
-  } catch (e) { return { success: false, error: e.message }; }
+  return await sendCustomerEvent('full_payment', data);
 });
 
 // Ù‚Ø·Ø¹ Ø§ØªØµØ§Ù„ Web.js (Ù„Ù„ØªÙˆØ§ÙÙ‚ Ù…Ø¹ Ø§Ù„ÙƒÙˆØ¯ Ø§Ù„Ù‚Ø¯ÙŠÙ…)

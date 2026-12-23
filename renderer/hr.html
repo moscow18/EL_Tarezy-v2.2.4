@@ -595,14 +595,14 @@
 
 <!-- Confirm Salary Modal -->
 <div class="modal-overlay" id="salaryConfirmModal">
-  <div class="modal modal-sm">
+  <div class="modal modal-md pop">
     <div class="modal-header"><div class="modal-title">صرف راتب</div><button class="modal-close" onclick="closeModal('salaryConfirmModal')">✕</button></div>
     <div class="modal-body" id="salaryConfirmBody">
       <div id="salaryPaySummary" style="text-align:center;margin-bottom:14px;"></div>
 
       <!-- قسم التأخير والزيادة (يظهر فقط لليومية) -->
-      <div id="overtime_section" style="display:none;background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:12px;margin-bottom:12px;">
-        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px;">⏱️ ساعات الحضور والتأخير</div>
+      <div id="overtime_section" class="pop-box" style="display:none;margin-bottom:12px;">
+        <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:10px;">ساعات الحضور والتأخير</div>
         <div class="form-row cols-2 mb-2">
           <div class="form-group" style="margin:0;">
             <label class="form-label" style="font-size:11px;">قيمة الساعة (جنيه)</label>
@@ -624,30 +624,30 @@
         </div>
       </div>
 
-      <div style="background:var(--bg);border:1px solid var(--border);border-radius:8px;padding:14px;text-align:right;">
+      <div class="pop-box" style="text-align:right;">
         <div class="form-group mb-3">
           <label class="form-label">المبلغ المراد صرفه (جنيه)</label>
           <input type="number" id="payPartialAmount" class="form-control" min="0.01" step="0.01" />
         </div>
         <div style="font-size:12px;font-weight:700;color:var(--text-muted);margin-bottom:8px;">تقسيم المبلغ على الخزائن:</div>
         <div class="form-group mb-2">
-          <label class="form-label">💵 الخزينة النقدية (جنيه)</label>
+          <label class="form-label">الخزينة النقدية (جنيه)</label>
           <input type="number" id="payCashAmount" class="form-control" min="0" step="0.01" value="0" oninput="syncPaySplit('cash')" />
         </div>
         <div class="form-group mb-2">
-          <label class="form-label">📱 فودافون كاش (جنيه)</label>
+          <label class="form-label">فودافون كاش (جنيه)</label>
           <input type="number" id="payVodafoneAmount" class="form-control" min="0" step="0.01" value="0" oninput="syncPaySplit('vodafone')" />
         </div>
         <div class="form-group">
-          <label class="form-label">🏦 إنستا باي (جنيه)</label>
+          <label class="form-label">إنستا باي (جنيه)</label>
           <input type="number" id="payInstapayAmount" class="form-control" min="0" step="0.01" value="0" oninput="syncPaySplit('instapay')" />
         </div>
         <div id="paySplitHint" style="font-size:11px;color:var(--text-muted);margin-top:6px;"></div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-success" id="confirmPayBtn">تأكيد الصرف</button>
-      <button class="btn btn-outline" onclick="closeModal('salaryConfirmModal')">إلغاء</button>
+      <button class="btn pop-primary" id="confirmPayBtn">تأكيد الصرف</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('salaryConfirmModal')">إلغاء</button>
     </div>
   </div>
 </div>

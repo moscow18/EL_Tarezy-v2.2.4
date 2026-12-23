@@ -311,67 +311,30 @@ async function openEmpDetails(id) {
   const sign = n => n >= 0 ? `<span style="color:green;">+${fmt(n)}</span>` : `<span style="color:red;">${fmt(n)}</span>`;
 
   const html = `
-    <div style="background:var(--primary);color:#fff;padding:14px 18px;border-radius:8px;margin-bottom:16px;display:flex;justify-content:space-between;align-items:center;">
-      <div>
-        <div style="font-size:18px;font-weight:900;">${emp.name}</div>
-        <div style="font-size:12px;opacity:0.7;">${emp.job_title || '—'} | ${month}</div>
-      </div>
-      <div style="text-align:left;">
-        <div style="font-size:24px;font-weight:900;color:var(--accent);">${fmt(netDue)}</div>
-        <div style="font-size:11px;opacity:0.7;">الصافي المستحق</div>
-      </div>
+    <div class="pop-hero">
+      <div class="h-name">${emp.name}</div>
+      <div class="h-month">${emp.job_title || '—'} | ${month}</div>
+      <div class="h-fig" dir="ltr">${fmt(netDue)}</div>
+      <div class="h-label">الصافي المستحق</div>
     </div>
 
-    <table style="width:100%;border-collapse:collapse;font-size:13px;">
+    <table class="emp-sheet">
       <tbody>
-        <tr style="background:var(--bg);">
-          <td style="padding:8px 12px;font-weight:700;border-bottom:1px solid var(--border);">إجمالي فواتير الخياط (أساس الحساب)</td>
-          <td style="padding:8px 12px;text-align:left;font-weight:700;color:var(--accent);border-bottom:1px solid var(--border);">${fmt(netSales)} ج</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">الراتب الأساسي</td>
-          <td style="padding:8px 12px;text-align:left;font-weight:700;border-bottom:1px solid var(--border);">${fmt(gross)} ج</td>
-        </tr>
-        <tr style="background:var(--bg);">
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">عمولة الخياط (${commPct}% من الفواتير)</td>
-          <td style="padding:8px 12px;text-align:left;font-weight:700;color:#8b5cf6;border-bottom:1px solid var(--border);">+${fmt(commission)} ج</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">إجمالي السلف المخصومة</td>
-          <td style="padding:8px 12px;text-align:left;font-weight:700;color:var(--warning);border-bottom:1px solid var(--border);">-${fmt(manualAdv)} ج</td>
-        </tr>
-        <tr style="background:var(--bg);">
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">خصومات يدوية</td>
-          <td style="padding:8px 12px;text-align:left;color:var(--danger);border-bottom:1px solid var(--border);">-${fmt(manualDed)} ج</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">خصم غياب زائد عن الرصيد (${excessLeaves} يوم)</td>
-          <td style="padding:8px 12px;text-align:left;color:var(--danger);border-bottom:1px solid var(--border);">-${fmt(leaveDeduction)} ج</td>
-        </tr>
-        <tr style="background:var(--bg);">
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">حوافز يدوية</td>
-          <td style="padding:8px 12px;text-align:left;color:var(--success);border-bottom:1px solid var(--border);">+${fmt(manualInc)} ج</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">مكافأة إجازة (رصيد ${remainingLeaves} يوم متبقي)</td>
-          <td style="padding:8px 12px;text-align:left;color:var(--success);border-bottom:1px solid var(--border);">+${fmt(leaveBonus)} ج</td>
-        </tr>
-        <tr style="background:var(--bg);"> 
-          <td style="padding:8px 12px;border-bottom:2px solid var(--primary);font-weight:700;">إجمالي المستحق</td>
-          <td style="padding:8px 12px;text-align:left;font-weight:900;border-bottom:2px solid var(--primary);">${fmt(totalDue)} ج</td>
-        </tr>
-        <tr>
-          <td style="padding:8px 12px;border-bottom:1px solid var(--border);">تم صرفه مسبقاً</td>
-          <td style="padding:8px 12px;text-align:left;color:var(--text-muted);border-bottom:1px solid var(--border);">-${fmt(totalPaid)} ج</td>
-        </tr>
-        <tr style="background:${netDue<0?'var(--danger-light)':'var(--success-light)'}">
-          <td style="padding:10px 12px;font-size:15px;font-weight:900;">الصافي المستحق</td>
-          <td style="padding:10px 12px;text-align:left;font-size:16px;font-weight:900;color:${netDue<0?'var(--danger)':'var(--success)'}">${fmt(netDue)} ج</td>
-        </tr>
+        <tr class="hl"><td>إجمالي فواتير الخياط (أساس الحساب)</td><td class="num">${fmt(netSales)} ج</td></tr>
+        <tr><td>الراتب الأساسي</td><td class="num">${fmt(gross)} ج</td></tr>
+        <tr class="hl"><td>عمولة الخياط (${commPct}% من الفواتير)</td><td class="num">+${fmt(commission)} ج</td></tr>
+        <tr><td>إجمالي السلف المخصومة</td><td class="num neg">-${fmt(manualAdv)} ج</td></tr>
+        <tr class="hl"><td>خصومات يدوية</td><td class="num neg">-${fmt(manualDed)} ج</td></tr>
+        <tr><td>خصم غياب زائد عن الرصيد (${excessLeaves} يوم)</td><td class="num neg">-${fmt(leaveDeduction)} ج</td></tr>
+        <tr class="hl"><td>حوافز يدوية</td><td class="num">+${fmt(manualInc)} ج</td></tr>
+        <tr><td>مكافأة إجازة (رصيد ${remainingLeaves} يوم متبقي)</td><td class="num">+${fmt(leaveBonus)} ج</td></tr>
+        <tr class="sum"><td>إجمالي المستحق</td><td class="num">${fmt(totalDue)} ج</td></tr>
+        <tr><td>تم صرفه مسبقاً</td><td class="num neg">-${fmt(totalPaid)} ج</td></tr>
+        <tr class="final"><td>الصافي المستحق</td><td class="num${netDue<0?' neg':''}">${fmt(netDue)} ج</td></tr>
       </tbody>
     </table>
 
-    <div style="margin-top:14px;padding:10px 14px;background:var(--bg);border-radius:6px;border:1px solid var(--border);font-size:12px;color:var(--text-muted);">
+    <div class="emp-foot">
       أيام الحضور: <strong>${currentEmpDetailsData.attDays}</strong> &nbsp;|&nbsp;
       دقائق التأخير: <strong>${currentEmpDetailsData.lateMin}</strong> &nbsp;|&nbsp;
       أيام إجازة مسجلة: <strong>${takenLeaves}/${allowance}</strong>
@@ -1114,11 +1077,12 @@ function paySalary(empId, name, gross, advances, ded, inc, net, month, salaryTyp
 
   // Summary header
   document.getElementById('salaryPaySummary').innerHTML = `
-    <div style="font-size:32px;margin-bottom:8px;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--success);"><path d="M12 8c-1.657 0-3 .895-3 2s1.343 2 3 2 3 .895 3 2-1.343 2-3 2m0-8v2m0 8v2m9-6a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
-    <div style="font-size:15px;font-weight:700;color:var(--primary);">${name}</div>
-    <div style="font-size:13px;color:var(--text-muted);margin-top:4px;">${month}</div>
-    <div style="margin-top:10px;font-size:20px;font-weight:900;color:var(--success);">${fmt(net)} جنيه</div>
-    <div style="font-size:11px;color:var(--text-muted);">الصافي المتبقي المستحق</div>
+    <div class="pop-hero">
+      <div class="h-name">${name}</div>
+      <div class="h-month">${month}</div>
+      <div class="h-fig" dir="ltr">${fmt(net)}</div>
+      <div class="h-label">الصافي المتبقي المستحق</div>
+    </div>
   `;
 
   // Show/hide overtime section

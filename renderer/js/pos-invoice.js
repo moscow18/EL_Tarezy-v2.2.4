@@ -802,11 +802,16 @@ async function renderCheckoutPoints() {
   const lad = ladRes && ladRes.success ? ladRes.data : null;
   if (lad && lad.eligible) {
     sel.disabled = false;
-    sel.innerHTML = `<option value="ladder" data-pct="${lad.discount_percent}">خصم ولاء ${lad.discount_percent}% (استخدام ${lad.rung} من ${lad.of})</option>`
+    // The option's value is the tier's own points_required: that is what the
+    // main process advances the ladder with. It used to be the word "ladder",
+    // so the server never saw a redemption and every customer stayed on 10%.
+    sel.innerHTML = `<option value="${lad.points_required}" data-pct="${lad.discount_percent}">خصم ولاء ${lad.discount_percent}% (استخدام ${lad.rung} من ${lad.of})</option>`
       + '<option value="">بدون خصم على الفاتورة دي</option>';
-    if (!window._ladderOff) { sel.value = 'ladder'; }
+    if (!window._ladderOff) { sel.value = String(lad.points_required); }
     else { sel.value = ''; }
-    if (!window._ladderInit) { window._ladderInit = true; onRedeemChange(); }
+    // Every checkout, not only the first in this window: opening the checkout
+    // clears the discount, so it has to be put back on the total each time.
+    onRedeemChange();
   } else {
     sel.disabled = true;
     sel.innerHTML = `<option value="">${lad ? `الرصيد لا يكفي لبدء خصم الولاء (${freshBal} نقطة)` : 'خصم الولاء مش مفعّل'}</option>`;

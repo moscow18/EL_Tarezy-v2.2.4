@@ -1995,7 +1995,7 @@ function setupIpcHandlers(ipcMain, app) {
   });
   ipcMain.handle('v14:loyaltyLadder', (_, customerId) => {
     try {
-      const lad = v14.ladderFor(getDb(appRef), Number(customerId));
+      const lad = require('./redesign-v14').ladderFor(getDb(appRef), Number(customerId));
       return { success: true, data: lad };
     } catch (err) { return { success: false, error: err.message }; }
   });

@@ -210,12 +210,13 @@ html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !importa
    action, and a dark variant where fields sit above the card.
    --------------------------------------------------------------- */
 .pop{border-radius:20px!important;background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:none!important;font-family:var(--f-body)}
-.pop .modal-header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 0!important;border:0!important;background:transparent!important}
-.pop .modal-title{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:22px;font-weight:600;color:var(--ink)!important;letter-spacing:0}
+.pop .modal-header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:20px 24px 14px!important;border:0!important;border-bottom:1px solid var(--line)!important;background:transparent!important}
+.pop .modal-title{display:flex;align-items:center;gap:8px;font-family:var(--f-display);font-size:21px;font-weight:600;color:var(--ink)!important;letter-spacing:0;line-height:1.3}
 .pop .modal-close{order:0;margin:0;width:32px;height:32px;flex:0 0 32px;border-radius:10px!important;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink-2)!important;font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .14s,color .14s}
 .pop .modal-close:hover{background:var(--surface-2)!important;color:var(--ink)!important}
-.pop .modal-body{padding:18px 24px 6px!important;color:var(--ink)}
-.pop .form-group{display:flex;flex-direction:column;gap:7px}
+.pop .modal-body{padding:16px 24px 18px!important;color:var(--ink)}
+.pop .pop-icon{display:flex;justify-content:center;margin:2px 0 10px;line-height:0}
+.pop .form-group{display:flex;flex-direction:column;gap:6px}
 .pop .form-label{font-size:12.5px;font-weight:600;color:var(--ink-2);letter-spacing:0}
 .pop .form-control{height:44px;border-radius:12px!important;border:1px solid var(--line)!important;background:var(--surface)!important;color:var(--ink)!important;font-family:var(--f-body);font-size:14px;padding:0 14px;box-shadow:none!important}
 .pop .form-control::placeholder{color:var(--ink-3)}
@@ -226,12 +227,14 @@ html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !importa
 .pop .pop-money input{flex:1;border:0;background:none;outline:0;font-family:var(--f-mono);font-size:24px;font-weight:600;color:var(--ink);padding:0;min-width:0}
 .pop .pop-money input::placeholder{color:var(--ink-3)}
 .pop .pop-money span{font-size:13px;color:var(--ink-3);font-weight:500;padding-inline-start:8px}
-.pop .modal-footer{display:flex;align-items:center;gap:10px;padding:16px 24px 22px!important;border:0!important;background:transparent!important}
-.pop .pop-primary{flex:1;height:46px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-family:var(--f-body);font-size:14.5px;font-weight:700;cursor:pointer;transition:filter .14s;display:flex;align-items:center;justify-content:center;gap:8px}
-.pop .pop-primary:hover{filter:brightness(.94)}
-.pop .pop-primary svg{width:16px;height:16px}
-.pop .pop-ghost{height:46px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink-2);font-family:var(--f-body);font-size:14px;font-weight:600;cursor:pointer;transition:background .14s,color .14s;display:flex;align-items:center;justify-content:center;gap:8px}
-.pop .pop-ghost:hover{background:var(--surface-2);color:var(--ink)}
+.pop .modal-footer{display:flex!important;flex-wrap:wrap!important;align-items:stretch!important;gap:8px!important;justify-content:stretch!important;padding:14px 24px 18px!important;background:transparent!important;border-top:1px solid var(--line)!important;border-right:0!important;border-bottom:0!important;border-left:0!important}
+.pop .modal-footer>*{flex:1 1 calc(50% - 4px)!important;min-width:0;height:46px!important;padding:0 14px!important;border-radius:12px!important;font-family:var(--f-body)!important;font-size:14.5px!important;font-weight:600!important;letter-spacing:0;display:flex!important;align-items:center!important;justify-content:center!important;gap:8px;cursor:pointer;transition:background .14s,color .14s,filter .14s;box-shadow:none!important;margin:0!important}
+.pop .modal-footer>.pop-primary{flex:1 1 100%!important;order:-1;background:var(--accent)!important;color:#fff!important;border:1px solid var(--accent)!important;font-weight:700!important}
+.pop .modal-footer>.pop-primary:hover{filter:brightness(.94)}
+.pop .modal-footer>.pop-primary svg{width:16px;height:16px}
+.pop .modal-footer>.pop-ghost{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
+.pop .modal-footer>.pop-ghost:hover{background:var(--surface-2)!important;color:var(--ink)!important}
+.pop .modal-footer>.pop-danger{color:var(--accent)!important}
 html[data-theme='dark'] .pop .form-control,
 html[data-theme='dark'] .pop .pop-money{background:var(--surface-2)!important;border-color:var(--line)!important}
 html[data-theme='dark'] .pop .modal-close{background:var(--surface-2)!important;border-color:var(--line)!important}
@@ -241,11 +244,11 @@ html[data-theme='dark'] .pop .modal-close{background:var(--surface-2)!important;
    pill and a pink pill on a dark card. Calm them here so no popup is worse
    in dark than it was. Light mode is untouched - those popups keep their
    old look until their own pass. */
-html[data-theme='dark'] .modal .modal-footer .btn-success{background:var(--ink-fill)!important;color:var(--ink-fill-text)!important;border-color:var(--ink-fill)!important}
-html[data-theme='dark'] .modal .modal-footer .btn-primary{background:none!important;color:var(--ink)!important;border:1px solid var(--line)!important}
-html[data-theme='dark'] .modal .modal-footer .btn-danger{background:none!important;color:var(--accent)!important;border:1px solid var(--line)!important}
-html[data-theme='dark'] .modal .modal-footer .btn-outline{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
-html[data-theme='dark'] .modal .modal-footer .btn-outline:hover{background:var(--surface-2)!important;color:var(--ink)!important}
+html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-success{background:var(--ink-fill)!important;color:var(--ink-fill-text)!important;border-color:var(--ink-fill)!important}
+html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-primary{background:none!important;color:var(--ink)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-danger{background:none!important;color:var(--accent)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-outline{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
+html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-outline:hover{background:var(--surface-2)!important;color:var(--ink)!important}
 
 /* ---------------------------------------------------------------
    Account menu: the popup behind the user chip in the header.

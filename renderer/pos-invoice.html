@@ -1370,11 +1370,11 @@
       <button class="modal-close" onclick="closeModal('savedModal')">✕</button>
     </div>
     <div class="modal-body" style="text-align:center;">
-      <div style="font-size:48px;margin-bottom:12px;"><svg width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
+      <div class="pop-icon" style="font-size:48px;"><svg width="44" height="44" viewBox="0 0 24 24" fill="none" stroke="var(--success)" stroke-width="1.5"><path d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg></div>
       <div style="font-size:16px;font-weight:700;color:var(--primary);" id="savedInvNum"></div>
       <div style="font-size:13px;color:var(--text-muted);margin-top:8px;" id="savedInvTotal"></div>
     </div>
-    <div class="modal-footer" style="justify-content:center;gap:8px;">
+    <div class="modal-footer">
       <button class="btn btn-primary pop-primary" onclick="printAndReset()">طباعة وفاتورة جديدة</button>
       <button class="btn btn-success pop-ghost" onclick="newInvoice()">فاتورة جديدة</button>
       <button class="btn btn-outline pop-ghost" id="savedModalWaBtn" onclick="sendWhatsApp()">واتساب</button>

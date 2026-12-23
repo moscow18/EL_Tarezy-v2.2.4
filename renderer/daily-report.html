@@ -283,12 +283,12 @@
 
 <!-- Quit Modal -->
 <div class="modal-overlay" id="quitModal">
-  <div class="modal" style="max-width:320px;">
+  <div class="modal pop" style="max-width:320px;">
     <div class="modal-header"><div class="modal-title">الخروج من البرنامج</div></div>
-    <div style="padding:0 16px 16px; display:flex; flex-direction:column; gap:8px;">
-      <button class="btn btn-success" onclick="window.electron.quitWithBackup()">💾 نسخ احتياطي وخروج</button>
-      <button class="btn btn-danger"  onclick="window.electron.quitWithoutBackup()">⚠️ خروج بدون نسخة</button>
-      <button class="btn btn-outline" onclick="document.getElementById('quitModal').classList.remove('open'); window.electron.cancelQuit();">إلغاء</button>
+    <div class="modal-footer">
+      <button class="btn btn-success pop-primary" onclick="window.electron.quitWithBackup()">💾 نسخ احتياطي وخروج</button>
+      <button class="btn btn-danger pop-ghost"  onclick="window.electron.quitWithoutBackup()">⚠️ خروج بدون نسخة</button>
+      <button class="btn btn-outline pop-ghost" onclick="document.getElementById('quitModal').classList.remove('open'); window.electron.cancelQuit();">إلغاء</button>
     </div>
   </div>
 </div>

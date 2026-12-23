@@ -147,11 +147,45 @@
   .table-wrapper table th,.table-wrapper table td{padding-inline:8px!important}
   /* narrow windows: the actions column stays put while the rest scrolls
      under it, so تسديد / إرجاع / طباعة are never cut off */
-  .table-wrapper thead th:last-child,.table-wrapper tbody td:last-child{position:sticky;inset-inline-end:0;background:#fff;z-index:3}
+  .table-wrapper thead th:last-child,.table-wrapper tbody td:last-child{position:sticky;inset-inline-end:0;background:var(--surface);z-index:3}
   .table-wrapper thead th:last-child{z-index:12;border-inline-start:1px solid var(--border-light)}
   .table-wrapper tbody td:last-child{border-inline-start:1px solid var(--border-light)}
-  .table-wrapper tbody tr:hover td:last-child{background:#f7f7f7}
+  .table-wrapper tbody tr:hover td:last-child{background:var(--paper)}
     /* ── identity pass ─────────────────────────────────────── */
+    body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
+    .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
+    .header-subtitle { color: var(--ink-3); font-weight: 400; font-size: var(--fs-sm); }
+
+    /* the filter bar is one line that scrolls sideways instead of wrapping */
+    .filter-bar { display: flex; flex-wrap: nowrap; overflow-x: auto; gap: 10px; align-items: flex-end;
+      background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 14px; }
+    .filter-bar .form-group { flex: 0 0 auto; }
+    .filter-bar .form-control { min-width: 130px; }
+    .filter-bar .btn { flex: 0 0 auto; white-space: nowrap; }
+    .filter-bar::-webkit-scrollbar { display: none; }
+    .filter-bar { scrollbar-width: none; }
+
+    /* the seven numbers read as a report header: one figure carries the page,
+       the rest sit beside it in a quiet grid */
+    .summary-row { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); grid-auto-rows: minmax(72px, auto); gap: 10px; margin-bottom: 14px; }
+    .summary-row > .summary-card { background: var(--surface) !important; color: var(--ink) !important;
+      border: 1px solid var(--line); border-radius: var(--r-card); padding: 13px 16px; justify-content: center; }
+    .summary-row > .summary-card:first-child { grid-row: span 2; background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill); }
+    .summary-row .summary-val { font-family: var(--f-fig); font-weight: 500; font-size: var(--fs-fig); color: inherit !important; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
+    .summary-row > .summary-card:first-child .summary-val { font-size: var(--fs-fig-xl); }
+    .summary-row .summary-lbl { font-size: var(--fs-micro); color: var(--ink-3) !important; font-weight: 400; }
+    .summary-row > .summary-card:first-child .summary-lbl { color: var(--ink-fill-text) !important; opacity: .65; }
+
+    .rpt-tab { font-family: var(--f-body); font-weight: 500; color: var(--ink-2); border-radius: 0; }
+    .rpt-tab.active { color: var(--ink); border-bottom: 2px solid var(--accent-live); }
+    .table-container { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+    table th { font-size: var(--fs-micro); color: var(--ink-3); font-weight: 500; background: var(--surface) !important; border-bottom: 1px solid var(--line); }
+    table td { border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); }
+    table tbody tr:nth-child(even) { background: transparent; }
+    table tbody tr:hover { background: var(--surface-2); }
+    .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .form-label { font-size: var(--fs-label); color: var(--ink-3); font-weight: 400; }
+    .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
     body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
     .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
     .header-subtitle { color: var(--ink-3); font-weight: 400; font-size: var(--fs-sm); }
@@ -200,7 +234,7 @@
     <!-- ── Sales & Profits ──────────────────────────────────────────────── -->
     <div class="rpt-section active" id="sec-sales">
       
-      <div class="filter-bar" style="flex-wrap: wrap;">
+      <div class="filter-bar">
         <div class="form-group">
           <label class="form-label">من تاريخ</label>
           <input type="date" id="salesFrom" class="form-control" />
@@ -235,7 +269,7 @@
         <button class="btn btn-outline" onclick="navigate('daily-report.html')">التقرير اليومي</button>
       </div>
 
-      <div class="summary-row" style="flex-wrap: wrap;">
+      <div class="summary-row">
         <div class="summary-card">
           <div class="summary-val" id="salesTotal">0.00</div>
           <div class="summary-lbl">إجمالي المبيعات (الصافي)</div>

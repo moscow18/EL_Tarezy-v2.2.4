@@ -170,18 +170,18 @@ async function loadSalesReport() {
     // is warm, the two workshop states are quiet, delivered is green.
     const tagStyle = statusTagStyle(r.status);
     const statusBadge = r.is_returned
-      ? `<span class="badge badge-danger" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
-      : `<span style="${tagStyle}cursor:pointer;" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi> ✎</span>`;
+      ? `<span style="color:var(--danger);" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
+      : `<span style="${tagStyle}cursor:pointer;" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi></span>`;
     return `
       <tr class="${r.is_returned?'bg-red-50':''}">
-        <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span class="badge badge-danger">مرتجع</span>':''}</td>
+        <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span style="color:var(--danger);font-size:12px;">مرتجع</span>':''}</td>
         <td>${r.invoice_date}</td>
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
-        <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">✂️ ${r.tailor_name || 'غير محدد'} <span class="pen">✎</span></button></td>
+        <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'} <span class="pen">✎</span></button></td>
         <td>${r.emp_name || '—'}</td>
         <td style="white-space:nowrap;">${statusBadge}</td>
-        <td><span class="badge ${r.payment_method==='أجل'?'badge-warning':'badge-success'}">${r.payment_method}</span></td>
+        <td><span style="color:${r.payment_method==='أجل'?'var(--warning)':'var(--ink-2)'};">${r.payment_method}</span></td>
         <td>${fmt(r.subtotal)}</td>
         <td style="white-space:nowrap;"><span style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</span>${Number(r.express_percent) > 0 ? ` <span style="color:var(--warning);font-weight:700;">+${r.express_percent}%</span>` : ''}</td>
         <td style="font-weight:700;color:var(--accent);">${fmt(r.dynamic_net_total)}</td>
@@ -541,7 +541,7 @@ async function loadShiftsReport() {
       <td>${r.shift_date || '—'}</td>
       <td>${r.emp_name || '—'}</td>
       <td>${r.start_time ? r.start_time.split('T').pop()?.split(' ').pop()?.slice(0,5) || r.start_time.slice(11,16) : '—'}</td>
-      <td>${r.end_time ? r.end_time.split('T').pop()?.split(' ').pop()?.slice(0,5) || r.end_time.slice(11,16) : '<span class="badge badge-success">مفتوح</span>'}</td>
+      <td>${r.end_time ? r.end_time.split('T').pop()?.split(' ').pop()?.slice(0,5) || r.end_time.slice(11,16) : '<span style="color:var(--ok);">مفتوح</span>'}</td>
       <td style="color:var(--success);font-weight:700;">${fmt(r.total_sales)}</td>
       <td style="color:var(--danger);font-weight:700;">${fmt(r.total_expenses)}</td>
     </tr>

@@ -163,6 +163,9 @@
     html.dark .logo-preview .now-lockup-light { display: block; }
     html[data-theme="dark"] .logo-preview .now-lockup-ink,
     html.dark .logo-preview .now-lockup-ink { display: none; }
+    /* the backup card is painted white by its own markup; keep it on the dark surface */
+    html[data-theme="dark"] #section-cloud div[style*="background:#fff"],
+    html.dark #section-cloud div[style*="background:#fff"] { background: var(--surface-2) !important; color: var(--ink) !important; }
 
     .toggle-row { border-bottom: 1px solid var(--line-2); padding: 14px 0; }
     .toggle-label { font-size: 13px; font-weight: 500; color: var(--ink); }

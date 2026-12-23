@@ -1734,7 +1734,6 @@ function buildReceiptHTML(inv) {
       padding:0;
     ">
       ${logoHTML}
-      <div style="text-align:center;font-family:'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-size:20px;font-weight:700;line-height:1.35;word-break:break-word;">${shopTitle}</div>
       ${expressLabel}
       ${addrHTML}
       ${phoneHTML}

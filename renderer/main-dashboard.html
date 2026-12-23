@@ -123,6 +123,9 @@
   .drill-h h2{margin:0;font-family:var(--f-display);font-size:var(--fs-h2);font-weight:600}
   .drill-h .bal{margin-inline-start:auto;font-size:var(--fs-label);color:var(--ink-3)}
   .drill-h .bal b{font-family:var(--f-fig);font-size:var(--fs-h2);color:var(--ink);margin-inline-start:6px;font-weight:500}
+  .range{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px;width:max-content;margin-bottom:12px}
+  .range button{border:0;background:none;font-family:var(--f-body);font-size:var(--fs-label);font-weight:500;color:var(--ink-2);padding:7px 16px;border-radius:var(--r-pill);cursor:pointer}
+  .range button.on{background:var(--ink-fill);color:var(--ink-fill-text)}
   .filters{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap}
   .filters label{font-size:var(--fs-micro);color:var(--ink-3);display:block;margin-bottom:4px}
   .filters input,.filters select{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-inner);padding:9px 12px;font-family:var(--f-body);font-size:var(--fs-sm);color:var(--ink)}
@@ -271,6 +274,10 @@
         <button class="back" onclick="showHome()">→</button>
         <h2 id="drillTitle">—</h2>
         <div class="bal" id="drillBalWrap">الرصيد الحالي<b id="drillBal">0</b></div>
+      </div>
+      <div class="range">
+        <button data-days="0" onclick="setDrillRange(0)">اليوم</button>
+        <button data-days="30" onclick="setDrillRange(30)">آخر ٣٠ يوم</button>
       </div>
       <div class="filters">
         <div><label>من</label><input type="date" id="fFrom"></div>

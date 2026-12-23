@@ -76,11 +76,25 @@ function openDrill(k) {
   drillKind = k; const d = DR[k];
   document.getElementById('homeView').style.display = 'none'; document.getElementById('drillView').classList.add('on');
   document.getElementById('drillTitle').textContent = d.title;
-  document.getElementById('fFrom').value = dayStr(-30); document.getElementById('fTo').value = dayStr(0);
+  // A money card opens on today: that is what he asked to see when he taps
+  // فودافون كاش or the drawer. The two buttons switch to the whole period.
+  const span = d.tt ? 0 : 30;
+  document.getElementById('fFrom').value = dayStr(-span); document.getElementById('fTo').value = dayStr(0);
+  paintRange(span);
   document.getElementById('fTypeWrap').style.display = d.tt ? '' : 'none';
   document.getElementById('drillBalWrap').style.display = d.tt ? '' : 'none';
   loadDrill();
 }
+function setDrillRange(days) {
+  document.getElementById('fFrom').value = dayStr(-days);
+  document.getElementById('fTo').value = dayStr(0);
+  paintRange(days);
+  loadDrill();
+}
+function paintRange(days) {
+  document.querySelectorAll('.range button').forEach(b => b.classList.toggle('on', Number(b.dataset.days) === days));
+}
+
 async function loadDrill() {
   const k = drillKind, d = DR[k], f = document.getElementById('fFrom').value, t = document.getElementById('fTo').value, ty = document.getElementById('fType').value;
   const head = document.getElementById('mvHead'), body = document.getElementById('mvBody'), tot = document.getElementById('mvTot');

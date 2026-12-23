@@ -30,19 +30,20 @@
     .section { display: none; }
     .section.active { display: block; }
     .treasury-box {
-      background: #111111;
-      color: #fff;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
       border-radius: var(--radius-lg);
-      padding: 24px 28px;
+      padding: 20px 24px;
       margin-bottom: 20px;
       display: flex;
       justify-content: space-around;
       align-items: center;
     }
     .treasury-box .t-item { text-align: center; }
-    .treasury-box .t-amount { font-size: 28px; font-weight: 900; }
-    .treasury-box .t-label { font-size: 12px; color: rgba(255,255,255,0.6); margin-top: 4px; }
-    .treasury-box .t-divider { width: 1px; height: 60px; background: rgba(255,255,255,0.2); }
+    .treasury-box .t-amount { font-family: var(--f-fig); font-size: 24px; font-weight: 500; font-variant-numeric: tabular-nums; direction: ltr; }
+    .treasury-box .t-label { font-size: 12px; color: var(--ink-3); margin-top: 4px; }
+    .treasury-box .t-divider { width: 1px; height: 48px; background: var(--line); }
     .type-pill {
       display: inline-flex; align-items: center; gap: 6px;
       padding: 5px 12px; border-radius: 50px; font-size: 12px; font-weight: 600;
@@ -63,19 +64,19 @@
     html[data-theme='dark'] #v14-content .fin-nav-btn.active,
     html[data-theme='dark'] .fin-nav-btn.active { color: var(--ink) !important; background: none !important; }
 
-    .treasury-box { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border: 1px solid var(--ink-fill) !important;
-      border-radius: var(--r-card) !important; padding: 22px 26px !important; gap: 16px; }
+    .treasury-box { background: var(--surface) !important; color: var(--ink) !important; border: 1px solid var(--line) !important;
+      border-radius: var(--r-card) !important; padding: 20px 24px !important; gap: 16px; }
     .treasury-box .t-item { flex: 1 1 0; text-align: center; }
     .treasury-box .t-amount { font-family: var(--f-fig) !important; font-size: 26px !important; font-weight: 500 !important;
       color: inherit !important; direction: ltr; font-variant-numeric: tabular-nums; letter-spacing: 0; }
-    .treasury-box .t-label { color: var(--ink-fill-text) !important; opacity: .65; font-size: 12px !important; margin-top: 6px; }
-    .treasury-box .t-divider { width: 1px !important; height: 46px !important; background: currentColor !important; opacity: .18; }
-    html[data-theme='dark'] .treasury-box { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+    .treasury-box .t-label { color: var(--ink-3) !important; opacity: 1; font-size: 12px !important; margin-top: 6px; }
+    .treasury-box .t-divider { width: 1px !important; height: 46px !important; background: var(--line) !important; opacity: 1; }
+
     html[data-theme='dark'] .treasury-box .t-label { color: var(--ink-3) !important; opacity: 1; }
 
     /* money in / money out is a word, not a coloured pill */
     .type-pill { border-radius: 8px !important; border-width: 1px !important; font-weight: 500 !important; }
-    .type-pill.income { background: var(--surface-2) !important; color: var(--ok) !important; border-color: var(--line) !important; }
+    .type-pill.income { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
     .type-pill.expense { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
 
     .fin-body .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }

@@ -3,7 +3,7 @@ function dmy(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 
-function fmt(n){ const v = Number(n); return (Number.isFinite(v) ? v : 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmt(n){ const v = Number(n); if(!Number.isFinite(v)) return '—'; return v.toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
 // The one badge shape used for every invoice state on this screen and in the
 // cashier's list: same box, same padding, one line, only the tone differs.

@@ -79,9 +79,9 @@ function printCurrentSection(mode) {
     data = window._currentExpensesData;
     title = 'تقرير المصروفات';
     thHtml = '<th>نوع المصروف</th><th>المبلغ</th><th>التاريخ</th><th>الوقت</th><th>البيان</th><th>الموظف</th><th>المصدر</th>';
-    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td class="fin-num">${Number(r.amount||0).toFixed(2)}</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
+    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td class="fin-num">${Number(r.amount||0).toFixed(2)} ج</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
     const total = data ? data.reduce((s,r)=>s+(r.amount||0),0) : 0;
-    totalHtmlFn = () => `<tr class="total-row"><td colspan="1">الإجمالي</td><td colspan="6" style="color:red;">${Number(total).toFixed(2)} جنيه</td></tr>`;
+    totalHtmlFn = () => `<tr class="total-row"><td colspan="1">الإجمالي</td><td colspan="6">${Number(total).toFixed(2)} جنيه</td></tr>`;
     thermalRowFn = r => `<div class="row"><span>${r.type_name||'—'} | ${dmy(r.date)}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>${r.description?`<div class="desc">${r.description}</div>`:''}`;
     totalLabel = `الإجمالي: ${Number(total).toFixed(2)} جنيه`;
   } else if (activeSection === 'revenues') {
@@ -398,7 +398,7 @@ async function loadTreasury(type='الخزينة'){
   const balRes=await window.db.getTreasuryBalance(type);
   if(balRes.success){
     const balEl=document.getElementById(isVodafone?'vodafoneBalance':(isInstapay?'instapayBalance':'treasuryBalance1'));
-    if(balEl) balEl.textContent=Number(balRes.data).toLocaleString('en-US')+' جنيه';
+    if(balEl) balEl.textContent=Number(balRes.data).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';
   }
   const from=document.getElementById('filterFrom').value;
   const to=document.getElementById('filterTo').value;
@@ -426,8 +426,8 @@ async function loadTreasury(type='الخزينة'){
     const inc=res.data.filter(r=>r.type==='إيراد').reduce((s,r)=>s+(r.amount||0),0);
     const exp=res.data.filter(r=>r.type!=='إيراد').reduce((s,r)=>s+(r.amount||0),0);
     const incEl=document.getElementById('treasuryIncome');const expEl=document.getElementById('treasuryExpenses');
-    if(incEl) incEl.textContent=Number(inc).toLocaleString('en-US')+' جنيه';
-    if(expEl) expEl.textContent=Number(exp).toLocaleString('en-US')+' جنيه';
+    if(incEl) incEl.textContent=Number(inc).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';
+    if(expEl) expEl.textContent=Number(exp).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2})+' جنيه';
   }
   tbody.innerHTML=res.data.map(r=>{
     let descHtml = r.description || '—';
@@ -474,7 +474,7 @@ async function loadCustomerAccounts(){
   tbody.innerHTML=res.data.map(c=>`<tr>
     <td style="font-weight:700;">${c.name}</td><td>${c.phone||'—'}</td>
     <td>${fmt(c.opening_balance)}</td>
-    <td class="fin-num">${fmt(c.current_balance)}</td>
+    <td class="fin-num">${fmt(c.current_balance)}${Number(c.current_balance) > 0 ? ' <span style="color:var(--ink-3);font-family:var(--f-body);">مدين</span>' : ''}</td>
     <td style="text-align:center;">${c.inv_count}</td>
     <td><button class="btn btn-sm btn-primary" onclick="viewCustomerInvoices(${c.id},'${c.name}')">كشف الحساب</button></td>
   </tr>`).join('');
@@ -499,8 +499,8 @@ async function loadSupplierAccounts(){
   tbody.innerHTML=res.data.map(s=>`<tr>
     <td style="font-weight:700;">${s.name}</td><td>${s.phone||'—'}</td>
     <td>${fmt(s.opening_balance)}</td>
-    <td style="font-weight:700;color:var(--warning);">${fmt(s.current_balance)}</td>
-    <td style="color:var(--primary);font-weight:600;">${fmt(s.total_purchases)}</td>
+    <td class="fin-num">${fmt(s.current_balance)}</td>
+    <td class="fin-num">${fmt(s.total_purchases)}</td>
   </tr>`).join('');
 }
 
@@ -511,9 +511,9 @@ async function loadStats(){
   const expRes=await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as total FROM expenses WHERE 1=1${from?' AND date>=?':''}${to?' AND date<=?':''}`,[from,to].filter(Boolean));
   const revRes=await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as total FROM revenues WHERE 1=1${from?' AND date>=?':''}${to?' AND date<=?':''}`,[from,to].filter(Boolean));
   const sales=salesRes.data?.total||0;const exp=expRes.data?.total||0;const rev=revRes.data?.total||0;
-  document.getElementById('st_totalSales').textContent=Number(sales).toLocaleString('en-US');
-  document.getElementById('st_totalExp').textContent=Number(exp).toLocaleString('en-US');
-  document.getElementById('st_totalRev').textContent=Number(rev).toLocaleString('en-US');
+  document.getElementById('st_totalSales').textContent=Number(sales).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('st_totalExp').textContent=Number(exp).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
+  document.getElementById('st_totalRev').textContent=Number(rev).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('st_netProfit').textContent=Number(sales+rev-exp).toLocaleString('en-US');
   const topExpRes=await window.db.query('SELECT type_name,SUM(amount) as total FROM expenses GROUP BY type_name ORDER BY total DESC LIMIT 10',[]);
   const totExp=topExpRes.data?.reduce((s,r)=>s+(r.total||0),0)||1;

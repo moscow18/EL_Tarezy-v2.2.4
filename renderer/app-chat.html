@@ -7,69 +7,69 @@
 <link rel="stylesheet" href="../styles/v14.css" />
 <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
 <style>
-  body{margin:0;font-family:var(--font);background:#f6f6f6}
+  body{margin:0;font-family:var(--font);background:var(--surface-2)}
   html,body{height:100%;overflow:hidden}
   .ac{display:flex;gap:16px;height:100%;box-sizing:border-box;padding:16px}
-  .ac-side{width:320px;flex:0 0 320px;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px;overflow:hidden}
-  .ac-side-head{padding:12px 14px;border-bottom:1px solid #f0f0f0;display:flex;flex-direction:column;gap:8px}
+  .ac-side{width:320px;flex:0 0 320px;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .ac-side-head{padding:12px 14px;border-bottom:1px solid var(--line-2);display:flex;flex-direction:column;gap:8px}
   .ac-side-row{display:flex;align-items:center;justify-content:space-between;gap:8px}
-  .ac-side-title{font-size:15px;font-weight:800;color:#111}
-  .ac-sync-btn{border:1px solid #ececec;background:#f6f6f6;color:#111;border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer}
-  .ac-sync-btn:hover{background:#111;color:#fff;border-color:#111}
-  .ac-search{width:100%;padding:8px 12px;border:1px solid #ececec;border-radius:12px;background:#f6f6f6;font-size:12.5px;outline:none}
-  .ac-search:focus{background:#fff;border-color:#111}
+  .ac-side-title{font-size:15px;font-weight:800;color:var(--ink)}
+  .ac-sync-btn{border:1px solid var(--line);background:var(--surface-2);color:var(--ink);border-radius:999px;padding:5px 12px;font-size:11.5px;font-weight:700;cursor:pointer}
+  .ac-sync-btn:hover{background:var(--ink-fill);color:var(--ink-fill-text);border-color:var(--ink-fill)}
+  .ac-search{width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:12px;background:var(--surface-2);font-size:12.5px;outline:none}
+  .ac-search:focus{background:var(--surface);border-color:var(--ink)}
   .ac-list{flex:1 1 auto;min-height:0;overflow-y:auto;overflow-x:hidden}
-  .ac-item{padding:12px 14px;border-bottom:1px solid #f0f0f0;cursor:pointer;overflow:hidden;transition:background .12s}
-  .ac-item.on,.ac-item:hover{background:#f6f6f6}
-  .ac-item b{display:block;font-size:13px;color:#111}
-  .ac-item .ph{font-size:11px;color:#8a8a8a;direction:ltr;display:inline-block}
-  .ac-item span.preview{font-size:12px;color:#555;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
-  .ac-wait{float:left;background:#f26b3a;color:#fff;border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
-  .ac-sec{padding:6px 14px;font-size:11px;font-weight:700;color:#8a8a8a;background:#fafafa;border-bottom:1px solid #f0f0f0}
-  .ac-thread{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;background:#fff;border:1px solid #ececec;border-radius:16px;overflow:hidden}
-  .ac-head{padding:12px 18px;border-bottom:1px solid #ececec;display:flex;align-items:center;justify-content:space-between;gap:12px}
-  .ac-head-info b{font-size:15px;font-weight:800;color:#111;display:block}
-  .ac-head-info small{font-size:12px;color:#8a8a8a}
-  .ac-sync-pill{font-size:11px;font-weight:700;color:#555;background:#f6f6f6;padding:4px 10px;border-radius:999px}
-  .ac-sync-pill.ok{color:#15803d;background:#dcfce7}
-  .ac-sync-pill.warn{color:#b45309;background:#fef3c7}
-  .ac-msgs{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:#fafafa}
-  .m{max-width:72%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.5;background:#fff;border:1px solid #ececec;color:#111;word-break:break-word}
-  .m.shop{align-self:flex-start;background:#111;color:#fff;border-color:#111}
+  .ac-item{padding:12px 14px;border-bottom:1px solid var(--line-2);cursor:pointer;overflow:hidden;transition:background .12s}
+  .ac-item.on,.ac-item:hover{background:var(--surface-2)}
+  .ac-item b{display:block;font-size:13px;color:var(--ink)}
+  .ac-item .ph{font-size:11px;color:var(--ink-3);direction:ltr;display:inline-block}
+  .ac-item span.preview{font-size:12px;color:var(--ink-2);display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:2px}
+  .ac-wait{float:left;background:var(--accent);color:var(--surface);border-radius:999px;font-size:11px;font-weight:800;padding:1px 8px}
+  .ac-sec{padding:6px 14px;font-size:11px;font-weight:700;color:var(--ink-3);background:var(--paper);border-bottom:1px solid var(--line-2)}
+  .ac-thread{flex:1 1 auto;min-width:0;min-height:0;display:flex;flex-direction:column;background:var(--surface);border:1px solid var(--line);border-radius:16px;overflow:hidden}
+  .ac-head{padding:12px 18px;border-bottom:1px solid var(--line);display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .ac-head-info b{font-size:15px;font-weight:800;color:var(--ink);display:block}
+  .ac-head-info small{font-size:12px;color:var(--ink-3)}
+  .ac-sync-pill{font-size:11px;font-weight:700;color:var(--ink-2);background:var(--surface-2);padding:4px 10px;border-radius:999px}
+  .ac-sync-pill.ok{color:var(--ink-2);background:var(--surface-2)}
+  .ac-sync-pill.warn{color:var(--ink-2);background:var(--surface-2)}
+  .ac-msgs{flex:1 1 auto;min-height:0;overflow-y:auto;padding:16px;display:flex;flex-direction:column;gap:8px;background:var(--paper)}
+  .m{max-width:72%;padding:10px 14px;border-radius:16px;font-size:13.5px;line-height:1.5;background:var(--surface);border:1px solid var(--line);color:var(--ink);word-break:break-word}
+  .m.shop{align-self:flex-start;background:var(--ink-fill);color:var(--ink-fill-text);border-color:var(--ink-fill)}
   .m.cust{align-self:flex-end}
-  .m.exp{border:1.5px solid #f26b3a;background:#fff7f4}
+  .m.exp{border:1.5px solid var(--accent);background:var(--surface-2)}
   .m small{display:block;font-size:10px;opacity:.6;margin-top:4px}
-  .m small.readmark{opacity:.95;color:#7BD88F;font-weight:700;margin-top:2px}
+  .m small.readmark{opacity:.95;color:var(--ink-3);font-weight:700;margin-top:2px}
   .m small.sentmark{opacity:.45;margin-top:2px}
-  .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid #ececec;background:#fff}
-  .ac-send input{flex:1;padding:10px 16px;border:1px solid #ececec;border-radius:999px;background:#f6f6f6;font-size:13.5px;outline:none}
-  .ac-send input:focus{background:#fff;border-color:#111}
-  .ac-send button{background:#111;color:#fff;border:0;border-radius:999px;padding:0 24px;font-weight:700;cursor:pointer;font-size:13.5px}
+  .ac-send{display:flex;gap:8px;padding:12px;border-top:1px solid var(--line);background:var(--surface)}
+  .ac-send input{flex:1;padding:10px 16px;border:1px solid var(--line);border-radius:999px;background:var(--surface-2);font-size:13.5px;outline:none}
+  .ac-send input:focus{background:var(--surface);border-color:var(--ink)}
+  .ac-send button{background:var(--ink-fill);color:var(--ink-fill-text);border:0;border-radius:999px;padding:0 24px;font-weight:700;cursor:pointer;font-size:13.5px}
   .ac-send button:disabled{opacity:.4;cursor:not-allowed}
-  .ac-icon{flex:0 0 auto;width:40px;height:40px;border-radius:50%;border:1px solid #ececec;background:#f6f6f6;color:#111;
+  .ac-icon{flex:0 0 auto;width:auto;min-width:40px;height:40px;padding:0 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface-2);color:var(--ink);
     display:flex;align-items:center;justify-content:center;cursor:pointer;font-size:17px;line-height:1}
-  .ac-icon:hover{background:#111;color:#fff;border-color:#111}
-  .ac-icon.rec{background:#E05252;border-color:#E05252;color:#fff;animation:pulse 1.2s infinite}
+  .ac-icon:hover{background:var(--ink-fill);color:var(--ink-fill-text);border-color:var(--ink-fill)}
+  .ac-icon.rec{background:var(--accent);border-color:var(--accent);color:var(--surface);animation:pulse 1.2s infinite}
   @keyframes pulse{0%,100%{opacity:1}50%{opacity:.55}}
   .m.media{padding:6px}
-  .m img.mimg{display:block;max-width:230px;max-height:290px;border-radius:12px;cursor:pointer;background:#eee}
+  .m img.mimg{display:block;max-width:230px;max-height:290px;border-radius:12px;cursor:pointer;background:var(--surface-2)}
   .m audio.maud{display:block;width:230px;height:38px}
   .m .vdur{font-size:11px;opacity:.7;margin-inline-start:6px}
   .m img.mimg.loading{min-width:120px;min-height:80px}
   .ac-thread{position:relative}
-  .typing-line{position:absolute;bottom:62px;inset-inline-start:18px;font-size:11.5px;color:#8a8a8a;font-weight:600;
-    background:#fff;padding:2px 8px;border-radius:999px;border:1px solid #f0f0f0}
+  .typing-line{position:absolute;bottom:62px;inset-inline-start:18px;font-size:11.5px;color:var(--ink-3);font-weight:600;
+    background:var(--surface);padding:2px 8px;border-radius:999px;border:1px solid var(--line-2)}
   .typing-line[hidden]{display:none}
-  .emoji-pop{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;background:#fff;border-top:1px solid #ececec;
+  .emoji-pop{display:grid;grid-template-columns:repeat(12,1fr);gap:2px;background:var(--surface);border-top:1px solid var(--line);
     padding:8px 12px;max-height:150px;overflow-y:auto}
   .emoji-pop[hidden]{display:none}
   .emoji-pop button{border:0;background:transparent;font-size:19px;line-height:1;padding:4px 0;cursor:pointer;border-radius:8px}
-  .emoji-pop button:hover{background:#f0f0f0}
-  .empty{padding:40px 20px;text-align:center;color:#9a9a9a;font-size:13px;line-height:1.8}
-  .pay-strip{margin-top:10px;background:#fff;border:1px solid #ececec;border-radius:12px;padding:10px}
+  .emoji-pop button:hover{background:var(--line-2)}
+  .empty{padding:40px 20px;text-align:center;color:var(--ink-3);font-size:13px;line-height:1.8}
+  .pay-strip{margin-top:10px;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:10px}
   .pay-title{font-weight:800;font-size:13px;margin-bottom:6px}
   .pay-item{display:flex;justify-content:space-between;align-items:center;gap:8px;padding:8px 0;border-top:1px solid #f1f1f1;font-size:12.5px}
-  .pay-item .mute{color:#8a8a8a;font-weight:600;display:block}
+  .pay-item .mute{color:var(--ink-3);font-weight:600;display:block}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -79,7 +79,7 @@
     <div class="ac-side-head">
       <div class="ac-side-row">
         <span class="ac-side-title">شات تطبيق العميل</span>
-        <button class="ac-sync-btn" id="syncBtn" onclick="syncAndReload(true)">تحديث ↻</button>
+        <button class="ac-sync-btn" id="syncBtn" onclick="syncAndReload(true)">تحديث</button>
       </div>
       <input class="ac-search" id="custSearch" placeholder="ابحث عن عميل بالاسم أو الموبايل..." oninput="renderSidebar()" />
       <div id="payStrip" class="pay-strip" hidden></div>
@@ -94,16 +94,16 @@
         <small id="headPhone">اختر عميلاً للبدء أو للرد على رسائله</small>
       </div>
       <div style="display:flex;align-items:center;gap:8px;">
-        <button class="ac-sync-btn" id="soundBtn" onclick="pickSound()" title="صوت المسدجات">🔔</button>
+        <button class="ac-sync-btn" id="soundBtn" onclick="pickSound()" title="صوت الرسائل">الصوت</button>
         <span class="ac-sync-pill" id="syncStatus">جاري الفحص...</span>
       </div>
     </div>
     <div class="ac-msgs" id="msgs"><div class="empty">اختر عميلاً من القائمة لفتح المحادثة<br>أو ابحث عن أي عميل لبدء رسالة جديدة مباشرة إلى تطبيقه</div></div>
     <div class="typing-line" id="typingLine" hidden></div>
     <div class="ac-send">
-      <button class="ac-icon" id="photoBtn" title="ابعت صورة" onclick="pickPhoto()" disabled>📷</button>
-      <button class="ac-icon" id="micBtn" title="سجّل صوت" onclick="toggleRec()" disabled>🎙</button>
-      <button class="ac-icon" id="emojiBtn" title="إيموجي" onclick="toggleEmoji()" disabled>😊</button>
+      <button class="ac-icon" id="photoBtn" title="ابعت صورة" onclick="pickPhoto()" disabled>صورة</button>
+      <button class="ac-icon" id="micBtn" title="سجّل صوت" onclick="toggleRec()" disabled>تسجيل</button>
+      <button class="ac-icon" id="emojiBtn" title="إيموجي" onclick="toggleEmoji()" disabled>رموز</button>
       <input id="txt" placeholder="اكتب ردك للعميل..." disabled />
       <button id="sendBtn" onclick="send()" disabled>إرسال</button>
       <input type="file" id="photoInput" accept="image/*" hidden onchange="photoChosen(this)" />
@@ -124,7 +124,7 @@ async function updateSyncBadge() {
     const st = await window.cloudSync.status();
     if (st && st.enabled) {
       pill.className = 'ac-sync-pill ok';
-      pill.textContent = st.lastError ? 'السحابة: جاري إعادة المحاولة' : 'متصل بتطبيق العميل ✓';
+      pill.textContent = st.lastError ? 'السحابة: جاري إعادة المحاولة' : 'متصل بتطبيق العميل';
     } else {
       pill.className = 'ac-sync-pill warn';
       pill.textContent = 'شبكة المحل (واي فاي)';
@@ -162,7 +162,7 @@ function renderSidebar() {
       <div class="ac-item ${c.id === cur ? 'on' : ''}" onclick="openT(${c.id},'${esc(c.name).replace(/'/g, '')}','${esc(c.phone || '').replace(/'/g, '')}')">
         <b>${esc(c.name)}</b>
         ${c.phone ? `<span class="ph">${esc(c.phone)}</span>` : ''}
-        <span class="preview" style="color:#9a9a9a">اضغط لإرسال رسالة لتطبيق العميل</span>
+        <span class="preview" style="color:var(--ink-3)">اضغط لإرسال رسالة لتطبيق العميل</span>
       </div>`).join('');
   }
 
@@ -271,13 +271,13 @@ async function threadActions(phone, name) {
         ${r.pay_claimed_at ? 'وقت الإبلاغ: ' + esc(String(r.pay_claimed_at).replace('T', ' ').slice(0, 16)) : ''}</div>
       <div style="display:flex;gap:6px;margin-top:6px;">
         <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}', ${dueAmt}, '${esc(method)}')">تم استلام الدفع</button>
-        <button class="btn btn-sm btn-outline" style="color:#b42318;border-color:#fecaca;" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
+        <button class="btn btn-sm btn-outline" style="color:var(--ink);border-color:var(--line);" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
       </div>
     </div>`;
   }).join('');
   const expCards = express.filter(mine).map(r => `
     <div class="m cust exp">
-      <div style="font-weight:900;margin-bottom:2px;">⚡ طلب إكسبريس — فاتورة ${esc(r.invoice_number || '')}</div>
+      <div style="font-weight:900;margin-bottom:2px;">طلب إكسبريس — فاتورة ${esc(r.invoice_number || '')}</div>
       <div style="font-size:11px;line-height:1.6;">العميل عايز الطلب مستعجل. القيمة الحالية: <b>${esc(String(r.net_total || 0))} ج.م</b>${r.note ? '<br>ملاحظة: ' + esc(r.note) : ''}</div>
       <div style="display:flex;gap:6px;margin-top:6px;">
         <button class="btn btn-sm" onclick="acceptExpress('${esc(r.invoice_cloud_id)}')">موافقة</button>
@@ -365,7 +365,7 @@ async function photoChosen(input) {
   const file = input && input.files && input.files[0];
   if (!file || !cur) return;
   const btn = document.getElementById('photoBtn');
-  btn.disabled = true; btn.textContent = '⏳';
+  btn.disabled = true; btn.textContent = 'لحظة…';
   try {
     const shrunk = await shrinkImage(file);
     const up = await window.db.chatMedia({ action: 'upload', kind: 'image', mime: shrunk.mime, data: shrunk.base64 });
@@ -377,7 +377,7 @@ async function photoChosen(input) {
   } catch (e) {
     showToast(e.message || 'تعذر إرسال الصورة', 'error');
   } finally {
-    btn.disabled = false; btn.textContent = '📷';
+    btn.disabled = false; btn.textContent = 'صورة';
   }
 }
 
@@ -397,13 +397,13 @@ async function toggleRec() {
     rec.ondataavailable = (e) => { if (e.data && e.data.size) recChunks.push(e.data); };
     rec.onstop = async () => {
       clearInterval(recTimer);
-      btn.classList.remove('rec'); btn.textContent = '🎙'; btn.disabled = true;
+      btn.classList.remove('rec'); btn.textContent = 'تسجيل'; btn.disabled = true;
       const dur = Math.min(60, Math.round((Date.now() - recStart) / 1000));
       const blob = new Blob(recChunks, { type: rec.mimeType || 'audio/webm' });
       stream.getTracks().forEach(t => t.stop());
       rec = null;
       if (!blob.size) { btn.disabled = false; return; }
-      btn.textContent = '⏳';
+      btn.textContent = 'لحظة…';
       try {
         const base64 = await new Promise((resolve, reject) => {
           const fr = new FileReader();
@@ -420,17 +420,17 @@ async function toggleRec() {
       } catch (e) {
         showToast(e.message || 'تعذر إرسال التسجيل', 'error');
       } finally {
-        btn.disabled = false; btn.textContent = '🎙';
+        btn.disabled = false; btn.textContent = 'تسجيل';
       }
     };
     rec.start();
-    btn.classList.add('rec'); btn.textContent = '⏹';
+    btn.classList.add('rec'); btn.textContent = 'إيقاف';
     recTimer = setInterval(() => {
       const s2 = Math.round((Date.now() - recStart) / 1000);
-      document.getElementById('txt').placeholder = 'بيسجل… ' + fmtDur(s2) + ' — اضغط ⏹ للوقف';
+      document.getElementById('txt').placeholder = 'بيسجل… ' + fmtDur(s2) + ' — اضغط إيقاف للوقف';
       if (s2 >= 60) rec && rec.stop();
     }, 500);
-    document.getElementById('txt').placeholder = 'بيسجل… 0:00 — اضغط ⏹ للوقف';
+    document.getElementById('txt').placeholder = 'بيسجل… 0:00 — اضغط إيقاف للوقف';
   } catch (e) {
     showToast('مش قادر أوصل للمايك', 'error');
   }
@@ -489,11 +489,11 @@ async function pickSound() {
     confirmButtonColor: '#111111' });
   if (!r.isConfirmed) return;
   setMessageSound(r.value);
-  document.getElementById('soundBtn').textContent = r.value === 'off' ? '🔕' : '🔔';
+  document.getElementById('soundBtn').textContent = r.value === 'off' ? 'صامت' : 'الصوت';
   playWhatsAppChime();
   showToast('صوت المسدجات بقى: ' + messageSoundName(), 'success');
 }
-if (document.getElementById('soundBtn')) document.getElementById('soundBtn').textContent = messageSoundId() === 'off' ? '🔕' : '🔔';
+if (document.getElementById('soundBtn')) document.getElementById('soundBtn').textContent = messageSoundId() === 'off' ? 'صامت' : 'الصوت';
 
 async function syncAndReload(manual) {
   const btn = document.getElementById('syncBtn');
@@ -506,7 +506,7 @@ async function syncAndReload(manual) {
   await updateSyncBadge();
   await loadList();
   if (cur) await openT(cur, curName, curPhone);
-  if (manual && btn) btn.textContent = 'تحديث ↻';
+  if (manual && btn) btn.textContent = 'تحديث';
 }
 
 document.getElementById('txt').addEventListener('keydown', e => { if (e.key === 'Enter') send(); });
@@ -586,7 +586,7 @@ async function loadPayStrip() {
         <span class="mute">${esc(methodLbl)} · المتبقي: <b>${esc(String(dueAmt))} ج.م</b>${totAmt > dueAmt ? ` (إجمالي: ${esc(String(totAmt))} ج.م)` : ''}</span></div>
       <div style="display:flex;gap:6px;">
         <button class="btn btn-sm" onclick="confirmPay('${esc(r.invoice_cloud_id)}', ${dueAmt}, '${esc(methodLbl)}')">تم استلام الدفع</button>
-        <button class="btn btn-sm btn-outline" style="color:#b42318;border-color:#fecaca;" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
+        <button class="btn btn-sm btn-outline" style="color:var(--ink);border-color:var(--line);" onclick="rejectPay('${esc(r.invoice_cloud_id)}', '${esc(r.invoice_number || '')}')">رفض</button>
       </div>
     </div>`;
   }).join('');

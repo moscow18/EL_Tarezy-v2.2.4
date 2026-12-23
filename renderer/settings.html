@@ -764,7 +764,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
       if (!body) return;
       if (!rows.length) { body.innerHTML = '<tr><td colspan="3" class="table-empty">مفيش جهاز اتصل لسه — افتح كاميرا الموبايل على الكود اللي فوق</td></tr>'; return; }
       body.innerHTML = rows.map(function (x) {
-        return '<tr><td>' + (x.kind === 'tailor' ? 'تطبيق الصنايعي' : 'تطبيق العميل') + '</td><td>' + (x.name || '—') + '</td><td dir="ltr">' + seen(x.last_seen) + '</td></tr>';
+        return '<tr><td>' + (x.kind === 'tailor' ? 'تطبيق الصنايعي' : 'تطبيق العميل') + '</td><td>' + (x.who || '—') + '</td><td dir="ltr">' + seen(x.last_seen) + '</td></tr>';
       }).join('');
       ['worker', 'customer'].forEach(function (w) {
         var img = document.getElementById('qr_' + w);
@@ -795,9 +795,21 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
       : 'مفيش نقاط بتتجمع ولا خصومات بتتطبق');
   }
   function apps() {
-    var h = v('app_host').trim();
-    var p = v('app_port').trim();
-    set('appsNowHost', h ? ('http://' + h + (p ? ':' + p : '')) : 'العنوان لسه متحددش');
+    // the address the server is really reachable on: a saved one if he set it,
+    // otherwise the machine's own LAN address, which the backend already picks
+    if (window.db && window.db.appConfigGet) {
+      window.db.appConfigGet().then(function (r) {
+        var d = (r && r.success && r.data) || {};
+        set('appsNowHost', d.url || 'السيرفر مش متاح');
+        var hostEl = document.getElementById('appsNowHost');
+        if (hostEl) hostEl.dir = 'ltr';
+        var inp = document.getElementById('app_host');
+        if (inp && !inp.value && d.auto) inp.placeholder = 'التلقائي: ' + d.auto;
+        var cfg = document.getElementById('appsNowState');
+        if (cfg && d.configured) cfg.textContent = 'السيرفر شغال — عنوان مثبت';
+      }).catch(function () {});
+    }
+    if (typeof loadAppConfig === 'function') loadAppConfig();   // fills host, port, the two URLs and the QR images
     devices();
   }
   function cloud() {

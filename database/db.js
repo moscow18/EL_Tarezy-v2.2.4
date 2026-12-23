@@ -2079,13 +2079,18 @@ function setupIpcHandlers(ipcMain, app) {
   ipcMain.handle('v14:appDevices', () => {
     try {
       const listening = !!(global.__v14Api && global.__v14Api.listening);
+      // One row per device, not per login: every sign-in writes a new session
+      // token, so the same phone showed up twice with the same minute.
       const rows = db.prepare(`
-        SELECT s.kind, s.last_seen,
-               CASE WHEN s.kind = 'tailor' THEN e.name ELSE c.name END AS name
+        SELECT s.kind,
+               MAX(s.last_seen) AS last_seen,
+               COUNT(*) AS sessions,
+               CASE WHEN s.kind = 'tailor' THEN e.name ELSE c.name END AS who
         FROM app_sessions s
         LEFT JOIN employees e ON e.id = s.employee_id
         LEFT JOIN customers c ON c.id = s.customer_id
-        ORDER BY s.last_seen DESC LIMIT 50`).all();
+        GROUP BY s.kind, COALESCE(s.employee_id, -1), COALESCE(s.customer_id, -1), who
+        ORDER BY last_seen DESC LIMIT 50`).all();
       return { success: true, data: { listening, devices: rows } };
     } catch (err) { return { success: false, error: err.message }; }
   });

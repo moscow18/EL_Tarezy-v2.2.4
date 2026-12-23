@@ -124,11 +124,12 @@ async function loadSettings() {
   if (!res.success || !res.data) return;
 
   const s = res.data;
+  window.__settingsLoaded = s;   // save falls back to these for fields this page no longer shows
   document.getElementById('companyName').value            = s.company_name || '';
-  document.getElementById('address').value                = s.address || '';
-  document.getElementById('phone').value                  = s.phone || '';
-  document.getElementById('taxNumber').value              = s.tax_number || '';
-  document.getElementById('currency').value               = s.currency || 'جنيه';
+  (function(e){ if (e) e.value = s.address || ''; })(document.getElementById('address'));
+  (function(e){ if (e) e.value = s.phone || ''; })(document.getElementById('phone'));
+  (function(e){ if (e) e.value = s.tax_number || ''; })(document.getElementById('taxNumber'));
+  (function(e){ if (e) e.value = s.currency || 'جنيه'; })(document.getElementById('currency'));
   document.getElementById('receiptNotes').value           = s.receipt_notes || '';
   document.getElementById('receiptFooter').value          = s.receipt_footer || '';
   if (document.getElementById('defaultTurnaroundHours')) document.getElementById('defaultTurnaroundHours').value = Number(s.default_turnaround_hours) > 0 ? s.default_turnaround_hours : 48;
@@ -272,10 +273,10 @@ async function saveSettings() {
   try {
     const data = {
       company_name:              document.getElementById('companyName')?.value.trim() || '',
-      address:                   document.getElementById('address')?.value.trim() || '',
-      phone:                     document.getElementById('phone')?.value.trim() || '',
+      address:                   (document.getElementById('address') ? document.getElementById('address').value.trim() : ((window.__settingsLoaded||{}).address || '')),
+      phone:                     (document.getElementById('phone') ? document.getElementById('phone').value.trim() : ((window.__settingsLoaded||{}).phone || '')),
       logo_path:                 currentLogoPath,
-      tax_number:                document.getElementById('taxNumber')?.value.trim() || '',
+      tax_number:                (document.getElementById('taxNumber') ? document.getElementById('taxNumber').value.trim() : ((window.__settingsLoaded||{}).tax_number || '')),
       receipt_footer:            document.getElementById('receiptFooter')?.value.trim() || '',
       receipt_notes:             document.getElementById('receiptNotes')?.value.trim() || '',
       default_turnaround_hours:  parseInt(document.getElementById('defaultTurnaroundHours')?.value, 10) || 48,
@@ -283,13 +284,17 @@ async function saveSettings() {
       wallet_number:             document.getElementById('walletNumber')?.value.trim() || '',
       wallet_name:               document.getElementById('walletName')?.value.trim() || 'محمود محمد خليل',
       print_width_mm:            Math.min(78, Math.max(0, parseInt(document.getElementById('printWidth')?.value, 10) || 0)),
-      paper_width_mm:            ([58, 80, 82].indexOf(parseInt(document.getElementById('paperWidth')?.value, 10)) >= 0
-                                   ? parseInt(document.getElementById('paperWidth').value, 10) : 80),
+      paper_width_mm:            (function () {
+                                   var el = document.getElementById('paperWidth');
+                                   if (!el) return Number((window.__settingsLoaded || {}).paper_width_mm) || 82;
+                                   var v = parseInt(el.value, 10);
+                                   return [58, 80, 82].indexOf(v) >= 0 ? v : 80;
+                                 })(),
       receipt_printer:           document.getElementById('receiptPrinter')?.value.trim() || '',
       show_tailor_name:          !!document.getElementById('showTailorName')?.checked,
       show_customer_phone:       !!document.getElementById('showCustomerPhone')?.checked,
       prevent_cashier_price_edit:!!document.getElementById('preventCashierPriceEdit')?.checked,
-      currency:                  document.getElementById('currency')?.value.trim() || 'جنيه',
+      currency:                  (document.getElementById('currency') ? document.getElementById('currency').value.trim() : ((window.__settingsLoaded||{}).currency || 'جنيه')),
       // Cashier permissions
       cashier_hide_reports:      !!document.getElementById('cashierHideReports')?.checked,
       cashier_hide_hr:           !!document.getElementById('cashierHideHr')?.checked,
@@ -298,16 +303,16 @@ async function saveSettings() {
       cashier_prevent_discount:  !!document.getElementById('cashierPreventDiscount')?.checked,
       cashier_prevent_settings:  !!document.getElementById('cashierPreventSettings')?.checked,
       // WhatsApp
-      wa_phone1:                 document.getElementById('waPhone1')?.value.trim() || '',
-      wa_phone2:                 document.getElementById('waPhone2')?.value.trim() || '',
+      wa_phone1:                 (document.getElementById('waPhone1') ? document.getElementById('waPhone1').value.trim() : ((window.__settingsLoaded||{}).wa_phone1 || '')),
+      wa_phone2:                 (document.getElementById('waPhone2') ? document.getElementById('waPhone2').value.trim() : ((window.__settingsLoaded||{}).wa_phone2 || '')),
       // Templates (saved separately via saveWaTemplates)
       wa_tpl_invoice_confirm:    document.getElementById('tplInvoiceConfirm')?.value.trim() || '',
       wa_tpl_order_ready:        document.getElementById('tplOrderReady')?.value.trim() || '',
       wa_tpl_delivered:          document.getElementById('tplDelivered')?.value.trim() || '',
       wa_tpl_full_payment:       document.getElementById('tplFullPayment')?.value.trim() || '',
       wa_tpl_partial_payment:    document.getElementById('tplPartialPayment')?.value.trim() || '',
-      admin_wa_phone:            document.getElementById('adminWaPhone')?.value.trim() || '',
-      report_save_path:          document.getElementById('reportSavePath')?.value.trim() || '',
+      admin_wa_phone:            (document.getElementById('adminWaPhone') ? document.getElementById('adminWaPhone').value.trim() : ((window.__settingsLoaded||{}).admin_wa_phone || '')),
+      report_save_path:          (document.getElementById('reportSavePath') ? document.getElementById('reportSavePath').value.trim() : ((window.__settingsLoaded||{}).report_save_path || '')),
       day_cutoff_hour:           parseInt(document.getElementById('dayCutoffHour')?.value || '0', 10),
       tailor_change_pin:         document.getElementById('tailorChangePin')?.value.trim() || null,
     };

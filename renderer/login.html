@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EL-TARZY — تسجيل الدخول</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
   <style>
     /* Dark shop login: two flat panels, one red accent, no floating shapes and
        no glow. Built from what the dark login references actually do: a brand
@@ -190,7 +191,7 @@
 
 <!-- Quit confirmation overlay -->
 <div class="modal-overlay" id="quitModal">
-  <div class="modal modal-sm" style="max-width:420px;">
+  <div class="modal modal-sm pop" style="max-width:420px;">
     <div class="modal-header">
       <div class="modal-title">إغلاق البرنامج</div>
     </div>
@@ -198,11 +199,11 @@
       <p style="font-size:14px;font-weight:600;color:var(--text-primary);margin-bottom:8px;">هل تريد إنشاء نسخة احتياطية قبل الخروج؟</p>
       <p style="font-size:12px;color:var(--text-muted);">سيتم حفظ نسخة من قاعدة البيانات تلقائياً</p>
     </div>
-    <div class="modal-footer" style="justify-content:center;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="sendDailyReportAndQuit()" style="width:100%;margin-bottom:8px;">إرسال التقرير وإنهاء</button>
-      <button class="btn btn-success" onclick="window.electron.quitWithBackup()">نسخ وخروج</button>
-      <button class="btn btn-danger" onclick="window.electron.quitWithoutBackup()">خروج بدون نسخة</button>
-      <button class="btn btn-outline" onclick="closeQuitModal()">إلغاء</button>
+    <div class="modal-footer">
+      <button class="btn btn-primary pop-primary" onclick="sendDailyReportAndQuit()">إرسال التقرير وإنهاء</button>
+      <button class="btn btn-success pop-ghost" onclick="window.electron.quitWithBackup()">نسخ وخروج</button>
+      <button class="btn btn-danger pop-ghost" onclick="window.electron.quitWithoutBackup()">خروج بدون نسخة</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeQuitModal()">إلغاء</button>
     </div>
   </div>
 </div>

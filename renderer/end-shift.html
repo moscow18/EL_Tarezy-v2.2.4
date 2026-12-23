@@ -1,11 +1,12 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" data-theme="dark">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>EL-TARZY — إنهاء الشيفت</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
   <style>
     body {
       background: #111111;
@@ -493,18 +494,18 @@
 
 <!-- Quit confirmation overlay -->
 <div class="modal-overlay" id="quitModal">
-  <div class="modal modal-sm" style="max-width:420px;">
+  <div class="modal modal-sm pop" style="max-width:420px;">
     <div class="modal-header">
       <div class="modal-title">إغلاق البرنامج</div>
     </div>
     <div class="modal-body" style="text-align:center;">
       <p style="font-size:14px;font-weight:600;">هل تريد إنشاء نسخة احتياطية قبل الخروج؟</p>
     </div>
-    <div class="modal-footer" style="justify-content:center;gap:8px;flex-wrap:wrap;">
-      <button class="btn btn-primary" onclick="sendDailyReportAndQuit()" style="width:100%;margin-bottom:8px;">إرسال التقرير وإنهاء</button>
-      <button class="btn btn-success" onclick="window.electron.quitWithBackup()">نسخ وخروج</button>
-      <button class="btn btn-danger" onclick="window.electron.quitWithoutBackup()">خروج بدون نسخة</button>
-      <button class="btn btn-outline" onclick="document.getElementById('quitModal').classList.remove('open'); window.electron.cancelQuit();">إلغاء</button>
+    <div class="modal-footer">
+      <button class="btn btn-primary pop-primary" onclick="sendDailyReportAndQuit()">إرسال التقرير وإنهاء</button>
+      <button class="btn btn-success pop-ghost" onclick="window.electron.quitWithBackup()">نسخ وخروج</button>
+      <button class="btn btn-danger pop-ghost" onclick="window.electron.quitWithoutBackup()">خروج بدون نسخة</button>
+      <button class="btn btn-outline pop-ghost" onclick="document.getElementById('quitModal').classList.remove('open'); window.electron.cancelQuit();">إلغاء</button>
     </div>
   </div>
 </div>

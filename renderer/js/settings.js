@@ -197,11 +197,11 @@ async function loadWaTemplates() {
   const s = res.data;
   
   // Default values if empty
-  const d_inv = `أهلاً {customerName} 🤍\n\nطلبك اتسجل عندنا في {shopName} ✂️\n📋 تفاصيل الفاتورة:\nرقم الفاتورة: {invoiceNumber}\nتاريخ الاستلام: {date} {time}\nالفني المنفذ: {tailorName}\nالإجمالي: {total} جنيه\nالمدفوع: {paid} جنيه\nالباقي: {remaining} جنيه\n🧵 ميعاد التسليم المتوقع للتصاليح: 48 ساعة من تاريخ الفاتورة\nكل غرزة بتشيلها عنينا، وكل قطعة بنسلمها وإحنا مطمنين إنها بأحسن صورة.\nفي انتظار إطلالتك الجديدة 🤍\n{shopName}\n📍 {address}\n📞 {contactPhone}`;
-  const d_rdy = `أهلاً {customerName} 🤍\n\nشغلك جاهز عندنا في {shopName} ✂️\nتم تجهيز طلبك بفاتورة رقم {invoiceNumber} وفي انتظار استلامك في أقرب فرصة.\nنتمنى نكون عند حسن ظنك 🤍\n\n{shopName}\n📍 {address}\n📞 {contactPhone}`;
-  const d_del = `أهلاً {customerName} 🤍\n\nشكراً لاستلامك طلبك من {shopName} ✂️\nفاتورة رقم {invoiceNumber} — تم التسليم بنجاح ✅\n\nنتشرف بخدمتك دايماً وفي انتظار إطلالتك القادمة 🤍\n\n{shopName}\n📍 {address}\n📞 {contactPhone}`;
-  const d_full= `أهلاً {customerName} 🤍\n\nتم استلام دفعتك، وفاتورتك رقم {invoiceNumber} مسددة بالكامل ✅\n💵 المبلغ المدفوع: {paid} جنيه\n\nشكرًا لثقتك في {shopName} 🤍 نتشرف بزيارتك دايمًا\n📞 {contactPhone}`;
-  const d_part= `أهلاً {customerName} 🤍\n\nتم استلام دفعتك بنجاح في {shopName} ✂️\n🧾 فاتورة رقم {invoiceNumber}\n💵 المبلغ المدفوع الآن: {paidNow} جنيه\n📊 إجمالي المدفوع لحد دلوقتي: {totalPaid} جنيه\n📌 الباقي: {remaining} جنيه\n\nشكرًا لثقتك في {shopName} 🤍\n📞 {contactPhone}`;
+  const d_inv = `أهلاً {customerName} \n\nطلبك اتسجل عندنا في {shopName} ✂\n تفاصيل الفاتورة:\nرقم الفاتورة: {invoiceNumber}\nتاريخ الاستلام: {date} {time}\nالفني المنفذ: {tailorName}\nالإجمالي: {total} جنيه\nالمدفوع: {paid} جنيه\nالباقي: {remaining} جنيه\n ميعاد التسليم المتوقع للتصاليح: 48 ساعة من تاريخ الفاتورة\nكل غرزة بتشيلها عنينا، وكل قطعة بنسلمها وإحنا مطمنين إنها بأحسن صورة.\nفي انتظار إطلالتك الجديدة \n{shopName}\n {address}\n {contactPhone}`;
+  const d_rdy = `أهلاً {customerName} \n\nشغلك جاهز عندنا في {shopName} ✂\nتم تجهيز طلبك بفاتورة رقم {invoiceNumber} وفي انتظار استلامك في أقرب فرصة.\nنتمنى نكون عند حسن ظنك \n\n{shopName}\n {address}\n {contactPhone}`;
+  const d_del = `أهلاً {customerName} \n\nشكراً لاستلامك طلبك من {shopName} ✂\nفاتورة رقم {invoiceNumber} — تم التسليم بنجاح ✅\n\nنتشرف بخدمتك دايماً وفي انتظار إطلالتك القادمة \n\n{shopName}\n {address}\n {contactPhone}`;
+  const d_full= `أهلاً {customerName} \n\nتم استلام دفعتك، وفاتورتك رقم {invoiceNumber} مسددة بالكامل ✅\n المبلغ المدفوع: {paid} جنيه\n\nشكرًا لثقتك في {shopName}  نتشرف بزيارتك دايمًا\n {contactPhone}`;
+  const d_part= `أهلاً {customerName} \n\nتم استلام دفعتك بنجاح في {shopName} ✂\n فاتورة رقم {invoiceNumber}\n المبلغ المدفوع الآن: {paidNow} جنيه\n إجمالي المدفوع لحد دلوقتي: {totalPaid} جنيه\n الباقي: {remaining} جنيه\n\nشكرًا لثقتك في {shopName} \n {contactPhone}`;
 
   if(document.getElementById('tplInvoiceConfirm')) document.getElementById('tplInvoiceConfirm').value = s.wa_tpl_invoice_confirm || d_inv;
   if(document.getElementById('tplOrderReady')) document.getElementById('tplOrderReady').value = s.wa_tpl_order_ready || d_rdy;
@@ -424,7 +424,7 @@ async function saveTailorChangePinDirect() {
 
   const res = await window.db.saveTailorChangePin(pin);
   if (res && res.success) {
-    showToast('تم حفظ رمز أمان تغيير الخياط بنجاح 🔒', 'success');
+    showToast('تم حفظ رمز أمان تغيير الخياط بنجاح ', 'success');
   } else {
     showToast(res ? res.error : 'فشل حفظ الرمز', 'error');
   }
@@ -442,7 +442,7 @@ async function changeTailorPinDirect() {
     document.getElementById('oldTailorPin').value = '';
     document.getElementById('newTailorPin').value = '';
     document.getElementById('confirmNewTailorPin').value = '';
-    showToast(res.message || 'تم تغيير رمز الأمان بنجاح 🔒', 'success');
+    showToast(res.message || 'تم تغيير رمز الأمان بنجاح ', 'success');
   } else {
     showToast((res && res.error) || 'فشل تغيير الرمز', 'error');
   }
@@ -976,7 +976,7 @@ async function loadWaProviderSettings() {
     document.getElementById('waPhoneNumberId').value = s.wa_phone_number_id || '';
     document.getElementById('waBusinessAccountId').value = s.wa_business_account_id || '';
     document.getElementById('waApiVersion').value = s.wa_api_version || 'v20.0';
-    // إذا كان التوكن محفوظاً، نضعه في الحقل (مشفر بنجوم password) ليراه المستخدم ويستطيع فحصه بـ 👁️
+    // إذا كان التوكن محفوظاً، نضعه في الحقل (مشفر بنجوم password) ليراه المستخدم ويستطيع فحصه بـ 
     if (s.wa_access_token_plain) {
       document.getElementById('waAccessToken').value = s.wa_access_token_plain;
     } else {
@@ -989,14 +989,14 @@ async function loadWaProviderSettings() {
     if (s.has_token) {
       if (tokenBadge) {
         tokenBadge.style.display = 'inline-block';
-        tokenBadge.innerHTML = '🟢 التوكن محفوظ ومفعل (رمز دائم)';
+        tokenBadge.innerHTML = ' التوكن محفوظ ومفعل (رمز دائم)';
       }
       if (tokenHint) {
-        tokenHint.innerHTML = '<span style="color:#111111; font-weight:700;">✅ التوكن محفوظ في النظام (رمز دائم لن ينتهي).</span> اضغط على 👁️ لإظهاره أو نسخه.';
+        tokenHint.innerHTML = '<span style="color:#111111; font-weight:700;">✅ التوكن محفوظ في النظام (رمز دائم لن ينتهي).</span> اضغط على  لإظهاره أو نسخه.';
       }
     } else {
       if (tokenBadge) tokenBadge.style.display = 'none';
-      if (tokenHint) tokenHint.textContent = '🔒 يُحفظ مشفَّراً بأمان — الصق Access Token هنا واضغط حفظ.';
+      if (tokenHint) tokenHint.textContent = ' يُحفظ مشفَّراً بأمان — الصق Access Token هنا واضغط حفظ.';
     }
 
     // بيانات Webhook
@@ -1077,8 +1077,8 @@ function renderTemplateMapTable() {
 
   const statusBadge = {
     ok:            { icon: '✅', color: '#111111', bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.3)' },
-    not_approved:  { icon: '⚠️', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
-    lang_mismatch: { icon: '⚠️', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
+    not_approved:  { icon: '⚠', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
+    lang_mismatch: { icon: '⚠', color: '#111111', bg: 'rgba(0,0,0,0.1)', border: 'rgba(0,0,0,0.3)' },
     name_not_found:{ icon: '❌', color: '#dc2626', bg: 'rgba(239,68,68,0.1)',  border: 'rgba(239,68,68,0.3)' },
     empty:         { icon: '',   color: '',         bg: '',                     border: '' },
   };
@@ -1218,7 +1218,7 @@ async function testCloudConnection() {
   resultDiv.innerHTML = '⏳ جاري الاتصال بـ Meta...';
 
   if (!token && !window._hasSavedWaToken) {
-    resultDiv.innerHTML = '<span style="color:var(--warning); font-weight:600;">⚠️ يرجى إدخال Access Token أولاً لاختبار الاتصال</span>';
+    resultDiv.innerHTML = '<span style="color:var(--warning); font-weight:600;">⚠ يرجى إدخال Access Token أولاً لاختبار الاتصال</span>';
     return;
   }
 
@@ -1252,7 +1252,7 @@ async function loadSettingsWebhookStatus() {
         urlInput.placeholder = 'https://xxxx.trycloudflare.com/webhook';
       }
       if (pill) {
-        pill.textContent = '🟢 النفق السحابي متصل وجاهز للاستقبال';
+        pill.textContent = ' النفق السحابي متصل وجاهز للاستقبال';
         pill.style.background = '#f1f1f1';
         pill.style.color = '#0E733B';
       }
@@ -1262,7 +1262,7 @@ async function loadSettingsWebhookStatus() {
         urlInput.placeholder = 'تعذر توليد الرابط — اضغط زر إعادة تشغيل النفق بالأسفل';
       }
       if (pill) {
-        pill.textContent = `🔴 تعذر ربط النفق: ${tunnel.error || 'يرجى إعادة المحاولة'}`;
+        pill.textContent = ` تعذر ربط النفق: ${tunnel.error || 'يرجى إعادة المحاولة'}`;
         pill.style.background = '#f1f1f1';
         pill.style.color = '#991B1B';
       }
@@ -1272,13 +1272,13 @@ async function loadSettingsWebhookStatus() {
         urlInput.placeholder = 'جاري توليد الرابط السحابي المعتمد من Meta... (انتظر ثوانٍ)';
       }
       if (pill) {
-        pill.textContent = `🟡 السيرفر المحلي يعمل على المنفذ ${server.port} — جاري ربط النفق السحابي...`;
+        pill.textContent = ` السيرفر المحلي يعمل على المنفذ ${server.port} — جاري ربط النفق السحابي...`;
         pill.style.background = '#f1f1f1';
         pill.style.color = '#111111';
       }
     } else {
       if (pill) {
-        pill.textContent = '🔴 سيرفر الـ Webhook متوقف';
+        pill.textContent = ' سيرفر الـ Webhook متوقف';
         pill.style.background = '#f1f1f1';
         pill.style.color = '#991B1B';
       }
@@ -1399,8 +1399,8 @@ async function verifyMetaTemplates() {
 
     const statusStyles = {
       ok:           { bg: 'rgba(34,197,94,0.1)',   border: 'rgba(34,197,94,0.35)',   color: '#111111', icon: '✅' },
-      not_approved: { bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠️' },
-      lang_mismatch:{ bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠️' },
+      not_approved: { bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠' },
+      lang_mismatch:{ bg: 'rgba(0,0,0,0.1)',  border: 'rgba(0,0,0,0.35)',  color: '#111111', icon: '⚠' },
       name_not_found:{ bg: 'rgba(239,68,68,0.1)', border: 'rgba(239,68,68,0.35)',   color: '#dc2626', icon: '❌' },
       empty:        { bg: 'rgba(148,163,184,0.1)', border: 'rgba(148,163,184,0.3)',  color: '#64748b', icon: '➖' },
     };
@@ -1430,7 +1430,7 @@ async function verifyMetaTemplates() {
     const allOk       = results.every(r => r.status === 'ok');
 
     const summaryColor = allOk ? '#111111' : hasErrors ? '#dc2626' : '#111111';
-    const summaryIcon  = allOk ? '✅' : hasErrors ? '❌' : '⚠️';
+    const summaryIcon  = allOk ? '✅' : hasErrors ? '❌' : '⚠';
     const summaryText  = allOk
       ? `جميع القوالب مطابقة ومعتمدة على Meta (${metaTemplatesCount} قالب على الحساب)`
       : hasErrors
@@ -1453,7 +1453,7 @@ async function verifyMetaTemplates() {
     resultDiv.innerHTML = `<div style="color:var(--danger);">⛔ خطأ غير متوقع: ${err.message}</div>`;
   } finally {
     btn.disabled = false;
-    btn.textContent = '🔎 تحقق من القوالب';
+    btn.textContent = ' تحقق من القوالب';
   }
 }
 
@@ -1462,10 +1462,10 @@ function toggleTokenVisibility() {
   const btn = document.getElementById('tokenVisibilityBtn');
   if (input.type === 'password') {
     input.type = 'text';
-    btn.textContent = '🙈';
+    btn.textContent = '';
   } else {
     input.type = 'password';
-    btn.textContent = '👁️';
+    btn.textContent = '';
   }
 }
 
@@ -1571,14 +1571,14 @@ function showWaQR(dataUrl) {
   if (waQrTimerInterval) clearInterval(waQrTimerInterval);
   let secs = 60;
   const timerEl = document.getElementById('waQrTimer');
-  timerEl.textContent = `⏱️ الكود صالح لـ ${secs} ثانية`;
+  timerEl.textContent = `⏱ الكود صالح لـ ${secs} ثانية`;
   waQrTimerInterval = setInterval(() => {
     secs--;
     if (secs <= 0) {
       clearInterval(waQrTimerInterval);
-      timerEl.textContent = '🔄 الكود انتهى — جاري تجديده...';
+      timerEl.textContent = ' الكود انتهى — جاري تجديده...';
     } else {
-      timerEl.textContent = `⏱️ الكود صالح لـ ${secs} ثانية`;
+      timerEl.textContent = `⏱ الكود صالح لـ ${secs} ثانية`;
       if (secs <= 10) timerEl.style.color = 'var(--danger)';
     }
   }, 1000);
@@ -1633,7 +1633,7 @@ window.whatsapp.onError((msg) => {
   showToast('خطأ في واتساب: ' + msg, 'error');
   const text = document.getElementById('waStatusText');
   const hint = document.getElementById('waStatusHint');
-  if (text) text.textContent = '⚠️ حدث خطأ';
+  if (text) text.textContent = '⚠ حدث خطأ';
   if (hint) hint.innerHTML = `<span style="color:var(--danger);font-weight:600;">⛔ ${msg}</span>`;
   stopWaPolling();
 });

@@ -51,6 +51,37 @@
     .type-pill:hover { opacity: 0.85; }
     .type-pill.income { background: var(--success-light); color: var(--success); border-color: var(--success); }
     .type-pill.expense { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+
+    /* ── identity pass: the money pages join the system ── */
+    .fin-sidebar { background: transparent !important; border: 0 !important; }
+    .fin-nav-btn { color: var(--ink-3) !important; border-right: 0 !important; border-bottom: 2px solid transparent !important;
+      font-weight: 500 !important; font-family: var(--f-body); font-size: 14px !important; }
+    .fin-nav-btn:hover { color: var(--ink) !important; background: none !important; }
+    .fin-nav-btn.active { color: var(--ink) !important; background: none !important; border-bottom-color: var(--accent-live) !important; font-weight: 600 !important; }
+
+    .treasury-box { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border: 1px solid var(--ink-fill) !important;
+      border-radius: var(--r-card) !important; padding: 22px 26px !important; gap: 16px; }
+    .treasury-box .t-item { flex: 1 1 0; text-align: center; }
+    .treasury-box .t-amount { font-family: var(--f-fig) !important; font-size: 26px !important; font-weight: 500 !important;
+      color: inherit !important; direction: ltr; font-variant-numeric: tabular-nums; letter-spacing: 0; }
+    .treasury-box .t-label { color: var(--ink-fill-text) !important; opacity: .65; font-size: 12px !important; margin-top: 6px; }
+    .treasury-box .t-divider { width: 1px !important; height: 46px !important; background: currentColor !important; opacity: .18; }
+    html[data-theme='dark'] .treasury-box { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
+    html[data-theme='dark'] .treasury-box .t-label { color: var(--ink-3) !important; opacity: 1; }
+
+    /* money in / money out is a word, not a coloured pill */
+    .type-pill { border-radius: 8px !important; border-width: 1px !important; font-weight: 500 !important; }
+    .type-pill.income { background: var(--surface-2) !important; color: var(--ok) !important; border-color: var(--line) !important; }
+    .type-pill.expense { background: var(--surface-2) !important; color: var(--danger) !important; border-color: var(--line) !important; }
+
+    .fin-body .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .fin-body .card-title { font-family: var(--f-display); font-size: 16px; font-weight: 600; color: var(--ink); }
+    .fin-body .form-label { font-size: 12px; color: var(--ink-3); font-weight: 500; }
+    .fin-body .form-control { height: 40px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-inner); color: var(--ink); }
+    .fin-body .btn { border-radius: var(--r-inner) !important; }
+    .fin-body .btn-danger { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill) !important; }
+    .app-header .btn-outline { background: transparent !important; border-color: var(--line) !important; color: var(--ink) !important; }
+    .app-header .btn-primary { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill) !important; }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -84,8 +115,8 @@
         <input type="date" id="filterFrom" class="form-control" style="width:140px;" />
         <input type="date" id="filterTo" class="form-control" style="width:140px;" />
         <button class="btn btn-primary btn-sm" onclick="applyFilter()">فلتر</button>
-        <button class="btn btn-outline btn-sm" id="btnPrintA4" onclick="printCurrentSection('a4')" style="display:none;">🖨️ طباعة A4</button>
-        <button class="btn btn-outline btn-sm" id="btnPrintThermal" onclick="printCurrentSection('thermal')" style="display:none;">🖨️ طباعة حراري</button>
+        <button class="btn btn-outline btn-sm" id="btnPrintA4" onclick="printCurrentSection('a4')" style="display:none;"> طباعة A4</button>
+        <button class="btn btn-outline btn-sm" id="btnPrintThermal" onclick="printCurrentSection('thermal')" style="display:none;"> طباعة حراري</button>
       </div>
     </header>
 
@@ -213,25 +244,25 @@
           </div>
           <div class="t-divider"></div>
           <div class="t-item">
-            <div class="t-amount" style="color:var(--accent);" id="treasuryIncome">0</div>
+            <div class="t-amount" id="treasuryIncome">0</div>
             <div class="t-label">إجمالي الإيرادات</div>
           </div>
           <div class="t-divider"></div>
           <div class="t-item">
-            <div class="t-amount" style="color:#b42318;" id="treasuryExpenses">0</div>
+            <div class="t-amount" id="treasuryExpenses">0</div>
             <div class="t-label">إجمالي المصروفات</div>
           </div>
         </div>
 
         <!-- إيداع / سحب — للمدير فقط -->
         <div class="card mb-4" id="treasuryManageCard" style="display:none;">
-          <div class="card-header"><div class="card-title">💰 إيداع / سحب من الخزينة (مدير النظام)</div></div>
+          <div class="card-header"><div class="card-title"> إيداع / سحب من الخزينة (مدير النظام)</div></div>
           <div class="flex gap-3 items-end flex-wrap">
             <div class="form-group" style="margin:0; min-width:140px;">
               <label class="form-label">النوع</label>
               <select id="tr_type" class="form-control">
-                <option value="إيراد">إيداع ➕</option>
-                <option value="مصروف">سحب ➖</option>
+                <option value="إيراد">إيداع</option>
+                <option value="مصروف">سحب</option>
               </select>
             </div>
             <div class="form-group" style="margin:0; min-width:120px;">

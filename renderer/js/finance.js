@@ -1,3 +1,5 @@
+// dd/mm/yyyy everywhere in the money pages, per his rule
+function dmy(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return m? m[3]+'/'+m[2]+'/'+m[1] : (v||''); }
 
 
 const sectionTitles={'expenses':'المصروفات','revenues':'الإيرادات الأخرى','treasury':'الخزينة','vodafone':'فودافون كاش','instapay':'إنستا باي','customers-accounts':'حسابات العملاء','suppliers-accounts':'حسابات الموردين','stats':'إحصائيات مهمة'};
@@ -74,19 +76,19 @@ function printCurrentSection(mode) {
     data = window._currentExpensesData;
     title = 'تقرير المصروفات';
     thHtml = '<th>نوع المصروف</th><th>المبلغ</th><th>التاريخ</th><th>الوقت</th><th>البيان</th><th>الموظف</th><th>المصدر</th>';
-    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td style="color:red;font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${r.date}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
+    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td style="color:red;font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
     const total = data ? data.reduce((s,r)=>s+(r.amount||0),0) : 0;
     totalHtmlFn = () => `<tr class="total-row"><td colspan="1">الإجمالي</td><td colspan="6" style="color:red;">${Number(total).toFixed(2)} جنيه</td></tr>`;
-    thermalRowFn = r => `<div class="row"><span>${r.type_name||'—'} | ${r.date}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>${r.description?`<div class="desc">${r.description}</div>`:''}`;
+    thermalRowFn = r => `<div class="row"><span>${r.type_name||'—'} | ${dmy(r.date)}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>${r.description?`<div class="desc">${r.description}</div>`:''}`;
     totalLabel = `الإجمالي: ${Number(total).toFixed(2)} جنيه`;
   } else if (activeSection === 'revenues') {
     data = window._currentRevenuesData;
     title = 'تقرير الإيرادات';
     thHtml = '<th>البيان</th><th>المبلغ</th><th>التاريخ</th><th>الموظف</th>';
-    tdHtmlFn = r => `<td>${r.description||'—'}</td><td style="color:green;font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${r.date}</td><td>${r.emp_name||'—'}</td>`;
+    tdHtmlFn = r => `<td>${r.description||'—'}</td><td style="color:green;font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${dmy(r.date)}</td><td>${r.emp_name||'—'}</td>`;
     const total = data ? data.reduce((s,r)=>s+(r.amount||0),0) : 0;
     totalHtmlFn = () => `<tr class="total-row"><td colspan="1">الإجمالي</td><td colspan="3" style="color:green;">${Number(total).toFixed(2)} جنيه</td></tr>`;
-    thermalRowFn = r => `<div class="row"><span>${r.description||'—'} | ${r.date}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>`;
+    thermalRowFn = r => `<div class="row"><span>${r.description||'—'} | ${dmy(r.date)}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>`;
     totalLabel = `الإجمالي: ${Number(total).toFixed(2)} جنيه`;
   } else if (activeSection === 'treasury' || activeSection === 'vodafone' || activeSection === 'instapay') {
     if (activeSection === 'vodafone') {
@@ -100,9 +102,9 @@ function printCurrentSection(mode) {
       title = 'تقرير الخزينة';
     }
     thHtml = '<th>النوع</th><th>البيان</th><th>المبلغ</th><th>الرصيد بعد</th><th>التاريخ</th><th>الوقت</th>';
-    tdHtmlFn = r => `<td>${r.type}</td><td>${r.description||'—'}</td><td style="font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${Number(r.balance_after||0).toFixed(2)} ج</td><td>${r.date}</td><td>${r.time||'—'}</td>`;
+    tdHtmlFn = r => `<td>${r.type}</td><td>${r.description||'—'}</td><td style="font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${Number(r.balance_after||0).toFixed(2)} ج</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td>`;
     totalHtmlFn = () => '';
-    thermalRowFn = r => `<div class="row"><span>${r.type} | ${r.date}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div><div class="desc">${r.description||''}</div>`;
+    thermalRowFn = r => `<div class="row"><span>${r.type} | ${dmy(r.date)}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div><div class="desc">${r.description||''}</div>`;
     totalLabel = '';
   } else if (activeSection === 'customers-accounts') {
     data = window._currentCustomerAccountsData;
@@ -282,7 +284,7 @@ async function loadExpenses(){
   tbody.innerHTML=res.data.map(r=>`<tr>
     <td><span class="badge badge-danger">${r.type_name||'—'}</span></td>
     <td style="font-weight:700;color:var(--danger);">${fmt(r.amount)}</td>
-    <td>${r.date}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
+    <td>${dmy(r.date)}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
     <td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td>
     <td><span class="badge ${r.payment_source==='فودافون كاش'?'badge-info':(r.payment_source==='إنستا باي'?'badge-accent':'badge-success')}">${r.payment_source||'خزينة'}</span></td>
     <td>${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${r.id})">حذف</button>` : '—'}</td>
@@ -354,7 +356,7 @@ async function loadRevenues(){
   tbody.innerHTML=res.data.map(r=>`<tr>
     <td style="font-weight:600;">${r.description||'—'}</td>
     <td style="color:var(--success);font-weight:700;">${fmt(r.amount)}</td>
-    <td>${r.date}</td><td>${r.emp_name||'—'}</td>
+    <td>${dmy(r.date)}</td><td>${r.emp_name||'—'}</td>
     <td><button class="btn btn-sm btn-danger" onclick="deleteRevenue(${r.id})">حذف</button></td>
   </tr>`).join('');
 }
@@ -434,7 +436,7 @@ async function loadTreasury(type='الخزينة'){
       <td>${descHtml}</td>
       <td style="font-weight:700;color:${r.type==='إيراد'?'var(--success)':'var(--danger)'};">${fmt(r.amount)}</td>
       <td style="color:var(--primary);font-weight:600;">${fmt(r.balance_after)}</td>
-      <td>${r.date}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
+      <td>${dmy(r.date)}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
     </tr>`;
   }).join('');
 }

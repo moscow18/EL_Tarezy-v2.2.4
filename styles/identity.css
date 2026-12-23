@@ -104,6 +104,15 @@ html[data-theme='dark'] {
   --danger: #FF7A72;
   --warning: #D89A4E;
 }
+/* table headers were painted white, which glared on the dark surface */
+html[data-theme='dark'] .table-wrapper thead th,
+html[data-theme='dark'] thead th { background: var(--surface) !important; color: var(--ink-3) !important; border-color: var(--line) !important; }
+/* the old zebra stripe was a hard-coded light blue: in dark it turned rows
+   white with light text */
+tbody tr:nth-child(even) { background: var(--surface-2); }
+html[data-theme='dark'] tbody tr:nth-child(even) { background: var(--surface-2) !important; }
+html[data-theme='dark'] tbody tr:nth-child(even) td { background: transparent !important; color: var(--ink) !important; }
+html[data-theme='dark'] tbody tr:nth-child(odd) td { color: var(--ink) !important; }
 html[data-theme='dark'] .header-title,
 html[data-theme='dark'] #v14-content .header-title { color: var(--ink) !important; }
 html[data-theme='dark'] input.form-control,

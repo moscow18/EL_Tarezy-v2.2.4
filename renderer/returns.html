@@ -9,227 +9,211 @@
   <script src="js/theme.js"></script>
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
-    .returns-layout { display: flex; height: 100vh; flex-direction: column; }
-    .returns-body { flex: 1; display: flex; overflow: hidden; }
-    .returns-search-panel {
-      width: 320px;
-      background: var(--card);
-      border-left: 1px solid var(--border);
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      gap: 12px;
-      flex-shrink: 0;
-    }
-    .returns-main { flex: 1; display: flex; flex-direction: column; overflow: hidden; padding: 16px; gap: 12px; }
-    .invoice-info-card {
-      background: #111111;
-      color: #fff;
-      border-radius: var(--radius);
-      padding: 14px 18px;
-    }
-    .invoice-info-card .row { display: flex; justify-content: space-between; font-size: 13px; padding: 3px 0; }
-    .invoice-info-card .row span:first-child { color: rgba(255,255,255,0.6); }
-    .invoice-info-card .row strong { color: var(--accent); }
-    .return-summary {
-      display: flex;
-      gap: 12px;
-    }
-    .return-summary-box {
-      flex: 1;
-      background: var(--card);
-      border: 1px solid var(--border);
-      border-radius: var(--radius);
-      padding: 12px 16px;
-      text-align: center;
-    }
-    .return-summary-box .val { font-size: 20px; font-weight: 700; }
-    .return-summary-box .lbl { font-size: 11px; color: var(--text-muted); }
-    .select-all-btn {
-      height: 28px; padding: 0 12px; font-size: 11px;
-      background: var(--info-light); color: var(--info);
-      border: 1px solid var(--info); border-radius: var(--radius-sm);
-      cursor: pointer; font-family: var(--font); font-weight: 600;
-    }
-    .search-result-item {
-      padding: 10px 12px;
-      border: 1px solid var(--border);
-      border-radius: var(--radius-sm);
-      cursor: pointer;
-      transition: all var(--transition);
-      margin-bottom: 6px;
-    }
-    .search-result-item:hover { border-color: var(--accent); background: var(--accent-light); }
-    .search-result-item .inv-num { font-size: 13px; font-weight: 700; color: var(--primary); }
-    .search-result-item .inv-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
-    /* ── identity pass ─────────────────────────────────────── */
-    body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
-    .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
-    .header-subtitle { color: var(--ink-3); font-weight: 400; font-size: var(--fs-sm); }
-    .returns-search-panel { background: var(--surface); border-left: 1px solid var(--line); }
-    .invoice-info-card { background: var(--ink-fill); color: var(--ink-fill-text); border-radius: var(--r-card); }
-    .invoice-info-card .row { font-size: var(--fs-sm); padding: 4px 0; }
-    .invoice-info-card .row span:first-child { color: var(--ink-fill-text); opacity: .6; font-weight: 400; }
-    .invoice-info-card .row strong, .invoice-info-card .row span:last-child { color: var(--ink-fill-text); font-family: var(--f-fig); font-weight: 500; }
-    .return-summary-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
-    .return-summary-box .val { font-family: var(--f-fig); font-weight: 500; font-size: 22px; }
-    .return-summary-box .lbl { color: var(--ink-3); font-weight: 400; font-size: var(--fs-micro); }
-    .search-result-item { border: 1px solid var(--line); border-radius: var(--r-inner); background: var(--surface); }
-    .search-result-item:hover { border-color: var(--ink-3); background: var(--surface-2); }
-    .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
-    .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
-    .form-label { font-size: var(--fs-label); color: var(--ink-3); font-weight: 400; }
-    table th { font-size: var(--fs-micro); color: var(--ink-3); font-weight: 500; background: var(--surface); border-bottom: 1px solid var(--line); }
-    table td { border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); }
-    .select-all-btn { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); font-family: var(--f-body); font-weight: 500; }
-    .table-empty { color: var(--ink-3); font-weight: 400; }
+    /* المرتجعات — the screen rebuilt on the identity tokens.
+       Search is a command bar, the invoice opens as a document, the items are
+       a real table with a running return value, and the log is a table that
+       says something instead of an empty box. */
+    html, body { margin: 0; height: 100%; }
+    body { background: var(--paper); color: var(--ink); font-family: var(--f-body); }
+
+    .ret-page { display: flex; flex-direction: column; height: 100vh; padding: 20px 26px 24px; box-sizing: border-box; gap: 12px; overflow: hidden; }
+
+    .page-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; flex-shrink: 0; }
+    .page-head h1 { margin: 0; font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
+    .page-head .sub { color: var(--ink-3); font-size: var(--fs-sm); margin-top: 4px; }
+    .back { border: 1px solid var(--line); background: var(--surface); color: var(--ink-2); border-radius: var(--r-pill); padding: 8px 20px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+    .back:hover { border-color: var(--ink-3); color: var(--ink); }
+
+    /* command bar */
+    .cmdbar { display: flex; align-items: center; gap: 10px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 6px 6px 6px 16px; flex-shrink: 0; }
+    .cmdbar svg { width: 18px; height: 18px; stroke: var(--ink-3); fill: none; stroke-width: 1.7; flex-shrink: 0; }
+    .cmdbar input { flex: 1; border: 0; outline: 0; background: transparent; font-family: var(--f-body); font-size: var(--fs-body); color: var(--ink); padding: 10px 4px; }
+    .cmdbar input::placeholder { color: var(--ink-3); }
+    .cmdbar .go { border: 0; background: var(--ink-fill); color: var(--ink-fill-text); border-radius: var(--r-inner); padding: 10px 26px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+
+    .results { display: none; flex-shrink: 0; max-height: 168px; overflow: auto; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 6px; }
+    .results.on { display: block; }
+    .search-result-item { display: flex; align-items: baseline; gap: 12px; padding: 9px 12px; border-radius: 10px; cursor: pointer; }
+    .search-result-item:hover { background: var(--surface-2); }
+    .search-result-item .inv-num { font-family: var(--f-fig); font-size: var(--fs-fig-sm); font-weight: 500; direction: ltr; color: var(--ink); }
+    .search-result-item .inv-meta { font-size: var(--fs-sm); color: var(--ink-3); margin-inline-start: auto; }
+
+    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 360px) 1fr; grid-template-rows: minmax(0, 1fr) 116px; gap: 12px; overflow: hidden; }
+    .col-left { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
+    .panel { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
+    .log { grid-column: 1 / span 2; grid-row: 2; min-height: 0; }
+
+    /* the invoice, as a document */
+    .doc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; }
+    .doc-head { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; border-bottom: 1px dashed var(--line); padding-bottom: 12px; }
+    .doc-k { font-size: var(--fs-label); color: var(--ink-3); }
+    .doc-num { font-family: var(--f-fig); font-size: var(--fs-h3); font-weight: 500; direction: ltr; }
+    .doc-rows { display: flex; flex-direction: column; gap: 7px; }
+    .doc-rows div { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+    .doc-rows span { font-size: var(--fs-label); color: var(--ink-3); }
+    .doc-rows b { font-size: var(--fs-sm); font-weight: 500; }
+    .doc-money { display: flex; gap: 10px; border-top: 1px solid var(--line); padding-top: 11px; }
+    .doc-money div { flex: 1; }
+    .doc-money span { display: block; font-size: var(--fs-micro); color: var(--ink-3); }
+    .doc-money b { display: block; font-family: var(--f-fig); font-size: var(--fs-h3); font-weight: 500; direction: ltr; margin-top: 4px; font-variant-numeric: tabular-nums; }
+
+    /* panels */
+    .panel { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
+    .panel-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; padding: 16px 20px 12px; }
+    .panel-head h2 { margin: 0; font-family: var(--f-display); font-size: var(--fs-h3); font-weight: 600; }
+    .panel-hint { font-size: var(--fs-micro); color: var(--ink-3); }
+    .tbl-scroll { flex: 1; overflow: auto; min-height: 0; }
+
+    table.items { width: 100%; border-collapse: collapse; }
+    table.items thead th { position: sticky; top: 0; background: var(--surface); text-align: right; font-size: var(--fs-micro); font-weight: 500; color: var(--ink-3); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
+    table.items tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); vertical-align: middle; }
+    table.items tbody tr:hover td { background: var(--surface-2); }
+    table.items .c-num { text-align: center; font-family: var(--f-fig); font-variant-numeric: tabular-nums; direction: ltr; }
+    table.items .c-chk { width: 40px; text-align: center; }
+    table.items .empty { text-align: center; color: var(--ink-3); padding: 40px 0; font-size: var(--fs-sm); }
+    .qty-input { width: 62px; height: 30px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-family: var(--f-fig); font-size: var(--fs-sm); background: var(--surface); color: var(--ink); }
+    .item-ret-total { font-family: var(--f-fig); font-weight: 500; color: var(--accent); direction: ltr; }
+
+    /* checkout strip */
+    .checkout { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
+    .checkout .fig { min-width: 84px; }
+    .checkout .fig span { display: block; font-size: var(--fs-micro); color: var(--ink-3); }
+    .checkout .fig b { display: block; font-family: var(--f-fig); font-size: var(--fs-fig); font-weight: 500; margin-top: 4px; direction: ltr; font-variant-numeric: tabular-nums; }
+    .checkout .fig.big b { font-size: var(--fs-fig); color: var(--accent); }
+    .checkout .field { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
+    .checkout .field.grow { flex: 1; }
+    .checkout label { font-size: var(--fs-micro); color: var(--ink-3); }
+    .checkout label em { font-style: normal; color: var(--accent); }
+    .checkout select, .checkout input[type=text] { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r-inner); padding: 9px 12px; font-family: var(--f-body); font-size: var(--fs-sm); }
+    .checkout .acts { display: flex; gap: 8px; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; }
+    .btn-solid { border: 0; background: var(--ink-fill); color: var(--ink-fill-text); border-radius: var(--r-inner); padding: 11px 26px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+    .btn-line { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r-inner); padding: 11px 22px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
+    .btn-quiet { border: 0; background: none; color: var(--ink-3); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; padding: 11px 10px; }
+
+    .badge, .badge-accent, .badge-success, .badge-danger, .badge-warning { background: none !important; border: 0 !important; padding: 0 !important; color: var(--ink-3) !important; font-weight: 400 !important; }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
-<div class="returns-layout">
+<div class="ret-page">
 
-  <!-- Header -->
-  <header class="app-header" style="flex-shrink:0;">
+  <header class="page-head">
     <div>
-      <div class="header-title">المرتجعات</div>
-      <div class="header-subtitle">استرجاع جزئي أو كلي من الفواتير السابقة</div>
+      <h1>المرتجعات</h1>
+      <div class="sub">استرجاع جزئي أو كلي من فاتورة سابقة</div>
     </div>
-    <div class="header-actions">
-      <button class="btn btn-outline" onclick="goBack()">
-        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg>
-        رجوع
-      </button>
-    </div>
+    <button class="back" onclick="goBack()">رجوع</button>
   </header>
 
-  <div class="returns-body">
+  <div class="cmdbar">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+    <input type="text" id="searchQuery" placeholder="رقم الفاتورة، اسم العميل، أو التاريخ"
+      onkeydown="if(event.key==='Enter') searchInvoice()" oninput="searchInvoice()" />
+    <button class="go" onclick="searchInvoice()">بحث</button>
+  </div>
 
-    <!-- Search Panel -->
-    <div class="returns-search-panel">
-      <div style="font-size:13px;font-weight:700;color:var(--primary);">بحث عن فاتورة</div>
+  <div id="searchResults" class="results"></div>
 
-      <div class="form-group">
-        <label class="form-label">بحث برقم الفاتورة، العميل أو التاريخ</label>
-        <div style="display:flex;gap:6px;">
-          <input type="text" id="searchQuery" class="form-control" placeholder="رقم الفاتورة، اسم العميل، التاريخ..."
-            onkeydown="if(event.key==='Enter') searchInvoice()" oninput="searchInvoice()" />
-          <button class="btn btn-accent btn-sm" onclick="searchInvoice()">بحث</button>
-        </div>
+  <div class="work">
+
+    <div class="col-left">
+    <section class="doc" id="invoiceInfoCard" style="display:none;">
+      <div class="doc-head">
+        <span class="doc-k">فاتورة</span>
+        <span class="doc-num" id="invNumBadge">—</span>
       </div>
-
-      <div style="font-size:11px;color:var(--text-muted);font-weight:600;">نتائج البحث</div>
-      <div id="searchResults" style="flex:1;overflow-y:auto;">
-        <div class="table-empty" style="padding:24px 0;">اكتب للبحث عن فاتورة</div>
+      <div class="doc-rows">
+        <div><span>العميل</span><b id="invCustomer">—</b></div>
+        <div><span>التاريخ</span><b id="invDate">—</b></div>
+        <div><span>خزنة الدفع الأصلية</span><b id="invTreasury">—</b></div>
       </div>
+      <div class="doc-money">
+        <div><span>الإجمالي</span><b id="invTotal">0</b></div>
+        <div><span>المدفوع</span><b id="invPaid">0</b></div>
+      </div>
+    </section>
+
+    <section class="checkout" id="returnSummary" style="display:none;">
+      <div class="fig"><span>عدد الأصناف</span><b id="retTotalItems">0</b></div>
+      <div class="fig"><span>إجمالي الكمية</span><b id="retTotalQty">0</b></div>
+      <div class="fig big"><span>قيمة المرتجع</span><b id="retTotalAmount">0.00</b></div>
+      <div class="field">
+        <label>خزنة المرتجع <em id="treasuryAutoHint"></em></label>
+        <select id="returnTreasury">
+          <option value="الخزينة">الخزينة (نقدي)</option>
+          <option value="فودافون كاش">فودافون كاش</option>
+          <option value="إنستا باي">إنستا باي</option>
+        </select>
+      </div>
+      <div class="field grow">
+        <label>ملاحظات المرتجع</label>
+        <input type="text" id="returnNotes" placeholder="سبب الإرجاع..." />
+      </div>
+      <div class="acts" id="returnActions" style="display:none;">
+        <button class="btn-solid" onclick="processReturn('partial')">تنفيذ المرتجع</button>
+        <button class="btn-line" onclick="processReturn('full')">مرتجع الفاتورة كاملة</button>
+        <button class="btn-quiet" onclick="clearSelection()">إلغاء التحديد</button>
+      </div>
+    </section>
+
     </div>
 
-    <!-- Main Returns Area -->
-    <div class="returns-main">
-
-      <!-- Invoice Info -->
-      <div id="invoiceInfoCard" style="display:none;" class="invoice-info-card">
-        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;">
-          <div style="font-size:18px;font-weight:700;">تفاصيل الفاتورة الأصلية</div>
-          <div id="invNumBadge" style="background:var(--accent);padding:4px 16px;border-radius:20px;font-size:15px;font-weight:700;"></div>
-        </div>
-        <div class="row" style="font-size:14px;"><span>العميل:</span><span id="invCustomer" style="font-weight:600;">—</span></div>
-        <div class="row" style="font-size:14px;"><span>التاريخ:</span><span id="invDate" style="font-weight:600;">—</span></div>
-        <div class="row" style="font-size:15px;margin-top:4px;"><span>المبلغ الإجمالي:</span><strong id="invTotal" style="font-size:16px;">0</strong></div>
-        <div class="row" style="font-size:15px;"><span>المدفوع:</span><span id="invPaid" style="font-weight:700;color:#e2e8f0;">0</span></div>
-        <div class="row" style="font-size:14px;"><span>خزنة الدفع الأصلية:</span><span id="invTreasury" style="font-weight:700;color:var(--accent);">—</span></div>
+    <section class="panel" id="itemsTableWrapper">
+      <div class="panel-head">
+        <h2>أصناف الفاتورة</h2>
+        <span class="panel-hint">علّم الصنف، وحدّد كمية المرتجع</span>
       </div>
-
-      <!-- Return Summary -->
-      <div class="return-summary" id="returnSummary" style="display:none;">
-        <div class="return-summary-box">
-          <div class="val" id="retTotalItems">0</div>
-          <div class="lbl">عدد الأصناف</div>
-        </div>
-        <div class="return-summary-box">
-          <div class="val" id="retTotalQty">0</div>
-          <div class="lbl">إجمالي الكمية</div>
-        </div>
-        <div class="return-summary-box">
-          <div class="val text-danger" id="retTotalAmount">0.00</div>
-          <div class="lbl">قيمة المرتجع (جنيه)</div>
-        </div>
-        <div class="form-group" style="flex:1;">
-          <label class="form-label">خزنة المرتجع <span id="treasuryAutoHint" style="font-size:10px;color:var(--accent);font-weight:600;"></span></label>
-          <select id="returnTreasury" class="form-control">
-            <option value="الخزينة">الخزينة (نقدي)</option>
-            <option value="فودافون كاش">فودافون كاش</option>
-            <option value="إنستا باي">إنستا باي</option>
-          </select>
-        </div>
-        <div class="form-group" style="flex:2;">
-          <label class="form-label">ملاحظات المرتجع</label>
-          <input type="text" id="returnNotes" class="form-control" placeholder="سبب الإرجاع..." />
-        </div>
-      </div>
-
-      <!-- Items Table -->
-      <div class="table-wrapper" style="flex:1;overflow:auto;" id="itemsTableWrapper">
-        <table>
+      <div class="tbl-scroll">
+        <table class="items">
           <thead>
             <tr>
-              <th style="width:40px;">
-                <input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" style="cursor:pointer;" />
-              </th>
-              <th>المنتج</th>
+              <th class="c-chk"><input type="checkbox" id="selectAllChk" onchange="toggleSelectAll(this.checked)" /></th>
+              <th>الصنف</th>
               <th>القسم</th>
-              <th>الكمية الأصلية</th>
-              <th>السعر قبل الخصم</th>
-              <th>الخصم</th>
-              <th>السعر بعد الخصم</th>
-              <th>كمية المرتجع</th>
-              <th>قيمة المرتجع</th>
+              <th class="c-num">الكمية</th>
+              <th class="c-num">السعر</th>
+              <th class="c-num">الخصم</th>
+              <th class="c-num">بعد الخصم</th>
+              <th class="c-num">كمية المرتجع</th>
+              <th class="c-num">القيمة</th>
             </tr>
           </thead>
           <tbody id="returnItemsBody">
-            <tr><td colspan="9" class="table-empty"><div style="font-size:32px;margin-bottom:8px;"><svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" style="color:var(--text-muted);"><circle cx="11" cy="11" r="8"/><path d="M21 21l-4.35-4.35"/></svg></div>ابحث عن فاتورة لعرض أصنافها</td></tr>
+            <tr><td colspan="9" class="empty">ابحث عن فاتورة فوق لعرض أصنافها</td></tr>
           </tbody>
         </table>
       </div>
+    </section>
 
-      <!-- Action Buttons -->
-      <div class="flex gap-3 items-center" id="returnActions" style="display:none!important;">
-        <button class="btn btn-danger" onclick="processReturn('full')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
-          مرتجع فاتورة كاملة
-        </button>
-        <button class="btn btn-warning" onclick="processReturn('partial')">
-          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 2v6h6"/><path d="M3 8C5.3 4.9 8.9 3 13 3c5.5 0 10 4.5 10 10s-4.5 10-10 10c-4.1 0-7.7-1.9-10-5"/></svg>
-          مرتجع أصناف محددة
-        </button>
-        <button class="btn btn-outline" onclick="clearSelection()">إلغاء التحديد</button>
+    <section class="panel log">
+      <div class="panel-head">
+        <h2>سجل المرتجعات</h2>
+        <span class="panel-hint">آخر ما رجع على المحل</span>
       </div>
+      <div class="tbl-scroll">
+        <table class="items">
+          <thead>
+            <tr>
+              <th class="c-num">#</th>
+              <th>الفاتورة الأصلية</th>
+              <th>تاريخ الإرجاع</th>
+              <th class="c-num">القيمة المرتجعة</th>
+              <th>ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody id="returnsHistoryBody">
+            <tr><td colspan="5" class="empty">لا توجد مرتجعات</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
 
-      <!-- Returns History -->
-      <div style="margin-top:8px;">
-        <div style="font-size:13px;font-weight:700;color:var(--primary);margin-bottom:8px;">سجل المرتجعات</div>
-        <div class="table-wrapper" style="max-height:180px;overflow:auto;">
-          <table>
-            <thead>
-              <tr>
-                <th>#</th>
-                <th>رقم الفاتورة الأصلية</th>
-                <th>تاريخ الإرجاع</th>
-                <th>القيمة المُرتجعة</th>
-                <th>ملاحظات</th>
-              </tr>
-            </thead>
-            <tbody id="returnsHistoryBody">
-              <tr><td colspan="5" class="table-empty">لا توجد مرتجعات</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
   </div>
 </div>
 
 <div class="toast-container" id="toastContainer"></div>
+
+
 
 <script src="js/shell-v14.js"></script>
 <script>
@@ -265,7 +249,8 @@ async function searchInvoice() {
   
   const container = document.getElementById('searchResults');
   if(!res.success || !res.data.length){
-    container.innerHTML = '<div class="table-empty" style="padding:16px 0;">لا توجد نتائج</div>';
+    container.classList.add('on');
+    container.innerHTML = '<div class="search-result-item"><span class="inv-meta">لا توجد نتائج</span></div>';
     return;
   }
   
@@ -275,6 +260,7 @@ async function searchInvoice() {
     loadInvoice(exactMatch);
   }
   
+  container.classList.add('on');
   container.innerHTML = res.data.map(inv => `
     <div class="search-result-item" onclick="loadInvoice(${JSON.stringify(inv).replace(/"/g,'&quot;')})">
       <div class="inv-num">${inv.invoice_number}</div>
@@ -285,6 +271,7 @@ async function searchInvoice() {
 
 async function loadInvoice(inv) {
   currentInvoice = inv;
+  document.getElementById('searchResults').classList.remove('on');
   // Show info card
   document.getElementById('invoiceInfoCard').style.display='block';
   document.getElementById('invNumBadge').textContent = inv.invoice_number;

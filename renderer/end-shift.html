@@ -554,7 +554,9 @@ function goBack() {
 
 // ─── Format number ────────────────────────────────────────────────────────────
 function formatNum(n) {
-  return Number(n || 0).toLocaleString('ar-EG', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+  // Latin figures on this page, the same as the dashboard's cards. The shared
+  // formatter keeps its Arabic-Indic digits; this screen overrides it locally.
+  return Number(n || 0).toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 2 });
 }
 
 // ─── Toast ────────────────────────────────────────────────────────────────────

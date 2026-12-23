@@ -213,6 +213,7 @@ body.v14-settings #v14-content .app-layout > .sidebar .sidebar-nav-item.active{
 .sidebar .sidebar-nav-item.active{ background:var(--ink-fill)!important; color:var(--ink-fill-text)!important; }
 .set-body{ flex:1!important; overflow-y:auto!important; display:block!important; padding:20px 22px 26px!important; }
 .set-head{ max-width:980px; margin:0 0 14px; margin-inline-start:0; margin-inline-end:auto; }
+.set-head-title{ margin-bottom:0; }
 .set-head-title{ font-family:var(--f-display); font-size:22px; font-weight:600; color:var(--ink); line-height:1.3; }
 .set-head-sub{ font-size:12.5px; color:var(--ink-3); margin-top:3px; }
 .set-section{
@@ -248,8 +249,8 @@ body.v14-settings #v14-content .app-layout > aside.sidebar{
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-section{ display:block!important; padding:0!important; margin:0!important; }
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-section-title{ display:block!important; font-size:11px!important; color:var(--ink-3)!important; padding:2px 12px 10px!important; letter-spacing:.02em; }
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-nav-item{
-  display:block!important; border:0!important; border-radius:12px!important; padding:9px 12px!important;
-  color:var(--ink-2)!important; font-weight:600!important; font-size:13.5px!important; line-height:1.35!important; margin-bottom:2px; }
+  display:block!important; border:0!important; border-radius:12px!important; padding:11px 13px!important;
+  color:var(--ink-2)!important; font-weight:600!important; font-size:14px!important; line-height:1.3!important; margin-bottom:3px; }
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-nav-item small{ display:block!important; font-size:11px!important; font-weight:400!important; color:var(--ink-3)!important; margin-top:2px!important; line-height:1.4; }
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-nav-item.active{ background:var(--surface-2)!important; color:var(--ink)!important; }
 body.v14-settings #v14-content .app-layout > aside.sidebar .sidebar-nav-item.active small{ color:var(--ink-2)!important; }
@@ -288,13 +289,29 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 #invPreview tbody tr:nth-child(even), #invPreview tbody tr:nth-child(odd), #invPreview tr{ background:transparent!important; }
 .inv-side .set-section{ max-width:none!important; margin:0 0 12px!important; }
 @media (max-width:1200px){ .inv-wrap{ grid-template-columns:1fr; } .inv-preview{ position:static; } }
+
+/* ── the other sections: state rows and template shapes ─────────────────── */
+.now-wide{ width:auto; min-width:0; max-width:980px; }
+.wa-now .now-main{ width:100%; }
+.set-section input[type=checkbox], .set-section input[type=radio]{ accent-color:var(--accent); }
+.wa-now #waStatusCard{ border:0!important; background:transparent!important; padding:0!important; }
+.pay-rows{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
+.pay-row{ display:flex; align-items:baseline; justify-content:space-between; gap:18px; border-top:1px solid var(--line-2); padding-top:9px; }
+.pay-k{ font-size:12.5px; color:var(--ink-3); }
+.pay-v{ font-size:14.5px; color:var(--ink); font-weight:600; }
+.shape-list{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:12px; }
+.shape-card{ border:1px solid var(--line); border-radius:14px; padding:12px 14px; background:var(--surface-2); }
+.shape-name{ font-size:12px; font-weight:600; color:var(--ink); margin-bottom:6px; }
+.shape-body{ font-size:12.5px; color:var(--ink-2); line-height:1.75; word-break:break-word; }
+.shape-body .var{ font-style:normal; background:var(--accent-wash); color:var(--accent); border-radius:6px; padding:0 5px; font-family:var(--f-fig); font-size:11px; }
+.shape-empty{ font-size:12px; color:var(--ink-3); }
 </style>
 </head>
 <body>
 <div class="app-layout"> <!-- Sidebar --> <aside class="sidebar"> <div class="sidebar-logo"> <div class="logo-icon"><span class="brand-mark" style="width:100%;height:100%"></span></div> <div> <div class="logo-text">EL-TARZY</div> <div class="logo-sub">نظام إدارة محل الترزي</div> </div> </div> <div class="sidebar-section"> <div class="sidebar-nav-item" onclick="goBack()"> <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="3" width="7" height="7"/><rect x="14" y="3" width="7" height="7"/><rect x="14" y="14" width="7" height="7"/><rect x="3" y="14" width="7" height="7"/></svg> الرئيسية
-      </div> </div> <div class="sidebar-section"> <div class="sidebar-section-title">أقسام الإعدادات</div> <div class="sidebar-nav-item" data-sec="store" onclick="showSection('store')">المحل<small>بيانات المحل وشعاره وساعة تقليب اليوم</small></div> <div class="sidebar-nav-item" data-sec="invoice" onclick="showSection('invoice')">الفاتورة والطباعة<small>ما يُطبع على الفاتورة ومدة التنفيذ</small></div> <div class="sidebar-nav-item" data-sec="payment" onclick="showSection('payment')">الدفع والتحصيل<small>إنستا باي والمحفظة اللي بتقبّلها من العميل</small></div> <div class="sidebar-nav-item" id="navItemUsers" data-sec="users" onclick="showSection('users')">المستخدمون والصلاحيات<small>مين بيدخل البرنامج وإيه اللي مسموح له</small></div> <div class="sidebar-nav-item" data-sec="whatsapp" onclick="showSection('whatsapp')">الواتساب<small>الربط ومزوّد الإرسال وقوالب الرسائل</small></div> <div class="sidebar-nav-item" id="navItemPoints" data-sec="points" onclick="showSection('points')">العملاء والولاء<small>النقاط وشرائح الخصم</small></div> <div class="sidebar-nav-item" data-sec="apps" onclick="showSection('apps')">التطبيقات والشبكة<small>عنوان المحل على الواي فاي وأكواد التطبيق</small></div> <div class="sidebar-nav-item" id="navItemCloud" data-sec="cloud" onclick="showSection('cloud')">السحابة والنسخ الاحتياطي<small>المزامنة والنسخ واسترجاع البيانات</small></div> </div><div class="sidebar-footer"> <div id="sidebarShopName">EL-TARZY</div> <div>DRT Solutions © 2026</div> </div> </aside> <div class="main-content"> <header class="app-header"> <div> <div class="header-title">الإعدادات العامة</div> <div class="header-subtitle">تخصيص بيانات المتجر وإعدادات الطباعة والمستخدمين</div> </div> <div class="header-actions"> <button class="btn btn-outline" onclick="goBack()"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg> رجوع للرئيسية
+      </div> </div> <div class="sidebar-section"> <div class="sidebar-section-title">أقسام الإعدادات</div> <div class="sidebar-nav-item" data-sec="store" onclick="showSection('store')">المحل</div> <div class="sidebar-nav-item" data-sec="invoice" onclick="showSection('invoice')">الفاتورة والطباعة</div> <div class="sidebar-nav-item" data-sec="payment" onclick="showSection('payment')">الدفع والتحصيل</div> <div class="sidebar-nav-item" id="navItemUsers" data-sec="users" onclick="showSection('users')">المستخدمون والصلاحيات</div> <div class="sidebar-nav-item" data-sec="whatsapp" onclick="showSection('whatsapp')">الواتساب</div> <div class="sidebar-nav-item" id="navItemPoints" data-sec="points" onclick="showSection('points')">العملاء والولاء</div> <div class="sidebar-nav-item" data-sec="apps" onclick="showSection('apps')">التطبيقات والشبكة</div> <div class="sidebar-nav-item" id="navItemCloud" data-sec="cloud" onclick="showSection('cloud')">السحابة والنسخ الاحتياطي</div> </div><div class="sidebar-footer"> <div id="sidebarShopName">EL-TARZY</div> <div>DRT Solutions © 2026</div> </div> </aside> <div class="main-content"> <header class="app-header"> <div> <div class="header-title">الإعدادات العامة</div> <div class="header-subtitle">تخصيص بيانات المتجر وإعدادات الطباعة والمستخدمين</div> </div> <div class="header-actions"> <button class="btn btn-outline" onclick="goBack()"> <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 12H5"/><polyline points="12 19 5 12 12 5"/></svg> رجوع للرئيسية
         </button> </div> </header> <!-- Section: Cloud sync --> <div class="content-area" id="section-store" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">المحل</div><div class="set-head-sub">بيانات المحل وشعاره وساعة تقليب اليوم</div></div><section class="now">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">المحل</div></div><section class="now">
   <div class="now-logo" id="nowLogo">
     <img class="now-lockup-ink" src="assets/el-tarzy-logo.svg" alt="">
     <img class="now-lockup-light" src="assets/el-tarzy-logo-light.svg" alt="">
@@ -345,7 +362,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-invoice" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">الفاتورة والطباعة</div><div class="set-head-sub">ما يُطبع على الفاتورة ومدة التنفيذ</div></div><div class="inv-wrap">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">الفاتورة والطباعة</div></div><div class="inv-wrap">
   <div class="inv-preview">
     <div class="inv-preview-bar"><b>معاينة الفاتورة</b><span>فاتورة تجريبية — بتتغير مع كل تعديل تحت</span></div>
     <div class="inv-scroll"><div class="inv-paper" id="invPreview"></div></div>
@@ -404,7 +421,15 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-payment" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">الدفع والتحصيل</div><div class="set-head-sub">إنستا باي والمحفظة اللي بتقبّلها من العميل</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">الدفع والتحصيل</div></div><section class="now now-wide">
+  <div class="now-main">
+    <div class="now-kicker">بتقبض إزاي دلوقتي</div>
+    <div class="pay-rows">
+      <div class="pay-row"><span class="pay-k">إنستا باي</span><span class="pay-v" id="payNowIpa">—</span></div>
+      <div class="pay-row"><span class="pay-k">فودافون كاش</span><span class="pay-v" id="payNowWallet">—</span></div>
+    </div>
+  </div>
+</section><div class="set-section">
   <div class="set-section-title">الدفع والتحصيل</div>
   <div class="form-group mb-3"> <label class="form-label">إنستا باي (عنوان التحصيل)</label> <input type="text" id="instapayIpa" class="form-control" placeholder="مثال: name@instapay" /> <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">ده اللي بيظهر للعميل في تطبيق العميل لما يدفع فاتورة مستعجلة. سيبها فاضية لو مش عايز الدفع أونلاين.</div> </div>
   <div class="form-group mb-3"> <label class="form-label">محفظة فودافون كاش</label> <input type="text" id="walletNumber" class="form-control" placeholder="01065765552" /> </div>
@@ -413,7 +438,17 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-users" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">المستخدمون والصلاحيات</div><div class="set-head-sub">مين بيدخل البرنامج وإيه اللي مسموح له</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">المستخدمون والصلاحيات</div></div><section class="now now-wide">
+  <div class="now-main">
+    <div class="now-kicker">الناس اللي بيدخلوا البرنامج</div>
+    <div class="now-name" id="usersNowCount">—</div>
+    <div class="now-line">ممنوع على الكاشير <b id="permNowCount">—</b></div>
+  </div>
+</section><div class="set-section">
+  <div class="set-section-title"> إدارة المستخدمين
+            <button class="btn btn-accent btn-sm" style="margin-right:auto;" onclick="openNewUserModal()">+ مستخدم جديد</button> </div>
+  <div class="table-wrapper"> <table> <thead> <tr> <th>#</th> <th>الموظف</th> <th>اسم المستخدم</th> <th>الدور</th> <th>آخر تسجيل دخول</th> <th>الحالة</th> <th>إجراءات</th> </tr> </thead> <tbody id="usersTableBody"> <tr><td colspan="7" class="table-empty">جارٍ التحميل...</td></tr> </tbody> </table> </div>
+</div><div class="set-section">
   <div class="set-section-title">صلاحيات الكاشير</div>
   <div style="margin-bottom:20px; font-size:13px; color:var(--text-muted);"> حدد الصلاحيات التي ترغب في منع الكاشير من الوصول إليها.
           </div>
@@ -432,18 +467,18 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
                   </label> <div style="position:relative;"> <input type="password" id="newTailorPin" class="form-control" maxlength="6" pattern="\d{6}" placeholder="الرمز الجديد" style="letter-spacing:4px; font-size:16px; text-align:center; font-family:monospace; font-weight:700; height:40px;" autocomplete="off" /> <button type="button" onclick="togglePinVisibility('newTailorPin')" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" title="إظهار / إخفاء الرمز"></button> </div> </div> <div> <label style="display:block; font-weight:700; font-size:12px; margin-bottom:5px; color:var(--text-primary);"> تأكيد الرمز الجديد *
                   </label> <div style="position:relative;"> <input type="password" id="confirmNewTailorPin" class="form-control" maxlength="6" pattern="\d{6}" placeholder="أعد إدخال الجديد" style="letter-spacing:4px; font-size:16px; text-align:center; font-family:monospace; font-weight:700; height:40px;" autocomplete="off" /> <button type="button" onclick="togglePinVisibility('confirmNewTailorPin')" style="position:absolute; left:10px; top:50%; transform:translateY(-50%); background:none; border:none; cursor:pointer; font-size:15px;" title="إظهار / إخفاء الرمز"></button> </div> </div> </div> <div style="display:flex; justify-content:space-between; align-items:center; margin-top:14px; flex-wrap:wrap; gap:10px;"> <div style="font-size:11px; color:var(--text-muted);"> الرمز الافتراضي للنظام هو: <strong>123456</strong> </div> <button class="btn btn-primary" type="button" onclick="changeTailorPinDirect()" style="padding:8px 20px; font-weight:700;"> تغيير رمز الأمان
                 </button> </div> </div> </div>
-</div><div class="set-section">
-  <div class="set-section-title"> إدارة المستخدمين
-            <button class="btn btn-accent btn-sm" style="margin-right:auto;" onclick="openNewUserModal()">+ مستخدم جديد</button> </div>
-  <div class="table-wrapper"> <table> <thead> <tr> <th>#</th> <th>الموظف</th> <th>اسم المستخدم</th> <th>الدور</th> <th>آخر تسجيل دخول</th> <th>الحالة</th> <th>إجراءات</th> </tr> </thead> <tbody id="usersTableBody"> <tr><td colspan="7" class="table-empty">جارٍ التحميل...</td></tr> </tbody> </table> </div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-whatsapp" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">الواتساب</div><div class="set-head-sub">الربط ومزوّد الإرسال وقوالب الرسائل</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">الواتساب</div></div><section class="now now-wide wa-now">
+  <div class="now-main">
+    <div class="now-kicker">الواتساب دلوقتي</div>
+    <div id="waStatusCard" style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--bg); border-radius:var(--radius); margin-bottom:20px;"> <div style="display:flex; align-items:center; gap:12px;"> <div id="waStatusDot" style="width:12px;height:12px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s;"></div> <div> <div id="waStatusText" style="font-weight:700; font-size:14px;">جاري التحقق...</div> <div id="waStatusHint" style="font-size:11px; color:var(--text-muted);">يرجى الانتظار</div> </div> </div> <div style="display:flex; gap:8px;"> <button class="btn btn-sm btn-outline" id="waRefreshBtn" onclick="checkWaStatus()">تحديث</button> <button class="btn btn-sm btn-danger" id="waDisconnectBtn" onclick="disconnectWa()" style="display:none;">قطع الاتصال</button> </div> </div>
+  </div>
+</section><div class="set-section">
   <div class="set-section-title"> <svg width="20" height="20" viewBox="0 0 24 24" fill="#111111"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg> إعدادات الواتساب — اختر مزوّد الإرسال
           </div>
-  <div id="waStatusCard" style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--bg); border-radius:var(--radius); margin-bottom:20px;"> <div style="display:flex; align-items:center; gap:12px;"> <div id="waStatusDot" style="width:12px;height:12px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s;"></div> <div> <div id="waStatusText" style="font-weight:700; font-size:14px;">جاري التحقق...</div> <div id="waStatusHint" style="font-size:11px; color:var(--text-muted);">يرجى الانتظار</div> </div> </div> <div style="display:flex; gap:8px;"> <button class="btn btn-sm btn-outline" id="waRefreshBtn" onclick="checkWaStatus()">تحديث</button> <button class="btn btn-sm btn-danger" id="waDisconnectBtn" onclick="disconnectWa()" style="display:none;">قطع الاتصال</button> </div> </div>
   <div style="margin-bottom:20px;"> <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text-primary);"> اختر طريقة الإرسال:</div> <div style="display:flex; gap:12px; flex-wrap:wrap;"> <label id="providerCard_web_js" onclick="selectWaProvider('web_js')" style="
                 flex:1; min-width:200px; cursor:pointer;
                 border:2px solid var(--border); border-radius:12px; padding:16px;
@@ -546,11 +581,20 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
             }
             .wa-var-chip--green:hover { background: rgba(34,197,94,0.2); }
           </style>
+</div><div class="set-section">
+  <div class="set-section-title">الرسايل زي ما بتوصل</div>
+  <div class="shape-list" id="tplShapes"></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-success btn-lg" id="saveWaSettingsBtn" onclick="saveWaProviderSettings()">حفظ التعديلات</button><div id="waSaveResult" style="font-size:13px;"></div></div></div>
 </div>
 <div class="content-area" id="section-points" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">العملاء والولاء</div><div class="set-head-sub">النقاط وشرائح الخصم</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">العملاء والولاء</div></div><section class="now now-wide">
+  <div class="now-main">
+    <div class="now-kicker">الولاء دلوقتي</div>
+    <div class="now-name" id="lyNowState">—</div>
+    <div class="now-line" id="lyNowLine">—</div>
+  </div>
+</section><div class="set-section">
   <div class="set-section-title">نقاط الولاء</div>
   <div class="form-group"><label class="form-label"><input type="checkbox" id="ly_enabled"> تفعيل نقاط الولاء</label></div>
   <div class="form-group"><label class="form-label">كل كم جنيه (من صافي الفاتورة) = نقطة واحدة</label><input type="number" min="1" id="ly_rate" class="form-control"></div>
@@ -559,7 +603,13 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveLoyalty()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-apps" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">التطبيقات والشبكة</div><div class="set-head-sub">عنوان المحل على الواي فاي وأكواد التطبيق</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">التطبيقات والشبكة</div></div><section class="now now-wide">
+  <div class="now-main">
+    <div class="now-kicker">التطبيقات شغالة على</div>
+    <div class="now-name" id="appsNowHost">—</div>
+    <div class="now-line">افتح الرابط من موبايل متصل بنفس الواي فاي، وبعدها ثبّت التطبيق على الشاشة.</div>
+  </div>
+</section><div class="set-section">
   <div class="set-section-title">تطبيقات الموبايل: رابط وQR للعميل والصنايعي (واي فاي المحل فقط)</div>
   <div class="form-group"><label class="form-label">عنوان جهاز المحل على الشبكة (IP)</label><input id="app_host" class="form-control" placeholder="مثال: 192.168.1.20"><div id="app_host_hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div></div>
   <div class="form-group"><label class="form-label">المنفذ</label><input id="app_port" type="number" class="form-control" value="3737"></div>
@@ -570,12 +620,18 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveAppConfig()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-cloud" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">السحابة والنسخ الاحتياطي</div><div class="set-head-sub">المزامنة والنسخ واسترجاع البيانات</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">السحابة والنسخ الاحتياطي</div></div><section class="now now-wide">
+  <div class="now-main">
+    <div class="now-kicker">السحابة دلوقتي</div>
+    <div class="now-name" id="cloudNowState">—</div>
+    <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">حالة الاتصال</span> <div id="cloudStatusLine" style="font-weight:700;">غير مربوط</div> <div id="cloudStatusDetail" style="font-size:13px;color:#4A5568;margin-top:3px;"></div> </label>
+  </div>
+</section><div class="set-section">
   <div class="set-section-title">ربط المحل بالسحابة</div>
   <div style="color:#4A5568;font-size:13px;margin-bottom:14px;line-height:1.7;"> البرنامج بيفضل شغال على الجهاز لوحده. اللي بيتبعت للسحابة هو الجزء بتاع العميل بس:
             الطلبات، الحالة، الإشعارات، الشات والنقاط. الفواتير والموظفين والخزينة مش بتطلع من الجهاز.
           </div>
-  <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">حالة الاتصال</span> <div id="cloudStatusLine" style="font-weight:700;">غير مربوط</div> <div id="cloudStatusDetail" style="font-size:13px;color:#4A5568;margin-top:3px;"></div> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">تشغيل المزامنة</span> <input type="checkbox" id="cloudEnabled" style="width:18px;height:18px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رابط المشروع (Supabase URL)</span> <input type="text" id="cloudUrl" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">المفتاح العام (anon key)</span> <input type="text" id="cloudAnonKey" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">معرّف المحل (shop id)</span> <input type="text" id="cloudShopId" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:14px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رمز المزامنة (sync token)</span> <input type="text" id="cloudSyncToken" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label>
+  <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">تشغيل المزامنة</span> <input type="checkbox" id="cloudEnabled" style="width:18px;height:18px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رابط المشروع (Supabase URL)</span> <input type="text" id="cloudUrl" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">المفتاح العام (anon key)</span> <input type="text" id="cloudAnonKey" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">معرّف المحل (shop id)</span> <input type="text" id="cloudShopId" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:14px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رمز المزامنة (sync token)</span> <input type="text" id="cloudSyncToken" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label>
   <div id="cloudMessage" style="margin-top:12px;font-size:13px;"></div>
 </div><div class="set-section">
   <div class="set-section-title">النسخ الاحتياطي واسترجاع البيانات</div>
@@ -632,5 +688,86 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 </div> <script src="js/shared/common.js"></script>
 <script src="js/shell-v14.js"></script>
 <script src="js/theme.js"></script> <script src="js/receipt-template.js"></script> <script src="js/settings.js"></script>
+
+<script>
+(function () {
+  function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+  function c(id) { var e = document.getElementById(id); return !!(e && e.checked); }
+  function txt(id) { var e = document.getElementById(id); return e ? e.textContent : ''; }
+  function set(id, val) { var e = document.getElementById(id); if (e) e.textContent = val; }
+
+  function pay() {
+    var ipa = v('instapayIpa').trim();
+    var num = v('walletNumber').trim();
+    var nm = v('walletName').trim();
+    set('payNowIpa', ipa || 'مش مظبوط');
+    set('payNowWallet', num ? (num + (nm ? ' — ' + nm : '')) : 'مش مظبوط');
+  }
+  function users() {
+    var rows = document.querySelectorAll('#usersTableBody tr');
+    var n = 0;
+    rows.forEach(function (r) { if (r.querySelector('td')) n++; });
+    set('usersNowCount', n ? (n + (n === 1 ? ' مستخدم' : ' مستخدمين')) : 'لسه مفيش مستخدمين');
+    var boxes = document.querySelectorAll('#section-users .set-grid input[type=checkbox]');
+    var on = 0;
+    boxes.forEach(function (b) { if (b.checked) on++; });
+    set('permNowCount', boxes.length ? (on + ' من ' + boxes.length + ' شاشة') : '—');
+  }
+  function loyalty() {
+    var on = c('ly_enabled');
+    set('lyNowState', on ? 'النقاط شغالة' : 'النقاط مقفولة');
+    var rate = v('ly_rate');
+    var tiers = document.querySelectorAll('#ly_tiers .ly-tier').length;
+    set('lyNowLine', on
+      ? ('كل ' + (rate || '0') + ' جنيه = نقطة واحدة — ' + tiers + ' شرائح خصم')
+      : 'مفيش نقاط بتتجمع ولا خصومات بتتطبق');
+  }
+  function apps() {
+    var h = v('app_host').trim();
+    var p = v('app_port').trim();
+    set('appsNowHost', h ? (h + (p ? ':' + p : '')) : 'العنوان التلقائي — لسه متحددش');
+  }
+  function cloud() {
+    var on = c('cloudEnabled');
+    var line = txt('cloudStatusLine').replace(/\s+/g, ' ').trim();
+    set('cloudNowState', on ? 'المزامنة شغالة' : 'المزامنة مقفولة');
+    set('cloudNowLine', line ? ('حالة الاتصال: ' + line) : 'حالة الاتصال: مش معروف');
+  }
+  function shapes() {
+    var host = document.getElementById('tplShapes');
+    if (!host) return;
+    var names = { tplInvoiceConfirm: 'تأكيد الفاتورة', tplOrderReady: 'الطلب جاهز', tplDelivered: 'تم التسليم', tplFullPayment: 'دفع كامل', tplPartialPayment: 'دفع جزئي' };
+    var out = '';
+    Object.keys(names).forEach(function (id) {
+      var t = v(id);
+      if (!t) return;
+      var esc = t.replace(/[&<>]/g, function (m) { return ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[m]; });
+      var html = esc.replace(/\{\{\s*([a-z_]+)\s*\}\}/gi, function (m, k) { return '<i class="var">' + k + '</i>'; });
+      out += '<div class="shape-card"><div class="shape-name">' + names[id] + '</div><div class="shape-body">' + html.replace(/\n/g, '<br>') + '</div></div>';
+    });
+    host.innerHTML = out || '<div class="shape-empty">مفيش قوالب متكتبة</div>';
+  }
+  function all() { pay(); users(); loyalty(); apps(); cloud(); shapes(); }
+
+  ['instapayIpa', 'walletNumber', 'walletName', 'ly_enabled', 'ly_rate', 'app_host', 'app_port', 'cloudEnabled',
+   'tplInvoiceConfirm', 'tplOrderReady', 'tplDelivered', 'tplFullPayment', 'tplPartialPayment'].forEach(function (id) {
+    var e = document.getElementById(id);
+    if (e) { e.addEventListener('input', all); e.addEventListener('change', all); }
+  });
+  [600, 1500, 3000, 5000].forEach(function (ms) { setTimeout(all, ms); });
+  // a section's own loader fills its fields after we run: refresh the summary
+  // once it has had time to land, without touching that loader
+  if (typeof window.showSection === 'function' && !window.showSection.__mirrored) {
+    var orig = window.showSection;
+    var wrapped = function (n) {
+      var r = orig.apply(this, arguments);
+      [250, 700, 1400, 2600, 4000].forEach(function (ms) { setTimeout(all, ms); });
+      return r;
+    };
+    wrapped.__mirrored = true;
+    window.showSection = wrapped;
+  }
+})();
+</script>
 </body>
 </html>

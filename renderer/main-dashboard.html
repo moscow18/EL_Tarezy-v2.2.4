@@ -312,6 +312,8 @@
     if (btn) btn.title = mode === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
   }
   function toggleTheme() { window.ElTheme.toggle(); paintThemeIcon(window.ElTheme.get()); }
+  // keep the rail icon honest if the theme is flipped from anywhere else
+  window.addEventListener('eltheme', function (e) { paintThemeIcon((e.detail && e.detail.mode) || (window.ElTheme ? window.ElTheme.get() : 'light')); });
   paintThemeIcon(window.ElTheme ? window.ElTheme.get() : 'light');
 </script>
 

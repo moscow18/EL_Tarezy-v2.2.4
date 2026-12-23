@@ -5,6 +5,8 @@
   <title>EL-TARZY — المرتجعات</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
+  <script src="js/theme.js"></script>
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     .returns-layout { display: flex; height: 100vh; flex-direction: column; }
@@ -60,6 +62,27 @@
     .search-result-item:hover { border-color: var(--accent); background: var(--accent-light); }
     .search-result-item .inv-num { font-size: 13px; font-weight: 700; color: var(--primary); }
     .search-result-item .inv-meta { font-size: 11px; color: var(--text-muted); margin-top: 2px; }
+    /* ── identity pass ─────────────────────────────────────── */
+    body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
+    .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
+    .header-subtitle { color: var(--ink-3); font-weight: 400; font-size: var(--fs-sm); }
+    .returns-search-panel { background: var(--surface); border-left: 1px solid var(--line); }
+    .invoice-info-card { background: var(--ink-fill); color: var(--ink-fill-text); border-radius: var(--r-card); }
+    .invoice-info-card .row { font-size: var(--fs-sm); padding: 4px 0; }
+    .invoice-info-card .row span:first-child { color: var(--ink-fill-text); opacity: .6; font-weight: 400; }
+    .invoice-info-card .row strong, .invoice-info-card .row span:last-child { color: var(--ink-fill-text); font-family: var(--f-fig); font-weight: 500; }
+    .return-summary-box { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .return-summary-box .val { font-family: var(--f-fig); font-weight: 500; font-size: 22px; }
+    .return-summary-box .lbl { color: var(--ink-3); font-weight: 400; font-size: var(--fs-micro); }
+    .search-result-item { border: 1px solid var(--line); border-radius: var(--r-inner); background: var(--surface); }
+    .search-result-item:hover { border-color: var(--ink-3); background: var(--surface-2); }
+    .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
+    .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .form-label { font-size: var(--fs-label); color: var(--ink-3); font-weight: 400; }
+    table th { font-size: var(--fs-micro); color: var(--ink-3); font-weight: 500; background: var(--surface); border-bottom: 1px solid var(--line); }
+    table td { border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); }
+    .select-all-btn { background: var(--surface-2); color: var(--ink-2); border: 1px solid var(--line); font-family: var(--f-body); font-weight: 500; }
+    .table-empty { color: var(--ink-3); font-weight: 400; }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>
@@ -69,7 +92,7 @@
   <!-- Header -->
   <header class="app-header" style="flex-shrink:0;">
     <div>
-      <div class="header-title">↩ المرتجعات</div>
+      <div class="header-title">المرتجعات</div>
       <div class="header-subtitle">استرجاع جزئي أو كلي من الفواتير السابقة</div>
     </div>
     <div class="header-actions">

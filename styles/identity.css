@@ -93,6 +93,30 @@ html[data-theme='dark'] {
   --warn:       #D89A4E;
 }
 
+/* ── bridge ────────────────────────────────────────────────────
+   Older screens are written against the global.css names. Pointing those
+   names at the identity tokens lets a page join the new look without
+   rewriting every rule. --accent and --primary are deliberately left to
+   global.css so buttons that were black stay black. */
+:root {
+  --bg: var(--paper);
+  --bg-secondary: var(--surface-2);
+  --card: var(--surface);
+  --card-hover: var(--surface-2);
+  --border: var(--line);
+  --border-light: var(--line-2);
+  --text-primary: var(--ink);
+  --text-secondary: var(--ink-2);
+  --text-muted: var(--ink-3);
+  --radius-sm: 10px;
+  --radius: 16px;
+  --radius-lg: 18px;
+  --radius-xl: 22px;
+  --shadow: none;
+  --shadow-sm: none;
+  --font: var(--f-body);
+}
+
 /* ── base ──────────────────────────────────────────────────── */
 html { -webkit-text-size-adjust: 100%; }
 

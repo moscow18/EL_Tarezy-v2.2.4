@@ -73,26 +73,28 @@
   ];
 
   const css = `
+  @import url('../styles/identity.css');
   html,body{height:100%;margin:0;overflow:hidden}
-  #v14-rail{position:fixed;top:0;right:0;bottom:0;width:76px;background:#fff;border-left:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
-  #v14-rail .lg{width:44px;height:44px;border-radius:14px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
-  #v14-rail .ri{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8a8a8a;cursor:pointer}
-  #v14-rail .ri:hover{background:#f3f3f3;color:#111}#v14-rail .ri.on{background:#111;color:#fff}
-  #v14-rail svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+  #v14-rail{position:fixed;top:0;right:0;bottom:0;width:84px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
+  #v14-rail .lg{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);font-family:var(--f-display);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
+  #v14-rail .ri{width:40px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer}
+  #v14-rail .ri:hover{background:var(--surface-2);color:var(--ink)}#v14-rail .ri.on{background:var(--ink-fill);color:var(--ink-fill-text)}
+  #v14-rail svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   #v14-rail .sp{flex:1}
-  #v14-top{position:fixed;top:0;right:76px;left:0;height:64px;display:flex;align-items:center;gap:14px;padding:0 24px;background:#f6f6f6;z-index:900;direction:rtl;font-family:inherit}
-  #v14-top .pills{display:flex;gap:4px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px}
-  #v14-top .pill{border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#555;padding:8px 20px;border-radius:999px;cursor:pointer}
-  #v14-top .pill.on{background:#111;color:#fff}#v14-top .pill:hover:not(.on){background:#f3f3f3}
+  #v14-top{position:fixed;top:0;right:84px;left:0;height:64px;display:flex;align-items:center;gap:12px;padding:0 26px;background:var(--paper);z-index:900;direction:rtl;font-family:inherit}
+  #v14-top .pills{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px}
+  #v14-top .pill{border:0;background:none;font-family:var(--f-body);font-size:var(--fs-sm);font-weight:500;color:var(--ink-2);padding:8px 18px;border-radius:999px;cursor:pointer}
+  #v14-top .pill.on{background:var(--ink-fill);color:var(--ink-fill-text)}#v14-top .pill:hover:not(.on){background:var(--surface-2)}
   #v14-top .sp{flex:1}
-  #v14-top .chip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px 14px 4px 6px;cursor:pointer}
-  #v14-top .chip i{width:30px;height:30px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px}
-  #v14-top .chip b{font-size:13px}
-  #v14-top .chip small{font-size:11px;color:#8a8a8a;font-weight:700}
-  #v14-content{position:fixed;top:64px;right:76px;left:0;bottom:0;overflow:hidden;z-index:950}
+  #v14-top .chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 6px;cursor:pointer}
+  #v14-top .chip i{width:30px;height:30px;border-radius:50%;background:var(--ink-fill);color:var(--ink-fill-text);font-family:var(--f-display);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px}
+  #v14-top .chip b{font-size:13px;font-weight:500}
+  #v14-top .chip small{font-size:11px;color:var(--ink-3);font-weight:400}
+  #v14-content{position:fixed;top:64px;right:84px;left:0;bottom:0;overflow:hidden;z-index:950}
   @media print{#v14-rail,#v14-top{display:none!important}#v14-content{position:static!important;overflow:visible!important}html,body{overflow:visible!important;height:auto!important}}
   #v14-content>.v14-root{height:100%!important;max-height:100%!important;width:100%!important}
-  #v14-content .app-header{background:transparent!important;border-bottom:0!important}`;
+  #v14-content .app-header{background:transparent!important;border-bottom:0!important}
+  #v14-rail .sep{width:22px;height:1px;background:var(--line);margin:4px 0}`;
 
   function readPerms() {
     try {
@@ -118,7 +120,9 @@
     const railItems = rail.filter(x => allowed(perms, x[4]));
     const showSettings = allowed(perms, 'settings.view');
     r.innerHTML = '<div class="lg">ت</div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
-      `<div class="sp"></div>` + (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');
+      `<div class="sp"></div><div class="sep"></div>` +
+      `<div class="ri" id="v14Theme" title="الوضع الليلي"></div>` +
+      (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');
     const t = document.createElement('div'); t.id = 'v14-top';
     const pillItems = pills.filter(p => allowed(perms, p[3]));
     t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b>${roleLabel ? `<small>${roleLabel}</small>` : ''}</div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
@@ -132,6 +136,29 @@
     if (roots[0]) roots[0].classList.add('v14-root');
     document.body.prepend(c); document.body.prepend(t); document.body.prepend(r);
     document.querySelectorAll('[data-go]').forEach(e => e.addEventListener('click', () => { if (typeof navigate === 'function') navigate(e.dataset.go); else location.href = e.dataset.go; }));
+
+    // Theme: the same switch as the home screen, on every inner page.
+    if (!window.ElTheme) {
+      const sc = document.createElement('script'); sc.src = 'js/theme.js'; document.head.appendChild(sc);
+    }
+    const themeBtn = document.getElementById('v14Theme');
+    const paint = () => {
+      const dark = (document.documentElement.getAttribute('data-theme') === 'dark');
+      themeBtn.innerHTML = '<svg viewBox="0 0 24 24">' + (dark
+        ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+        : '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>') + '</svg>';
+      themeBtn.title = dark ? 'الوضع النهاري' : 'الوضع الليلي';
+    };
+    themeBtn.addEventListener('click', () => {
+      if (window.ElTheme) window.ElTheme.toggle();
+      else {
+        const next = document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark';
+        document.documentElement.setAttribute('data-theme', next);
+        try { localStorage.setItem('elTarzy_theme', next); } catch (e) {}
+      }
+      paint();
+    });
+    paint();
   }
 
   function block(message) {

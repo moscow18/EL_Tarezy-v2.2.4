@@ -148,6 +148,39 @@
      pages' rail (shell-v14) has no such mark, so drop it here too. */
   .rail .rail-item{border-right:0!important;margin:0!important;padding:0!important}
   .rail .rail-item.active{border-right-color:transparent!important}
+
+  /* ---- تسجيل سلفة: the popup, on the identity system ---- */
+  #advanceModal.adv-overlay{background:color-mix(in srgb, var(--ink) 42%, transparent);backdrop-filter:blur(3px)}
+  #advanceModal .adv-modal{background:var(--surface);border:1px solid var(--line);border-radius:20px;box-shadow:none;width:min(440px,92vw);max-width:none;overflow:hidden;font-family:var(--f-body)}
+  #advanceModal .modal-header{display:flex;flex-direction:row;align-items:center;justify-content:space-between;gap:12px;padding:22px 24px 0;border:0}
+  #advanceModal .modal-title{font-family:var(--f-display);font-size:23px;font-weight:600;color:var(--ink);letter-spacing:0}
+  #advanceModal .modal-close{order:0;margin:0;width:32px;height:32px;border-radius:10px;border:1px solid var(--line);background:var(--surface);color:var(--ink-2);font-size:13px;line-height:1;display:flex;align-items:center;justify-content:center;cursor:pointer;transition:background .14s,color .14s}
+  #advanceModal .modal-close:hover{background:var(--surface-2);color:var(--ink)}
+  #advanceModal .modal-body{padding:18px 24px 6px}
+  #advanceModal .form-group{display:flex;flex-direction:column;gap:7px}
+  #advanceModal .form-label{font-size:12.5px;font-weight:600;color:var(--ink-2);letter-spacing:0}
+  #advanceModal .form-label:after{content:""}
+  #advanceModal .form-control{height:44px;border-radius:12px;border:1px solid var(--line);background:var(--surface);color:var(--ink);font-family:var(--f-body);font-size:14px;padding:0 14px;box-shadow:none;transition:border-color .14s,background .14s}
+  #advanceModal .form-control::placeholder{color:var(--ink-3)}
+  #advanceModal .form-control:focus{outline:0;border-color:var(--ink);background:var(--surface)}
+  #advanceModal select.form-control{appearance:none;background-image:none;cursor:pointer}
+  #advanceModal .adv-money{display:flex;align-items:center;gap:0;border:1px solid var(--line);border-radius:12px;background:var(--surface);height:56px;padding:0 16px;transition:border-color .14s}
+  #advanceModal .adv-money:focus-within{border-color:var(--ink)}
+  #advanceModal .adv-money input{flex:1;border:0;background:none;outline:0;font-family:var(--f-mono);font-size:24px;font-weight:600;color:var(--ink);padding:0;min-width:0}
+  #advanceModal .adv-money input::placeholder{color:var(--ink-3)}
+  #advanceModal .adv-money span{font-size:13px;color:var(--ink-3);font-weight:500;padding-inline-start:8px}
+  #advanceModal .adv-foot{display:flex;align-items:center;gap:10px;padding:16px 24px 22px;border:0;background:none}
+  #advanceModal .adv-primary{flex:1;height:46px;border:0;border-radius:12px;background:var(--accent);color:#fff;font-family:var(--f-body);font-size:14.5px;font-weight:700;cursor:pointer;transition:filter .14s}
+  #advanceModal .adv-primary:hover{filter:brightness(.94)}
+  #advanceModal .adv-ghost{height:46px;padding:0 20px;border:1px solid var(--line);border-radius:12px;background:none;color:var(--ink-2);font-family:var(--f-body);font-size:14px;font-weight:600;cursor:pointer;transition:background .14s,color .14s}
+  #advanceModal .adv-ghost:hover{background:var(--surface-2);color:var(--ink)}
+
+  /* dark: the fields have to read as raised against the card, not as holes */
+  [data-theme="dark"] #advanceModal .adv-modal{background:var(--surface);border-color:var(--line)}
+  [data-theme="dark"] #advanceModal .form-control,
+  [data-theme="dark"] #advanceModal .adv-money{background:var(--surface-2);border-color:var(--line)}
+  [data-theme="dark"] #advanceModal .adv-money input{color:var(--ink)}
+  [data-theme="dark"] #advanceModal .modal-close{background:var(--surface-2);border-color:var(--line)}
 </style>
 
 </head>
@@ -395,8 +428,8 @@
 </div>
 
 <!-- Advance Modal -->
-<div class="modal-overlay" id="advanceModal">
-  <div class="modal modal-sm">
+<div class="modal-overlay adv-overlay" id="advanceModal">
+  <div class="modal modal-sm adv-modal">
     <div class="modal-header">
       <div class="modal-title">تسجيل سلفة</div>
       <button class="modal-close" onclick="closeModal('advanceModal')">✕</button>
@@ -411,7 +444,7 @@
         </div>
         <div class="form-group">
           <label class="form-label">المبلغ (جنيه) *</label>
-          <input type="number" id="advAmount" class="form-control" placeholder="0" />
+          <div class="adv-money"><input type="number" id="advAmount" placeholder="0" /><span>جنيه</span></div>
         </div>
         <div class="form-group">
           <label class="form-label">الخزينة *</label>
@@ -427,9 +460,9 @@
         </div>
       </div>
     </div>
-    <div class="modal-footer">
-      <button class="btn btn-success" onclick="saveAdvance()">حفظ السلفة</button>
-      <button class="btn btn-outline" onclick="closeModal('advanceModal')">إلغاء</button>
+    <div class="modal-footer adv-foot">
+      <button class="adv-primary" onclick="saveAdvance()">حفظ السلفة</button>
+      <button class="adv-ghost" onclick="closeModal('advanceModal')">إلغاء</button>
     </div>
   </div>
 </div>

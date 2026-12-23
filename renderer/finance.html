@@ -57,7 +57,11 @@
     .fin-nav-btn { color: var(--ink-3) !important; border-right: 0 !important; border-bottom: 2px solid transparent !important;
       font-weight: 500 !important; font-family: var(--f-body); font-size: 14px !important; }
     .fin-nav-btn:hover { color: var(--ink) !important; background: none !important; }
-    .fin-nav-btn.active { color: var(--ink) !important; background: none !important; border-bottom-color: var(--accent-live) !important; font-weight: 600 !important; }
+    #v14-content .fin-nav-btn.active, .fin-nav-btn.active { color: var(--ink) !important; background: none !important;
+      border-bottom-color: var(--accent-live) !important; font-weight: 600 !important; }
+    /* v14.css paints the active label #111; on the dark surface that is invisible */
+    html[data-theme='dark'] #v14-content .fin-nav-btn.active,
+    html[data-theme='dark'] .fin-nav-btn.active { color: var(--ink) !important; background: none !important; }
 
     .treasury-box { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border: 1px solid var(--ink-fill) !important;
       border-radius: var(--r-card) !important; padding: 22px 26px !important; gap: 16px; }

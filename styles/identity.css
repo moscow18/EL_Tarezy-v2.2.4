@@ -186,3 +186,13 @@ h1, h2, h3, h4, .display {
 ::-webkit-scrollbar { width: 10px; height: 10px; }
 ::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
 ::-webkit-scrollbar-track { background: transparent; }
+/* v14.css paints an active tab label #111, which disappears on the dark surface.
+   Every restyled tab strip (finance, hr) inherits this guard. */
+#v14-content .hr-nav-btn.active,
+#v14-content .fin-nav-btn.active,
+.hr-nav-btn.active,
+.fin-nav-btn.active { color: var(--ink) !important; background: none !important; border-bottom-color: var(--accent-live) !important; }
+html[data-theme='dark'] #v14-content .hr-nav-btn.active,
+html[data-theme='dark'] #v14-content .fin-nav-btn.active,
+html[data-theme='dark'] .hr-nav-btn.active,
+html[data-theme='dark'] .fin-nav-btn.active { color: var(--ink) !important; background: none !important; }

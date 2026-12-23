@@ -18,9 +18,9 @@
   .v14-app{display:flex;height:100vh;direction:rtl}
 
   /* ── rail ───────────────────────────────────────────────── */
-  .rail{width:84px;background:var(--surface);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0 10px;gap:1px;flex-shrink:0;overflow-y:auto}
+  .rail{width:84px;background:var(--surface);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;flex-shrink:0;overflow-y:auto}
   .rail::-webkit-scrollbar{width:0}
-  .rail-logo{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:20px;font-weight:600;margin-bottom:12px;flex-shrink:0}
+  .rail-logo{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:20px;font-weight:600;margin-bottom:14px;flex-shrink:0}
   .rail-item{width:40px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer;position:relative;flex-shrink:0;transition:background .14s,color .14s}
   .rail-item:hover{background:var(--surface-2);color:var(--ink)}
   .rail-item.active{background:var(--ink-fill);color:var(--ink-fill-text)}
@@ -141,6 +141,13 @@
 
   @media(max-width:1250px){.c-sales{grid-column:span 12}.c-money{grid-column:span 4}.c-exp{grid-column:span 4}.c-quick{grid-column:span 12}.quick{grid-template-columns:repeat(4,1fr)}}
   @media(max-width:760px){.c-money{grid-column:span 6}.c-exp{grid-column:span 6}.quick{grid-template-columns:repeat(4,1fr)}.wc-stats{gap:16px}}
+
+  /* sidebar parity: global.css paints a 3px accent border-right on
+     .sidebar-nav-item.active, which is a sidebar rule the icon rail inherits
+     by accident - it leaks a red bar outside the rounded tile. The inner
+     pages' rail (shell-v14) has no such mark, so drop it here too. */
+  .rail .rail-item{border-right:0!important;margin:0!important;padding:0!important}
+  .rail .rail-item.active{border-right-color:transparent!important}
 </style>
 
 </head>

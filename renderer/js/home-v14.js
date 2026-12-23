@@ -63,17 +63,43 @@ async function loadHomeV14() {
   setTxt('weekBest', best && best.v > 0 ? (names[new Date(best.d + 'T12:00:00').getDay()] + ' · ' + hfmt(best.v)) : '—');
   setTxt('weekAvg', hfmt(Math.round(weekSum / 8)) + ' ج');
 
-  // latest invoices under the chart: the last eight, plain words for the state
-  const inv = await hq(`SELECT i.invoice_number, c.name customer, i.net_total, i.status, i.invoice_date
-    FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
-    WHERE i.is_returned = 0 ORDER BY i.id DESC LIMIT 8`);
-  const tb = document.getElementById('lastInvBody');
-  if (tb) {
-    tb.innerHTML = inv.length
-      ? inv.map(r => `<tr><td>${hesc(r.invoice_number)}</td><td>${hesc(r.customer || 'نقدي')}</td><td>${hfmt(r.net_total)} ج</td><td>${hesc(r.status || '—')}</td><td>${dmy(r.invoice_date)}</td></tr>`).join('')
-      : '<tr><td colspan="5" class="empty">لا توجد فواتير بعد</td></tr>';
-  }
+  // the band under the chart: who is carrying the work, what came back, and the money on hand
+  const bandDay = dayStr(0);
+  const [tailors, items, rets, cash, voda, insta] = await Promise.all([
+    hq(`SELECT e.name, COUNT(*) n, COALESCE(SUM(i.net_total),0) s FROM invoices i
+        JOIN employees e ON e.id = i.tailor_id
+        WHERE i.invoice_date = ? AND i.is_returned = 0 AND i.tailor_id IS NOT NULL
+        GROUP BY i.tailor_id ORDER BY s DESC LIMIT 3`, [bandDay]),
+    hq(`SELECT ii.service_name nm, COALESCE(SUM(ii.quantity),0) q FROM invoice_items ii
+        JOIN invoices i ON i.id = ii.invoice_id
+        WHERE i.invoice_date = ? AND i.is_returned = 0 AND ii.service_name IS NOT NULL AND TRIM(ii.service_name) <> ''
+        GROUP BY ii.service_name ORDER BY q DESC LIMIT 3`, [bandDay]),
+    hqo(`SELECT COUNT(*) n, COALESCE(SUM(total_returned),0) s FROM returns WHERE return_date = ?`, [bandDay]),
+    window.db.getTreasuryBalance('الخزينة'),
+    window.db.getTreasuryBalance('فودافون كاش'),
+    window.db.getTreasuryBalance('إنستا باي')
+  ]);
+  const put = (id, html) => { const el = document.getElementById(id); if (el) el.innerHTML = html; };
+  const row = (l, v) => `<div class="brow"><span>${hesc(l)}</span><b>${v}</b></div>`;
 
+  put('bandTailors', tailors.length
+    ? tailors.map(r => row(r.name, hfmt(r.s) + ' ج · ' + r.n + ' فاتورة')).join('')
+    : '<div class="quiet">مفيش فواتير مسندة لخياط النهاردة</div>');
+
+  put('bandItems', items.length
+    ? items.map(r => row(r.nm, r.q + ' قطعة')).join('')
+    : '<div class="quiet">مفيش أصناف متسجلة النهاردة</div>');
+
+  const rn = rets ? Number(rets.n || 0) : 0, rs = rets ? Number(rets.s || 0) : 0;
+  put('bandReturns', rn
+    ? row(rn + ' مرتجع', hfmt(rs) + ' ج')
+    : '<div class="quiet">مفيش مرتجعات النهاردة</div>');
+
+  const bal = x => (x && x.success ? Number(x.data || 0) : 0);
+  put('bandTreasury',
+    row('الخزينة', hfmt(bal(cash)) + ' ج') +
+    row('فودافون كاش', hfmt(bal(voda)) + ' ج') +
+    row('إنستا باي', hfmt(bal(insta)) + ' ج'));
 }
 function hesc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 

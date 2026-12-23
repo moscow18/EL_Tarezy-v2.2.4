@@ -127,9 +127,11 @@ async function loadCurrentUser() {
   if (sessionRes.success && sessionRes.data) {
     const s = sessionRes.data;
     currentUser = { id: s.employeeId, name: s.employeeName, role: s.role };
-    document.getElementById('currentUserName').textContent = s.employeeName;
-    document.getElementById('userAvatarLetter').textContent = (s.employeeName || 'م').charAt(0);
-    document.getElementById('userRoleBadge').textContent = s.roleLabel || ((s.role === 'owner' || s.role === 'admin') ? 'مالك المحل' : (s.role === 'manager' ? 'مدير' : 'كاشير'));
+    // the chip shows the name only; the role line was removed, so write defensively
+    const setT = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setT('currentUserName', s.employeeName);
+    setT('userAvatarLetter', (s.employeeName || 'م').charAt(0));
+    setT('userRoleBadge', s.roleLabel || ((s.role === 'owner' || s.role === 'admin') ? 'مالك المحل' : (s.role === 'manager' ? 'مدير' : 'كاشير')));
 
     // Store in sessionStorage for other pages
     sessionStorage.setItem('elTarzy_userId', s.userId);
@@ -164,9 +166,10 @@ async function loadCurrentUser() {
       name: sessionStorage.getItem('elTarzy_employeeName') || 'مستخدم',
       role: role
     };
-    document.getElementById('currentUserName').textContent = currentUser.name;
-    document.getElementById('userAvatarLetter').textContent = currentUser.name.charAt(0);
-    document.getElementById('userRoleBadge').textContent = sessionStorage.getItem('elTarzy_roleLabel') || ((role === 'owner' || role === 'admin') ? 'مالك المحل' : (role === 'manager' ? 'مدير' : 'كاشير'));
+    const setT2 = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    setT2('currentUserName', currentUser.name);
+    setT2('userAvatarLetter', currentUser.name.charAt(0));
+    setT2('userRoleBadge', sessionStorage.getItem('elTarzy_roleLabel') || ((role === 'owner' || role === 'admin') ? 'مالك المحل' : (role === 'manager' ? 'مدير' : 'كاشير')));
     applyRoleVisibility(role);
 
     if (sessionStorage.getItem('elTarzy_shiftId')) {

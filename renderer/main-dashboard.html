@@ -69,8 +69,13 @@
   .c-quick{grid-column:span 8}
   .c-week{grid-column:span 12}
   .c-last{grid-column:span 12}
-  .c-last table.mv{margin-top:2px}
-  .c-last .empty{color:var(--ink-3);font-size:var(--fs-sm);padding:14px 2px}
+  .band{display:grid;grid-template-columns:repeat(4,1fr);gap:26px}
+  .band h3{font-family:var(--f-display);font-size:var(--fs-h3);font-weight:600;color:var(--ink);margin:0 0 6px}
+  .brow{display:flex;align-items:baseline;justify-content:space-between;gap:10px;padding:9px 0;border-bottom:1px solid var(--line-2);font-size:var(--fs-sm);color:var(--ink)}
+  .brow:last-child{border-bottom:0}
+  .brow span{color:var(--ink-2)}
+  .brow b{font-family:var(--f-fig);font-variant-numeric:tabular-nums;font-weight:500;color:var(--ink);white-space:nowrap}
+  .band .quiet{color:var(--ink-3);font-size:var(--fs-sm);padding:9px 0}
 
   .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--pad-card);text-align:right;font-family:inherit;color:var(--ink);position:relative}
   button.card{cursor:pointer;transition:border-color .14s,transform .14s}
@@ -279,13 +284,24 @@
           <svg id="weekChart" viewBox="0 0 900 170" preserveAspectRatio="none" style="height:136px"></svg>
         </div>
         <div class="card c-last">
-          <div class="wc-head">
-            <div><h3>آخر الفواتير</h3></div>
+          <div class="band">
+            <div>
+              <h3>أفضل الخياطين</h3>
+              <div id="bandTailors"><div class="quiet">…</div></div>
+            </div>
+            <div>
+              <h3>أكثر الأصناف شغلًا</h3>
+              <div id="bandItems"><div class="quiet">…</div></div>
+            </div>
+            <div>
+              <h3>مرتجعات اليوم</h3>
+              <div id="bandReturns"><div class="quiet">…</div></div>
+            </div>
+            <div>
+              <h3>حسابات الخزينة</h3>
+              <div id="bandTreasury"><div class="quiet">…</div></div>
+            </div>
           </div>
-          <table class="mv">
-            <thead><tr><th>الفاتورة</th><th>العميل</th><th>المبلغ</th><th>الحالة</th><th>التاريخ</th></tr></thead>
-            <tbody id="lastInvBody"><tr><td colspan="5" class="empty">…</td></tr></tbody>
-          </table>
         </div>
       </div>
 

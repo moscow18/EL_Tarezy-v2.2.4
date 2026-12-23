@@ -308,6 +308,9 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 .set-section input[type=checkbox], .set-section input[type=radio]{ accent-color:var(--ink); }
 .set-check{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:var(--fs-sm);color:var(--ink);cursor:pointer}
 .set-check input{width:18px;height:18px;margin:0}
+.set-box{background:var(--surface-2);border:1px solid var(--line);border-radius:var(--r-inner);padding:16px 18px;margin-bottom:18px}
+.set-box-title{font-weight:700;font-size:13.5px;color:var(--ink)}
+.set-path{background:var(--surface);border:1px solid var(--line);border-radius:8px;padding:10px 14px;font-size:12.5px;font-family:var(--f-mono);color:var(--ink-2);margin-bottom:12px;min-height:38px;display:flex;align-items:center;gap:8px}
 .ly-tier{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px;margin-bottom:8px;align-items:center}
 .ly-tier-head{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px;margin-bottom:8px;font-size:var(--fs-xs);color:var(--ink-3)}
 .ly-tier .btn{width:100%;justify-content:center}
@@ -662,32 +665,11 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   <div class="set-section-title">النسخ الاحتياطي واسترجاع البيانات</div>
   <div style="display:flex;gap:12px;margin-bottom:24px;"> <button class="btn btn-success btn-lg" onclick="createBackup()"> نسخة احتياطية الآن
             </button> </div>
-  <div id="externalBackupCard" style="
-            background: #fafafa;
-            border: 1.5px solid rgba(0,0,0,0.25);
-            border-radius: 12px;
-            padding: 20px;
-            margin-bottom: 24px;
-          "> <div style="display:flex; align-items:center; gap:10px; margin-bottom:12px;"> <span style="font-size:22px;"></span> <div> <div style="font-weight:700; font-size:14px; color:var(--text-primary);">النسخ الاحتياطي التلقائي خارج الـ C</div> <div style="font-size:12px; color:var(--text-muted); margin-top:2px;"> بعد كل نسخة احتياطية، يتم نسخ الملف تلقائياً في المسار الخارجي اللي تختاره (فلاشة — بارتشن D — مجلد أي مكان)
-                </div> </div> </div> <div id="extPathDisplay" style="
-              background: var(--bg);
-              border: 1px solid var(--border);
-              border-radius: 8px;
-              padding: 10px 14px;
-              font-size: 13px;
-              font-family: monospace;
-              color: var(--text-muted);
-              margin-bottom: 12px;
-              min-height: 38px;
-              display:flex;
-              align-items:center;
-              gap:8px;
-            "> <span id="extPathText" style="flex:1;">جارٍ التحميل...</span> </div> <div style="display:flex; gap:10px; flex-wrap:wrap;"> <button class="btn btn-primary btn-sm" id="extBrowseBtn" onclick="selectExternalBackupPath()"> اختيار مجلد
+  <div id="externalBackupCard" class="set-box">
+    <div class="set-box-title">النسخ الاحتياطي التلقائي خارج الـ C</div> <div id="extPathDisplay" class="set-path"> <span id="extPathText" style="flex:1;">جارٍ التحميل...</span> </div> <div style="display:flex; gap:10px; flex-wrap:wrap;"> <button class="btn btn-primary btn-sm" id="extBrowseBtn" onclick="selectExternalBackupPath()"> اختيار مجلد
               </button> <button class="btn btn-outline btn-sm" id="extClearBtn" onclick="clearExternalBackupPath()" style="display:none;"> ✕ إلغاء المسار
               </button> </div> </div>
-  <div style="background:#f7f7f7;border:1px solid #ececec;border-radius:12px;padding:14px 16px;margin-bottom:18px;"> <div style="font-weight:800;font-size:13px;margin-bottom:4px;">نسخة تلقائية كل يوم</div> <div style="font-size:12px;color:var(--text-muted);line-height:1.9;"> البرنامج بياخد نسخة لوحده مرة كل يوم من غير ما تدوس حاجة، وبيبعتها كمان للسحابة،
-              فلو الجهاز باظ البيانات مش بتروح معاه. بيتم الاحتفاظ بآخر 7 نسخ على السحابة.
-            </div> </div>
+  
   <div class="set-section-title" style="font-size:14px;border-bottom:1px solid var(--border);"> النسخ المتاحة على الجهاز
           </div>
   <div id="backupsList"> <div class="table-empty">جارٍ التحميل...</div> </div>

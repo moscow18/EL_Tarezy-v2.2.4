@@ -76,6 +76,7 @@
   @import url('../styles/identity.css');
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:84px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
+  #v14-rail .lg .brand-mark{width:24px;height:24px;background:var(--ink-fill-text)}
   #v14-rail .lg{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);font-family:var(--f-display);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
   #v14-rail .ri{width:40px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer}
   #v14-rail .ri:hover{background:var(--surface-2);color:var(--ink)}#v14-rail .ri.on{background:var(--ink-fill);color:var(--ink-fill-text)}
@@ -119,7 +120,7 @@
     const r = document.createElement('div'); r.id = 'v14-rail';
     const railItems = rail.filter(x => allowed(perms, x[4]));
     const showSettings = allowed(perms, 'settings.view');
-    r.innerHTML = '<div class="lg">ت</div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
+    r.innerHTML = '<div class="lg" title="الترزي"><span class="brand-mark"></span></div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
       `<div class="sp"></div><div class="sep"></div>` +
       `<div class="ri" id="v14Theme" title="الوضع الليلي"></div>` +
       (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');

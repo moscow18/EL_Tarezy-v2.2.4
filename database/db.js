@@ -2074,6 +2074,21 @@ function setupIpcHandlers(ipcMain, app) {
     try { const i = appHostInfo(); return { success: true, data: await require('qrcode').toDataURL(i.url + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
+  // Read-only: what the phone apps actually look like from here — whether the
+  // local server is up, and which devices have talked to it and when.
+  ipcMain.handle('v14:appDevices', () => {
+    try {
+      const listening = !!(global.__v14Api && global.__v14Api.listening);
+      const rows = db.prepare(`
+        SELECT s.kind, s.last_seen,
+               CASE WHEN s.kind = 'tailor' THEN e.name ELSE c.name END AS name
+        FROM app_sessions s
+        LEFT JOIN employees e ON e.id = s.employee_id
+        LEFT JOIN customers c ON c.id = s.customer_id
+        ORDER BY s.last_seen DESC LIMIT 50`).all();
+      return { success: true, data: { listening, devices: rows } };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:loyaltyLadder', (_, customerId) => {
     try {
       const lad = require('./redesign-v14').ladderFor(getDb(appRef), Number(customerId));

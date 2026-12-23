@@ -303,6 +303,8 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 #ly_rate{ max-width:220px; }
 
 .wa-now #waStatusCard{ border:0!important; background:transparent!important; padding:0!important; }
+
+.qr-empty{ display:none; width:150px; height:150px; box-sizing:border-box; align-items:center; justify-content:center; text-align:center; padding:12px; background:var(--surface-2); border:1px dashed var(--line); border-radius:10px; color:var(--ink-3); font-size:12px; line-height:1.5; }
 .pay-rows{ display:flex; flex-direction:column; gap:10px; margin-top:8px; }
 .pay-row{ display:flex; align-items:baseline; justify-content:space-between; gap:18px; border-top:1px solid var(--line-2); padding-top:9px; }
 .pay-k{ font-size:12.5px; color:var(--ink-3); }
@@ -432,16 +434,20 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-body"><div class="set-head"><div class="set-head-title">الدفع والتحصيل</div></div><section class="now now-wide">
   <div class="now-main">
     <div class="now-kicker">بتقبض إزاي دلوقتي</div>
-    <div class="pay-rows">
-      <div class="pay-row"><span class="pay-k">إنستا باي</span><span class="pay-v" id="payNowIpa">—</span></div>
-      <div class="pay-row"><span class="pay-k">فودافون كاش</span><span class="pay-v" id="payNowWallet">—</span></div>
+    <div class="now-name" id="payNowCount">—</div>
+    <div class="table-wrapper" style="margin-top:14px;">
+      <table>
+        <thead><tr><th>الطريقة</th><th>الحالة</th><th>اللي بيتحول عليه</th></tr></thead>
+        <tbody>
+          <tr><td>إنستا باي</td><td id="payNowIpaState">—</td><td id="payNowIpa" dir="ltr">—</td></tr>
+          <tr><td>فودافون كاش</td><td id="payNowWalletState">—</td><td id="payNowWallet" dir="ltr">—</td></tr>
+        </tbody>
+      </table>
     </div>
   </div>
 </section><div class="set-section">
-  <div class="set-section-title">الدفع والتحصيل</div>
-  <div class="form-group mb-3"> <label class="form-label">إنستا باي (عنوان التحصيل)</label> <input type="text" id="instapayIpa" class="form-control" placeholder="مثال: name@instapay" /> <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">ده اللي بيظهر للعميل في تطبيق العميل لما يدفع فاتورة مستعجلة. سيبها فاضية لو مش عايز الدفع أونلاين.</div> </div>
-  <div class="form-group mb-3"> <label class="form-label">محفظة فودافون كاش</label> <input type="text" id="walletNumber" class="form-control" placeholder="01065765552" /> </div>
-  <div class="form-group mb-3"> <label class="form-label">اسم صاحب محفظة فودافون كاش</label> <input type="text" id="walletName" class="form-control" placeholder="محمود محمد خليل" /> </div>
+  <div class="set-section-title">بيانات التحصيل</div>
+  <div class="set-grid"><div class="form-group mb-3"> <label class="form-label">إنستا باي (عنوان التحصيل)</label> <input type="text" id="instapayIpa" class="form-control" placeholder="مثال: name@instapay" />  </div> <div class="form-group mb-3"> <label class="form-label">محفظة فودافون كاش</label> <input type="text" id="walletNumber" class="form-control" placeholder="01065765552" /> </div> <div class="form-group mb-3"> <label class="form-label">اسم صاحب محفظة فودافون كاش</label> <input type="text" id="walletName" class="form-control" placeholder="محمود محمد خليل" /> </div></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
@@ -613,17 +619,41 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 <div class="content-area" id="section-apps" style="display:none;">
  <div class="set-body"><div class="set-head"><div class="set-head-title">التطبيقات والشبكة</div></div><section class="now now-wide">
   <div class="now-main">
-    <div class="now-kicker">التطبيقات شغالة على</div>
-    <div class="now-name" id="appsNowHost">—</div>
-    <div class="now-line">افتح الرابط من موبايل متصل بنفس الواي فاي، وبعدها ثبّت التطبيق على الشاشة.</div>
+    <div class="now-kicker">السيرفر اللي التطبيقات بتوصل عليه</div>
+    <div class="now-name" id="appsNowHost" dir="ltr">—</div>
+    <div class="now-line"><b id="appsNowState">—</b> · <span id="appsNowDevices">—</span> · <span id="appsNowLast">—</span></div>
   </div>
 </section><div class="set-section">
-  <div class="set-section-title">تطبيقات الموبايل: رابط وQR للعميل والصنايعي (واي فاي المحل فقط)</div>
-  <div class="form-group"><label class="form-label">عنوان جهاز المحل على الشبكة (IP)</label><input id="app_host" class="form-control" placeholder="مثال: 192.168.1.20"><div id="app_host_hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div></div>
-  <div class="form-group"><label class="form-label">المنفذ</label><input id="app_port" type="number" class="form-control" value="3737"></div>
-  <div style="display:flex;gap:24px;margin-top:16px;flex-wrap:wrap;"> <div style="text-align:center"><div style="font-weight:700;margin-bottom:6px;">تطبيق الصنايعي</div><img id="qr_worker" style="width:160px;height:160px;"><div id="url_worker" style="font-size:12px;direction:ltr"></div></div> <div style="text-align:center"><div style="font-weight:700;margin-bottom:6px;">تطبيق العميل</div><img id="qr_customer" style="width:160px;height:160px;"><div id="url_customer" style="font-size:12px;direction:ltr"></div></div> </div>
-  <div style="margin-top:12px;display:flex;gap:8px;flex-wrap:wrap;"><button class="btn btn-primary" onclick="printCustomerFlyer()">طباعة ورقة تطبيق العميل (QR)</button><button class="btn btn-outline" onclick="printCustomerFlyer('worker')">طباعة ورقة تطبيق الصنايعي</button></div>
-  <div style="font-size:12px;color:var(--text-muted);margin-top:8px;">افتح الرابط في موبايل متصل بنفس الواي فاي، ثم اختر "تثبيت" أو "إضافة إلى الشاشة الرئيسية".</div>
+  <div class="set-section-title">أكواد الربط</div>
+  <div style="display:flex;gap:28px;flex-wrap:wrap;">
+    <div style="text-align:center;">
+      <div style="font-weight:600;margin-bottom:8px;">تطبيق الصنايعي</div>
+      <img id="qr_worker" style="width:150px;height:150px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px;">
+      <div id="qr_empty_worker" class="qr-empty">لسه مفيش عنوان</div>
+      <div id="url_worker" style="font-size:11.5px;direction:ltr;margin-top:6px;color:var(--ink-3);"></div>
+    </div>
+    <div style="text-align:center;">
+      <div style="font-weight:600;margin-bottom:8px;">تطبيق العميل</div>
+      <img id="qr_customer" style="width:150px;height:150px;background:var(--surface-2);border:1px solid var(--line);border-radius:10px;padding:6px;">
+      <div id="qr_empty_customer" class="qr-empty">لسه مفيش عنوان</div>
+      <div id="url_customer" style="font-size:11.5px;direction:ltr;margin-top:6px;color:var(--ink-3);"></div>
+    </div>
+  </div>
+  <div style="margin-top:14px;display:flex;gap:8px;flex-wrap:wrap;">
+    <button class="btn btn-outline" onclick="printCustomerFlyer()">طباعة ورقة تطبيق العميل</button>
+    <button class="btn btn-outline" onclick="printCustomerFlyer('worker')">طباعة ورقة تطبيق الصنايعي</button>
+  </div>
+</div><div class="set-section">
+  <div class="set-section-title">الأجهزة اللي اتصلت</div>
+  <div class="table-wrapper">
+    <table>
+      <thead><tr><th>التطبيق</th><th>الاسم</th><th>آخر اتصال</th></tr></thead>
+      <tbody id="appsDevicesBody"><tr><td colspan="3" class="table-empty">جارٍ التحميل...</td></tr></tbody>
+    </table>
+  </div>
+</div><div class="set-section">
+  <div class="set-section-title">عنوان المحل على الشبكة</div>
+  <div class="set-grid"><div class="form-group"><label class="form-label">عنوان جهاز المحل على الشبكة (IP)</label><input id="app_host" class="form-control" placeholder="مثال: 192.168.1.20"><div id="app_host_hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div></div> <div class="form-group"><label class="form-label">المنفذ</label><input id="app_port" type="number" class="form-control" value="3737"></div></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveAppConfig()">حفظ التعديلات</button></div></div>
 </div>
@@ -708,8 +738,42 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     var ipa = v('instapayIpa').trim();
     var num = v('walletNumber').trim();
     var nm = v('walletName').trim();
-    set('payNowIpa', ipa || 'مش مظبوط');
-    set('payNowWallet', num ? (num + (nm ? ' — ' + nm : '')) : 'مش مظبوط');
+    set('payNowIpa', ipa || '—');
+    set('payNowWallet', num ? (num + (nm ? ' — ' + nm : '')) : '—');
+    set('payNowIpaState', ipa ? 'مظبوط' : 'مش مظبوط');
+    set('payNowWalletState', num ? 'مظبوط' : 'مش مظبوط');
+    var ok = (ipa ? 1 : 0) + (num ? 1 : 0);
+    set('payNowCount', ok ? (ok + ' من 2 مظبوطين') : 'مفيش طريقة دفع مظبوطة');
+  }
+  function seen(s) {
+    if (!s) return '—';
+    var d = new Date(String(s).replace(' ', 'T') + 'Z');
+    if (isNaN(d.getTime())) return String(s);
+    function p(n) { return (n < 10 ? '0' : '') + n; }
+    return p(d.getDate()) + '/' + p(d.getMonth() + 1) + '/' + d.getFullYear() + ' ' + p(d.getHours()) + ':' + p(d.getMinutes());
+  }
+  function devices() {
+    var body = document.getElementById('appsDevicesBody');
+    if (!window.db || !window.db.appDevices) { if (body) body.innerHTML = '<tr><td colspan="3" class="table-empty">مش متاح في النسخة دي</td></tr>'; return; }
+    window.db.appDevices().then(function (r) {
+      var d = (r && r.success && r.data) || {};
+      var rows = d.devices || [];
+      set('appsNowState', d.listening ? 'السيرفر شغال' : 'السيرفر مقفول');
+      set('appsNowDevices', rows.length ? (rows.length + (rows.length === 1 ? ' جهاز متصل' : ' أجهزة متصلة')) : 'مفيش جهاز متصل');
+      set('appsNowLast', rows.length ? ('آخر اتصال ' + seen(rows[0].last_seen)) : 'لسه مفيش اتصال');
+      if (!body) return;
+      if (!rows.length) { body.innerHTML = '<tr><td colspan="3" class="table-empty">مفيش جهاز اتصل لسه — افتح كاميرا الموبايل على الكود اللي فوق</td></tr>'; return; }
+      body.innerHTML = rows.map(function (x) {
+        return '<tr><td>' + (x.kind === 'tailor' ? 'تطبيق الصنايعي' : 'تطبيق العميل') + '</td><td>' + (x.name || '—') + '</td><td dir="ltr">' + seen(x.last_seen) + '</td></tr>';
+      }).join('');
+      ['worker', 'customer'].forEach(function (w) {
+        var img = document.getElementById('qr_' + w);
+        var empty = document.getElementById('qr_empty_' + w);
+        var ok = !!(img && img.getAttribute('src'));
+        if (img) img.style.display = ok ? '' : 'none';
+        if (empty) empty.style.display = ok ? 'none' : 'flex';
+      });
+    }).catch(function () { if (body) body.innerHTML = '<tr><td colspan="3" class="table-empty">تعذّر قراءة الأجهزة</td></tr>'; });
   }
   function users() {
     var rows = document.querySelectorAll('#usersTableBody tr');
@@ -733,7 +797,8 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   function apps() {
     var h = v('app_host').trim();
     var p = v('app_port').trim();
-    set('appsNowHost', h ? (h + (p ? ':' + p : '')) : 'العنوان التلقائي — لسه متحددش');
+    set('appsNowHost', h ? ('http://' + h + (p ? ':' + p : '')) : 'العنوان لسه متحددش');
+    devices();
   }
   function cloud() {
     var on = c('cloudEnabled');

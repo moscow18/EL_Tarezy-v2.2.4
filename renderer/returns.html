@@ -72,7 +72,7 @@
     table.items .c-chk { width: 40px; text-align: center; }
     table.items .empty { text-align: center; color: var(--ink-3); padding: 40px 0; font-size: var(--fs-sm); }
     .qty-input { width: 62px; height: 30px; border: 1px solid var(--line); border-radius: 8px; text-align: center; font-family: var(--f-fig); font-size: var(--fs-sm); background: var(--surface); color: var(--ink); }
-    .item-ret-total { font-family: var(--f-fig); font-weight: 500; color: var(--accent); direction: ltr; }
+    .item-ret-total { font-family: var(--f-fig); font-weight: 500; color: var(--ink-3); direction: ltr; font-variant-numeric: tabular-nums; }
 
     /* checkout strip */
     .checkout { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 12px 16px; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 10px 12px; }
@@ -83,12 +83,16 @@
     .checkout .field { display: flex; flex-direction: column; gap: 5px; min-width: 150px; }
     .checkout .field.grow { flex: 1; }
     .checkout label { font-size: var(--fs-micro); color: var(--ink-3); }
-    .checkout label em { font-style: normal; color: var(--accent); }
+    .checkout label em { font-style: normal; color: var(--ink-3); }
     .checkout select, .checkout input[type=text] { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r-inner); padding: 9px 12px; font-family: var(--f-body); font-size: var(--fs-sm); }
     .checkout .acts { display: flex; gap: 8px; width: 100%; border-top: 1px solid var(--line); padding-top: 10px; }
     .btn-solid { border: 0; background: var(--ink-fill); color: var(--ink-fill-text); border-radius: var(--r-inner); padding: 11px 26px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
     .btn-line { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r-inner); padding: 11px 22px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
-    .btn-quiet { border: 0; background: none; color: var(--ink-3); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; padding: 11px 10px; }
+    .btn-quiet { border: 0; background: none; color: var(--ink-3); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; padding: 11px 10px; white-space: nowrap; }
+
+    #itemsTableWrapper.is-empty { align-self: start; }
+    #itemsTableWrapper.is-empty .tbl-scroll { flex: 0 0 auto; }
+    #itemsTableWrapper.is-empty table.items .empty { padding: 26px 0; }
 
     .badge, .badge-accent, .badge-success, .badge-danger, .badge-warning { background: none !important; border: 0 !important; padding: 0 !important; color: var(--ink-3) !important; font-weight: 400 !important; }
   </style>
@@ -100,7 +104,6 @@
   <header class="page-head">
     <div>
       <h1>المرتجعات</h1>
-      <div class="sub">استرجاع جزئي أو كلي من فاتورة سابقة</div>
     </div>
     <button class="back" onclick="goBack()">رجوع</button>
   </header>
@@ -158,10 +161,9 @@
 
     </div>
 
-    <section class="panel" id="itemsTableWrapper">
+    <section class="panel is-empty" id="itemsTableWrapper">
       <div class="panel-head">
         <h2>أصناف الفاتورة</h2>
-        <span class="panel-hint">علّم الصنف، وحدّد كمية المرتجع</span>
       </div>
       <div class="tbl-scroll">
         <table class="items">
@@ -188,7 +190,6 @@
     <section class="panel log">
       <div class="panel-head">
         <h2>سجل المرتجعات</h2>
-        <span class="panel-hint">آخر ما رجع على المحل</span>
       </div>
       <div class="tbl-scroll">
         <table class="items">
@@ -271,6 +272,7 @@ async function searchInvoice() {
 
 async function loadInvoice(inv) {
   currentInvoice = inv;
+  document.getElementById('itemsTableWrapper').classList.remove('is-empty');
   document.getElementById('searchResults').classList.remove('on');
   // Show info card
   document.getElementById('invoiceInfoCard').style.display='block';
@@ -301,7 +303,7 @@ async function loadInvoice(inv) {
 
   // إظهار تلميح "تم التحديد تلقائياً"
   const hint = document.getElementById('treasuryAutoHint');
-  hint.textContent = '● تم التحديد تلقائياً';
+  hint.textContent = 'تم التحديد تلقائياً';
   setTimeout(() => { hint.textContent = ''; }, 4000);
 
   // Load items and subtract already returned quantities
@@ -340,7 +342,7 @@ function renderReturnItems() {
           data-max="${item.available_qty}" value="1" min="1" max="${item.available_qty}"
           onchange="calcReturnTotal()" data-idx="${i}" />
       </td>
-      <td class="item-ret-total" data-idx="${i}" style="font-weight:700;color:var(--danger);">0.00</td>
+      <td class="item-ret-total" data-idx="${i}" style="font-weight:500;color:var(--ink-3);">0.00</td>
     </tr>
   `).join('');
   calcReturnTotal();
@@ -362,7 +364,7 @@ function calcReturnTotal() {
     const unitPrice = item.sell_price - (item.item_discount||0);
     const subtotal = unitPrice * qty;
     const retTotalCell = document.querySelector(`.item-ret-total[data-idx="${idx}"]`);
-    if(retTotalCell) retTotalCell.textContent = fmt(subtotal);
+    if(retTotalCell){ retTotalCell.textContent = fmt(subtotal); retTotalCell.style.color = subtotal>0 ? 'var(--accent)' : 'var(--ink-3)'; }
     totalItems++;
     totalQty += qty;
     totalAmount += subtotal;

@@ -170,28 +170,27 @@ async function loadSalesReport() {
     // One badge shape for every state, in the same box: same padding, same
     // height, one line each. Only the tone changes - new work from a craftsman
     // is warm, the two workshop states are quiet, delivered is green.
-    const tagStyle = statusTagStyle(r.status);
     const statusBadge = r.is_returned
-      ? `<span style="color:var(--danger);" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
-      : `<span style="${tagStyle}cursor:pointer;" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi></span>`;
+      ? `<span class="rpt-status static" title="فاتورة مرتجعة - لا يمكن تغيير الحالة">${r.status || 'مرتجع'}</span>`
+      : `<span class="rpt-status" onclick="changeInvoiceStatus(${r.id}, '${r.status}', ${r.remaining || 0})"><bdi>${r.status || 'تحت الشغل'}</bdi></span>`;
     return `
-      <tr class="${r.is_returned?'bg-red-50':''}">
-        <td style="font-weight:700;color:var(--primary);">${r.invoice_number} ${r.is_returned?'<span style="color:var(--danger);font-size:12px;">مرتجع</span>':''}</td>
+      <tr class="${r.is_returned?'is-returned':''}">
+        <td class="num" style="font-weight:600;">${r.invoice_number} ${r.is_returned?'<span style="color:var(--ink-3);font-size:11px;">مرتجع</span>':''}</td>
         <td>${dmy(r.invoice_date)}</td>
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
-        <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'} <span class="pen">✎</span></button></td>
+        <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'}</button></td>
         <td>${r.emp_name || '—'}</td>
         <td style="white-space:nowrap;">${statusBadge}</td>
-        <td><span style="color:${r.payment_method==='أجل'?'var(--warning)':'var(--ink-2)'};">${r.payment_method}</span></td>
-        <td>${fmt(r.subtotal)}</td>
-        <td style="white-space:nowrap;"><span style="color:var(--danger);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}</span>${Number(r.express_percent) > 0 ? ` <span style="color:var(--warning);font-weight:700;">+${r.express_percent}%</span>` : ''}</td>
-        <td style="font-weight:700;color:var(--accent);">${fmt(r.dynamic_net_total)}</td>
-        <td style="white-space:nowrap;"><span style="color:var(--success);">${fmt(r.amount_paid)}</span> <span style="color:var(--danger);">/ ${fmt(r.remaining)}</span></td>
+        <td style="color:var(--ink-2);">${r.payment_method}</td>
+        <td class="num">${fmt(r.subtotal)}</td>
+        <td class="num" style="color:var(--ink-2);">${fmt((r.discount_amount||0) + ((r.subtotal||0)*(r.discount_percent||0)/100))}${Number(r.express_percent) > 0 ? ` <span style="color:var(--ink-3);">+${r.express_percent}%</span>` : ''}</td>
+        <td class="num" style="font-weight:600;">${fmt(r.dynamic_net_total)}</td>
+        <td class="num"><span>${fmt(r.amount_paid)}</span> <span style="color:var(--ink-3);">/ ${fmt(r.remaining)}</span></td>
         <td><div class="rpt-actions">
-          ${r.remaining > 0 && !r.is_returned ? `<button class="btn btn-sm btn-success" onclick="payInvoiceDebt(${r.id}, ${r.remaining})">تسديد</button>` : ''}
-          ${(r.amount_paid > 0 && ((typeof hasPerm === 'function' && hasPerm('invoice.return')) || sessionStorage.getItem('elTarzy_role') === 'owner' || sessionStorage.getItem('elTarzy_role') === 'admin')) ? `<button class="btn btn-sm btn-danger" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع</button>` : ''}
-          <button class="btn btn-sm btn-outline rpt-ico" title="طباعة الفاتورة" aria-label="طباعة" onclick='reprintPastInvoice(${JSON.stringify(r).replace(/\\x27/g,"&apos;")})'><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
+          ${r.remaining > 0 && !r.is_returned ? `<button class="rpt-link" onclick="payInvoiceDebt(${r.id}, ${r.remaining})">تسديد</button>` : ''}
+          ${(r.amount_paid > 0 && ((typeof hasPerm === 'function' && hasPerm('invoice.return')) || sessionStorage.getItem('elTarzy_role') === 'owner' || sessionStorage.getItem('elTarzy_role') === 'admin')) ? `<button class="rpt-link" onclick="reversePaymentPrompt(${r.id}, ${r.amount_paid})">إرجاع</button>` : ''}
+          <button class="rpt-ico" title="طباعة الفاتورة" aria-label="طباعة" onclick='reprintPastInvoice(${JSON.stringify(r).replace(/\\x27/g,"&apos;")})'><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><polyline points="6 9 6 2 18 2 18 9"/><path d="M6 18H4a2 2 0 0 1-2-2v-5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v5a2 2 0 0 1-2 2h-2"/><rect x="6" y="14" width="12" height="8"/></svg></button>
         </div></td>
       </tr>
     `;
@@ -212,10 +211,10 @@ async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
     title: 'تغيير حالة الفاتورة',
     input: 'select',
     inputOptions: {
-      'استلام الطلب': '📥 استلام الطلب',
-      'تحت الشغل': '🛠️ تحت الشغل',
-      'في انتظار الاستلام': '📦 في انتظار الاستلام',
-      'تم التسليم': '✅ تم التسليم'
+      'استلام الطلب': 'استلام الطلب',
+      'تحت الشغل': 'تحت الشغل',
+      'في انتظار الاستلام': 'في انتظار الاستلام',
+      'تم التسليم': 'تم التسليم'
     },
     inputValue: currentStatus || 'تحت الشغل',
     showCancelButton: true,
@@ -233,9 +232,9 @@ async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
       text: 'يوجد مبلغ متبقي على هذه الفاتورة، اختر خزنة الاستلام:',
       input: 'select',
       inputOptions: {
-        'الخزينة': '💵 الخزنة النقدية',
-        'فودافون كاش': '📱 فودافون كاش',
-        'إنستا باي': '⚡ إنستا باي'
+        'الخزينة': 'الخزنة النقدية',
+        'فودافون كاش': 'فودافون كاش',
+        'إنستا باي': 'إنستا باي'
       },
       inputValue: 'الخزينة',
       showCancelButton: true,
@@ -256,7 +255,7 @@ async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
       return;
     }
 
-    showToast('تم التسديد والتسليم بنجاح 💰✅', 'success');
+    showToast('تم التسديد والتسليم بنجاح', 'success');
     loadSalesReport();
 
     // رسالة مدمجة
@@ -290,7 +289,7 @@ async function changeInvoiceStatus(id, currentStatus, remainingAmount) {
     return;
   }
 
-  showToast('تم تغيير الحالة بنجاح ✅', 'success');
+  showToast('تم تغيير الحالة بنجاح', 'success');
 
   // إرسال واتساب حسب الحالة المختارة
   if (newStatus === 'في انتظار الاستلام') {
@@ -387,9 +386,9 @@ async function payInvoiceDebt(id, maxAmount) {
       <div class="form-group" style="text-align:right;">
         <label>إيداع في</label>
         <select id="swal-safe" class="swal2-select" style="display: flex; margin: 10px 0; width: 90%;">
-          <option value="الخزينة">💵 الخزنة النقدية</option>
-          <option value="فودافون كاش">📱 فودافون كاش</option>
-          <option value="إنستا باي">⚡ إنستا باي</option>
+          <option value="الخزينة">الخزنة النقدية</option>
+          <option value="فودافون كاش">فودافون كاش</option>
+          <option value="إنستا باي">إنستا باي</option>
         </select>
       </div>
     `,
@@ -469,7 +468,7 @@ async function payInvoiceDebt(id, maxAmount) {
       }
     }
   } else {
-    Swal.fire('تم السداد ✅', 'تم تسديد المبلغ بنجاح', 'success');
+    Swal.fire('تم السداد', 'تم تسديد المبلغ بنجاح', 'success');
   }
 }
 
@@ -608,7 +607,7 @@ async function loadIncomeStatement() {
   
   const netEl = document.getElementById('inc_net_income');
   netEl.textContent = fmt(netIncome);
-  netEl.style.color = netIncome >= 0 ? 'var(--success)' : 'var(--danger)';
+  netEl.style.fontFamily = 'var(--f-fig)';
 }
 
 // ─── Cleanup Functions ────────────────────────────────────────────────────────
@@ -916,13 +915,13 @@ async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTail
             <div><strong>صافي الفاتورة:</strong> <span style="font-weight:700;color:#111111;">${fmt(netTotal)} ج.م</span></div>
           </div>
           <div style="background:#f1f1f1;border-right:4px solid #f59e0b;padding:8px 12px;border-radius:4px;font-size:12px;color:#111111;margin-bottom:14px;">
-            ⚠️ <strong>تنبيه مالي:</strong> عند تغيير الخياط، سيتم نقل قيمة الفاتورة وحساب عمولتها تلقائياً من مرتب الخياط السابق وإضافتها لمرتب الخياط الجديد في جميع كشوفات المرتبات والتقارير.
+            <strong>تنبيه مالي:</strong> عند تغيير الخياط، سيتم نقل قيمة الفاتورة وحساب عمولتها تلقائياً من مرتب الخياط السابق وإضافتها لمرتب الخياط الجديد في جميع كشوفات المرتبات والتقارير.
           </div>
           <label style="display:block;font-weight:700;margin-bottom:4px;">اختر الخياط الجديد:</label>
           <select id="swalNewTailor" class="swal2-select" style="width:100%;margin:0 0 14px 0;padding:8px;border-radius:6px;border:1px solid #cbd5e1;font-size:14px;">
             ${optionsHtml}
           </select>
-          <label style="display:block;font-weight:700;margin-bottom:4px;">🔒 رمز الأمان (PIN المكون من 6 أرقام):</label>
+          <label style="display:block;font-weight:700;margin-bottom:4px;">رمز الأمان (PIN المكون من 6 أرقام):</label>
           <input id="swalTailorPin" type="password" maxlength="6" class="swal2-input" placeholder="أدخل 6 أرقام (افتراضي 123456)" style="width:100%;margin:0;padding:8px;box-sizing:border-box;border-radius:6px;border:1px solid #cbd5e1;text-align:center;font-size:18px;letter-spacing:4px;" autocomplete="off" />
         </div>
       `,

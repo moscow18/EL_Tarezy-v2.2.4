@@ -380,11 +380,7 @@ img { max-width: 100%; }
 
 .card-title::before {
   content: '';
-  display: inline-block;
-  width: 3px;
-  height: 18px;
-  background: var(--accent);
-  border-radius: 2px;
+  display: none;
 }
 
 /* ─── Stat Cards ─────────────────────────────────────────────── */

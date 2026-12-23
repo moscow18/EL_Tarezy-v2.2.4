@@ -66,20 +66,19 @@
     }
     .summary-card {
       flex: 1;
-      background: var(--ink-fill);
-      color: var(--ink-fill-text);
-      padding: 16px 20px;
+      background: var(--surface);
+      color: var(--ink);
+      border: 1px solid var(--line);
+      padding: 14px 18px;
       border-radius: var(--radius);
       display: flex;
       flex-direction: column;
-      gap: 4px;
+      gap: 5px;
     }
-    .summary-card.accent { background: var(--ink-fill); }
-    .summary-card.success { background: var(--ink-fill); }
-    .summary-card.danger { background: var(--ink-fill); }
-    
-    .summary-val { font-size: 24px; font-weight: 900; }
-    .summary-lbl { font-size: 12px; color: var(--ink-fill-text); opacity: .7; }
+    .summary-card.accent, .summary-card.success, .summary-card.danger { background: var(--surface); color: var(--ink); }
+
+    .summary-val { font-family: var(--f-fig); font-size: 22px; font-weight: 500; font-variant-numeric: tabular-nums; direction: ltr; text-align: start; }
+    .summary-lbl { font-size: 12px; color: var(--ink-3); }
     
     .table-container { flex: 1; display: flex; flex-direction: column; min-height: 0; background: var(--card); border: 1px solid var(--border); border-radius: var(--radius); }
     .table-container > .table-wrapper { flex: 1; border: none; border-radius: 0; }
@@ -132,8 +131,8 @@
   .btn-outline{background:transparent!important;color:var(--ink)!important;border-color:var(--line)!important}
   .btn-outline:hover{border-color:var(--ink)!important;box-shadow:none!important}
   .btn-success{background:var(--ink-fill)!important;color:var(--ink-fill-text)!important;border-color:var(--ink-fill)!important}
-  .btn-danger{background:transparent!important;color:var(--danger)!important;border-color:var(--line)!important}
-  .btn-danger:hover{background:transparent!important;border-color:var(--danger)!important;box-shadow:none!important}
+  .btn-danger{background:transparent!important;color:var(--ink)!important;border-color:var(--line)!important}
+  .btn-danger:hover{background:var(--surface-2)!important;border-color:var(--ink-3)!important;box-shadow:none!important}
   .btn-sm{height:30px!important;padding:0 12px!important;font-size:12px!important;border-radius:10px!important}
   /* the per-invoice tailor: a control you can see, not a bare table cell */
   .tailor-chip{display:inline-flex;align-items:center;gap:5px;background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:5px 10px;font-family:inherit;font-size:12px;font-weight:700;color:var(--ink);cursor:pointer;white-space:nowrap}
@@ -170,13 +169,13 @@
     .summary-row { display: grid; grid-template-columns: 1.5fr repeat(3, 1fr); grid-auto-rows: minmax(72px, auto); gap: 10px; margin-bottom: 14px; }
     .summary-row > .summary-card { background: var(--surface) !important; color: var(--ink) !important;
       border: 1px solid var(--line); border-radius: var(--r-card); padding: 13px 16px; justify-content: center; }
-    .summary-row > .summary-card:first-child { grid-row: span 2; background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill); }
+    .summary-row > .summary-card:first-child { grid-row: span 2; }
     .summary-row .summary-val { font-family: var(--f-fig); font-weight: 500; font-size: var(--fs-fig); color: inherit !important; direction: ltr; text-align: right; font-variant-numeric: tabular-nums; }
     .summary-row > .summary-card:first-child .summary-val { font-size: var(--fs-fig-xl); }
     .summary-row .summary-lbl { font-size: var(--fs-micro); color: var(--ink-3) !important; font-weight: 400; }
-    .summary-row > .summary-card:first-child .summary-lbl { color: var(--ink-fill-text) !important; opacity: .65; }
-    html[data-theme='dark'] .summary-row > .summary-card:first-child { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line); }
-    html[data-theme='dark'] .summary-row > .summary-card:first-child .summary-lbl { color: var(--ink-3) !important; opacity: 1; }
+    .summary-row > .summary-card:first-child .summary-lbl { color: var(--ink-3) !important; opacity: 1; }
+    html[data-theme='dark'] .summary-row > .summary-card:first-child { background: var(--surface) !important; }
+    
 
     .rpt-tab { font-family: var(--f-body); font-weight: 500; color: var(--ink-2); border-radius: 0; }
     .rpt-tab.active { color: var(--ink); border-bottom: 2px solid var(--accent-live); }
@@ -187,6 +186,16 @@
     table tbody tr:hover { background: var(--surface-2); }
     .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
     .form-label { font-size: var(--fs-label); color: var(--ink-3); font-weight: 400; }
+    /* the sales table */
+    #salesTableBody td { padding: 10px; vertical-align: middle; }
+    td.num { font-family: var(--f-fig); font-variant-numeric: tabular-nums; direction: ltr; text-align: right; white-space: nowrap; }
+    .rpt-status { color: var(--ink); cursor: pointer; border-bottom: 1px dotted var(--ink-3); }
+    .rpt-status.static { color: var(--ink-3); cursor: default; border-bottom: 0; }
+    .rpt-link { background: none; border: 0; padding: 2px 6px; color: var(--ink); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+    .rpt-link:hover { text-decoration-color: var(--ink); }
+    .rpt-ico { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; color: var(--ink-2); background: none; cursor: pointer; }
+    .rpt-ico:hover { border-color: var(--ink-3); }
+    tr.is-returned td { background: var(--surface-2); }
     .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
     body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
     .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
@@ -228,7 +237,7 @@
     <div class="rpt-tab" onclick="switchTab('purchases', this)">المشتريات</div>
     <div class="rpt-tab" onclick="switchTab('shifts', this)">تقارير الشيفتات</div>
     <div class="rpt-tab" onclick="switchTab('income', this)">قائمة الدخل</div>
-    <div class="rpt-tab" id="cleanupTab" onclick="switchTab('cleanup', this)" style="color:var(--danger);">حذف البيانات</div>
+    <div class="rpt-tab" id="cleanupTab" onclick="switchTab('cleanup', this)" style="color:var(--ink-3);">حذف البيانات</div>
   </div>
 
   <div class="rpt-content">
@@ -284,17 +293,17 @@
           <div class="summary-val" id="salesDelivered">0</div>
           <div class="summary-lbl">فواتير مسلمة</div>
         </div>
-        <div class="summary-card" style="background: #FFF1E8;">
-          <div class="summary-val" id="salesReceived" style="color: #C2410C;">0</div>
-          <div class="summary-lbl" style="color: #C2410C;">استلام الطلب (جديد من الصنايعية)</div>
+        <div class="summary-card">
+          <div class="summary-val" id="salesReceived">0</div>
+          <div class="summary-lbl">استلام الطلب (جديد من الصنايعية)</div>
         </div>
-        <div class="summary-card" style="background: #111111;">
+        <div class="summary-card">
           <div class="summary-val" id="salesInProgress">0</div>
           <div class="summary-lbl">تحت الشغل</div>
         </div>
-        <div class="summary-card" style="background: #111111;">
+        <div class="summary-card">
           <div class="summary-val" id="salesAwaiting">0</div>
-          <div class="summary-lbl">في انتظار الاستلام 📦</div>
+          <div class="summary-lbl">في انتظار الاستلام</div>
         </div>
         <div class="summary-card danger">
           <div class="summary-val" id="salesUnpaidAmount">0.00</div>
@@ -432,17 +441,17 @@
           <div class="card-title">قائمة الدخل المبسطة</div>
         </div>
         
-        <div style="font-size:16px;font-weight:700;color:var(--success);margin-bottom:8px;">الإيرادات</div>
+        <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:8px;">الإيرادات</div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>إجمالي المبيعات</span><span id="inc_sales" style="font-weight:600;">0.00</span></div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>إيرادات أخرى</span><span id="inc_other_rev" style="font-weight:600;">0.00</span></div>
-        <div class="flex justify-between mb-4 padding-x" style="padding:8px 12px;background:var(--bg-secondary);border-radius:4px;font-weight:700;"><span>إجمالي الإيرادات (A)</span><span id="inc_total_rev" style="color:var(--success);">0.00</span></div>
+        <div class="flex justify-between mb-4 padding-x" style="padding:8px 12px;background:var(--bg-secondary);border-radius:4px;font-weight:700;"><span>إجمالي الإيرادات (A)</span><span id="inc_total_rev" style="font-family:var(--f-fig);font-variant-numeric:tabular-nums;">0.00</span></div>
 
-        <div style="font-size:16px;font-weight:700;color:var(--danger);margin-bottom:8px;">المصروفات وتكلفة المبيعات</div>
+        <div style="font-size:15px;font-weight:600;color:var(--ink);margin-bottom:8px;">المصروفات وتكلفة المبيعات</div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>تكلفة المبيعات (الخامات)</span><span id="inc_cogs" style="font-weight:600;">0.00</span></div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>المرتجعات</span><span id="inc_returns" style="font-weight:600;">0.00</span></div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>مصروفات التشغيل</span><span id="inc_expenses" style="font-weight:600;">0.00</span></div>
         <div class="flex justify-between mb-2 padding-x" style="padding:0 12px;"><span>رواتب الموظفين (المصروفة)</span><span id="inc_salaries" style="font-weight:600;">0.00</span></div>
-        <div class="flex justify-between mb-4 padding-x" style="padding:8px 12px;background:var(--bg-secondary);border-radius:4px;font-weight:700;"><span>إجمالي المصروفات والتكاليف (B)</span><span id="inc_total_exp" style="color:var(--danger);">0.00</span></div>
+        <div class="flex justify-between mb-4 padding-x" style="padding:8px 12px;background:var(--bg-secondary);border-radius:4px;font-weight:700;"><span>إجمالي المصروفات والتكاليف (B)</span><span id="inc_total_exp" style="font-family:var(--f-fig);font-variant-numeric:tabular-nums;">0.00</span></div>
 
         <div style="border-top:2px solid var(--border);margin:16px 0;"></div>
         
@@ -455,9 +464,9 @@
 
     <!-- ── Cleanup ──────────────────────────────────────────────────────── -->
     <div class="rpt-section" id="sec-cleanup">
-      <div class="card" style="border-color:var(--danger);max-width:600px;margin:0 auto;width:100%;">
+      <div class="card" style="border-color:var(--line);max-width:600px;margin:0 auto;width:100%;">
         <div class="card-header">
-          <div class="card-title text-danger">منطقة الخطر - حذف البيانات</div>
+          <div class="card-title">منطقة الخطر - حذف البيانات</div>
         </div>
         <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6;">
           استخدم هذه الخيارات بحذر شديد. سيتم حذف البيانات نهائياً ولا يمكن التراجع عن هذه الخطوة. 
@@ -481,10 +490,10 @@
             <button class="btn btn-danger" onclick="truncateFinance()">حذف المالية</button>
           </div>
           
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--danger);background:var(--danger-light);border-radius:var(--radius-sm);">
+          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--radius-sm);">
             <div>
-              <div style="font-weight:700;font-size:14px;color:var(--danger);">ضبط مصنع (حذف كل شيء)</div>
-              <div style="font-size:11px;color:var(--danger);">حذف العملاء، الخدمات، الفواتير، وكل شيء ماعدا الإعدادات.</div>
+              <div style="font-weight:600;font-size:14px;color:var(--ink);">ضبط مصنع (حذف كل شيء)</div>
+              <div style="font-size:11px;color:var(--ink-3);">حذف العملاء، الخدمات، الفواتير، وكل شيء ماعدا الإعدادات.</div>
             </div>
             <button class="btn btn-danger" onclick="factoryReset()">ضبط مصنع</button>
           </div>

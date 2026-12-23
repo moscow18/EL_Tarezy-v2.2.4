@@ -181,6 +181,13 @@
   [data-theme="dark"] #advanceModal .adv-money{background:var(--surface-2);border-color:var(--line)}
   [data-theme="dark"] #advanceModal .adv-money input{color:var(--ink)}
   [data-theme="dark"] #advanceModal .modal-close{background:var(--surface-2);border-color:var(--line)}
+
+  /* v14.css hard-codes #fff!important on .modal, .modal-header and .modal-footer,
+     which is why every popup stays a white sheet in dark. Beat it here, scoped. */
+  #advanceModal .modal-header,#advanceModal .modal-footer{background:transparent!important;border:0!important}
+  html[data-theme="dark"] #advanceModal .adv-modal{background:var(--surface)!important;border:1px solid var(--line)!important;box-shadow:none!important}
+  html[data-theme="dark"] #advanceModal .modal-title{color:var(--ink)!important}
+  html[data-theme="dark"] #advanceModal .modal-close{background:var(--surface-2)!important;color:var(--ink-2)!important;border-radius:10px!important;border:1px solid var(--line)!important}
 </style>
 
 </head>

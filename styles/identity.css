@@ -257,6 +257,9 @@ html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !importa
 .pop .table-empty{color:var(--ink-3)!important;text-align:center!important;padding:26px 12px!important;font-size:12.5px}
 .pop .pop-hint{font-family:var(--f-body);font-size:11px;font-weight:500;color:var(--ink-3);line-height:1.5}
 .pop .pop-hint.warn{color:var(--accent)}
+.pop .pop-stat{background:var(--surface-2)!important;border:1px solid var(--line)!important;border-radius:12px!important;padding:12px 14px!important;text-align:center}
+.pop .pop-stat>div:first-child{font-family:var(--f-body)!important;font-size:11.5px!important;font-weight:600!important;color:var(--ink-3)!important}
+.pop .pop-stat>div:last-child{font-family:var(--f-mono)!important;font-size:19px!important;font-weight:700!important;color:var(--ink)!important;font-feature-settings:'tnum';margin-top:4px}
 /* small actions inside a popup table: quiet, red words for danger */
 .pop tbody .btn{height:28px!important;padding:0 10px!important;border-radius:8px!important;background:none!important;border:1px solid var(--line)!important;color:var(--ink-2)!important;font-family:var(--f-body)!important;font-size:12px!important;font-weight:600!important;box-shadow:none!important;line-height:1!important}
 .pop tbody .btn:hover{background:var(--surface-2)!important;color:var(--ink)!important}

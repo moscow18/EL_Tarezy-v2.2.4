@@ -145,7 +145,7 @@
 
 <!-- Customer Invoices Modal -->
 <div class="modal-overlay" id="customerInvoicesModal">
-  <div class="modal modal-lg" style="max-width:850px; max-height:90vh; display:flex; flex-direction:column;">
+  <div class="modal modal-lg pop" style="max-width:850px; max-height:90vh; display:flex; flex-direction:column;">
     <div class="modal-header">
       <div class="modal-title" id="custInvoicesModalTitle">فواتير العميل</div>
       <button class="modal-close" onclick="closeModal('customerInvoicesModal')">✕</button>
@@ -153,19 +153,19 @@
     <div class="modal-body" style="overflow-y:auto; flex:1; padding:20px;">
       <!-- Stats summary -->
       <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:12px; margin-bottom:16px;">
-        <div style="background:var(--card-bg, #fff); border:1px solid var(--border); border-radius:8px; padding:10px 14px; text-align:center;">
+        <div class="pop-stat">
           <div style="font-size:11px; color:var(--text-muted);">عدد الفواتير</div>
           <div style="font-size:18px; font-weight:800; color:var(--primary);" id="custInvCount">0</div>
         </div>
-        <div style="background:var(--card-bg, #fff); border:1px solid var(--border); border-radius:8px; padding:10px 14px; text-align:center;">
+        <div class="pop-stat">
           <div style="font-size:11px; color:var(--text-muted);">إجمالي المبيعات</div>
           <div style="font-size:18px; font-weight:800; color:var(--text-primary);" id="custInvTotal">0.00</div>
         </div>
-        <div style="background:var(--card-bg, #fff); border:1px solid var(--border); border-radius:8px; padding:10px 14px; text-align:center;">
+        <div class="pop-stat">
           <div style="font-size:11px; color:var(--text-muted);">المدفوع</div>
           <div style="font-size:18px; font-weight:800; color:var(--success);" id="custInvPaid">0.00</div>
         </div>
-        <div style="background:var(--card-bg, #fff); border:1px solid var(--border); border-radius:8px; padding:10px 14px; text-align:center;">
+        <div class="pop-stat">
           <div style="font-size:11px; color:var(--text-muted);">المتبقي (المديونية)</div>
           <div style="font-size:18px; font-weight:800; color:var(--danger);" id="custInvRemaining">0.00</div>
         </div>
@@ -192,7 +192,7 @@
       </div>
     </div>
     <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
-      <button class="btn btn-outline" onclick="closeModal('customerInvoicesModal')">إغلاق</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('customerInvoicesModal')">إغلاق</button>
     </div>
   </div>
 </div>

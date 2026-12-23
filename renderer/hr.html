@@ -654,7 +654,7 @@
 
 <!-- Employee Details Modal -->
 <div class="modal-overlay" id="empDetailsModal">
-  <div class="modal modal-md">
+  <div class="modal modal-md pop">
     <div class="modal-header">
       <div class="modal-title">تفاصيل الموظف (<span id="empDetMonth"></span>)</div>
       <button class="modal-close" onclick="closeModal('empDetailsModal')">✕</button>
@@ -663,9 +663,9 @@
        <!-- content -->
     </div>
     <div class="modal-footer">
-      <button class="btn" style="background:var(--primary);color:#fff;" onclick="printEmpDetails('a4')">🖨️ طباعة A4</button>
-      <button class="btn btn-accent" onclick="printEmpDetails('thermal')">🧾 طباعة حرارية</button>
-      <button class="btn btn-outline" onclick="closeModal('empDetailsModal')">إغلاق</button>
+      <button class="btn pop-primary" onclick="printEmpDetails('a4')">طباعة A4</button>
+      <button class="btn btn-accent pop-ghost" onclick="printEmpDetails('thermal')">طباعة حرارية</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('empDetailsModal')">إغلاق</button>
     </div>
   </div>
 </div>

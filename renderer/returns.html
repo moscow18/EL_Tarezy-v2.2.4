@@ -38,10 +38,10 @@
     .search-result-item .inv-num { font-family: var(--f-fig); font-size: var(--fs-fig-sm); font-weight: 500; direction: ltr; color: var(--ink); }
     .search-result-item .inv-meta { font-size: var(--fs-sm); color: var(--ink-3); margin-inline-start: auto; }
 
-    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 360px) 1fr; grid-template-rows: minmax(0, 1fr) 116px; gap: 12px; overflow: hidden; }
+    .work { flex: 1; min-height: 0; display: grid; grid-template-columns: minmax(300px, 360px) 1fr; grid-template-rows: auto auto; align-content: start; gap: 12px; overflow: hidden; }
     .col-left { grid-column: 1; grid-row: 1; display: flex; flex-direction: column; gap: 12px; min-height: 0; overflow-y: auto; }
     .panel { grid-column: 2; grid-row: 1; display: flex; flex-direction: column; min-height: 0; }
-    .log { grid-column: 1 / span 2; grid-row: 2; min-height: 0; }
+    .log { grid-column: 1 / span 2; grid-row: 2; min-height: 116px; max-height: 220px; }
 
     /* the invoice, as a document */
     .doc { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); padding: 14px 16px; display: flex; flex-direction: column; gap: 9px; }
@@ -90,8 +90,8 @@
     .btn-line { border: 1px solid var(--line); background: var(--surface); color: var(--ink); border-radius: var(--r-inner); padding: 11px 22px; font-family: var(--f-body); font-size: var(--fs-sm); font-weight: 500; cursor: pointer; }
     .btn-quiet { border: 0; background: none; color: var(--ink-3); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; padding: 11px 10px; white-space: nowrap; }
 
-    #itemsTableWrapper.is-empty { align-self: start; }
-    #itemsTableWrapper.is-empty .tbl-scroll { flex: 0 0 auto; }
+    #itemsTableWrapper { align-self: start; max-height: 100%; }
+    #itemsTableWrapper .tbl-scroll { flex: 0 1 auto; }
     #itemsTableWrapper.is-empty table.items .empty { padding: 26px 0; }
 
     .badge, .badge-accent, .badge-success, .badge-danger, .badge-warning { background: none !important; border: 0 !important; padding: 0 !important; color: var(--ink-3) !important; font-weight: 400 !important; }

@@ -15,62 +15,64 @@
 <link rel="stylesheet" href="fonts/fonts.css?v=46">
 <style>
   :root {
-    --font: 'IBM Plex Sans Arabic', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-    --brand: #111111; --accent: #E05252;
-    --bg: #F2F2F7; --card: #FFFFFF; --label: #000000;
-    --label-2: rgba(60,60,67,.6); --label-3: rgba(60,60,67,.3);
-    --separator: rgba(60,60,67,.29); --fill: rgba(120,120,128,.12);
+    --font: 'IBM Plex Sans Arabic', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+    --paper: #F4F0E8; --surface: #FFFFFF; --ink: #100F0D; --ink-2: #5B564C; --ink-3: #8C8578;
+    --line: #E3DCCA; --accent: #9E1B27; --tint: #EFE9DC;
   }
   @media (prefers-color-scheme: dark) {
-    :root { --bg: #000000; --card: #1C1C1E; --label: #FFFFFF;
-      --label-2: rgba(235,235,245,.6); --label-3: rgba(235,235,245,.3);
-      --separator: rgba(84,84,88,.65); --fill: rgba(120,120,128,.36); }
+    :root {
+      --paper: #0E0D0C; --surface: #171614; --ink: #F3EEE4; --ink-2: #BDB6A9; --ink-3: #8A8478;
+      --line: #2B2723; --accent: #E8564E; --tint: #211E1A;
+    }
   }
   * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
-  html, body { margin: 0; padding: 0; background: var(--bg); color: var(--label); }
+  html, body { margin: 0; padding: 0; background: var(--paper); color: var(--ink); }
   body { font-family: var(--font); line-height: 1.45; min-height: 100vh; }
   [hidden] { display: none !important; }
   .wrap { max-width: 430px; margin: 0 auto; padding-bottom: calc(28px + env(safe-area-inset-bottom)); }
-  .head {
-    background: var(--brand); color: #fff;
-    padding: calc(env(safe-area-inset-top) + 26px) 20px 26px;
+  .head { padding: calc(env(safe-area-inset-top) + 26px) 20px 6px; }
+  .head-lockup { display: block; width: 156px; height: auto; }
+  .head-lockup-light { display: none; }
+  @media (prefers-color-scheme: dark) {
+    .head-lockup-ink { display: none; }
+    .head-lockup-light { display: block; }
   }
-  .head .head-lockup { display: block; width: 156px; height: auto; }
-  .head .mark { font-size: 1.75rem; font-weight: 700; letter-spacing: -.02em; line-height: 1; }
-  .head .mark::after { content: ""; display: block; width: 30px; height: 3px; margin-top: 8px; background: var(--accent); border-radius: 2px; }
-  .head h1 { margin: 18px 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; }
-  .head p { margin: 8px 0 0; font-size: .9375rem; color: rgba(255,255,255,.66); }
-  .body { padding: 16px; }
-  .card { background: var(--card); border-radius: 12px; padding: 4px 16px; margin-bottom: 12px; }
-  .step { display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--separator); }
+  .head h1 { margin: 18px 0 0; font-size: 1.5rem; font-weight: 700; letter-spacing: -.01em; color: var(--ink); }
+  .body { padding: 8px 16px 16px; }
+  .card { background: var(--surface); border: 1px solid var(--line); border-radius: 16px; padding: 4px 16px; margin-bottom: 12px; }
+  .step { display: flex; gap: 14px; align-items: flex-start; padding: 16px 0; border-bottom: 1px solid var(--line); }
   .step:last-child { border-bottom: 0; }
   .step-ico {
-    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 11px;
-    background: var(--fill); color: var(--label);
+    flex: 0 0 auto; width: 44px; height: 44px; border-radius: 12px;
+    background: var(--tint); color: var(--ink);
     display: flex; align-items: center; justify-content: center;
   }
   .step-ico svg { width: 24px; height: 24px; display: block; }
   .step-body { min-width: 0; }
-  .step-title { font-size: 1rem; font-weight: 700; }
-  .step-hint { margin-top: 4px; font-size: .875rem; color: var(--label-2); }
+  .step-title { font-size: 1rem; font-weight: 700; color: var(--ink); }
+  .step-hint { margin-top: 4px; font-size: .875rem; color: var(--ink-2); }
   .btn {
     display: block; width: 100%; min-height: 50px; padding: 14px 16px; margin: 0 0 10px;
-    border: 0; border-radius: 12px; background: var(--brand); color: #fff;
+    border: 0; border-radius: 14px; background: var(--ink); color: var(--paper);
     font: inherit; font-size: 1rem; font-weight: 700; text-align: center; text-decoration: none;
   }
-  .btn.secondary { background: var(--card); color: var(--label); border: 1px solid var(--separator); }
-  .note { margin: 12px 4px 0; font-size: .8125rem; color: var(--label-2); line-height: 1.7; }
+  .btn.secondary { background: var(--surface); color: var(--ink); border: 1px solid var(--line); }
+  .note { margin: 12px 4px 0; font-size: .8125rem; color: var(--ink-3); line-height: 1.7; }
   .done { text-align: center; padding: 24px 4px 8px; }
-  .done .tick { width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%; background: var(--fill); display: flex; align-items: center; justify-content: center; }
+  .done .tick {
+    width: 56px; height: 56px; margin: 0 auto 12px; border-radius: 50%;
+    background: var(--tint); color: var(--accent);
+    display: flex; align-items: center; justify-content: center;
+  }
   .done .tick svg { width: 28px; height: 28px; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <div class="head">
-    <img class="head-lockup" src="logo-lockup-light.svg" alt="الترزي">
+    <img class="head-lockup head-lockup-ink" src="logo-lockup.svg" alt="الترزي">
+    <img class="head-lockup head-lockup-light" src="logo-lockup-light.svg" alt="" aria-hidden="true">
     <h1>ثبّت التطبيق على موبايلك</h1>
-    <p>مرة واحدة بس، وبعدها بتفتحه من أيقونة على الشاشة زي أي تطبيق تاني.</p>
   </div>
 
   <div class="body">

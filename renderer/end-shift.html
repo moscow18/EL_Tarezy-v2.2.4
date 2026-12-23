@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ar" dir="rtl" data-theme="dark">
+<html lang="ar" dir="rtl" data-theme="light">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -8,313 +8,122 @@
   <link rel="stylesheet" href="../styles/v14.css" />
   <link rel="stylesheet" href="../styles/identity.css" />
   <style>
+    /* End of shift: the cashier counts the drawer. One panel on the shop's
+       paper, the expected figure as the one filled block, everything else
+       quiet so the two numbers he has to compare are the loudest thing. */
+    html, body { min-height: 100%; }
     body {
-      background: #111111;
+      margin: 0;
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--f-body);
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       justify-content: center;
       min-height: 100vh;
+      padding: 28px 20px;
+      box-sizing: border-box;
       overflow-y: auto;
-      padding: 24px;
     }
 
-    .end-shift-container {
-      position: relative;
-      z-index: 2;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      gap: 20px;
-      width: 100%;
-      max-width: 580px;
-    }
+    .end-shift-container { width: 100%; max-width: 600px; display: flex; flex-direction: column; gap: 16px; }
 
-    .end-shift-header {
-      text-align: center;
-      color: #fff;
-    }
-
+    /* ── head ── */
+    .end-shift-header { display: flex; align-items: center; gap: 11px; }
     .end-shift-header-icon {
-      width: 64px;
-      height: 64px;
-      background: #111111;
-      border-radius: 18px;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-size: 32px;
-      margin: 0 auto 12px;
-      box-shadow: 0 8px 32px rgba(232,168,56,0.35);
+      width: 38px; height: 38px; border-radius: 12px; flex-shrink: 0;
+      background: var(--ink-fill); display: flex; align-items: center; justify-content: center;
     }
+    .end-shift-header-icon .brand-mark { width: 22px; height: 22px; background: var(--ink-fill-text); }
+    .end-shift-header h1 { font-family: var(--f-display); font-size: 19px; font-weight: 600; margin: 0; line-height: 1.3; }
 
-    .end-shift-header h1 { font-size: 22px; font-weight: 800; margin-bottom: 4px; }
-    .end-shift-header p { font-size: 13px; color: rgba(255,255,255,0.5); }
-
-    .shift-card {
-      background: rgba(255,255,255,0.97);
-      border-radius: 18px;
-      padding: 28px;
-      width: 100%;
-      box-shadow: 0 24px 80px rgba(0,0,0,0.3);
-    }
-
+    /* ── card ── */
+    .shift-card { background: var(--surface); border: 1px solid var(--line); border-radius: 18px; padding: 22px 24px 24px; }
     .shift-card-title {
-      font-size: 15px;
-      font-weight: 700;
-      color: var(--primary);
-      margin-bottom: 16px;
-      padding-bottom: 10px;
-      border-bottom: 2px solid var(--border);
-      display: flex;
-      align-items: center;
-      gap: 8px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 11px; font-weight: 600; color: var(--ink-3); letter-spacing: .3px;
+      padding-bottom: 9px; border-bottom: 1px solid var(--line); margin-bottom: 14px;
     }
 
-    /* Summary stats */
-    .summary-grid {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      gap: 10px;
-      margin-bottom: 20px;
-    }
+    /* ── summary ── */
+    .summary-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-bottom: 16px; }
+    .summary-item { background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 11px 12px; }
+    .summary-item-label { font-size: 10.5px; color: var(--ink-3); font-weight: 500; margin-bottom: 3px; }
+    .summary-item-value { font-family: var(--f-fig); font-size: 17px; font-weight: 500; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .summary-item-value.green, .summary-item-value.red,
+    .summary-item-value.gold,  .summary-item-value.blue { color: var(--ink); }
 
-    .summary-item {
-      background: var(--bg);
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      padding: 14px;
-      text-align: center;
-    }
+    /* ── the expected figure: the one filled block ── */
+    .expected-box { background: var(--ink-fill); border-radius: 12px; padding: 15px 18px; margin-bottom: 16px; }
+    .expected-label { font-size: 11px; color: var(--ink-fill-text); opacity: .62; font-weight: 500; margin-bottom: 5px; }
+    .expected-value { font-family: var(--f-fig); font-size: 26px; font-weight: 600; color: var(--ink-fill-text); font-variant-numeric: tabular-nums; line-height: 1.2; }
+    .expected-note { font-size: 10.5px; color: var(--ink-fill-text); opacity: .45; margin-top: 5px; }
 
-    .summary-item-label {
-      font-size: 11px;
-      color: var(--text-muted);
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .summary-item-value {
-      font-size: 20px;
-      font-weight: 800;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .summary-item-value.green { color: var(--success); }
-    .summary-item-value.red { color: var(--danger); }
-    .summary-item-value.gold { color: var(--accent); }
-    .summary-item-value.blue { color: var(--info); }
-
-    /* Expected cash box */
-    .expected-box {
-      background: #111111;
-      border-radius: 12px;
-      padding: 18px;
-      text-align: center;
-      margin-bottom: 20px;
-    }
-
-    .expected-label {
-      font-size: 12px;
-      color: rgba(255,255,255,0.6);
-      font-weight: 600;
-      margin-bottom: 6px;
-    }
-
-    .expected-value {
-      font-size: 28px;
-      font-weight: 900;
-      color: var(--accent);
-      font-variant-numeric: tabular-nums;
-    }
-
-    .expected-note {
-      font-size: 10px;
-      color: rgba(255,255,255,0.35);
-      margin-top: 4px;
-    }
-
-    /* Actual cash input */
-    .actual-field {
-      margin-bottom: 16px;
-    }
-
-    .actual-field label {
-      display: block;
-      font-size: 14px;
-      font-weight: 700;
-      color: var(--text-primary);
-      margin-bottom: 8px;
-    }
-
+    /* ── counted cash ── */
+    .actual-field { margin-bottom: 14px; }
+    .actual-field label { display: block; font-size: 12px; font-weight: 500; color: var(--ink-2); margin-bottom: 6px; }
     .actual-input {
-      width: 100%;
-      height: 54px;
-      padding: 0 18px;
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      font-family: var(--font);
-      font-size: 24px;
-      font-weight: 800;
-      color: var(--primary);
-      text-align: center;
-      transition: all 0.2s ease;
+      width: 100%; box-sizing: border-box; height: 50px; padding: 0 14px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px;
+      font-family: var(--f-fig); font-size: 21px; font-weight: 500; color: var(--ink); text-align: center;
     }
+    .actual-input::placeholder { font-family: var(--f-body); font-size: 13px; color: var(--ink-3); opacity: .75; }
+    .actual-input:focus { outline: none; border-color: var(--accent); box-shadow: 0 0 0 3px var(--accent-wash); }
+    /* a counted amount is typed, not nudged: drop the browser's spinners */
+    .actual-input::-webkit-outer-spin-button,
+    .actual-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .actual-input { -moz-appearance: textfield; appearance: textfield; }
 
-    .actual-input:focus {
-      outline: none;
-      border-color: var(--accent);
-      box-shadow: 0 0 0 4px rgba(201,168,76,0.15);
-    }
-
-    /* Difference display */
-    .diff-display {
-      border-radius: 12px;
-      padding: 16px;
-      text-align: center;
-      margin-bottom: 20px;
-      display: none;
-    }
-
+    /* ── difference ── */
+    .diff-display { display: none; border-radius: 11px; padding: 13px; text-align: center; margin-bottom: 16px; border: 1px solid var(--line); background: var(--surface-2); }
     .diff-display.show { display: block; }
-    .diff-display.surplus {
-      background: var(--success-light);
-      border: 2px solid var(--success);
-    }
-    .diff-display.deficit {
-      background: var(--danger-light);
-      border: 2px solid var(--danger);
-    }
-    .diff-display.exact {
-      background: var(--success-light);
-      border: 2px solid var(--success);
-    }
+    .diff-display.surplus, .diff-display.exact { border-color: var(--ok); }
+    .diff-display.deficit { border-color: var(--accent); background: var(--accent-wash); }
+    .diff-label { font-size: 11px; font-weight: 500; color: var(--ink-3); margin-bottom: 3px; }
+    .diff-display.surplus .diff-label, .diff-display.exact .diff-label { color: var(--ok); }
+    .diff-display.deficit .diff-label { color: var(--accent); }
+    .diff-value { font-family: var(--f-fig); font-size: 23px; font-weight: 600; color: var(--ink); font-variant-numeric: tabular-nums; }
+    .diff-display.deficit .diff-value { color: var(--accent); }
 
-    .diff-label {
-      font-size: 12px;
-      font-weight: 600;
-      margin-bottom: 4px;
-    }
-
-    .diff-display.surplus .diff-label { color: var(--success); }
-    .diff-display.deficit .diff-label { color: var(--danger); }
-    .diff-display.exact .diff-label { color: var(--success); }
-
-    .diff-value {
-      font-size: 26px;
-      font-weight: 900;
-      font-variant-numeric: tabular-nums;
-    }
-
-    .diff-display.surplus .diff-value { color: var(--success); }
-    .diff-display.deficit .diff-value { color: var(--danger); }
-    .diff-display.exact .diff-value { color: var(--success); }
-
-    /* Vodafone section */
-    .vodafone-section {
-      background: #f8f1f1;
-      border: 1px solid #e8d8d8;
-      border-radius: 12px;
-      padding: 16px;
-      margin-bottom: 20px;
-      display: none;
-    }
-
+    /* ── wallet sections ── */
+    .vodafone-section { display: none; background: var(--surface-2); border: 1px solid var(--line); border-radius: 11px; padding: 13px 14px; margin-bottom: 14px; }
     .vodafone-section.show { display: block; }
+    .vodafone-title { display: flex; align-items: center; gap: 6px; font-size: 12px; font-weight: 600; color: var(--ink); margin-bottom: 10px; }
+    .vodafone-title .pay-mark { width: 16px; height: 16px; object-fit: contain; }
+    .vodafone-row { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+    .vodafone-label { font-size: 11.5px; color: var(--ink-3); font-weight: 500; min-width: 70px; }
+    .vodafone-value { font-family: var(--f-fig); font-size: 15px; font-weight: 500; color: var(--ink); }
 
-    .vodafone-title {
-      font-size: 13px;
-      font-weight: 700;
-      color: #E60023;
-      margin-bottom: 12px;
-      display: flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .vodafone-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      margin-bottom: 8px;
-    }
-
-    .vodafone-label {
-      font-size: 12px;
-      font-weight: 600;
-      color: var(--text-secondary);
-      min-width: 100px;
-    }
-
-    .vodafone-value {
-      font-size: 16px;
-      font-weight: 700;
-    }
-
-    /* Notes */
+    /* ── notes ── */
+    .notes-field label { display: block; font-size: 12px; color: var(--ink-2); font-weight: 500; margin-bottom: 6px; }
     .notes-field textarea {
-      width: 100%;
-      height: 60px;
-      padding: 10px 14px;
-      border: 1px solid var(--border);
-      border-radius: 10px;
-      font-family: var(--font);
-      font-size: 13px;
-      resize: vertical;
+      width: 100%; box-sizing: border-box; height: 56px; padding: 9px 12px;
+      background: var(--surface-2); border: 1px solid var(--line); border-radius: 10px;
+      font-family: var(--f-body); font-size: 12.5px; color: var(--ink); resize: vertical;
     }
+    .notes-field textarea:focus { outline: none; border-color: var(--accent); }
 
-    .notes-field textarea:focus {
-      outline: none;
-      border-color: var(--accent);
-    }
-
-    /* Buttons */
-    .shift-actions {
-      display: flex;
-      gap: 10px;
-      margin-top: 8px;
-    }
-
+    /* ── actions ── */
+    .shift-actions { display: flex; gap: 9px; margin-top: 6px; }
     .confirm-btn {
-      flex: 1;
-      height: 48px;
-      background: #111111;
-      border: none;
-      border-radius: 12px;
-      color: #fff;
-      font-family: var(--font);
-      font-size: 15px;
-      font-weight: 700;
-      cursor: pointer;
-      transition: all 0.2s ease;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 8px;
+      flex: 1; height: 46px; background: var(--ink-fill); color: var(--ink-fill-text);
+      border: 0; border-radius: 10px; font-family: var(--f-body);
+      font-size: 14px; font-weight: 600; cursor: pointer;
     }
-
-    .confirm-btn:hover {
-      transform: translateY(-2px);
-      box-shadow: 0 8px 24px rgba(224,82,82,0.4);
-    }
-
+    .confirm-btn:hover { opacity: .9; }
+    .confirm-btn:disabled { opacity: .6; cursor: default; }
     .cancel-btn {
-      height: 48px;
-      padding: 0 24px;
-      background: var(--bg);
-      border: 2px solid var(--border);
-      border-radius: 12px;
-      color: var(--text-secondary);
-      font-family: var(--font);
-      font-size: 14px;
-      font-weight: 600;
-      cursor: pointer;
-      transition: all 0.2s ease;
+      height: 46px; padding: 0 20px; background: var(--surface-2);
+      border: 1px solid var(--line); border-radius: 10px; color: var(--ink-2);
+      font-family: var(--f-body); font-size: 13px; font-weight: 500; cursor: pointer;
+    }
+    .cancel-btn:hover { color: var(--ink); border-color: var(--ink-3); }
+
+    @media (max-width: 560px) {
+      .shift-card { padding: 18px 16px; }
+      .summary-grid { grid-template-columns: 1fr; }
     }
 
-    .cancel-btn:hover {
-      border-color: var(--primary);
-      color: var(--primary);
-    }
     /* Receipt Print */
     .receipt-print { display: none; }
     @media print {
@@ -349,7 +158,9 @@
       }
       @page { margin: 0; size: auto; }
     }
+
   </style>
+  <script src="js/theme.js"></script>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
@@ -357,9 +168,8 @@
 <div class="end-shift-container">
 
   <div class="end-shift-header">
-    <div class="end-shift-header-icon"></div>
+    <div class="end-shift-header-icon"><span class="brand-mark"></span></div>
     <h1>إنهاء الشيفت — تسوية العهدة</h1>
-    <p>راجع ملخص الشيفت وأدخل المبلغ الفعلي</p>
   </div>
 
   <div class="shift-card">
@@ -392,11 +202,11 @@
       </div>
       <div class="summary-item">
         <div class="summary-item-label">مبيعات فودافون كاش</div>
-        <div class="summary-item-value" style="color:#E60023" id="vodafoneSales">0</div>
+        <div class="summary-item-value" id="vodafoneSales">0</div>
       </div>
       <div class="summary-item" id="instapayCardRow" style="display:none">
         <div class="summary-item-label">مبيعات إنستا باي (تحويل)</div>
-        <div class="summary-item-value" style="color:#7B2FF7" id="instapaySales">0</div>
+        <div class="summary-item-value" id="instapaySales">0</div>
       </div>
     </div>
 
@@ -425,7 +235,7 @@
 
     <!-- Vodafone Cash section (if applicable) -->
     <div class="vodafone-section" id="vodafoneSection">
-      <div class="vodafone-title">فودافون كاش</div>
+      <div class="vodafone-title"><img class="pay-mark" src="assets/pay_vodafone.png" alt="" />فودافون كاش</div>
       <div class="vodafone-row">
         <div class="vodafone-label">المتوقع:</div>
         <div class="vodafone-value" id="vodafoneExpected">0</div>
@@ -439,7 +249,7 @@
 
     <!-- InstaPay section (if applicable) -->
     <div class="vodafone-section" id="instapaySection">
-      <div class="vodafone-title" style="color:#7B2FF7">إنستا باي / تحويل</div>
+      <div class="vodafone-title"><img class="pay-mark" src="assets/pay_instapay.png" alt="" />إنستا باي / تحويل</div>
       <div class="vodafone-row">
         <div class="vodafone-label">المتوقع:</div>
         <div class="vodafone-value" id="instapayExpected">0</div>
@@ -447,7 +257,7 @@
       <div class="actual-field" style="margin-top:8px;margin-bottom:0;">
         <input type="number" class="actual-input" id="actualInstapay"
                placeholder="المبلغ الفعلي" min="0" step="0.01"
-               style="height:44px;font-size:18px; border-color:#7B2FF7" />
+               style="height:44px;font-size:18px;" />
       </div>
     </div>
 
@@ -474,10 +284,9 @@
   <div class="modal modal-sm" style="max-width:400px;">
     <div class="modal-header">
       <div class="modal-title" style="color:var(--danger);">تنبيه — عجز في العهدة</div>
-      <button class="modal-close" onclick="closeDeficitModal()">✕</button>
+      <button class="modal-close" onclick="closeDeficitModal()"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M18 6L6 18M6 6l12 12"/></svg></button>
     </div>
     <div class="modal-body" style="text-align:center;">
-      <div style="font-size:48px;margin-bottom:12px;"></div>
       <p style="font-size:15px;font-weight:700;color:var(--danger);margin-bottom:8px;">
         يوجد عجز <span id="deficitAmount">0</span> جنيه
       </p>
@@ -630,7 +439,7 @@ async function forceEndShift() {
 async function executeEndShift() {
   const btn = document.getElementById('confirmBtn');
   btn.disabled = true;
-  btn.textContent = '⏳ جارٍ الإغلاق...';
+  btn.textContent = 'جارٍ الإغلاق...';
 
   const actualCash = parseFloat(document.getElementById('actualCash').value) || 0;
   const actualVodafone = parseFloat(document.getElementById('actualVodafone').value) || 0;

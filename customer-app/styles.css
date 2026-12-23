@@ -671,3 +671,91 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .link-note{font-size:13.5px;line-height:1.7;color:var(--mute);margin-bottom:12px}
 .link-input{width:100%;height:44px;border:1px solid var(--line);border-radius:12px;padding:0 12px;font-size:15px;margin-bottom:10px;background:#fff}
 .link-msg{font-size:13px;color:#c0392b;margin-top:8px}
+
+/* ── Auth screen ────────────────────────────────────────────────────────────
+   The shop's own paper, not an iOS sheet. Compact sign at the top, one card
+   holding the form, everything visible on a 360x640 phone without scrolling.
+   Errors sit under the field that is wrong. */
+#screen-auth {
+  --a-paper:#F4F0E8; --a-surface:#FFFFFF; --a-ink:#100F0D; --a-ink-2:#5B564C;
+  --a-ink-3:#8C8578; --a-line:#E3DCCA; --a-accent:#9E1B27; --a-tint:#EFE9DC;
+  display:flex; flex-direction:column; justify-content:center;
+  min-height:100dvh; box-sizing:border-box; padding:14px 16px;
+  background:var(--a-paper); color:var(--a-ink);
+  font-family:'IBM Plex Sans Arabic',system-ui,sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  #screen-auth {
+    --a-paper:#0E0D0C; --a-surface:#171614; --a-ink:#F3EEE4; --a-ink-2:#BDB6A9;
+    --a-ink-3:#8A8478; --a-line:#2B2723; --a-accent:#E8564E; --a-tint:#211E1A;
+  }
+}
+#screen-auth .auth-head { display:flex; align-items:center; justify-content:center; gap:9px; margin-bottom:14px; }
+#screen-auth .auth-mark {
+  width:34px; height:34px; background:currentColor; color:var(--a-ink);
+  -webkit-mask:url(logo-mark.png) no-repeat center / contain;
+  mask:url(logo-mark.png) no-repeat center / contain;
+}
+#screen-auth .auth-brand { font-size:21px; font-weight:700; letter-spacing:-.01em; line-height:1; }
+#screen-auth .auth-card {
+  background:var(--a-surface); border:1px solid var(--a-line); border-radius:18px;
+  padding:16px 16px 18px;
+}
+#screen-auth .auth-tabs { display:flex; gap:18px; border-bottom:1px solid var(--a-line); margin-bottom:16px; }
+#screen-auth .auth-tab {
+  background:none; border:0; padding:0 0 10px; margin:0; font:inherit;
+  font-size:15px; font-weight:600; color:var(--a-ink-3); cursor:pointer;
+  border-bottom:2px solid transparent; border-radius:0; box-shadow:none;
+}
+#screen-auth .auth-tab.active { color:var(--a-ink); border-bottom-color:var(--a-accent); }
+#screen-auth .auth-field { display:block; margin-bottom:12px; }
+#screen-auth .auth-label {
+  display:flex; align-items:center; gap:6px;
+  font-size:12.5px; font-weight:600; color:var(--a-ink-2); margin-bottom:5px;
+}
+#screen-auth .auth-opt { font-size:11px; font-weight:500; color:var(--a-ink-3); }
+#screen-auth .auth-field input {
+  width:100%; box-sizing:border-box; height:46px; padding:0 13px;
+  background:var(--a-paper); color:var(--a-ink);
+  border:1px solid var(--a-line); border-radius:12px;
+  font:inherit; font-size:15px; font-weight:500;
+  -webkit-appearance:none; appearance:none;
+}
+#screen-auth .auth-field input::placeholder { color:var(--a-ink-3); font-weight:400; }
+#screen-auth .auth-field input:focus { outline:none; border-color:var(--a-ink); }
+#screen-auth .auth-field.bad input { border-color:var(--a-accent); }
+#screen-auth .auth-passwrap { position:relative; display:block; }
+#screen-auth .auth-passwrap input { padding-inline-end:64px; }
+#screen-auth .auth-eye {
+  position:absolute; inset-inline-end:6px; top:50%; transform:translateY(-50%);
+  height:34px; padding:0 10px; border:0; border-radius:9px; background:none;
+  font:inherit; font-size:12px; font-weight:600; color:var(--a-ink-2); cursor:pointer;
+}
+#screen-auth .auth-eye:active { background:var(--a-tint); }
+#screen-auth .auth-hint { display:block; margin-top:5px; font-size:11.5px; color:var(--a-ink-3); line-height:1.4; }
+#screen-auth .auth-err { display:block; margin-top:5px; font-size:12px; font-weight:600; color:var(--a-accent); line-height:1.4; }
+#screen-auth .auth-msg {
+  margin-bottom:10px; padding:9px 12px; border-radius:10px;
+  background:var(--a-tint); border:1px solid var(--a-accent); color:var(--a-accent);
+  font-size:12.5px; font-weight:600; line-height:1.45;
+}
+#screen-auth .auth-btn {
+  width:100%; height:48px; margin-top:4px; border:0; border-radius:12px;
+  background:var(--a-accent); color:#fff; font:inherit; font-size:15.5px; font-weight:700;
+  cursor:pointer; box-shadow:none;
+}
+#screen-auth .auth-btn:disabled { opacity:.65; }
+#screen-auth .auth-alt { margin-top:12px; text-align:center; font-size:12px; color:var(--a-ink-3); line-height:1.5; }
+#screen-auth .auth-done-title { font-size:19px; font-weight:700; margin-bottom:6px; }
+#screen-auth .auth-done-sub { font-size:13px; color:var(--a-ink-2); line-height:1.6; margin-bottom:14px; }
+#screen-auth .auth-done-sub b { font-family:ui-monospace,monospace; color:var(--a-ink); }
+#screen-auth .auth-foot { margin-top:12px; text-align:center; font-size:11.5px; color:var(--a-ink-3); line-height:1.5; }
+@media (max-height: 660px) {
+  #screen-auth { justify-content:flex-start; }
+  #screen-auth .auth-head { margin-bottom:10px; }
+  #screen-auth .auth-card { padding:14px 14px 16px; }
+  #screen-auth .auth-field { margin-bottom:10px; }
+  #screen-auth .auth-field input { height:44px; }
+}
+#screen-auth .auth-field.bad .auth-hint { display:none; }
+#screen-auth [hidden] { display:none !important; }

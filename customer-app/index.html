@@ -12,27 +12,60 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="الترزي">
-<link rel="stylesheet" href="fonts/fonts.css?v=48">
-<link rel="stylesheet" href="styles.css?v=48">
+<link rel="stylesheet" href="fonts/fonts.css?v=50">
+<link rel="stylesheet" href="styles.css?v=50">
 </head>
 <body>
 <div id="screen-auth" class="screen">
-  <div class="ahero">
-    <span class="ahero-mark" role="img" aria-label="الترزي"></span>
-    <div class="ahero-title">الترزي</div>
-    <div class="ahero-sub">تابع طلبك من الموبايل</div>
-  </div>
-  <div class="auth-form">
-    <div class="tabs">
-      <button id="tab-login" class="tab active" type="button">دخول</button>
-      <button id="tab-signup" class="tab" type="button">حساب جديد</button>
+  <header class="auth-head">
+    <span class="auth-mark" role="img" aria-label="الترزي"></span>
+    <div class="auth-brand">الترزي</div>
+  </header>
+
+  <div class="auth-card">
+    <div class="auth-tabs" id="auth-tabs">
+      <button id="tab-login" class="auth-tab active" type="button">دخول</button>
+      <button id="tab-signup" class="auth-tab" type="button">حساب جديد</button>
     </div>
-    <label class="field"><span>رقم الموبايل</span><input id="auth-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx"></label>
-    <label class="field" id="name-field" hidden><span>الاسم</span><input id="auth-name" type="text" autocomplete="name"></label>
-    <label class="field"><span>كلمة المرور</span><input id="auth-pass" type="password" autocomplete="current-password"></label>
-    <button id="auth-submit" class="btn" type="button">دخول</button>
-    <div id="auth-msg" class="msg" hidden></div>
+
+    <div class="auth-body" id="auth-form">
+      <label class="auth-field">
+        <span class="auth-label">رقم الموبايل</span>
+        <input id="auth-phone" type="tel" inputmode="numeric" autocomplete="tel" placeholder="01xxxxxxxxx">
+        <span class="auth-err" id="err-phone" hidden></span>
+      </label>
+
+      <label class="auth-field" id="name-field" hidden>
+        <span class="auth-label">اسمك إيه؟ <span class="auth-opt">مش إجباري</span></span>
+        <input id="auth-name" type="text" autocomplete="name" placeholder="مثال: أحمد محمد">
+        <span class="auth-hint">الاسم اللي عايز المحل يناديك بيه</span>
+      </label>
+
+      <label class="auth-field">
+        <span class="auth-label">كلمة المرور</span>
+        <span class="auth-passwrap">
+          <input id="auth-pass" type="password" autocomplete="current-password" placeholder="••••••">
+          <button id="auth-eye" class="auth-eye" type="button" aria-label="إظهار كلمة المرور">إظهار</button>
+        </span>
+        <span class="auth-hint" id="pass-hint">٦ حروف أو أرقام على الأقل</span>
+        <span class="auth-err" id="err-pass" hidden></span>
+      </label>
+
+      <div id="auth-msg" class="auth-msg" hidden></div>
+
+      <button id="auth-submit" class="auth-btn" type="button">دخول</button>
+
+      <div class="auth-alt" id="auth-alt">نسيت كلمة المرور؟ كلم المحل وهو بيظبطهالك.</div>
+    </div>
+
+    <div class="auth-body" id="auth-done" hidden>
+      <div class="auth-done-title">تم إنشاء حسابك</div>
+      <div class="auth-done-sub">حسابك مربوط بالرقم <b id="auth-done-phone" dir="ltr"></b>، وأي طلب في المحل هتتابعه من هنا.</div>
+      <button id="auth-done-btn" class="auth-btn" type="button">يلا نشوف طلباتك</button>
+    </div>
   </div>
+
+  <div class="auth-foot">حسابك مربوط برقم الموبايل اللي بتتعامل بيه مع المحل</div>
 </div>
 
 <div id="screen-app" class="screen" hidden>

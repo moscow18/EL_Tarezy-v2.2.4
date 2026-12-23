@@ -53,6 +53,9 @@
 
   function showAuth() {
     $('screen-auth').hidden = false;
+    $('auth-tabs').hidden = false;
+    $('auth-done').hidden = true;
+    $('auth-form').hidden = false;
     $('screen-app').hidden = true;
   }
   function showApp() {
@@ -65,11 +68,18 @@
   $('tab-login').addEventListener('click', function () { setMode('login'); });
   $('tab-signup').addEventListener('click', function () { setMode('signup'); });
   function setMode(m) {
+    $('auth-tabs').hidden = false;
     mode = m;
     $('tab-login').classList.toggle('active', m === 'login');
     $('tab-signup').classList.toggle('active', m === 'signup');
     $('name-field').hidden = m !== 'signup';
     $('auth-submit').textContent = m === 'login' ? 'دخول' : 'إنشاء حساب';
+    $('auth-alt').hidden = m !== 'login';
+    $('pass-hint').hidden = m !== 'signup';
+    $('auth-pass').setAttribute('autocomplete', m === 'login' ? 'current-password' : 'new-password');
+    authMessage('');
+    fieldError('phone', '');
+    fieldError('pass', '');
   }
 
   function authMessage(text) {
@@ -77,6 +87,17 @@
     el.textContent = text || '';
     el.hidden = !text;
     el.classList.remove('info');
+  }
+
+  // One error, under the field it belongs to. '' clears it.
+  function fieldError(which, text) {
+    var box = $('err-' + which);
+    var input = $(which === 'phone' ? 'auth-phone' : 'auth-pass');
+    var field = input.closest('.auth-field');
+    if (!box) return;
+    box.textContent = text || '';
+    box.hidden = !text;
+    if (field) field.classList.toggle('bad', !!text);
   }
 
   // Accepts what a phone actually types: +20, 20, spaces, dashes, or the bare
@@ -89,23 +110,70 @@
     return d;
   }
 
-  $('auth-submit').addEventListener('click', function () {
+  // The password rule is the server's own: under six characters it answers
+  // "كلمة المرور قصيرة". It is shown before typing, never only after.
+  var PASS_MIN = 6;
+
+  function validate() {
+    fieldError('phone', '');
+    fieldError('pass', '');
+    authMessage('');
     var phone = normPhone($('auth-phone').value);
     var pass = $('auth-pass').value;
-    var name = $('auth-name').value.trim();
-    if (!phone || !pass) { authMessage('اكتب رقم الموبايل وكلمة المرور'); return; }
-    if (!/^01[0125][0-9]{8}$/.test(phone)) { authMessage('رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); return; }
-    authMessage('');
+    var firstBad = null;
+    if (!phone) { fieldError('phone', 'اكتب رقم الموبايل'); firstBad = firstBad || 'auth-phone'; }
+    else if (!/^01[0125][0-9]{8}$/.test(phone)) {
+      fieldError('phone', 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); firstBad = firstBad || 'auth-phone';
+    }
+    if (!pass) { fieldError('pass', 'اكتب كلمة المرور'); firstBad = firstBad || 'auth-pass'; }
+    else if (mode === 'signup' && pass.length < PASS_MIN) {
+      fieldError('pass', 'كلمة المرور لازم تكون ٦ حروف أو أرقام على الأقل'); firstBad = firstBad || 'auth-pass';
+    }
+    if (firstBad) { $(firstBad).focus(); return null; }
+    return { phone: phone, pass: pass, name: $('auth-name').value.trim() };
+  }
+
+  // The server answers in Arabic already; these two belong on a field.
+  function serverError(msg) {
+    if (msg === 'كلمة المرور قصيرة') { fieldError('pass', 'كلمة المرور لازم تكون ٦ حروف أو أرقام على الأقل'); $('auth-pass').focus(); return; }
+    if (msg === 'رقم الموبايل غير صحيح') { fieldError('phone', 'رقم الموبايل لازم يكون 11 رقم ويبدأ بـ 01'); $('auth-phone').focus(); return; }
+    authMessage(msg);
+  }
+
+  $('auth-eye').addEventListener('click', function () {
+    var input = $('auth-pass');
+    var show = input.type === 'password';
+    input.type = show ? 'text' : 'password';
+    this.textContent = show ? 'إخفاء' : 'إظهار';
+    this.setAttribute('aria-label', show ? 'إخفاء كلمة المرور' : 'إظهار كلمة المرور');
+  });
+
+  function showDone(phone) {
+    $('auth-form').hidden = true;
+    $('auth-tabs').hidden = true;
+    $('auth-done-phone').textContent = phone;
+    $('auth-done').hidden = false;
+  }
+
+  $('auth-done-btn').addEventListener('click', function () { start(); });
+
+  $('auth-submit').addEventListener('click', function () {
+    var v = validate();
+    if (!v) return;
+    var btn = $('auth-submit');
+    btn.disabled = true;
     var fn = mode === 'login' ? 'cust_login' : 'cust_signup';
     var args = mode === 'login'
-      ? { p_shop: CFG.shopId, p_phone: phone, p_password: pass }
-      : { p_shop: CFG.shopId, p_name: name, p_phone: phone, p_password: pass };
+      ? { p_shop: CFG.shopId, p_phone: v.phone, p_password: v.pass }
+      : { p_shop: CFG.shopId, p_name: v.name, p_phone: v.phone, p_password: v.pass };
     rpc(fn, args).then(function (res) {
-      if (!res || res.error) { authMessage((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
+      btn.disabled = false;
+      if (!res || res.error) { serverError((res && res.error) || 'حصلت مشكلة، جرب تاني'); return; }
       state.token = res.token;
       store('token', res.token);
+      if (mode === 'signup') { showDone(v.phone); return; }
       start();
-    }).catch(function () { authMessage('مفيش اتصال، جرب تاني'); });
+    }).catch(function () { btn.disabled = false; authMessage('مفيش اتصال، جرب تاني'); });
   });
 
   function signOut() {

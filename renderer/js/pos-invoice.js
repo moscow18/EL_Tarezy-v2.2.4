@@ -1638,11 +1638,11 @@ function buildReceiptHTML(inv) {
   const totalQty = items.reduce((s, it) => s + (Number(it.quantity) || 0), 0);
   const itemsRows = items.map((item, i) => `
     <tr>
-      <td style="border-bottom:1px dotted #000;text-align:center;padding:2px 1px;font-weight:700;">${i + 1}</td>
-      <td style="border-bottom:1px dotted #000;padding:2px 2px;font-weight:700;word-break:break-word;">${item.service_name}</td>
-      <td style="border-bottom:1px dotted #000;text-align:center;padding:2px 2px;font-weight:700;">${item.quantity}</td>
-      <td style="border-bottom:1px dotted #000;text-align:center;padding:2px 2px;font-weight:700;">${fmt(item.sell_price)}</td>
-      <td style="border-bottom:1px dotted #000;text-align:center;padding:2px 2px;font-weight:700;">${fmt(item.total)}</td>
+      <td style="border-bottom:1px dotted #000;text-align:center;padding:2.5px 1px;font-weight:400;">${i + 1}</td>
+      <td style="border-bottom:1px dotted #000;padding:2.5px 2px;font-weight:400;word-break:break-word;">${item.service_name}</td>
+      <td style="border-bottom:1px dotted #000;text-align:center;padding:2.5px 2px;font-weight:400;">${item.quantity}</td>
+      <td style="border-bottom:1px dotted #000;text-align:center;padding:2.5px 2px;font-weight:400;">${fmt(item.sell_price)}</td>
+      <td style="border-bottom:1px dotted #000;text-align:center;padding:2.5px 2px;font-weight:500;">${fmt(item.total)}</td>
     </tr>`).join('');
 
   const invNum = inv.invoiceNumber || inv.invoice_number || currentInvoiceNumber;
@@ -1653,10 +1653,10 @@ function buildReceiptHTML(inv) {
   const pickupAt = inv.pickup_at || (typeof readPickupAt === 'function' ? readPickupAt() : null);
 
   // One field per line, label on the right and value on the left, in his order.
-  const row = (label, value, strong) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:2px;"><span style="white-space:nowrap;">${label}</span><span style="font-weight:${strong ? '900' : '700'};text-align:left;word-break:break-word;">${value}</span></div>`;
+  const row = (label, value, strong) => `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:2.5px;"><span style="white-space:nowrap;font-weight:400;">${label}</span><span style="font-weight:${strong ? '600' : '500'};text-align:left;word-break:break-word;">${value}</span></div>`;
 
   const expressLabel = Number(inv.express_percent || 0) > 0
-    ? `<div style="text-align:center;margin:3px 0;"><span style="display:inline-block;font-size:11px;font-weight:900;letter-spacing:1.5px;border:1.5px solid #000;padding:1px 7px;">EXPRESS · مستعجل</span></div>` : '';
+    ? `<div style="text-align:center;margin:3px 0;"><span style="display:inline-block;font-size:10px;font-weight:500;letter-spacing:1px;border:1px solid #000;padding:1px 7px;">EXPRESS · مستعجل</span></div>` : '';
 
   const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
   // His own artwork ships with the app, so the slip carries the shop's mark on a
@@ -1668,8 +1668,8 @@ function buildReceiptHTML(inv) {
 
   const shopTitle = (settings.company_name && String(settings.company_name).trim()) ? String(settings.company_name).trim() : 'الترزي';
   const phones = [...new Set([settings.phone, settings.wa_phone1, settings.wa_phone2].map(x => (x || '').trim()).filter(Boolean))];
-  const addrHTML = settings.address ? `<div style="text-align:center;font-size:10px;font-weight:700;line-height:1.3;word-break:break-word;">العنوان: ${settings.address}</div>` : '';
-  const phoneHTML = phones.length ? `<div style="text-align:center;font-size:10px;font-weight:700;line-height:1.3;">تليفون: ${phones.join(' - ')}</div>` : '';
+  const addrHTML = settings.address ? `<div style="text-align:center;font-size:9.5px;font-weight:400;line-height:1.35;word-break:break-word;">العنوان: ${settings.address}</div>` : '';
+  const phoneHTML = phones.length ? `<div style="text-align:center;font-size:9.5px;font-weight:400;line-height:1.35;direction:rtl;">تليفون: <span dir="ltr">${phones.join(' - ')}</span></div>` : '';
 
   const tailorSelect = document.getElementById('checkoutTailorSelect') || document.getElementById('tailorSelect');
   const custSelect = document.getElementById('customerSelect');
@@ -1700,8 +1700,8 @@ function buildReceiptHTML(inv) {
   const custPhoneHTML = hasPhone ? row('ت.العميل:', custPhone) : '';
 
   const notesStr = inv.notes || (document.getElementById('invoiceNotes') ? document.getElementById('invoiceNotes').value : '') || '';
-  const invoiceNotesHTML = notesStr ? `<div style="margin-top:3px;font-size:10px;font-weight:700;border:1px dashed #000;padding:2px 4px;line-height:1.3;word-break:break-word;">ملاحظات: ${notesStr}</div>` : '';
-  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:9.5px;font-weight:600;margin-top:2px;line-height:1.3;word-break:break-word;">${settings.receipt_notes}</div>` : '';
+  const invoiceNotesHTML = notesStr ? `<div style="margin-top:3px;font-size:9.5px;font-weight:400;border:1px dashed #000;padding:2px 4px;line-height:1.35;word-break:break-word;">ملاحظات: ${notesStr}</div>` : '';
+  const settingsNotesHTML = settings.receipt_notes ? `<div style="text-align:center;font-size:9px;font-weight:400;margin-top:2px;line-height:1.4;word-break:break-word;">${settings.receipt_notes}</div>` : '';
 
   const discTotal = Number(inv.discount_amount || 0) + Number(inv.loyalty_discount || 0);
 
@@ -1716,18 +1716,17 @@ function buildReceiptHTML(inv) {
     <div class="receipt" style="
       width:100%;
       box-sizing:border-box;
-      font-family:'Cairo','Tahoma',Arial,sans-serif;
+      font-family:'IBM Plex Sans Arabic','Tahoma',Arial,sans-serif;
       font-size:11px;
-      font-weight:700;
-      line-height:1.3;
+      font-weight:400;
+      line-height:1.45;
       color:#000;
       direction:rtl;
       margin:0;
       padding:0;
     ">
       ${logoHTML}
-      <div style="text-align:center;font-size:17px;font-weight:900;line-height:1.25;word-break:break-word;"><span dir="ltr">EL-Tarzy</span> ${shopTitle}</div>
-      <div style="text-align:center;font-size:11px;font-weight:700;margin-bottom:2px;">محل الترزي</div>
+      <div style="text-align:center;font-family:'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-size:20px;font-weight:700;line-height:1.35;word-break:break-word;">${shopTitle}</div>
       ${expressLabel}
       ${addrHTML}
       ${phoneHTML}
@@ -1740,7 +1739,7 @@ function buildReceiptHTML(inv) {
       ${tailorHTML}
       ${pickupAt ? row('موعد الاستلام:', fmtPickup(pickupAt), true) : ''}
       <div style="border-top:1.5px dashed #000;margin:4px 0;"></div>
-      <table style="width:100%;border-collapse:collapse;font-size:10.5px;font-weight:700;table-layout:fixed;line-height:1.25;">
+      <table style="width:100%;border-collapse:collapse;font-size:10.5px;font-weight:400;table-layout:fixed;line-height:1.35;">
         <colgroup>
           <col style="width:8%;">
           <col style="width:42%;">
@@ -1749,11 +1748,11 @@ function buildReceiptHTML(inv) {
           <col style="width:22%;">
         </colgroup>
         <thead><tr style="border-bottom:1.5px solid #000;">
-          <th style="text-align:center;padding:2px 1px;font-weight:900;color:#000;">#</th>
-          <th style="text-align:right;padding:2px 2px;font-weight:900;color:#000;">الصنف</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:900;color:#000;">كمية</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:900;color:#000;">السعر</th>
-          <th style="text-align:center;padding:2px 1px;font-weight:900;color:#000;">الإجمالي</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:500;color:#000;">#</th>
+          <th style="text-align:right;padding:2px 2px;font-weight:500;color:#000;">الصنف</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:500;color:#000;">كمية</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:500;color:#000;">السعر</th>
+          <th style="text-align:center;padding:2px 1px;font-weight:500;color:#000;">الإجمالي</th>
         </tr></thead>
         <tbody>${itemsRows}</tbody>
       </table>
@@ -1762,15 +1761,15 @@ function buildReceiptHTML(inv) {
       ${row('الإجمالي:', `${fmt(inv.subtotal || 0)} ${cur}`)}
       ${row('الخصم:', `${fmt(discTotal)} ${cur}`)}
       <div style="border-top:2px solid #000;margin:3px 0;"></div>
-      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:2px;font-size:14px;font-weight:900;">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:4px;margin-bottom:3px;font-family:'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-size:17px;font-weight:700;line-height:1.4;">
         <span style="white-space:nowrap;">الصافي:</span><span style="text-align:left;">${fmt(inv.net_total || 0)} ${cur}</span>
       </div>
       ${row('المدفوع:', `${fmt(inv.amount_paid || 0)} ${cur}`)}
       ${row('الباقي:', `${fmt(inv.remaining || 0)} ${cur}`)}
       ${invoiceNotesHTML}
       <div style="border-top:1.5px dashed #000;margin:5px 0 3px;"></div>
-      <div style="text-align:center;font-weight:800;font-size:11px;">${settings.receipt_footer || 'شكراً لثقتكم ، اناقتكم مسؤوليتنا'}</div>
-      <div style="text-align:center;font-size:9.5px;font-weight:600;margin-top:1px;">المحل غير مسؤول عن الملابس بعد 14 يوم من تاريخ التسليم</div>
+      <div style="text-align:center;font-family:'Aref Ruqaa','IBM Plex Sans Arabic',serif;font-weight:700;font-size:13px;line-height:1.5;">${settings.receipt_footer || 'شكراً لثقتكم ، اناقتكم مسؤوليتنا'}</div>
+      <div style="text-align:center;font-size:8.5px;font-weight:400;margin-top:2px;line-height:1.4;">المحل غير مسؤول عن الملابس بعد 14 يوم من تاريخ التسليم</div>
       ${settingsNotesHTML}
       ${qrHTML}
     </div>`;

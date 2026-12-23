@@ -29,6 +29,15 @@ function document(html, pageW, contentW, fontDir) {
 <head>
   <meta charset="UTF-8" />
   <style>
+    /* The slip's own type: Ruqaa for the shop's voice, IBM Plex Sans Arabic for
+       everything a customer has to read at 80 mm, Plex Mono for figures. */
+    @font-face { font-family: 'Aref Ruqaa'; font-style: normal; font-weight: 400; src: url('file:///${fonts}/identity/aref-ruqaa-400-arabic.woff2') format('woff2'); }
+    @font-face { font-family: 'Aref Ruqaa'; font-style: normal; font-weight: 700; src: url('file:///${fonts}/identity/aref-ruqaa-700-arabic.woff2') format('woff2'); }
+    @font-face { font-family: 'Aref Ruqaa'; font-style: normal; font-weight: 400; src: url('file:///${fonts}/identity/aref-ruqaa-400-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'Aref Ruqaa'; font-style: normal; font-weight: 700; src: url('file:///${fonts}/identity/aref-ruqaa-700-latin.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 400; src: url('file:///${fonts}/plex/01.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 500; src: url('file:///${fonts}/plex/05.woff2') format('woff2'); }
+    @font-face { font-family: 'IBM Plex Sans Arabic'; font-style: normal; font-weight: 600; src: url('file:///${fonts}/plex/09.woff2') format('woff2'); }
     @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; src: url('file:///${fonts}/Cairo-Regular.ttf') format('truetype'); }
     @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; src: url('file:///${fonts}/Cairo-SemiBold.ttf') format('truetype'); }
     @font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; src: url('file:///${fonts}/Cairo-Bold.ttf') format('truetype'); }
@@ -50,7 +59,7 @@ function document(html, pageW, contentW, fontDir) {
       margin: 0 auto;
       padding: 1.5mm 1mm 2.5mm 1mm;
       direction: rtl;
-      font-family: 'Cairo', 'Tahoma', Arial, sans-serif;
+      font-family: 'IBM Plex Sans Arabic', 'Tahoma', Arial, sans-serif;
       color: #000000;
     }
     #receiptRoot .receipt {

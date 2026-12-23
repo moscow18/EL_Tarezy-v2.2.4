@@ -20,7 +20,7 @@
   /* ── rail ───────────────────────────────────────────────── */
   .rail{width:84px;background:var(--surface);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;flex-shrink:0;overflow-y:auto}
   .rail::-webkit-scrollbar{width:0}
-  .rail-logo{width:42px;height:42px;border-radius:13px;background:transparent;color:var(--ink);display:flex;align-items:center;justify-content:center;margin-bottom:14px;flex-shrink:0}
+  .rail-logo{width:62px;height:62px;border-radius:13px;background:transparent;display:flex;align-items:center;justify-content:center;margin-bottom:14px;flex-shrink:0}
   .rail-logo .brand-mark{width:32px;height:32px}
   .rail-item{width:40px;height:36px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer;position:relative;flex-shrink:0;transition:background .14s,color .14s}
   .rail-item:hover{background:var(--surface-2);color:var(--ink)}
@@ -158,7 +158,7 @@
 <body>
 <div class="v14-app">
   <aside class="rail">
-    <div class="rail-logo" id="navbarLogoIcon"><span class="brand-mark"></span></div>
+    <div class="rail-logo" id="navbarLogoIcon"><span class="brand-lockup" style="--lockup-w:46px"><img class="lk-ink" src="assets/el-tarzy-logo.svg" alt="الترزي"><img class="lk-light" src="assets/el-tarzy-logo-light.svg" alt=""></span></div>
     <div class="rail-item sidebar-nav-item active" title="الرئيسية" onclick="showHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">الرئيسية</span></div>
     <div class="rail-item sidebar-nav-item" title="نقطة البيع" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></svg><span class="lbl">نقطة البيع</span></div>
     <div class="rail-item sidebar-nav-item" title="المرتجعات" onclick="navigate('returns.html')" data-perm="invoice.return"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/></svg><span class="lbl">المرتجعات</span></div>
@@ -183,7 +183,7 @@
     <header class="topbar">
       <div class="userchip" onclick="handleLogout()" title="تسجيل خروج" style="cursor:pointer">
         <div class="av" id="userAvatarLetter">م</div>
-        <div class="who"><div class="nm" id="currentUserName">مدير النظام</div><div class="rl" id="userRoleBadge">أدمن</div></div>
+        <div class="who"><div class="nm" id="currentUserName">مدير النظام</div></div>
       </div>
       <div class="tb-btn" title="بحث" onclick="navigate('customers.html')" data-perm="customers.view"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
       <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>

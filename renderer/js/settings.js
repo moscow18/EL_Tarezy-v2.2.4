@@ -184,7 +184,11 @@ async function loadSettings() {
   if (document.getElementById('waPhone2')) document.getElementById('waPhone2').value = s.wa_phone2 || '';
 
   // Update sidebar shop name
-  document.getElementById('sidebarShopName').textContent  = s.company_name || 'EL-TARZY';
+  (function () {
+    // the brand mark is the lockup the invoice prints, not the shop name set in type
+    var el = document.getElementById('sidebarShopName');
+    if (el) el.innerHTML = '<span class="brand-lockup" style="--lockup-w:118px"><img class="lk-ink" src="../renderer/assets/el-tarzy-logo.svg" alt="الترزي"><img class="lk-light" src="../renderer/assets/el-tarzy-logo-light.svg" alt=""></span>';
+  })();
 
   currentLogoPath = s.logo_path;
   if (s.logo_path) {

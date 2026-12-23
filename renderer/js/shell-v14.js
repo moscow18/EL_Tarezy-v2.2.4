@@ -77,7 +77,7 @@
   html,body{height:100%;margin:0;overflow:hidden}
   #v14-rail{position:fixed;top:0;right:0;bottom:0;width:84px;background:var(--surface);border-left:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;z-index:900;direction:rtl}
   #v14-rail .lg .brand-mark{width:24px;height:24px;background:var(--ink-fill-text)}
-  #v14-rail .lg{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);font-family:var(--f-display);display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
+  #v14-rail .lg{width:62px;height:62px;border-radius:13px;background:transparent;display:flex;align-items:center;justify-content:center;margin-bottom:14px;overflow:hidden}
   #v14-rail .ri{width:40px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer}
   #v14-rail .ri:hover{background:var(--surface-2);color:var(--ink)}#v14-rail .ri.on{background:var(--ink-fill);color:var(--ink-fill-text)}
   #v14-rail svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
@@ -120,13 +120,13 @@
     const r = document.createElement('div'); r.id = 'v14-rail';
     const railItems = rail.filter(x => allowed(perms, x[4]));
     const showSettings = allowed(perms, 'settings.view');
-    r.innerHTML = '<div class="lg" title="الترزي"><span class="brand-mark"></span></div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
+    r.innerHTML = '<div class="lg" title="الترزي"><span class="brand-lockup" style="--lockup-w:50px"><img class="lk-ink" src="../renderer/assets/el-tarzy-logo.svg" alt="الترزي"><img class="lk-light" src="../renderer/assets/el-tarzy-logo-light.svg" alt=""></span></div>' + railItems.map(x => `<div class="ri${x[0] === act[0] ? ' on' : ''}" title="${x[1]}" data-go="${x[2]}"><svg viewBox="0 0 24 24">${ic[x[0]]}</svg></div>`).join('') +
       `<div class="sp"></div><div class="sep"></div>` +
       `<div class="ri" id="v14Theme" title="الوضع الليلي"></div>` +
       (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');
     const t = document.createElement('div'); t.id = 'v14-top';
     const pillItems = pills.filter(p => allowed(perms, p[3]));
-    t.innerHTML = `<div class="chip" title="الحساب"><i>${nm.trim().charAt(0)}</i><b>${nm}</b>${roleLabel ? `<small>${roleLabel}</small>` : ''}</div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
+    t.innerHTML = `<div class="chip" title="الحساب"><i>${nm.trim().charAt(0)}</i><b>${nm}</b></div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
     const c = document.createElement('div'); c.id = 'v14-content';
     const isFloating = (n) => n.id === 'receiptPrint' || /modal-overlay|toast-container/i.test(n.className || '');
     const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && !isFloating(n));

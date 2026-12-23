@@ -39,7 +39,7 @@ async function api(p,body){
   return j;
 }
 function apkLinkHTML(label){
-  return `<a class="apk-pill" href="${API||''}/app.apk" download="El-Tarzy-Craftsman.apk">${label}||'تنزيل APK'}</a>`;
+  return `<a class="apk-pill" href="${API||''}/app.apk" download="El-Tarzy-Craftsman.apk">${label||'تنزيل APK'}</a>`;
 }
 function login(msg){
   const defBase=API||(location.protocol.startsWith('http')?location.origin:'');

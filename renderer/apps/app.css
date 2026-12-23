@@ -21,7 +21,7 @@ input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);b
 button{font:inherit;font-size:13.5px;border:0;border-radius:11px;padding:10px 12px;width:100%;background:var(--ink);color:var(--card);font-weight:600;margin-top:4px;cursor:pointer}
 button.ghost{background:var(--surface-2);color:var(--ink)}
 button.hero-btn{background:var(--hero);color:#fff;font-weight:600}
-.link{background:none;color:var(--hero);width:auto;padding:4px 6px;margin:0;font-weight:700;font-size:12.5px}
+.link{background:none;color:var(--ink-2);width:auto;padding:4px 6px;margin:0;font-weight:600;font-size:12.5px}
 .hero{background:var(--hero);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px}
 .hero b{font-size:22px;display:block;margin:6px 0}
 .tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;max-width:460px;margin:0 auto;z-index:40;padding-bottom:env(safe-area-inset-bottom)}

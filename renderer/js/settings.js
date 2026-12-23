@@ -21,7 +21,7 @@ function applySettingsRoleVisibility() {
 }
 
 function loyaltyTierRow(pts, pct) {
-  return `<div class="ly-tier" style="display:flex;gap:8px;margin-bottom:6px;"><input type="number" min="1" class="form-control ly-pts" placeholder="النقاط" value="${pts||''}"><input type="number" min="1" max="100" class="form-control ly-pct" placeholder="نسبة الخصم %" value="${pct||''}"><button class="btn btn-sm btn-danger" onclick="this.parentElement.remove()">حذف</button></div>`;
+  return `<div class="ly-tier"><input type="number" min="1" class="form-control ly-pts" placeholder="النقاط" value="${pts||''}"><input type="number" min="1" max="100" class="form-control ly-pct" placeholder="الخصم %" value="${pct||''}"><button class="btn btn-sm btn-outline" onclick="this.parentElement.remove()">حذف</button></div>`;
 }
 function addLoyaltyTier() { document.getElementById('ly_tiers').insertAdjacentHTML('beforeend', loyaltyTierRow()); }
 async function loadAppConfig() {
@@ -536,13 +536,9 @@ async function loadUsers() {
       <td>${i + 1}</td>
       <td>${u.employee_name || '—'}</td>
       <td><strong>${u.username}</strong></td>
-      <td><span class="badge ${(u.role === 'admin' || u.role === 'owner') ? 'badge-accent' : 'badge-info'}">${ROLE_AR[u.role] || u.role || '—'}</span></td>
+      <td>${ROLE_AR[u.role] || u.role || '—'}</td>
       <td style="font-size:12px;">${fmtDT(u.last_login)}</td>
-      <td>
-        <span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">
-          ${u.is_active ? 'نشط' : 'معطّل'}
-        </span>
-      </td>
+      <td>${u.is_active ? 'نشط' : 'معطّل'}</td>
       <td>
         <div class="table-actions">
           <button class="btn btn-sm btn-outline" onclick="toggleUser(${u.id})">
@@ -551,7 +547,7 @@ async function loadUsers() {
           <button class="btn btn-sm btn-outline" onclick="changeUserRole(${u.id}, '${u.role || ''}')">
             الصلاحية
           </button>
-          <button class="btn btn-sm btn-warning" onclick="showResetPassword(${u.id}, '${u.username}')">
+          <button class="btn btn-sm btn-outline" onclick="showResetPassword(${u.id}, '${u.username}')">
             كلمة المرور
           </button>
         </div>
@@ -1071,7 +1067,8 @@ function onProviderChange(provider) {
       cardWeb.style.background = 'var(--card)';
     }
   } else {
-    if (panelWeb) panelWeb.style.display = 'block';
+    var qrEl = document.getElementById('waQrSection');
+    if (panelWeb) panelWeb.style.display = (qrEl && qrEl.style.display === 'block') ? 'block' : 'none';
     if (panelCloud) panelCloud.style.display = 'none';
     if (cardWeb) {
       cardWeb.style.borderColor = 'var(--primary)';
@@ -1548,8 +1545,10 @@ function updateWaUI(status) {
   const hint = document.getElementById('waStatusHint');
   const disconnectBtn = document.getElementById('waDisconnectBtn');
   const qrSection = document.getElementById('waQrSection');
+  const qrPanel = document.getElementById('panel-web_js');
 
   text.textContent = status.label || 'غير مهيأ';
+  if (qrPanel && status.provider === 'web_js') qrPanel.style.display = 'none';
 
   if (status.statusType === 'connected' || status.statusType === 'configured') {
     dot.style.background = 'var(--ink)';
@@ -1558,6 +1557,7 @@ function updateWaUI(status) {
     qrSection.style.display = 'none';
   } 
   else if (status.statusType === 'qr_pending') {
+    if (qrPanel) qrPanel.style.display = '';
     dot.style.background = 'var(--accent)';
     hint.textContent = 'افتح واتساب وامسح الكود أدناه';
     disconnectBtn.style.display = 'none';
@@ -1591,14 +1591,14 @@ function showWaQR(dataUrl) {
   if (waQrTimerInterval) clearInterval(waQrTimerInterval);
   let secs = 60;
   const timerEl = document.getElementById('waQrTimer');
-  timerEl.textContent = `⏱ الكود صالح لـ ${secs} ثانية`;
+  timerEl.textContent = `الكود صالح لـ ${secs} ثانية`;
   waQrTimerInterval = setInterval(() => {
     secs--;
     if (secs <= 0) {
       clearInterval(waQrTimerInterval);
-      timerEl.textContent = ' الكود انتهى — جاري تجديده...';
+      timerEl.textContent = 'الكود انتهى — جاري تجديده...';
     } else {
-      timerEl.textContent = `⏱ الكود صالح لـ ${secs} ثانية`;
+      timerEl.textContent = `الكود صالح لـ ${secs} ثانية`;
       if (secs <= 10) timerEl.style.color = 'var(--danger)';
     }
   }, 1000);

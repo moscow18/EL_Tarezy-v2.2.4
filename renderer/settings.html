@@ -29,7 +29,7 @@
       color: var(--primary);
       margin-bottom: 20px;
       padding-bottom: 12px;
-      border-bottom: 2px solid var(--border);
+      border-bottom: 1px solid var(--line);
       display: flex;
       align-items: center;
       gap: 10px;
@@ -43,23 +43,22 @@
     }
 
     .logo-preview {
-      width: 80px;
-      height: 80px;
-      border: 2px dashed var(--border);
-      border-radius: var(--radius);
+      width: 152px;
+      height: 76px;
+      padding: 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--r-inner);
       display: flex;
       align-items: center;
       justify-content: center;
-      font-size: 36px;
-      font-weight: 900;
-      color: var(--accent);
-      background: var(--accent-light);
+      background: var(--surface-2);
       overflow: hidden;
     }
 
     .logo-preview img {
       width: 100%;
       height: 100%;
+      object-fit: contain;
       object-fit: cover;
     }
 
@@ -156,9 +155,14 @@
     .set-body small.text-muted, .set-body .text-muted { color: var(--ink-3) !important; font-size: 11px; line-height: 1.6; }
 
     .logo-preview-area { display: flex; align-items: center; gap: 16px; margin-bottom: 18px; }
-    .logo-preview { width: 64px; height: 64px; border-radius: var(--r-inner); border: 1px dashed var(--line);
-      display: flex; align-items: center; justify-content: center; font-family: var(--f-display); font-size: 26px; color: var(--accent); background: var(--surface-2); overflow: hidden; }
+    .logo-preview { width: 152px; height: 76px; padding: 10px; border-radius: var(--r-inner); border: 1px solid var(--line);
+      display: flex; align-items: center; justify-content: center; background: var(--surface-2); overflow: hidden; }
     .logo-preview img { width: 100%; height: 100%; object-fit: contain; }
+    .logo-preview .now-lockup-light { display: none; }
+    html[data-theme="dark"] .logo-preview .now-lockup-light,
+    html.dark .logo-preview .now-lockup-light { display: block; }
+    html[data-theme="dark"] .logo-preview .now-lockup-ink,
+    html.dark .logo-preview .now-lockup-ink { display: none; }
 
     .toggle-row { border-bottom: 1px solid var(--line-2); padding: 14px 0; }
     .toggle-label { font-size: 13px; font-weight: 500; color: var(--ink); }
@@ -178,8 +182,13 @@
     .checkbox-wrapper input[type="checkbox"]:checked { background: var(--ink-fill); border-color: var(--ink-fill); }
     .checkbox-wrapper input[type="checkbox"]:checked::after { content: ""; position: absolute; inset-inline-start: 5px; top: 2px;
       width: 5px; height: 9px; border: solid var(--ink-fill-text); border-width: 0 2px 2px 0; transform: rotate(45deg); }
-    .checkbox-wrapper label { font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; }
+    .checkbox-wrapper label { font-size: 13px; font-weight: 500; color: var(--ink); cursor: pointer; flex: 0 0 auto; }
+    .checkbox-wrapper { justify-content: flex-start !important; align-items: center; }
+    .set-grid > .checkbox-wrapper { grid-column: span 1 !important; }
+    #section-users .set-grid { display: grid; grid-template-columns: 1fr 1fr !important; }
     .set-grid { gap: 12px; }
+.set-grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; align-items: start; }
+.set-grid-2 .form-group { margin-bottom: 0; }
     #v14-content .btn, #v14-content .btn-sm, .content-area .btn { border-radius: var(--r-inner) !important; }
     /* the PIN card inside the permissions section */
     .set-section div[style*="background:var(--surface-2)"] { background: var(--surface-2) !important; border-color: var(--line) !important; }
@@ -293,7 +302,13 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 /* ── the other sections: state rows and template shapes ─────────────────── */
 .now-wide{ width:auto; min-width:0; max-width:980px; }
 .wa-now .now-main{ width:100%; }
-.set-section input[type=checkbox], .set-section input[type=radio]{ accent-color:var(--accent); }
+.set-section input[type=checkbox], .set-section input[type=radio]{ accent-color:var(--ink); }
+.set-check{display:flex;align-items:center;gap:10px;margin:0 0 16px;font-size:var(--fs-sm);color:var(--ink);cursor:pointer}
+.set-check input{width:18px;height:18px;margin:0}
+.ly-tier{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px;margin-bottom:8px;align-items:center}
+.ly-tier-head{display:grid;grid-template-columns:1fr 1fr 74px;gap:8px;margin-bottom:8px;font-size:var(--fs-xs);color:var(--ink-3)}
+.ly-tier .btn{width:100%;justify-content:center}
+#ly_tiers + .btn{width:auto;min-width:120px}
 .set-section .form-group > .form-label{ display:block; margin-bottom:9px; }
 .set-section .set-grid{ gap:16px; }
 .set-section .set-group{ margin-bottom:20px; }
@@ -364,9 +379,9 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 </script>
 <div class="set-section">
   <div class="set-section-title">تعديل البيانات</div>
-  <div class="logo-preview-area"> <div class="logo-preview" id="logoPreview"><span class="brand-mark" style="width:36px;height:36px"></span></div> <div> <button class="btn btn-accent btn-sm" onclick="chooseLogo()">اختر شعار المحل</button> <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)" /> <div style="font-size:11px;color:var(--text-muted);margin-top:4px;">يظهر على الفاتورة المطبوعة</div> </div> </div>
-  <div class="form-group mb-3"> <label class="form-label">اسم المحل</label> <input type="text" id="companyName" class="form-control" value="EL-Tarzy" /> </div>
-  <div class="form-group mb-3"> <label class="form-label">⏰ ساعة تقليب اليوم الجديد (بداية اليوم العملي)</label> <select id="dayCutoffHour" class="form-control"> <option value="0">12:00 منتصف الليل (00:00 - افتراضي)</option> <option value="1">01:00 صباحاً</option> <option value="2">02:00 صباحاً</option> <option value="3">03:00 صباحاً</option> <option value="4">04:00 صباحاً</option> <option value="5">05:00 صباحاً</option> <option value="6">06:00 صباحاً</option> </select> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">تحديد الساعة التي يعتبر النظام بعدها أن يوماً جديداً قد بدأ (مفيد إذا كان المحل يغلق بعد منتصف الليل).</div> </div>
+  <div class="logo-preview-area"> <div class="logo-preview" id="logoPreview"><img class="now-lockup-ink" src="assets/el-tarzy-logo.svg" alt="الترزي"><img class="now-lockup-light" src="assets/el-tarzy-logo-light.svg" alt=""></div> <div> <button class="btn btn-accent btn-sm" onclick="chooseLogo()">اختر شعار المحل</button> <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)" />  </div> </div>
+  <div class="set-grid-2"><div class="form-group mb-3"> <label class="form-label">اسم المحل</label> <input type="text" id="companyName" class="form-control" value="EL-Tarzy" /> </div>
+  <div class="form-group mb-3"> <label class="form-label">ساعة تقليب اليوم الجديد</label> <select id="dayCutoffHour" class="form-control"> <option value="0">12:00 منتصف الليل (00:00 - افتراضي)</option> <option value="1">01:00 صباحاً</option> <option value="2">02:00 صباحاً</option> <option value="3">03:00 صباحاً</option> <option value="4">04:00 صباحاً</option> <option value="5">05:00 صباحاً</option> <option value="6">06:00 صباحاً</option> </select> </div></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
@@ -453,7 +468,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 <div class="content-area" id="section-users" style="display:none;">
  <div class="set-body"><div class="set-head"><div class="set-head-title">المستخدمون والصلاحيات</div></div><section class="now now-wide">
   <div class="now-main">
-    <div class="now-kicker">الناس اللي بيدخلوا البرنامج</div>
+    <div class="now-kicker">المستخدمون دلوقتي</div>
     <div class="now-name" id="usersNowCount">—</div>
     <div class="now-line">ممنوع على الكاشير <b id="permNowCount">—</b></div>
   </div>
@@ -463,16 +478,8 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   <div class="table-wrapper"> <table> <thead> <tr> <th>#</th> <th>الموظف</th> <th>اسم المستخدم</th> <th>الدور</th> <th>آخر تسجيل دخول</th> <th>الحالة</th> <th>إجراءات</th> </tr> </thead> <tbody id="usersTableBody"> <tr><td colspan="7" class="table-empty">جارٍ التحميل...</td></tr> </tbody> </table> </div>
 </div><div class="set-section">
   <div class="set-section-title">صلاحيات الكاشير</div>
-  <div style="margin-bottom:20px; font-size:13px; color:var(--text-muted);"> حدد الصلاحيات التي ترغب في منع الكاشير من الوصول إليها.
-          </div>
-  <div class="set-grid"> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="preventCashierPriceEdit" onchange="saveCashierPermissions()"> <label for="preventCashierPriceEdit"> منع تعديل السعر
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">لا يمكن للكاشير تعديل سعر الصنف في نقطة البيع</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideReports" onchange="saveCashierPermissions()"> <label for="cashierHideReports"> إخفاء التقارير
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">منع الكاشير من الدخول إلى صفحة التقارير</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideHr" onchange="saveCashierPermissions()"> <label for="cashierHideHr"> إخفاء شئون الموظفين
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">منع الكاشير من رؤية قسم الموارد البشرية</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventReturns" onchange="saveCashierPermissions()"> <label for="cashierPreventReturns"> منع عمل مرتجع
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">لا يمكن للكاشير الوصول لصفحة المرتجعات</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideFinance" onchange="saveCashierPermissions()"> <label for="cashierHideFinance"> إخفاء الحسابات والخزينة
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">منع الكاشير من رؤية الحسابات والتعامل المالي</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventDiscount" onchange="saveCashierPermissions()"> <label for="cashierPreventDiscount"> منع عمل خصم
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">لا يمكن للكاشير إضافة خصم على الفاتورة</small> </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventSettings" onchange="saveCashierPermissions()"> <label for="cashierPreventSettings"> منع الوصول للإعدادات
-                <small style="display:block;color:var(--text-muted);font-size:11px;margin-top:2px;">لا يمكن للكاشير فتح صفحة الإعدادات</small> </label> </div> </div>
+  
+  <div class="set-grid"> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="preventCashierPriceEdit" onchange="saveCashierPermissions()"> <label for="preventCashierPriceEdit"> منع تعديل السعر </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideReports" onchange="saveCashierPermissions()"> <label for="cashierHideReports"> إخفاء التقارير </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideHr" onchange="saveCashierPermissions()"> <label for="cashierHideHr"> إخفاء شئون الموظفين </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventReturns" onchange="saveCashierPermissions()"> <label for="cashierPreventReturns"> منع عمل مرتجع </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierHideFinance" onchange="saveCashierPermissions()"> <label for="cashierHideFinance"> إخفاء الحسابات والخزينة </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventDiscount" onchange="saveCashierPermissions()"> <label for="cashierPreventDiscount"> منع عمل خصم </label> </div> <div class="checkbox-wrapper" style="grid-column: span 2;"> <input type="checkbox" id="cashierPreventSettings" onchange="saveCashierPermissions()"> <label for="cashierPreventSettings"> منع الوصول للإعدادات </label> </div> </div>
 </div><div class="set-section">
   <div style="margin-top:28px; padding-top:20px; border-top:2px dashed var(--border);"> <div class="set-section-title" style="font-size:15px; margin-bottom:6px;">رمز أمان تعديل خياط الفاتورة (PIN)</div> <div style="font-size:12px; color:var(--text-muted); margin-bottom:16px; line-height:1.6;"> هذا الرمز السري (مكون من 6 أرقام) يُطلب إلزامياً في صفحة التقارير عند تغيير الخياط المسندة إليه أي فاتورة، لضمان عدم التلاعب بحسابات الخياطين أو ترحيل عمولاتهم ومرتباتهم بدون إذن الإدارة. لتغيير الرمز، يجب إدخال الرمز الحالي أولاً.
             </div> <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:16px; max-width:540px;"> <div style="display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px;"> <div style="grid-column: span 2;"> <label style="display:block; font-weight:700; font-size:12px; margin-bottom:5px; color:var(--text-primary);"> الرمز السري الحالي (القديم) *
@@ -490,41 +497,36 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     <div id="waStatusCard" style="display:flex; align-items:center; justify-content:space-between; padding:14px 16px; background:var(--bg); border-radius:var(--radius); margin-bottom:20px;"> <div style="display:flex; align-items:center; gap:12px;"> <div id="waStatusDot" style="width:12px;height:12px;border-radius:50%;background:var(--border);flex-shrink:0;transition:background 0.3s;"></div> <div> <div id="waStatusText" style="font-weight:700; font-size:14px;">جاري التحقق...</div> <div id="waStatusHint" style="font-size:11px; color:var(--text-muted);">يرجى الانتظار</div> </div> </div> <div style="display:flex; gap:8px;"> <button class="btn btn-sm btn-outline" id="waRefreshBtn" onclick="checkWaStatus()">تحديث</button> <button class="btn btn-sm btn-danger" id="waDisconnectBtn" onclick="disconnectWa()" style="display:none;">قطع الاتصال</button> </div> </div>
   </div>
 </section><div class="set-section">
-  <div class="set-section-title"> <svg width="20" height="20" viewBox="0 0 24 24" fill="#111111"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg> إعدادات الواتساب — اختر مزوّد الإرسال
-          </div>
-  <div style="margin-bottom:20px;"> <div style="font-size:13px; font-weight:700; margin-bottom:12px; color:var(--text-primary);"> اختر طريقة الإرسال:</div> <div style="display:flex; gap:12px; flex-wrap:wrap;"> <label id="providerCard_web_js" onclick="selectWaProvider('web_js')" style="
+  <div class="set-section-title">إعدادات الواتساب</div>
+  <div style="margin-bottom:20px;">  <div style="display:flex; gap:12px; flex-wrap:wrap;"> <label id="providerCard_web_js" onclick="selectWaProvider('web_js')" style="
                 flex:1; min-width:200px; cursor:pointer;
                 border:2px solid var(--border); border-radius:12px; padding:16px;
                 transition:all 0.2s; background:var(--card);
               "> <input type="radio" name="waProvider" value="web_js" id="providerWebJs"
-                  onchange="onProviderChange('web_js')" style="display:none;" checked /> <div style="font-size:20px; margin-bottom:8px;"></div> <div style="font-weight:700; font-size:13px; margin-bottom:4px;">WhatsApp Web</div> <div style="font-size:11px; color:var(--text-muted); line-height:1.6;"> مجاني — عبر QR Code<br> يحتاج هاتف متصل بالإنترنت
-                </div> </label> <label id="providerCard_cloud_api" onclick="selectWaProvider('cloud_api')" style="
+                  onchange="onProviderChange('web_js')" style="display:none;" checked />  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">WhatsApp Web</div>  </label> <label id="providerCard_cloud_api" onclick="selectWaProvider('cloud_api')" style="
                 flex:1; min-width:200px; cursor:pointer;
                 border:2px solid var(--border); border-radius:12px; padding:16px;
                 transition:all 0.2s; background:var(--card);
               "> <input type="radio" name="waProvider" value="cloud_api" id="providerCloudApi"
-                  onchange="onProviderChange('cloud_api')" style="display:none;" /> <div style="font-size:20px; margin-bottom:8px;">☁</div> <div style="font-weight:700; font-size:13px; margin-bottom:4px;">Meta Cloud API</div> <div style="font-size:11px; color:var(--text-muted); line-height:1.6;"> رسمي ومستقر — بدون خطر حظر<br> يحتاج حساب Meta for Business
-                </div> </label> </div> </div>
+                  onchange="onProviderChange('cloud_api')" style="display:none;" />  <div style="font-weight:700; font-size:13px; margin-bottom:4px;">Meta Cloud API</div>  </label> </div> </div>
 </div><div class="set-section" id="panel-web_js">
   <div class="set-section-title">WhatsApp Web — ربط عبر QR Code</div>
-  <div id="waQrSection" style="display:none; text-align:center; padding:20px; background:var(--bg); border-radius:var(--radius); margin-bottom:20px;"> <div style="font-size:14px; font-weight:700; margin-bottom:12px; color:var(--accent);">امسح الكود لربط واتساب</div> <div style="background:#fff; border-radius:12px; padding:16px; display:inline-block; box-shadow: 0 4px 20px rgba(37,211,102,0.2);"> <img id="waQrImage" src="" alt="QR Code" style="width:200px;height:200px;display:block;" /> </div> <div style="margin-top:12px; font-size:12px; color:var(--text-muted); line-height:1.6;"> واتساب ← النقاط الثلاث ← الأجهزة المرتبطة ← ربط جهاز
+  <div id="waQrSection" style="display:none; text-align:center; padding:20px; background:var(--bg); border-radius:var(--radius); margin-bottom:20px;"> <div style="font-size:14px; font-weight:700; margin-bottom:12px; color:var(--accent);">امسح الكود لربط واتساب</div> <div style="background:#fff; border:1px solid var(--line); border-radius:var(--r-inner); padding:14px; display:inline-block;"> <img id="waQrImage" src="" alt="QR Code" style="width:200px;height:200px;display:block;" /> </div> <div style="margin-top:12px; font-size:12px; color:var(--text-muted); line-height:1.6;"> واتساب ← النقاط الثلاث ← الأجهزة المرتبطة ← ربط جهاز
             </div> <div id="waQrTimer" style="margin-top:8px; font-size:12px; color:var(--warning);"></div> </div>
-  <div style="background:var(--bg); border-radius:var(--radius); padding:16px;"> <div style="font-size:13px; font-weight:700; margin-bottom:10px;">كيف يعمل؟</div> <div style="font-size:12px; color:var(--text-muted); line-height:2;"> ✂ بعد الربط، البرنامج يقدر يبعت واتساب للعملاء تلقائياً عند:<br> • تأكيد الفاتورة الجديدة<br> • تغيير حالة الطلب لـ "جاهز للاستلام"<br> • إرسال تذكير بالمبلغ المتبقي<br><br> الجلسة بتتحفظ تلقائياً — مش هتحتاج تربط مرة تانية
-            </div> </div>
+  
 </div><div class="set-section" id="panel-cloud_api" style="display:none;">
   <div class="set-section-title">Meta Cloud API — بيانات الحساب الرسمي</div>
   <div class="form-group mb-3"> <label class="form-label">Phone Number ID *</label> <input type="text" id="waPhoneNumberId" class="form-control"
               placeholder="مثال: 123456789012345"
               style="font-family:monospace; direction:ltr;" /> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;"> من Meta Business Suite ← WhatsApp ← API Setup
             </div> </div>
-  <div class="form-group mb-3"> <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"> <label class="form-label" style="margin-bottom:0;">Access Token *</label> <span id="waTokenBadge" style="display:none; font-size:11px; font-weight:700; color:var(--ink); background:var(--surface-2); border:1px solid rgba(34,197,94,0.3); padding:2px 8px; border-radius:10px;"> التوكن محفوظ في النظام
+  <div class="form-group mb-3"> <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:4px;"> <label class="form-label" style="margin-bottom:0;">Access Token *</label> <span id="waTokenBadge" style="display:none; font-size:11px; font-weight:700; color:var(--ink); background:var(--surface-2); border:1px solid var(--line); padding:2px 8px; border-radius:10px;"> التوكن محفوظ في النظام
               </span> </div> <div style="position:relative;"> <input type="password" id="waAccessToken" class="form-control"
                 placeholder="EAAxxxxxxxxxxxxxxx..."
                 style="font-family:monospace; direction:ltr; padding-left:40px;" /> <button onclick="toggleTokenVisibility()" style="
                 position:absolute; left:10px; top:50%; transform:translateY(-50%);
                 background:none; border:none; cursor:pointer; font-size:16px; color:var(--text-muted);
-              " id="tokenVisibilityBtn" title="إظهار/إخفاء"></button> </div> <div id="waTokenHint" style="font-size:11px; color:var(--text-muted); margin-top:4px;"> يُحفظ مشفَّراً بأمان — اتركه فارغاً إذا كنت حفظته مسبقاً ولا تريد تغييره
-            </div> </div>
+              " id="tokenVisibilityBtn" title="إظهار/إخفاء"></button> </div>  </div>
   <div class="form-group mb-3"> <label class="form-label">WhatsApp Business Account ID (اختياري)</label> <input type="text" id="waBusinessAccountId" class="form-control"
               placeholder="مثال: 987654321098765"
               style="font-family:monospace; direction:ltr;" /> </div>
@@ -533,7 +535,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
               style="font-family:monospace; direction:ltr; max-width:120px;" /> </div>
   <div style="display:flex; gap:10px; align-items:center; margin-bottom:12px; padding:14px; background:var(--bg); border-radius:var(--radius); flex-wrap:wrap;"> <button class="btn btn-outline btn-sm" id="testConnectionBtn" onclick="testCloudConnection()"> اختبار الاتصال (بدون إرسال رسالة)
             </button> <div id="testConnectionResult" style="font-size:13px; flex:1;"></div> </div>
-  <div style="margin-bottom:20px; padding:14px; background:#fafafa; border:1.5px solid rgba(0,0,0,0.2); border-radius:var(--radius);"> <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"> <div style="flex:1;"> <div style="font-weight:700; font-size:13px; color:var(--text-primary); margin-bottom:3px;"> التحقق من القوالب على Meta
+  <div style="margin-bottom:20px; padding:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:var(--radius);"> <div style="display:flex; align-items:center; gap:10px; flex-wrap:wrap;"> <div style="flex:1;"> <div style="font-weight:700; font-size:13px; color:var(--text-primary); margin-bottom:3px;"> التحقق من القوالب على Meta
                 </div> <div style="font-size:11px; color:var(--text-muted);"> يجلب القوالب الفعلية من حسابك على Meta ويقارنها بما هو مكتوب أدناه — يكتشف أي خطأ في الاسم أو كود اللغة تلقائياً
                 </div> </div> <button class="btn btn-sm" id="verifyTemplatesBtn" onclick="verifyMetaTemplates()"
                 style="background:rgba(0,0,0,0.15); color:var(--ink-3); border:1px solid rgba(0,0,0,0.35); font-weight:700; white-space:nowrap;"> تحقق من القوالب
@@ -544,55 +546,40 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
             </div> <div style="display:flex; flex-direction:column; gap:10px;" id="templateMapTable"> <!-- يُنشأ ديناميكياً من JS --> </div> </div>
   <div style="border-top:2px solid var(--border); padding-top:20px; margin-top:20px;"> <div style="font-weight:800; font-size:15px; margin-bottom:6px; display:flex; align-items:center; gap:8px; color:var(--primary);"> استقبال رسائل العملاء والرد عليها (Meta Webhook)
             </div> <div style="font-size:12px; color:var(--text-muted); margin-bottom:16px; line-height:1.7;"> يتيح لك هذا القسم استقبال ردود واستفسارات العملاء مباشرة داخل البرنامج على الكمبيوتر والرد عليها بشات فوري دون الحاجة للموبايل أو أي اشتراكات إضافية.
-            </div> <!-- بطاقة حالة الـ Webhook والنفق --> <div style="background:var(--surface-2); border:1.5px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px;"> <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;"> <div style="display:flex; align-items:center; gap:8px;"> <span id="settingsWebhookPill" style="padding:4px 12px; border-radius:12px; font-weight:700; font-size:12px; background:var(--surface-2); color:var(--ok);"> النفق السحابي متصل وجاهز
-                  </span> <span style="font-size:12px; color:var(--text-muted);">نفق Cloudflare آمن ومشفر (مجاني 100%)</span> </div> <div style="display:flex; gap:8px;"> <button type="button" class="btn btn-outline btn-sm" onclick="restartSettingsTunnel()"> إعادة تشغيل النفق</button> <button type="button" class="btn btn-outline btn-sm" onclick="sendSettingsTestPing()"> تجربة استقبال رسالة</button> </div> </div> <!-- Callback URL Field --> <div class="form-group mb-3"> <label class="form-label" style="font-weight:700;">Callback URL (رابط الـ Webhook) *</label> <div style="display:flex; gap:8px;"> <input type="text" id="settingsWebhookUrl" class="form-control" readonly
-                    style="font-family:monospace; direction:ltr; background:#fff;" placeholder="جاري تجهيز الرابط..." /> <button type="button" class="btn btn-primary btn-sm" onclick="copySettingsWebhookUrl()" style="white-space:nowrap; padding:0 16px;"> نسخ الرابط
+            </div> <!-- بطاقة حالة الـ Webhook والنفق --> <div style="background:var(--surface-2); border:1.5px solid var(--border); border-radius:var(--radius); padding:16px; margin-bottom:16px;"> <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:14px; flex-wrap:wrap; gap:10px;"> <div style="display:flex; align-items:center; gap:8px;"> <span id="settingsWebhookPill" style="padding:4px 12px; border-radius:12px; font-weight:700; font-size:12px; background:var(--surface-2); border:1px solid var(--line); color:var(--ink);"> النفق السحابي متصل وجاهز
+                  </span>  </div> <div style="display:flex; gap:8px;"> <button type="button" class="btn btn-outline btn-sm" onclick="restartSettingsTunnel()"> إعادة تشغيل النفق</button> <button type="button" class="btn btn-outline btn-sm" onclick="sendSettingsTestPing()"> تجربة استقبال رسالة</button> </div> </div> <!-- Callback URL Field --> <div class="form-group mb-3"> <label class="form-label" style="font-weight:700;">Callback URL (رابط الـ Webhook) *</label> <div style="display:flex; gap:8px;"> <input type="text" id="settingsWebhookUrl" class="form-control" readonly
+                    style="font-family:monospace; direction:ltr; background:var(--surface-2);" placeholder="جاري تجهيز الرابط..." /> <button type="button" class="btn btn-primary btn-sm" onclick="copySettingsWebhookUrl()" style="white-space:nowrap; padding:0 16px;"> نسخ الرابط
                   </button> </div> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;"> انسخ هذا الرابط وضعه في خانة Callback URL داخل Meta Developer Console
                 </div> </div> <!-- Verify Token Field --> <div class="form-group mb-3"> <label class="form-label" style="font-weight:700;">Verify Token (رمز التحقق) *</label> <div style="display:flex; gap:8px;"> <input type="text" id="settingsVerifyToken" class="form-control"
-                    value="eltarzy_wa_token" style="font-family:monospace; direction:ltr; background:#fff;" /> <button type="button" class="btn btn-outline btn-sm" onclick="copySettingsVerifyToken()" style="white-space:nowrap; padding:0 16px;"> نسخ الرمز
+                    value="eltarzy_wa_token" style="font-family:monospace; direction:ltr; background:var(--surface-2);" /> <button type="button" class="btn btn-outline btn-sm" onclick="copySettingsVerifyToken()" style="white-space:nowrap; padding:0 16px;"> نسخ الرمز
                   </button> </div> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;"> رمز سري يربط البرنامج بحساب Meta الخاص بك
-                </div> </div> <!-- Webhook Port --> <div class="form-group mb-3" style="max-width:180px;"> <label class="form-label">المنفذ المحلي (Local Port)</label> <input type="number" id="settingsWebhookPort" class="form-control" value="3000" style="font-family:monospace; direction:ltr;" /> </div> <!-- طريقة الربط بـ Meta --> <div style="margin-top:16px; padding:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; font-size:12px; color:var(--ink); line-height:1.8;"> <div style="font-weight:800; font-size:13px; margin-bottom:6px;"> خطوات الربط لمرة واحدة في حساب Meta:</div> 1. افتح <a href="#" onclick="window.electron.openExternal('https://developers.facebook.com/apps/')" style="color:var(--ink); text-decoration:underline; font-weight:700;">Meta Developer Portal</a> واختر تطبيقك.<br> 2. من القائمة الجانبية ادخل على <strong>WhatsApp</strong> ثم <strong>Configuration</strong>.<br> 3. في قسم <strong>Webhook</strong> اضغط <strong>Edit</strong>، والصق <strong>Callback URL</strong> و <strong>Verify Token</strong> المنسوخين من الأعلى، ثم اضغط <strong>Verify and save</strong>.<br> 4. في قسم <strong>Webhook fields</strong> اضغط <strong>Manage</strong> وضع علامة صح بجانب <strong>messages</strong> (Subscribe).<br> ✨ بمجرد إتمام هذه الخطوة، أي رسالة يرسلها الزبون ستصلك فوراً داخل شاشة <strong>محادثات الواتساب</strong> في البرنامج!
+                </div> </div> <!-- Webhook Port --> <div class="form-group mb-3" style="max-width:180px;"> <label class="form-label">المنفذ المحلي (Local Port)</label> <input type="number" id="settingsWebhookPort" class="form-control" value="3000" style="font-family:monospace; direction:ltr;" /> </div> <!-- طريقة الربط بـ Meta --> <div style="margin-top:16px; padding:14px; background:var(--surface-2); border:1px solid var(--line); border-radius:8px; font-size:12px; color:var(--ink); line-height:1.8;"> <div style="font-weight:800; font-size:13px; margin-bottom:6px;"> خطوات الربط لمرة واحدة في حساب Meta:</div> 1. افتح <a href="#" onclick="window.electron.openExternal('https://developers.facebook.com/apps/')" style="color:var(--ink); text-decoration:underline; font-weight:700;">Meta Developer Portal</a> واختر تطبيقك.<br> 2. من القائمة الجانبية ادخل على <strong>WhatsApp</strong> ثم <strong>Configuration</strong>.<br> 3. في قسم <strong>Webhook</strong> اضغط <strong>Edit</strong>، والصق <strong>Callback URL</strong> و <strong>Verify Token</strong> المنسوخين من الأعلى، ثم اضغط <strong>Verify and save</strong>.<br> 4. في قسم <strong>Webhook fields</strong> اضغط <strong>Manage</strong> وضع علامة صح بجانب <strong>messages</strong> (Subscribe).
               </div> </div> </div>
 </div><div class="set-section">
   <div class="set-section-title">قوالب رسائل الواتساب</div>
-  <div style="margin-bottom:20px; font-size:13px; color:var(--text-muted);"> تخصيص الرسائل التي تُرسل للعملاء تلقائياً. استخدم المتغيرات أدناه داخل النص وسيتم استبدالها بالقيم الحقيقية تلقائياً.
-          </div>
-  <div class="set-grid"> <div class="set-group" style="grid-column: span 2;"> <label>تأكيد الفاتورة (عند التسجيل)</label> <textarea id="tplInvoiceConfirm" rows="5" style="width:100%;resize:vertical;font-family:inherit;padding:10px;border-radius:var(--radius);border:1px solid var(--border);"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>الطلب جاهز للاستلام</label> <textarea id="tplOrderReady" rows="5" style="width:100%;resize:vertical;font-family:inherit;padding:10px;border-radius:var(--radius);border:1px solid var(--border);"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>تم التسليم بنجاح</label> <textarea id="tplDelivered" rows="5" style="width:100%;resize:vertical;font-family:inherit;padding:10px;border-radius:var(--radius);border:1px solid var(--border);"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>تسديد الدفعة الأخيرة كاملة (مع الاستلام)</label> <textarea id="tplFullPayment" rows="5" style="width:100%;resize:vertical;font-family:inherit;padding:10px;border-radius:var(--radius);border:1px solid var(--border);"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>سداد دفعة جزئية من الحساب</label> <textarea id="tplPartialPayment" rows="5" style="width:100%;resize:vertical;font-family:inherit;padding:10px;border-radius:var(--radius);border:1px solid var(--border);"></textarea> </div> </div>
+  
+  <div class="set-grid"> <div class="set-group" style="grid-column: span 2;"> <label>تأكيد الفاتورة (عند التسجيل)</label> <textarea id="tplInvoiceConfirm" rows="5" class="form-control" style="resize:vertical;min-height:104px;"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>الطلب جاهز للاستلام</label> <textarea id="tplOrderReady" rows="5" class="form-control" style="resize:vertical;min-height:104px;"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>تم التسليم بنجاح</label> <textarea id="tplDelivered" rows="5" class="form-control" style="resize:vertical;min-height:104px;"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>تسديد الدفعة الأخيرة كاملة (مع الاستلام)</label> <textarea id="tplFullPayment" rows="5" class="form-control" style="resize:vertical;min-height:104px;"></textarea> </div> <div class="set-group" style="grid-column: span 2;"> <label>سداد دفعة جزئية من الحساب</label> <textarea id="tplPartialPayment" rows="5" class="form-control" style="resize:vertical;min-height:104px;"></textarea> </div> </div>
   <div style="
             background: #fafafa;
             border: 1.5px solid rgba(0,0,0,0.25);
             border-radius: 12px;
             padding: 16px 20px;
             margin-bottom: 24px;
-          "> <div style="font-weight:700; font-size:13px; margin-bottom:14px; display:flex; align-items:center; gap:8px;"> <span></span> دليل المتغيرات — انسخ أي متغير وضعه في القالب
-            </div> <!-- Row 1: Common variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px;">متغيرات مشتركة في كل القوالب</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip" onclick="copyVarChip(this)" title="اسم العميل">{customerName}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="رقم الفاتورة">{invoiceNumber}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="اسم المحل">{shopName}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="عنوان المحل">{address}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="رقم هاتف التواصل">{contactPhone}</span> </div> </div> <!-- Row 2: Invoice confirm variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--ink-3); font-weight:600; margin-bottom:6px;">تأكيد الفاتورة فقط</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="الإجمالي">{total}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="المبلغ المدفوع">{paid}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="المبلغ المتبقي">{remaining}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="تاريخ الفاتورة">{date}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="وقت الفاتورة">{time}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="اسم الفني/الخياط المنفذ">{tailorName}</span> </div> </div> <!-- Row 3: Payment variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--ink-3); font-weight:600; margin-bottom:6px;">قوالب الدفع الجزئي والكامل</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المدفوع الآن في هذه الدفعة">{paidNow}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="إجمالي المدفوع حتى الآن">{totalPaid}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المتبقي">{remaining}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="طريقة الدفع (نقدي/تحويل)">{paymentMethod}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المدفوع">{paid}</span> </div> </div> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;"> اضغط على أي متغير لنسخه — ثم الصقه في مكانه في القالب</div> </div>
-  <style> .wa-var-chip {
+          "> <div style="font-weight:700; font-size:13px; margin-bottom:14px; display:flex; align-items:center; gap:8px;"> دليل المتغيرات — انسخ أي متغير وضعه في القالب
+            </div> <!-- Row 1: Common variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--text-muted); font-weight:600; margin-bottom:6px; text-transform:uppercase; letter-spacing:.5px;">متغيرات مشتركة في كل القوالب</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip" onclick="copyVarChip(this)" title="اسم العميل">{customerName}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="رقم الفاتورة">{invoiceNumber}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="اسم المحل">{shopName}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="عنوان المحل">{address}</span> <span class="wa-var-chip" onclick="copyVarChip(this)" title="رقم هاتف التواصل">{contactPhone}</span> </div> </div> <!-- Row 2: Invoice confirm variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--ink-3); font-weight:600; margin-bottom:6px;">تأكيد الفاتورة فقط</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="الإجمالي">{total}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="المبلغ المدفوع">{paid}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="المبلغ المتبقي">{remaining}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="تاريخ الفاتورة">{date}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="وقت الفاتورة">{time}</span> <span class="wa-var-chip wa-var-chip--purple" onclick="copyVarChip(this)" title="اسم الفني/الخياط المنفذ">{tailorName}</span> </div> </div> <!-- Row 3: Payment variables --> <div style="margin-bottom:10px;"> <div style="font-size:11px; color:var(--ink-3); font-weight:600; margin-bottom:6px;">قوالب الدفع الجزئي والكامل</div> <div style="display:flex; flex-wrap:wrap; gap:6px;"> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المدفوع الآن في هذه الدفعة">{paidNow}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="إجمالي المدفوع حتى الآن">{totalPaid}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المتبقي">{remaining}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="طريقة الدفع (نقدي/تحويل)">{paymentMethod}</span> <span class="wa-var-chip wa-var-chip--green" onclick="copyVarChip(this)" title="المبلغ المدفوع">{paid}</span> </div> </div>  </div>
+  <style> .wa-var-chip, .wa-var-chip--purple, .wa-var-chip--green {
               display: inline-block;
-              background: rgba(0,0,0,0.12);
-              color: #d97706;
-              border: 1px solid rgba(0,0,0,0.3);
-              border-radius: 6px;
+              background: var(--surface-2);
+              color: var(--ink);
+              border: 1px solid var(--line);
+              border-radius: var(--r-inner);
               padding: 3px 10px;
               font-size: 12px;
-              font-family: monospace;
+              font-family: var(--f-mono, monospace);
               cursor: pointer;
               user-select: none;
-              transition: all 0.15s;
             }
-            .wa-var-chip:hover { background: rgba(0,0,0,0.25); transform:scale(1.03); }
-            .wa-var-chip:active { transform:scale(0.97); }
-            .wa-var-chip--purple {
-              background: rgba(0,0,0,0.1);
-              color: #6366f1;
-              border-color: rgba(0,0,0,0.3);
-            }
-            .wa-var-chip--purple:hover { background: rgba(0,0,0,0.2); }
-            .wa-var-chip--green {
-              background: rgba(34,197,94,0.1);
-              color: #111111;
-              border-color: rgba(34,197,94,0.3);
-            }
-            .wa-var-chip--green:hover { background: rgba(34,197,94,0.2); }
+            .wa-var-chip:hover { border-color: var(--ink-3); }
           </style>
 </div><div class="set-section">
   <div class="set-section-title">الرسايل زي ما بتوصل</div>
@@ -609,9 +596,9 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   </div>
 </section><div class="set-section">
   <div class="set-section-title">نقاط الولاء</div>
-  <div class="form-group"><label class="form-label"><input type="checkbox" id="ly_enabled"> تفعيل نقاط الولاء</label></div>
-  <div class="form-group"><label class="form-label">كل كم جنيه (من صافي الفاتورة) = نقطة واحدة</label><input type="number" min="1" id="ly_rate" class="form-control"></div>
-  <div class="form-group"><label class="form-label">شرائح الخصم</label><div id="ly_tiers"></div> <button class="btn btn-sm btn-outline" onclick="addLoyaltyTier()">+ شريحة</button></div>
+  <label class="set-check"><input type="checkbox" id="ly_enabled"><span>تفعيل نقاط الولاء</span></label>
+  <div class="form-group"><label class="form-label">كل كم جنيه = نقطة واحدة</label><input type="number" min="1" id="ly_rate" class="form-control"></div>
+  <div class="form-group"><label class="form-label">شرائح الخصم</label><div class="ly-tier-head"><span>النقاط</span><span>الخصم %</span><span></span></div><div id="ly_tiers"></div> <button class="btn btn-sm btn-outline" onclick="addLoyaltyTier()">+ شريحة</button></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveLoyalty()">حفظ التعديلات</button></div></div>
 </div>
@@ -665,10 +652,8 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   </div>
 </section><div class="set-section">
   <div class="set-section-title">ربط المحل بالسحابة</div>
-  <div style="color:#4A5568;font-size:13px;margin-bottom:14px;line-height:1.7;"> البرنامج بيفضل شغال على الجهاز لوحده. اللي بيتبعت للسحابة هو الجزء بتاع العميل بس:
-            الطلبات، الحالة، الإشعارات، الشات والنقاط. الفواتير والموظفين والخزينة مش بتطلع من الجهاز.
-          </div>
-  <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">تشغيل المزامنة</span> <input type="checkbox" id="cloudEnabled" style="width:18px;height:18px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رابط المشروع (Supabase URL)</span> <input type="text" id="cloudUrl" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">المفتاح العام (anon key)</span> <input type="text" id="cloudAnonKey" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:10px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">معرّف المحل (shop id)</span> <input type="text" id="cloudShopId" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label> <label style="display:block;margin-bottom:14px;"> <span style="display:block;font-size:13px;color:#4A5568;margin-bottom:4px;">رمز المزامنة (sync token)</span> <input type="text" id="cloudSyncToken" dir="ltr" style="width:100%;padding:10px;border:1px solid #DDE3EE;border-radius:8px;"> </label>
+  
+  <label class="set-check"><input type="checkbox" id="cloudEnabled"><span>تشغيل المزامنة</span></label><div class="set-grid-2"><div class="form-group"><label class="form-label">رابط المشروع (Supabase URL)</label><input type="text" class="form-control" id="cloudUrl" dir="ltr"></div><div class="form-group"><label class="form-label">المفتاح العام (anon key)</label><input type="text" class="form-control" id="cloudAnonKey" dir="ltr"></div><div class="form-group"><label class="form-label">معرّف المحل (shop id)</label><input type="text" class="form-control" id="cloudShopId" dir="ltr"></div><div class="form-group"><label class="form-label">رمز المزامنة (sync token)</label><input type="text" class="form-control" id="cloudSyncToken" dir="ltr"></div></div>
   <div id="cloudMessage" style="margin-top:12px;font-size:13px;"></div>
 </div><div class="set-section">
   <div class="set-section-title">النسخ الاحتياطي واسترجاع البيانات</div>
@@ -789,9 +774,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     set('lyNowState', on ? 'النقاط شغالة' : 'النقاط مقفولة');
     var rate = v('ly_rate');
     var tiers = document.querySelectorAll('#ly_tiers .ly-tier').length;
-    set('lyNowLine', on
-      ? ('كل ' + (rate || '0') + ' جنيه = نقطة واحدة — ' + tiers + ' شرائح خصم')
-      : 'مفيش نقاط بتتجمع ولا خصومات بتتطبق');
+    set('lyNowLine', on ? (tiers + (tiers === 1 ? ' شريحة خصم' : ' شرائح خصم')) : 'مفيش نقاط بتتجمع');
   }
   function apps() {
     // the address the server is really reachable on: a saved one if he set it,

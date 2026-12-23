@@ -577,6 +577,14 @@
 <script src="js/shared/common.js"></script>
 <script src="js/main-dashboard.js"></script>
 <script src="js/home-v14.js"></script>
+<script src="js/account-menu.js"></script>
+<script>
+  // the header chip opens the account menu, the same component every page uses
+  (function () {
+    var chip = document.querySelector('.userchip');
+    if (chip && window.ElAccountMenu) window.ElAccountMenu.mount(chip);
+  })();
+</script>
 <script>
 // The two addresses the customer is told to pay into, straight from the shop's
 // own settings row. Empty means it is not set up yet, and it says so instead of

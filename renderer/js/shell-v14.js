@@ -137,6 +137,18 @@
     document.body.prepend(c); document.body.prepend(t); document.body.prepend(r);
     document.querySelectorAll('[data-go]').forEach(e => e.addEventListener('click', () => { if (typeof navigate === 'function') navigate(e.dataset.go); else location.href = e.dataset.go; }));
 
+    // Account menu: the chip in the header opens one popup, the same on every page.
+    if (!window.ElAccountMenu) {
+      const am = document.createElement('script'); am.src = 'js/account-menu.js'; document.head.appendChild(am);
+    }
+    let chipTries = 0;
+    const mountChip = () => {
+      const chip = document.querySelector('#v14-top .chip');
+      if (chip && window.ElAccountMenu) { window.ElAccountMenu.mount(chip); return; }
+      if (chipTries++ < 20) setTimeout(mountChip, 150);
+    };
+    mountChip();
+
     // Theme: the same switch as the home screen, on every inner page.
     if (!window.ElTheme) {
       const sc = document.createElement('script'); sc.src = 'js/theme.js'; document.head.appendChild(sc);

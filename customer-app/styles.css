@@ -690,13 +690,13 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
     --a-ink-3:#8A8478; --a-line:#2B2723; --a-accent:#E8564E; --a-tint:#211E1A;
   }
 }
-#screen-auth .auth-head { display:flex; align-items:center; justify-content:center; gap:9px; margin-bottom:14px; }
-#screen-auth .auth-mark {
-  width:34px; height:34px; background:currentColor; color:var(--a-ink);
-  -webkit-mask:url(logo-mark.png) no-repeat center / contain;
-  mask:url(logo-mark.png) no-repeat center / contain;
+#screen-auth .auth-head { display:flex; align-items:center; justify-content:center; margin-bottom:12px; }
+#screen-auth .auth-lockup { width:180px; height:auto; display:block; }
+#screen-auth .auth-lockup-light { display:none; }
+@media (prefers-color-scheme: dark) {
+  #screen-auth .auth-lockup-ink { display:none; }
+  #screen-auth .auth-lockup-light { display:block; }
 }
-#screen-auth .auth-brand { font-size:21px; font-weight:700; letter-spacing:-.01em; line-height:1; }
 #screen-auth .auth-card {
   background:var(--a-surface); border:1px solid var(--a-line); border-radius:18px;
   padding:16px 16px 18px;
@@ -751,11 +751,14 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 #screen-auth .auth-done-sub b { font-family:ui-monospace,monospace; color:var(--a-ink); }
 #screen-auth .auth-foot { margin-top:12px; text-align:center; font-size:11.5px; color:var(--a-ink-3); line-height:1.5; }
 @media (max-height: 660px) {
-  #screen-auth { justify-content:flex-start; }
-  #screen-auth .auth-head { margin-bottom:10px; }
-  #screen-auth .auth-card { padding:14px 14px 16px; }
-  #screen-auth .auth-field { margin-bottom:10px; }
+  #screen-auth { justify-content:flex-start; padding-top:calc(10px + env(safe-area-inset-top, 0px)); }
+  #screen-auth .auth-head { margin-bottom:8px; }
+  #screen-auth .auth-lockup { width:158px; }
+  #screen-auth .auth-card { padding:12px 14px 14px; }
+  #screen-auth .auth-tabs { margin-bottom:12px; }
+  #screen-auth .auth-field { margin-bottom:9px; }
   #screen-auth .auth-field input { height:44px; }
+  #screen-auth .auth-foot { margin-top:8px; }
 }
 #screen-auth .auth-field.bad .auth-hint { display:none; }
 #screen-auth [hidden] { display:none !important; }

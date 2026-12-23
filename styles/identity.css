@@ -93,6 +93,23 @@ html[data-theme='dark'] {
   --warn:       #D89A4E;
 }
 
+/* dark mode: the older palette names have to flip as well, or text and
+   fields written against them vanish on the dark surface */
+html[data-theme='dark'] {
+  --primary: #F3EEE4;
+  --primary-light: #F6F2EA;
+  --primary-dark: #E9E2D6;
+  --text-on-primary: #0E0D0C;
+  --success: #6FBF95;
+  --danger: #FF7A72;
+  --warning: #D89A4E;
+}
+html[data-theme='dark'] .header-title,
+html[data-theme='dark'] #v14-content .header-title { color: var(--ink) !important; }
+html[data-theme='dark'] input.form-control,
+html[data-theme='dark'] select.form-control,
+html[data-theme='dark'] textarea.form-control { background: var(--surface-2); color: var(--ink); }
+
 /* ── bridge ────────────────────────────────────────────────────
    Older screens are written against the global.css names. Pointing those
    names at the identity tokens lets a page join the new look without

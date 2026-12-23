@@ -9,11 +9,11 @@
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     :root {
-      --wa-green: #111111;
-      --wa-green-dark: #111111;
-      --wa-chat-bg: #EFEAE2;
-      --wa-inbound-bg: #FFFFFF;
-      --wa-outbound-bg: #D9FDD3;
+      --wa-green: var(--ink-fill);
+      --wa-green-dark: var(--ink-fill);
+      --wa-chat-bg: var(--paper);
+      --wa-inbound-bg: var(--surface);
+      --wa-outbound-bg: var(--surface-2);
     }
 
     /* ─── Chat Body Container ─── */
@@ -30,7 +30,7 @@
       width: 380px;
       min-width: 320px;
       max-width: 420px;
-      background: #FFFFFF;
+      background: var(--surface);
       border-left: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -40,7 +40,7 @@
     .conversations-header {
       padding: 14px 16px;
       border-bottom: 1px solid var(--border);
-      background: #FAFBFD;
+      background: var(--surface-2);
       display: flex;
       flex-direction: column;
       gap: 12px;
@@ -65,7 +65,7 @@
       border: 1px solid var(--border);
       font-size: 13px;
       outline: none;
-      background: #FFFFFF;
+      background: var(--surface);
       font-family: var(--font);
     }
 
@@ -100,11 +100,11 @@
     }
 
     .conversation-item:hover {
-      background: #F8FAFC;
+      background: var(--surface-2);
     }
 
     .conversation-item.active {
-      background: #EBF3FE;
+      background: var(--surface-2);
       border-right: 4px solid var(--primary);
     }
 
@@ -112,8 +112,8 @@
       width: 44px;
       height: 44px;
       border-radius: 50%;
-      background: #111111;
-      color: #FFFFFF;
+      background: var(--ink-fill);
+      color: var(--surface);
       display: flex;
       align-items: center;
       justify-content: center;
@@ -167,7 +167,7 @@
 
     .conversation-unread-badge {
       background: var(--wa-green);
-      color: #FFFFFF;
+      color: var(--surface);
       font-size: 11px;
       font-weight: 700;
       min-width: 18px;
@@ -194,7 +194,7 @@
 
     .chat-active-header {
       padding: 10px 20px;
-      background: #FFFFFF;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       justify-content: space-between;
@@ -253,19 +253,19 @@
       justify-content: flex-end;
       gap: 4px;
       font-size: 10.5px;
-      color: #777;
+      color: var(--ink-3);
       margin-top: 4px;
       font-variant-numeric: tabular-nums;
     }
 
     .message-status-check {
-      color: #53bdeb;
+      color: var(--ink-3);
       font-size: 13px;
     }
 
     .chat-input-bar {
       padding: 12px 20px;
-      background: #F0F2F5;
+      background: var(--surface-2);
       border-top: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -275,7 +275,7 @@
 
     .chat-textarea {
       flex: 1;
-      background: #FFFFFF;
+      background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 24px;
       padding: 10px 18px;
@@ -295,7 +295,7 @@
       height: 44px;
       border-radius: 50%;
       background: var(--wa-green);
-      color: #FFFFFF;
+      color: var(--surface);
       border: none;
       cursor: pointer;
       display: flex;
@@ -323,7 +323,7 @@
       position: relative;
       border-radius: 10px;
       overflow: hidden;
-      background: #0000000a;
+      background: var(--surface-2);
       cursor: pointer;
       display: flex;
       align-items: center;
@@ -353,7 +353,7 @@
       bottom: 8px;
       right: 8px;
       background: rgba(0, 0, 0, 0.65);
-      color: #FFFFFF;
+      color: var(--surface);
       font-size: 11px;
       padding: 3px 8px;
       border-radius: 12px;
@@ -415,7 +415,7 @@
       font-size: 22px;
       transition: background 0.15s, transform 0.1s;
       flex-shrink: 0;
-      color: #54656f;
+      color: var(--ink-2);
     }
 
     .chat-input-icon-btn:hover {
@@ -430,7 +430,7 @@
       width: 350px;
       max-width: 90vw;
       height: 380px;
-      background: #FFFFFF;
+      background: var(--surface);
       border-radius: 14px;
       box-shadow: 0 10px 30px rgba(0,0,0,0.16), 0 2px 8px rgba(0,0,0,0.08);
       border: 1px solid var(--border);
@@ -448,7 +448,7 @@
 
     .emoji-picker-header {
       padding: 10px 12px;
-      background: #F0F2F5;
+      background: var(--surface-2);
       border-bottom: 1px solid var(--border);
       display: flex;
       flex-direction: column;
@@ -491,7 +491,7 @@
     }
 
     .emoji-tab-item:hover, .emoji-tab-item.active {
-      background: #E2E8F0;
+      background: var(--line);
     }
 
     .emoji-grid-body {
@@ -519,7 +519,7 @@
     }
 
     .emoji-btn-cell:hover {
-      background: #E2E8F0;
+      background: var(--line);
       transform: scale(1.22);
     }
 
@@ -544,7 +544,7 @@
       left: 20px;
       background: rgba(255, 255, 255, 0.2);
       border: none;
-      color: #FFFFFF;
+      color: var(--surface);
       font-size: 22px;
       width: 42px;
       height: 42px;
@@ -596,7 +596,7 @@
     .lightbox-tool-btn {
       background: transparent;
       border: none;
-      color: #FFFFFF;
+      color: var(--surface);
       font-size: 13px;
       padding: 6px 12px;
       border-radius: 20px;
@@ -628,7 +628,7 @@
 
     .webhook-top-banner {
       padding: 8px 16px;
-      background: #FFFFFF;
+      background: var(--surface);
       border-bottom: 1px solid var(--border);
       display: flex;
       align-items: center;
@@ -648,13 +648,13 @@
     }
 
     .status-pill.online {
-      background: #f1f1f1;
-      color: #0E733B;
+      background: var(--surface-2);
+      color: var(--ink-2);
     }
 
     .status-pill.offline {
-      background: #FEECEB;
-      color: #B91C1C;
+      background: var(--surface-2);
+      color: var(--ink);
     }
 
     .status-dot {
@@ -674,9 +674,9 @@
       left: 10px;
       top: 50%;
       transform: translateY(-50%);
-      background: #f1f1f1;
-      border: 1px solid #f1f1f1;
-      color: #DC2626;
+      background: var(--surface-2);
+      border: 1px solid var(--surface-2);
+      color: var(--ink);
       border-radius: 6px;
       padding: 3px 7px;
       font-size: 11px;
@@ -692,8 +692,8 @@
     }
 
     .conversation-delete-btn:hover {
-      background: #DC2626;
-      color: #FFFFFF;
+      background: var(--ink);
+      color: var(--surface);
     }
 
     .message-bubble {
@@ -705,9 +705,9 @@
       position: absolute;
       top: -8px;
       left: -8px;
-      background: #FFFFFF;
-      border: 1px solid #E2E8F0;
-      color: #DC2626;
+      background: var(--surface);
+      border: 1px solid var(--line);
+      color: var(--ink);
       border-radius: 50%;
       width: 22px;
       height: 22px;
@@ -724,7 +724,7 @@
     }
 
     .msg-delete-btn:hover {
-      background: #f1f1f1;
+      background: var(--surface-2);
     }
   </style>
   <script src="js/skeleton-v14.js"></script>
@@ -810,7 +810,7 @@
           <span class="status-dot"></span>
           <span id="webhookStatusText">جاري فحص السيرفر...</span>
         </span>
-        <span id="metaSyncBadge" style="background:#E6FFFA; color:#234E52; border:1px solid #B2F5EA; font-size:11px; display:none; align-items:center; gap:4px; padding:3px 9px; border-radius:12px; font-weight:700;">🟢 متصل ومتزامن مع Meta تلقائياً ✨</span>
+        <span id="metaSyncBadge" style="background:#E6FFFA; color:#234E52; border:1px solid #B2F5EA; font-size:11px; display:none; align-items:center; gap:4px; padding:3px 9px; border-radius:12px; font-weight:700;">متصل ومتزامن مع Meta تلقائياً ✨</span>
         <span id="tunnelUrlText" style="font-family:monospace; color:var(--text-muted); direction:ltr;"></span>
       </div>
 
@@ -928,7 +928,7 @@
   <div class="modal modal-lg" style="max-width:860px; max-height:90vh; display:flex; flex-direction:column;">
     <div class="modal-header">
       <div class="modal-title" id="chatCustInvoicesModalTitle">📄 فواتير العميل</div>
-      <button class="modal-close" onclick="closeChatInvoicesModal()">✕</button>
+      <button class="modal-close" onclick="closeChatInvoicesModal()">إغلاق</button>
     </div>
     <div class="modal-body" style="overflow-y:auto; flex:1; padding:20px;">
       <!-- Stats summary -->
@@ -987,7 +987,7 @@
 
 <!-- Full Image Lightbox Modal -->
 <div id="imageLightboxModal" class="image-lightbox-modal" style="display:none;" onclick="handleLightboxBackdropClick(event)">
-  <button class="lightbox-close-btn" onclick="closeImageViewer()" title="إغلاق (Esc)">✕</button>
+  <button class="lightbox-close-btn" onclick="closeImageViewer()" title="إغلاق (Esc)">إغلاق</button>
   <div class="lightbox-content-box">
     <img id="lightboxImg" class="lightbox-img-full" src="" alt="صورة مكبرة" />
   </div>

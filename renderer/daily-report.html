@@ -40,6 +40,9 @@
       padding-bottom: 8px;
       margin-bottom: 12px;
     }
+    .print-header { color: #000 !important; }
+    .print-header .ph-title, .print-header .ph-sub { color: #000 !important; }
+    .print-header .ph-logo { width: 46mm; max-width: 70%; display: block; margin: 0 auto 6px; }
     .print-header .ph-title { font-size: 16pt; font-weight: 900; }
     .print-header .ph-sub   { font-size: 10pt; color: #333; margin-top: 2px; }
 
@@ -201,6 +204,7 @@
 
   <!-- ══ Print-only header (shows in print/PDF instead of toolbar) ═════ -->
   <div class="print-header">
+    <img id="printLogo" class="ph-logo" alt="" />
     <div class="ph-title" id="printTitle">التقرير اليومي الشامل</div>
     <div class="ph-sub"   id="printSubtitle">التاريخ: —</div>
   </div>

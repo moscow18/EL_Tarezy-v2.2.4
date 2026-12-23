@@ -439,10 +439,10 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   display: flex; align-items: center; justify-content: center; pointer-events: none;
 }
 .hero-mark {
-  width: 82%; aspect-ratio: 4 / 3; background-color: #fff; opacity: .07;
+  width: 82%; aspect-ratio: 4 / 3; background-color: #fff; opacity: .14;
   -webkit-mask: url(logo-mark.png) no-repeat center / contain;
   mask: url(logo-mark.png) no-repeat center / contain;
-  animation: drift 22s ease-in-out infinite alternate;
+  
 }
 @keyframes drift { from { transform: scale(1) translate3d(0,0,0) } to { transform: scale(1.14) translate3d(-2%,-3%,0) } }
 .hero-eyebrow { font-size: var(--text-caption); color: rgba(255,255,255,.6); letter-spacing: .01em; }
@@ -566,9 +566,10 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   animation: rise .5s cubic-bezier(.2,.7,.2,1) both;
 }
 .ahero-mark {
-  position: absolute; inset: 0; background: currentColor; color: #fff; opacity: .05;
-  -webkit-mask: url(logo-mark.png) no-repeat center 62% / auto 150%;
-  mask: url(logo-mark.png) no-repeat center 62% / auto 150%;
+  display: block; width: 58px; height: 58px; margin: 0 auto 14px;
+  background: currentColor; color: #fff; opacity: 1;
+  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
+  mask: url(logo-mark.png) no-repeat center / contain;
 }
 .ahero-title { position: relative; font-size: 2.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .ahero-sub { position: relative; margin-top: 10px; color: rgba(255,255,255,.66); font-size: var(--text-subhead); }

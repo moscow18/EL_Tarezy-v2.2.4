@@ -35,6 +35,16 @@ async function refreshSettings() {
     const shop = companySettings?.company_name || 'EL-Tarzy';
     document.getElementById('rptTitle').textContent    = '📊 ' + shop + ' — التقرير اليومي';
     document.getElementById('printTitle').textContent  = shop + ' — التقرير اليومي الشامل';
+    // The printed report carries the shop's mark: his own trace when no logo is
+    // uploaded in settings, the uploaded one when there is.
+    const logoEl = document.getElementById('printLogo');
+    if (logoEl) {
+      const up = companySettings && companySettings.logo_path ? 'file:///' + companySettings.logo_path.replace(/\\/g, '/') : '';
+      logoEl.src = up || new URL('assets/el-tarzy-logo.svg', document.baseURI).href;
+      logoEl.style.width = up ? '55mm' : '46mm';
+      logoEl.style.maxHeight = up ? '24mm' : 'none';
+      logoEl.style.objectFit = 'contain';
+    }
   }
 }
 

@@ -1667,6 +1667,87 @@ function setupIpcHandlers(ipcMain, app) {
     }
   });
 
+  // ─── Expenses and advances: the row and the money, or neither ─────────────
+  // The screens used to write the document row and then the treasury movement in
+  // two separate calls from the window. If the second one failed, the report
+  // counted an expense the drawer never paid and nothing said so. Both rows are
+  // written here, inside one transaction, so a half-recorded expense or advance
+  // cannot exist.
+  const TREASURY_FOR_SOURCE = (src, explicit) => {
+    const s = String(explicit || '').trim();
+    if (s === 'الخزينة' || s === 'فودافون كاش' || s === 'إنستا باي') return s;
+    const p = String(src || '').trim();
+    if (p === 'فودافون كاش') return 'فودافون كاش';
+    if (p === 'إنستا باي') return 'إنستا باي';
+    return 'الخزينة';
+  };
+
+  ipcMain.handle('expenses:add', (_, data) => {
+    try {
+      if (!currentSession.userId) return { success: false, error: 'ACCESS_DENIED: لازم تسجل دخول الأول' };
+      if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+        return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+      }
+      const d = data || {};
+      const amount = Number(d.amount) || 0;
+      if (!(amount > 0)) return { success: false, error: 'المبلغ لازم يكون أكبر من صفر' };
+      const typeName = String(d.type_name || 'مصروف عام').trim() || 'مصروف عام';
+      const description = String(d.description || '').trim();
+      const source = String(d.payment_source || 'الخزينة').trim();
+      const treasuryType = TREASURY_FOR_SOURCE(source, d.treasury_type);
+      const date = String(d.date || getBusinessDate());
+      const time = String(d.time || getLocalISOString().slice(11, 16));
+      const shiftId = d.shift_id != null ? Number(d.shift_id) : (currentSession.shiftId || null);
+
+      const addExpenseTx = db.transaction(() => {
+        const info = db.prepare(`INSERT INTO expenses (type_id, type_name, amount, description, employee_id, payment_source, date, time, shift_id)
+          VALUES (?,?,?,?,?,?,?,?,?)`).run(
+          d.type_id != null && Number(d.type_id) > 0 ? Number(d.type_id) : null,
+          typeName, amount, description || null,
+          d.employee_id ? Number(d.employee_id) : null,
+          source, date, time, shiftId);
+        const balance = addTreasuryEntry('مصروف', typeName + (description ? ': ' + description : ''), amount, treasuryType);
+        logAudit('add_expense', 'expenses', info.lastInsertRowid, null, { type_name: typeName, amount, description, treasury_type: treasuryType }, 'تسجيل مصروف');
+        return { expenseId: Number(info.lastInsertRowid), balance, treasuryType };
+      });
+      return { success: true, data: addExpenseTx() };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
+  ipcMain.handle('advances:add', (_, data) => {
+    try {
+      if (!currentSession.userId) return { success: false, error: 'ACCESS_DENIED: لازم تسجل دخول الأول' };
+      if (roles.normalizeRole(currentSession.role) === 'craftsman') {
+        return { success: false, error: 'ACCESS_DENIED: الحساب ده بيشوف شغله بس' };
+      }
+      const d = data || {};
+      const amount = Number(d.amount) || 0;
+      const employeeId = Number(d.employee_id) || 0;
+      if (!employeeId) return { success: false, error: 'اختر الموظف' };
+      if (!(amount > 0)) return { success: false, error: 'المبلغ لازم يكون أكبر من صفر' };
+      const emp = db.prepare('SELECT id, name FROM employees WHERE id = ?').get(employeeId);
+      if (!emp) return { success: false, error: 'الموظف غير موجود' };
+      const notes = String(d.notes || '').trim();
+      const treasuryType = TREASURY_FOR_SOURCE('الخزينة', d.treasury_type);
+
+      const addAdvanceTx = db.transaction(() => {
+        const info = db.prepare('INSERT INTO advances (employee_id, amount, notes) VALUES (?,?,?)')
+          .run(employeeId, amount, notes || null);
+        // The treasury helper names the person who took it, so the screen does not
+        // have to describe the same movement twice.
+        const desc = `سلفة موظف: ${emp.name}${notes ? ' - ' + notes : ''}`;
+        const balance = addTreasuryEntry('مصروف', desc, amount, treasuryType);
+        logAudit('add_advance', 'advances', info.lastInsertRowid, null, { employee_id: employeeId, amount, notes, treasury_type: treasuryType }, 'تسجيل سلفة');
+        return { advanceId: Number(info.lastInsertRowid), balance, treasuryType };
+      });
+      return { success: true, data: addAdvanceTx() };
+    } catch (err) {
+      return { success: false, error: err.message };
+    }
+  });
+
   // ─── Factory Reset ────────────────────────────────────────────────────────
   ipcMain.handle('app:factoryReset', () => {
     try {

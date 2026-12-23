@@ -246,10 +246,14 @@ async function saveExpense(){
   const source=document.getElementById('exp_source').value;
   const today=getLocalISODate();const time=new Date().toTimeString().slice(0,5);
   const shiftId=sessionStorage.getItem('elTarzy_shiftId');
-  const res=await window.db.run('INSERT INTO expenses (type_id,type_name,amount,description,employee_id,payment_source,date,time,shift_id) VALUES (?,?,?,?,?,?,?,?,?)',
-    [typeId,typeName,amt,desc,empId||null,source,today,time,shiftId?parseInt(shiftId):null]);
+  // المصروف وحركة الخزينة في نداء واحد: مفيش مصروف بلا فلوس اتحركت
+  const res=await window.db.addExpense({
+    type_id: parseInt(typeId, 10), type_name: typeName, amount: amt, description: desc,
+    employee_id: empId || null, payment_source: source,
+    treasury_type: source==='فودافون كاش'?'فودافون كاش':(source==='إنستا باي'?'إنستا باي':'الخزينة'),
+    date: today, time: time, shift_id: shiftId ? parseInt(shiftId) : null
+  });
   if(res.success){
-    await window.db.addTreasuryEntry('مصروف',typeName+': '+desc,amt,source==='فودافون كاش'?'فودافون كاش':(source==='إنستا باي'?'إنستا باي':'الخزينة'));
     showToast(`تم تسجيل مصروف ${fmt(amt)} جنيه `,'success');
     document.getElementById('exp_amount').value='';document.getElementById('exp_desc').value='';
     loadExpenses();

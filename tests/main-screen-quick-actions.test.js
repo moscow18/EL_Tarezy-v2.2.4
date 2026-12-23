@@ -17,10 +17,16 @@ for (const id of ['expTypeId', 'expAmount', 'expSource', 'expNote']) {
 }
 assert.ok(/async function showExpenseModal\(\)/.test(js), 'showExpenseModal is missing');
 assert.ok(/async function saveQuickExpense\(\)/.test(js), 'saveQuickExpense is missing');
-assert.ok(/INSERT INTO expenses \(type_id,type_name,amount,description,payment_source,date,time,shift_id\)/.test(js),
-  'the quick expense does not write the same expenses row الحسابات writes');
-assert.ok(/addTreasuryEntry\('مصروف'/.test(js), 'the quick expense does not reach the drawer');
-assert.ok(/INSERT INTO advances \(employee_id, amount, notes\)/.test(js), 'the advance form no longer writes advances');
+// الصف وحركة الخزينة بقوا في نداء واحد في الـ main process (expenses:add /
+// advances:add) عشان مايتسابش صف بلا فلوس، فالاختبار بيتأكد إن الشاشة بتستخدمهم
+// وإن الـ handlers نفسها بتكتب في نفس الجداول وتلمس الدرج.
+const dbSrc = fs.readFileSync(path.join(ROOT, 'database', 'db.js'), 'utf8');
+assert.ok(/window\.db\.addExpense\(/.test(js), 'the quick expense does not go through the one-call expense path');
+assert.ok(/window\.db\.addAdvance\(/.test(js), 'the advance form does not go through the one-call advance path');
+assert.ok(/INSERT INTO expenses \(type_id, type_name, amount, description, employee_id, payment_source, date, time, shift_id\)/.test(dbSrc),
+  'the expense handler does not write the same expenses row الحسابات writes');
+assert.ok(/ipcMain\.handle\('expenses:add'/.test(dbSrc) && /addTreasuryEntry\('مصروف'/.test(dbSrc), 'the expense handler does not reach the drawer');
+assert.ok(/INSERT INTO advances \(employee_id, amount, notes\)/.test(dbSrc), 'the advance handler no longer writes advances');
 assert.ok(/\.quick\{display:grid;grid-template-columns:repeat\(4,1fr\)/.test(html), 'the quick row cannot hold eight buttons');
 
 console.log('main-screen quick actions ok: سلفة and مصروف are one tap from the main screen and land in the same tables');

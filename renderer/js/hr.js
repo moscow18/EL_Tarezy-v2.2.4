@@ -744,14 +744,9 @@ async function saveAdvance(){
   const treasury=document.getElementById('adv_treasury').value || 'الخزينة';
   if(!empId||!amt||amt<=0){showToast('يرجى تعبئة البيانات','error');return;}
   const notes=document.getElementById('adv_notes').value.trim();
-  const empSelect = document.getElementById('adv_emp');
-  const empName = empSelect.options[empSelect.selectedIndex]?.text?.trim() || '';
-  const currentUserName = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || '';
-  const byUser = currentUserName ? ` (بواسطة: ${currentUserName})` : '';
-  const desc = `سلفة موظف: ${empName}${notes ? ' - ' + notes : ''}${byUser}`;
-
-  await window.db.run('INSERT INTO advances (employee_id,amount,notes) VALUES (?,?,?)',[empId,amt,notes]);
-  await window.db.addTreasuryEntry('مصروف', desc, amt, treasury);
+  // السلفة وحركة الخزينة في نداء واحد: مفيش سلفة بتتسجل من غير ما الفلوس تتحرك
+  const res = await window.db.addAdvance({ employee_id: parseInt(empId, 10), amount: amt, notes: notes, treasury_type: treasury });
+  if (!res || !res.success) { showToast('خطأ: ' + ((res && res.error) || 'مش معروف'), 'error'); return; }
   showToast('تم تسجيل السلفة ','success');
   document.getElementById('adv_amount').value='';document.getElementById('adv_notes').value='';
   loadAdvances();

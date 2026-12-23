@@ -533,17 +533,11 @@ async function saveAdvance() {
   const treasury = document.getElementById('advTreasury').value || 'الخزينة';
   if (!empId || !amount || amount <= 0) { showToast('يرجى اختيار الموظف وإدخال المبلغ', 'error'); return; }
   
-  const empSelect = document.getElementById('advEmpId');
-  const empName = empSelect.options[empSelect.selectedIndex]?.text?.trim() || '';
-  const currentUserName = sessionStorage.getItem('elTarzy_employeeName') || sessionStorage.getItem('elTarzy_username') || '';
-  const byUser = currentUserName ? ` (بواسطة: ${currentUserName})` : '';
-  const desc = `سلفة موظف: ${empName}${notes ? ' - ' + notes : ''}${byUser}`;
-
-  const res = await window.db.run(
-    `INSERT INTO advances (employee_id, amount, notes) VALUES (?,?,?)`, [empId, amount, notes]
-  );
+  // السلفة وحركة الخزينة في نداء واحد: مفيش سلفة بتتسجل من غير ما الفلوس تتحرك
+  const res = await window.db.addAdvance({
+    employee_id: parseInt(empId, 10), amount: amount, notes: notes, treasury_type: treasury
+  });
   if (res.success) {
-    await window.db.addTreasuryEntry('مصروف', desc, amount, treasury);
     showToast('تم تسجيل السلفة بنجاح ', 'success');
     closeModal('advanceModal');
     document.getElementById('advAmount').value = '';
@@ -581,12 +575,12 @@ async function saveQuickExpense() {
   const today = getLocalISODate();
   const time = new Date().toTimeString().slice(0, 5);
   const shiftId = sessionStorage.getItem('elTarzy_shiftId');
-  const res = await window.db.run(
-    'INSERT INTO expenses (type_id,type_name,amount,description,payment_source,date,time,shift_id) VALUES (?,?,?,?,?,?,?,?)',
-    [typeVal === '__new' ? null : parseInt(typeVal, 10), typeName, amount, note, source, today, time, shiftId ? parseInt(shiftId, 10) : null]
-  );
+  const res = await window.db.addExpense({
+    type_id: typeVal === '__new' ? null : parseInt(typeVal, 10), type_name: typeName, amount: amount,
+    description: note, payment_source: source, date: today, time: time,
+    shift_id: shiftId ? parseInt(shiftId, 10) : null
+  });
   if (res.success) {
-    await window.db.addTreasuryEntry('مصروف', typeName + (note ? ': ' + note : ''), amount, source);
     showToast('تم تسجيل المصروف ', 'success');
     closeModal('expenseModal');
     document.getElementById('expAmount').value = '';

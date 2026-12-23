@@ -89,6 +89,9 @@ contextBridge.exposeInMainWorld('db', {
   queryOne: (sql, params) => ipcRenderer.invoke('db:queryOne', sql, params),
   run: (sql, params) => ipcRenderer.invoke('db:run', sql, params),
   getDailyReport: (date) => ipcRenderer.invoke('db:getDailyReport', date),
+  // مصروف أو سلفة: الصف وحركة الخزينة في نداء واحد، جوه transaction واحدة
+  addExpense: (data) => ipcRenderer.invoke('expenses:add', data),
+  addAdvance: (data) => ipcRenderer.invoke('advances:add', data),
   costTotals: (startDate, endDate, month) => ipcRenderer.invoke('report:costTotals', startDate, endDate, month),
 
   // Invoice

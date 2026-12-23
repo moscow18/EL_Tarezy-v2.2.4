@@ -3,7 +3,7 @@ function dmy(v){ const m=String(v||'').match(/^(\d{4})-(\d{2})-(\d{2})/); return
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 
-function fmt(n){ return Number(n||0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
+function fmt(n){ const v = Number(n); return (Number.isFinite(v) ? v : 0).toLocaleString('en-US', {minimumFractionDigits:2, maximumFractionDigits:2}); }
 
 // The one badge shape used for every invoice state on this screen and in the
 // cashier's list: same box, same padding, one line, only the tone differs.
@@ -587,7 +587,10 @@ async function loadIncomeStatement() {
   const cogs = cogsRes.data?.t || 0;
   
   const totalRev = sales + otherRev;
-  const totalExp = cogs + returns + expenses + salaries;
+  // salaries comes back null for an account that may not see pay (the payroll is
+  // already folded into expenses there), and null in a sum turns the whole
+  // statement into NaN - which printed as 0.00 and swallowed the net income.
+  const totalExp = cogs + returns + expenses + (Number(salaries) || 0);
   const netIncome = totalRev - totalExp;
   
   document.getElementById('inc_sales').textContent = fmt(sales);

@@ -140,7 +140,7 @@
   .tailor-chip .pen{color:var(--ink-3);font-size:11px}
   .tailor-chip.empty{color:var(--ink-3);font-weight:600}
   .rpt-actions{display:flex;gap:6px;flex-wrap:nowrap;justify-content:flex-end;align-items:center}
-  .rpt-actions .rpt-ico{width:32px!important;padding:0!important;display:inline-flex;align-items:center;justify-content:center;color:var(--ink)}
+  .rpt-actions .rpt-ico{width:auto!important;min-width:36px;height:34px!important;padding:0 9px!important;display:inline-flex;align-items:center;justify-content:center;color:var(--ink);border:1px solid var(--line);border-radius:8px;background:none;cursor:pointer}
   /* thirteen columns at 1366: tighter cell padding keeps the actions column
      inside the table instead of hanging off its left edge */
   .table-wrapper table th,.table-wrapper table td{padding-inline:8px!important}
@@ -195,7 +195,7 @@
     .rpt-link:hover { text-decoration-color: var(--ink); }
     .rpt-ico { border: 1px solid var(--line); border-radius: 8px; padding: 4px 6px; color: var(--ink-2); background: none; cursor: pointer; }
     .rpt-ico:hover { border-color: var(--ink-3); }
-    tr.is-returned td { background: var(--surface-2); }
+    .table-wrapper table tbody tr.is-returned td { background: var(--surface-2); }
     .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
     body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
     .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }

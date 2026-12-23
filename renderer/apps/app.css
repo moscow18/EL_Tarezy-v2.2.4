@@ -1,88 +1,93 @@
-/* ── EL-TARZY Mobile Companion (Compact, Fast, Priority-First) ── */
-@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 400; font-display: swap; src: url('fonts/Cairo-Regular.ttf') format('truetype'); }
-@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 600; font-display: swap; src: url('fonts/Cairo-SemiBold.ttf') format('truetype'); }
-@font-face { font-family: 'Cairo'; font-style: normal; font-weight: 700; font-display: swap; src: url('fonts/Cairo-Bold.ttf') format('truetype'); }
-:root{--font:'Cairo','Segoe UI',Tahoma,sans-serif;--bg:#f4f5f7;--card:#fff;--ink:#111;--mute:#71717a;--line:#e7e9ee;--hero:#f26b3a}
+/* ── EL-TARZY — the craftsman's app, on the shop's identity ── */
+@import url('fonts/fonts.css');
+@import url('fonts/identity/fonts.css');
+:root{
+  --font:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+  --display:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;
+  --fig:'IBM Plex Mono',ui-monospace,monospace;
+  --bg:#F4F0E8; --card:#FBF7EF; --surface-2:#EDE7DB; --ink:#100F0D; --ink-2:#4A443B;
+  --mute:#6B655B; --line:#E2DACC; --hero:#9E1B27;
+}
 *{box-sizing:border-box}
-body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);direction:rtl;font-size:13px;line-height:1.35}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--font);direction:rtl;font-size:13px;line-height:1.4}
 .app{max-width:460px;margin:0 auto;min-height:100vh;padding:10px 10px calc(78px + env(safe-area-inset-bottom))}
-h1{font-size:17px;font-weight:800;margin:2px 0 8px}
-h2{font-size:14px;font-weight:800;margin:0 0 6px}
-.card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:10px 11px;margin-bottom:8px}
+h1{font-family:var(--font);font-size:18px;font-weight:600;margin:2px 0 10px;line-height:1.6}
+h2{font-family:var(--font);font-size:14.5px;font-weight:600;margin:0 0 6px;line-height:1.6}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:12px 13px;margin-bottom:8px}
 .row{display:flex;justify-content:space-between;align-items:center;gap:6px;padding:6px 0;border-bottom:1px solid var(--line)}
 .row:last-child{border:0}
 .mute{color:var(--mute);font-size:11.5px}
-input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;background:#fff;margin:3px 0 7px}
-button{font:inherit;font-size:13px;border:0;border-radius:10px;padding:10px 12px;width:100%;background:var(--ink);color:#fff;font-weight:700;margin-top:4px;cursor:pointer}
-button.ghost{background:#eef0f4;color:var(--ink)}
-button.hero-btn{background:var(--hero);color:#fff}
+input,select,textarea{width:100%;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:13px;background:var(--card);color:var(--ink);margin:3px 0 7px}
+button{font:inherit;font-size:13.5px;border:0;border-radius:11px;padding:10px 12px;width:100%;background:var(--ink);color:var(--card);font-weight:600;margin-top:4px;cursor:pointer}
+button.ghost{background:var(--surface-2);color:var(--ink)}
+button.hero-btn{background:var(--hero);color:#fff;font-weight:600}
 .link{background:none;color:var(--hero);width:auto;padding:4px 6px;margin:0;font-weight:700;font-size:12.5px}
 .hero{background:var(--hero);color:#fff;border-radius:14px;padding:14px;margin-bottom:10px}
 .hero b{font-size:22px;display:block;margin:6px 0}
-.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);display:flex;max-width:460px;margin:0 auto;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.tabs{position:fixed;bottom:0;left:0;right:0;background:var(--card);border-top:1px solid var(--line);display:flex;max-width:460px;margin:0 auto;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
 .tabs button{background:none;color:var(--mute);border-radius:0;margin:0;padding:10px 4px;font-size:12px;font-weight:700;border-top:2px solid transparent}
 .tabs button.on{color:var(--ink);border-top-color:var(--ink)}
-.err{color:#b42318;font-size:12px;min-height:16px;font-weight:600}
+.err{color:var(--hero);font-size:12px;min-height:16px;font-weight:600}
 .qr svg,.qr img{width:100%;max-width:210px;display:block;margin:8px auto}
-.bubble{background:#fff;border-radius:12px;padding:8px 10px;margin:5px 0;max-width:85%}
+.bubble{background:var(--card);border-radius:12px;padding:8px 10px;margin:5px 0;max-width:85%}
 .bubble.me{background:var(--ink);color:#fff;margin-right:auto}
-video{width:100%;max-height:240px;object-fit:cover;border-radius:12px;background:#111}
+video{width:100%;max-height:240px;object-fit:cover;border-radius:12px;background:var(--ink)}
 
 /* Compact priority & filter pills */
 .brand-row{text-align:center;margin:2px 0 10px}
 .brand-row img{width:104px;height:auto;display:inline-block}
 .hdr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
 .hdr-actions{display:flex;align-items:center;gap:4px}
-.apk-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-size:11px;font-weight:700}
+.apk-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:9px;background:var(--ink);color:var(--card);text-decoration:none;font-size:11px;font-weight:700}
 .filter-pills{display:flex;gap:5px;margin-bottom:8px}
-.filter-pills button{flex:1;padding:6px 6px;margin:0;font-size:11.5px;border-radius:999px;background:#fff;color:#555;border:1px solid var(--line)}
-.filter-pills button.on{background:#111;color:#fff;border-color:#111}
+.filter-pills button{flex:1;padding:7px 6px;margin:0;font-size:11.5px;border-radius:9px;background:var(--card);color:var(--ink-2);border:1px solid var(--line);font-weight:600}
+.filter-pills button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 
-.card.express-card{border-inline-start:3.5px solid var(--hero);background:#fffaf7}
+.card.express-card{border-inline-start:3px solid var(--hero);background:var(--card)}
 
 /* ── a task card: one number, one customer, one time, one action ──
    The old card carried a rank number, an emoji line per field and two equal
    buttons; it read as a form. This one reads as a job. */
 .card.task{padding:11px 12px}
 .task-top{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.task-no{font-size:14px;font-weight:800;letter-spacing:.2px;direction:ltr;unicode-bidi:isolate}
+.task-no{font-family:var(--fig);font-size:13.5px;font-weight:500;letter-spacing:.2px;direction:ltr;unicode-bidi:isolate}
 .task-top .badge-status{margin-inline-start:auto}
-.task-line{margin-top:4px;font-size:12px;font-weight:700;color:#222}
-.task-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:5px;padding:4px 8px;border-radius:8px;background:#f4f5f7;font-size:11.5px;color:#333}
-.task-pick.urgent{background:#fff1ed;color:#b42318}
-.task-pick b{font-weight:800}
-.task-items{margin-top:5px;font-size:12px;color:#3f3f46;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.task-line{margin-top:4px;font-size:12.5px;font-weight:600;color:var(--ink)}
+.task-pick{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-top:6px;padding:5px 9px;border-radius:8px;background:var(--surface-2);font-size:11.5px;color:var(--ink-2)}
+.task-pick.urgent{background:var(--surface-2);color:var(--hero);border:1px solid var(--hero)}
+.task-pick b{font-family:var(--fig);font-weight:500;font-size:12px}
+.task-items{margin-top:5px;font-size:12px;color:var(--ink-2);line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
 .task-notes{margin-top:4px;font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .task-actions{display:flex;gap:6px;margin-top:8px}
 .task-actions button{margin:0;padding:8px 10px;font-size:12px;width:auto}
 .task-actions .hero-btn{flex:1}
 button.ghost.sm{padding:8px 10px;font-size:11.5px;font-weight:700}
-.badge-express{display:inline-flex;align-items:center;gap:3px;background:var(--hero);color:#fff;font-size:10px;font-weight:800;padding:1.5px 6px;border-radius:999px}
-.badge-prio{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:#111;color:#fff;font-size:10px;font-weight:800;margin-left:4px}
-.badge-status{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;background:#f1f3f6;color:#333;white-space:nowrap}
-.badge-status.ready{background:#dcfce7;color:#166534}
-.pickup-line{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:700;color:#333;background:#f4f5f7;padding:4px 8px;border-radius:8px;margin:5px 0 4px}
-.pickup-line.urgent{background:#fff1ed;color:#b42318}
+.badge-express{display:inline-flex;align-items:center;gap:3px;background:var(--surface-2);color:var(--hero);border:1px solid var(--hero);font-size:10.5px;font-weight:600;padding:1px 7px;border-radius:7px}
+.badge-prio{display:inline-flex;align-items:center;justify-content:center;min-width:20px;height:18px;padding:0 5px;border-radius:6px;background:var(--ink);color:var(--card);font-family:var(--fig);font-size:10px;font-weight:500;margin-left:4px}
+.badge-status{font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:7px;background:var(--surface-2);color:var(--ink-2);white-space:nowrap}
+.badge-status.ready{background:var(--surface-2);color:var(--ink);border:1px solid var(--line)}
+.pickup-line{display:flex;align-items:center;justify-content:space-between;font-size:11.5px;font-weight:600;color:var(--ink-2);background:var(--surface-2);padding:4px 8px;border-radius:8px;margin:5px 0 4px}
+.pickup-line.urgent{background:var(--surface-2);color:var(--hero)}
 .card-actions{display:flex;gap:6px;margin-top:6px}
 .card-actions button{margin:0;padding:7px 8px;font-size:11.5px}
-.btn-express{background:#fff1ed;color:var(--hero);border:1.5px solid var(--hero)}
+.btn-express{background:var(--surface-2);color:var(--hero);border:1px solid var(--hero)}
 .exp-toggle{display:flex;gap:5px;margin:4px 0 4px}
-.exp-toggle button{margin:0;padding:7px 4px;font-size:11.5px;background:#f3f3f3;color:#333;border:1.5px solid transparent}
-.exp-toggle button.on{background:#fff1ed;color:var(--hero);border-color:var(--hero)}
+.exp-toggle button{margin:0;padding:7px 4px;font-size:11.5px;background:var(--surface-2);color:var(--ink-2);border:1px solid transparent;font-weight:600}
+.exp-toggle button.on{background:var(--ink);color:var(--card);border-color:var(--ink)}
 
 /* Clean text-only categories & 2-column services grid (full name + big price) */
 .cats{display:flex;gap:8px;overflow-x:auto;border-bottom:1px solid var(--line);margin:4px 0 10px;padding:4px 0 8px}
-.cats button{width:auto;padding:8px 14px;margin:0;background:#fff;color:#333;border-radius:12px;font-weight:800;font-size:14px;white-space:nowrap;border:1.5px solid var(--line);line-height:1.3}
-.cats button.on{color:#fff;background:#111;border-color:#111}
+.cats button{width:auto;padding:8px 14px;margin:0;background:var(--card);color:var(--ink-2);border-radius:10px;font-weight:600;font-size:13px;white-space:nowrap;border:1px solid var(--line);line-height:1.3}
+.cats button.on{color:var(--card);background:var(--ink);border-color:var(--ink)}
 .cats .cat{display:inline-flex;align-items:center;justify-content:center;flex:0 0 auto}
 
 #svcs{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:10px;max-height:340px;overflow-y:auto}
-#svcs button{width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px;text-align:right;background:#fff;color:var(--ink);border:1.5px solid var(--line);border-radius:12px;padding:12px 10px;margin:0;min-height:76px;position:relative}
-#svcs button.picked{border-color:var(--hero);background:#fffaf7}
-#svcs button:active{background:#f1f1f1}
-#svcs .sv-name{font-size:14.5px;font-weight:800;line-height:1.4;white-space:normal;word-break:break-word;overflow-wrap:anywhere;color:#111}
-#svcs .sv-price{font-size:14.5px;font-weight:900;color:var(--hero);border-top:1px solid #f1f3f5;padding-top:6px;margin-top:auto}
-#svcs .sv-qty{position:absolute;top:6px;left:6px;background:var(--hero);color:#fff;font-size:11px;font-weight:900;padding:1px 6px;border-radius:999px}
+#svcs button{width:100%;display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:8px;text-align:right;background:var(--card);color:var(--ink);border:1px solid var(--line);border-radius:12px;padding:12px 10px;margin:0;min-height:76px;position:relative}
+#svcs button.picked{border-color:var(--ink);background:var(--surface-2)}
+#svcs button:active{background:var(--surface-2)}
+#svcs .sv-name{font-size:14px;font-weight:600;line-height:1.4;white-space:normal;word-break:break-word;overflow-wrap:anywhere;color:var(--ink)}
+#svcs .sv-price{font-family:var(--fig);font-size:13.5px;font-weight:500;color:var(--ink);border-top:1px solid var(--line);padding-top:6px;margin-top:auto}
+#svcs .sv-qty{position:absolute;top:6px;left:6px;background:var(--ink);color:var(--card);font-family:var(--fig);font-size:11px;font-weight:500;padding:1px 6px;border-radius:6px}
 .qty{display:flex;align-items:center;gap:6px}
-.qty button{width:28px;height:28px;padding:0;margin:0;border-radius:8px;background:#eee;color:var(--ink);font-size:16px;line-height:1}
+.qty button{width:28px;height:28px;padding:0;margin:0;border-radius:8px;background:var(--surface-2);color:var(--ink);font-size:16px;line-height:1}
 .scan-cam-label{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;padding:12px;border-radius:12px;background:var(--hero);color:#fff;font-weight:800;font-size:13.5px;cursor:pointer;margin:6px 0;text-align:center}

@@ -39,7 +39,7 @@ async function api(p,body){
   return j;
 }
 function apkLinkHTML(label){
-  return `<a class="apk-pill" href="${API||''}/app.apk" download="El-Tarzy-Craftsman.apk">⬇ ${label||'تنزيل APK'}</a>`;
+  return `<a class="apk-pill" href="${API||''}/app.apk" download="El-Tarzy-Craftsman.apk">${label}||'تنزيل APK'}</a>`;
 }
 function login(msg){
   const defBase=API||(location.protocol.startsWith('http')?location.origin:'');
@@ -48,7 +48,7 @@ function login(msg){
       <label class="mute">الكود</label><input id="c" type="text" inputmode="text" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="مثال: T1234">
       <label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric" placeholder="الرقم السري">
       <label class="mute">عنوان جهاز المحل</label><input id="b" inputmode="url" placeholder="192.168.1.20:3737" value="${esc(defBase)}">
-      <div class="mute" style="margin-top:-4px;margin-bottom:6px">بتلاقيه في شاشة المحل من زر «تطبيق الصنايعي»</div>
+      
       <div class="err" id="e">${esc(msg||'')}</div>
       <button id="go">دخول</button>
     </div>`;
@@ -96,10 +96,10 @@ function drawTasks(){
   app.innerHTML=`
     <div class="brand-row"><img src="el-tarzy-logo.svg" alt="الترزي"></div>
     <div class="hdr-bar">
-      <h1>شغلي ${expCount?`<span class="badge-express">⚡ ${expCount} مستعجل</span>`:''}</h1>
+      <h1>شغلي ${expCount?`<span class="badge-express">${expCount} مستعجل</span>`:''}</h1>
       <div class="hdr-actions">
         ${appMeta.hasApk?apkLinkHTML('APK'):''}
-        <button class="link" onclick="tasks()">تحديث ↻</button>
+        <button class="link" onclick="tasks()">تحديث</button>
       </div>
     </div>
     <div class="filter-pills">
@@ -118,7 +118,7 @@ function drawTasks(){
       return `<div class="card task${exp&&!done?' express-card':''}" data-id="${i.id}">
         <div class="task-top">
           <b class="task-no">${esc(i.invoice_number)}</b>
-          ${expTag?`<span class="badge-express">⚡ ${expTag}</span>`:''}
+          ${expTag?`<span class="badge-express">${expTag}</span>`:''}
           <span class="badge-status${isWaitingOrder(i)?' ready':''}${isNewOrder(i)?' fresh':''}">${esc(i.status||'تحت الشغل')}</span>
         </div>
         ${(i.customer_name||i.customer_phone)?`<div class="task-line">${esc(i.customer_name||'')}${i.customer_phone?(i.customer_name?' · ':'')+esc(i.customer_phone):''}</div>`:''}
@@ -236,12 +236,12 @@ async function newInv(){
       <label class="mute">الأولوية</label>
       <div class="exp-toggle" id="exSeg">
         <button type="button" class="on" data-v="0">عادي</button>
-        <button type="button" data-v="50">⚡ مستعجل +50%</button>
-        <button type="button" data-v="100">🔥 فوري +100%</button>
+        <button type="button" data-v="50">مستعجل +50%</button>
+        <button type="button" data-v="100">فوري +100%</button>
       </div>
     </div>
     <div class="card">
-      <input id="svcQ" placeholder="🔍 ابحث في كل الأصناف والخدمات..." oninput="setSvcQ(this.value)">
+      <input id="svcQ" placeholder="ابحث في كل الأصناف والخدمات..." oninput="setSvcQ(this.value)">
       <div class="cats" id="cats"></div>
       <div id="svcs"></div>
       <div style="border-top:1px solid var(--line);padding-top:6px;margin-top:4px">
@@ -309,7 +309,7 @@ async function scan(){
     <div class="hdr-bar"><button class="link" onclick="tasks()">‹ رجوع</button><h1>اسكان الـ QR</h1>${appMeta.hasApk?apkLinkHTML('تنزيل APK'):''}</div>
     <div class="card">
       <video id="v" playsinline muted></video>
-      <label class="scan-cam-label" for="qrFile">📷 افتح الكاميرا وصوّر QR الفاتورة</label>
+      <label class="scan-cam-label" for="qrFile">افتح الكاميرا وصوّر QR الفاتورة</label>
       <input id="qrFile" type="file" accept="image/*" capture="environment" style="display:none">
       <div class="mute" id="m" style="text-align:center;margin:4px 0">وجّه الكاميرا ناحية QR الفاتورة</div>
       <div class="err" id="e" style="text-align:center"></div>
@@ -320,7 +320,7 @@ async function scan(){
     </div>
     <div class="card" style="text-align:center">
       <div class="mute" style="margin-bottom:6px">لتشغيل الكاميرا المباشرة وتثبيت التطبيق على الموبايل:</div>
-      <a class="apk-pill" style="padding:8px 14px;font-size:12px" href="/app.apk" download="El-Tarzy-Craftsman.apk">⬇ نزّل تطبيق الصنايعي (APK)</a>
+      <a class="apk-pill" style="padding:8px 14px;font-size:12px" href="/app.apk" download="El-Tarzy-Craftsman.apk">نزّل تطبيق الصنايعي (APK)</a>
     </div>
     <div class="tabs"><button onclick="tasks()">شغلي</button><button onclick="newInv()">+ فاتورة معلقة</button><button class="on">سكان QR</button></div>`;
   $('#mb').onclick=()=>scanDone($('#man').value.trim());
@@ -358,8 +358,8 @@ async function scanDone(raw){
   const v=String(raw||'').trim();if(!v)return;
   const m=v.match(/[?&]scan=([^&\s]+)/);const q=m?decodeURIComponent(m[1]):v;
   try{const r=await api('scan',{qr:q});
-    const head = r.action==='started' ? 'بدأت الشغل ✓'
-      : r.action==='ready' ? 'جاهز للاستلام ✓'
+    const head = r.action==='started' ? 'بدأت الشغل'
+      : r.action==='ready' ? 'جاهز للاستلام'
       : 'الطلب خلص خلاص';
     const note = r.action==='started'
       ? 'اتسجل وقت بداية الشغل على المكنة، والعميل وصله إشعار إن الشغل بدأ.'

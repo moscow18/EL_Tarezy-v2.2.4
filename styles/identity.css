@@ -196,3 +196,10 @@ html[data-theme='dark'] #v14-content .hr-nav-btn.active,
 html[data-theme='dark'] #v14-content .fin-nav-btn.active,
 html[data-theme='dark'] .hr-nav-btn.active,
 html[data-theme='dark'] .fin-nav-btn.active { color: var(--ink) !important; background: none !important; }
+
+/* ── shell top bar: follows the theme in every state ─────────── */
+html[data-theme='dark'] #v14-top { background: var(--paper) !important; }
+html[data-theme='dark'] #v14-top .pills { background: var(--surface) !important; border-color: var(--line) !important; }
+html[data-theme='dark'] #v14-top .chip { background: var(--surface) !important; border-color: var(--line) !important; }
+html[data-theme='dark'] #v14-top .pill { color: var(--ink-2) !important; }
+html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; }

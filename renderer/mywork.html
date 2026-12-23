@@ -5,30 +5,32 @@
   <title>شغلي</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
+  <script src="js/theme.js"></script>
   <style>
-    html, body { margin: 0; height: 100%; background: #F0F2F7; font-family: inherit; }
+    html, body { margin: 0; height: 100%; background: var(--paper); font-family: var(--f-body); color: var(--ink); }
     .wrap { display: flex; flex-direction: column; height: 100vh; padding: 24px; gap: 16px; box-sizing: border-box; }
     .app-header { display: flex; align-items: center; justify-content: space-between; gap: 16px; flex-shrink: 0; }
-    .header-title { font-size: 24px; font-weight: 900; color: #111; }
-    .header-subtitle { font-size: 12px; color: #8a8a8a; font-weight: 600; margin-top: 4px; }
+    .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 700; color: var(--ink); }
+    .header-subtitle { font-size: 12px; color: var(--ink-3); font-weight: 400; margin-top: 4px; }
     .chips { display: flex; gap: 8px; flex-wrap: wrap; }
-    .chip { font-family: inherit; font-size: 12.5px; font-weight: 800; color: #555; background: #fff; border: 1px solid #ececec; border-radius: 999px; padding: 8px 16px; cursor: pointer; }
-    .chip.on { background: #111; color: #fff; border-color: #111; }
-    .card { flex: 1; min-height: 0; background: #fff; border: 1px solid #ececec; border-radius: 16px; overflow: auto; }
+    .chip { font-family: var(--f-body); font-size: 12.5px; font-weight: 500; color: var(--ink-2); background: transparent; border: 1px solid var(--line); border-radius: 999px; padding: 8px 16px; cursor: pointer; }
+    .chip.on { background: var(--ink-fill); color: var(--ink-fill-text); border-color: var(--ink-fill); }
+    .card { flex: 1; min-height: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 13px; }
-    thead th { position: sticky; top: 0; background: #fff; color: #8a8a8a; text-align: right; font-size: 11.5px; font-weight: 700; padding: 12px 14px; border-bottom: 1px solid #ececec; white-space: nowrap; }
-    tbody td { padding: 12px 14px; border-bottom: 1px solid #f3f3f3; vertical-align: top; }
+    thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-3); text-align: right; font-size: 11.5px; font-weight: 500; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+    tbody td { padding: 12px 14px; border-bottom: 1px solid var(--line); vertical-align: top; }
     tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover td { background: #fafafa; }
-    .num { font-weight: 800; }
-    .cust { font-weight: 800; }
-    .phone { color: #8a8a8a; font-size: 11.5px; direction: ltr; }
-    .items { color: #555; font-size: 12px; line-height: 1.7; }
-    .st { display: inline-block; font-size: 11px; font-weight: 800; border-radius: 8px; padding: 3px 9px; background: #f3f3f3; color: #555; }
-    .st.work { background: #fff3e0; color: #b26a00; }
-    .st.ready { background: #eef7ee; color: #2e7d32; }
-    .empty { text-align: center; color: #8a8a8a; font-weight: 700; padding: 44px 0; }
-    .count { font-size: 12px; font-weight: 700; color: #8a8a8a; }
+    tbody tr:hover td { background: var(--surface-2); }
+    .num { font-weight: 600; font-family: var(--f-fig); }
+    .cust { font-weight: 600; }
+    .phone { color: var(--ink-3); font-size: 11.5px; direction: ltr; font-family: var(--f-fig); }
+    .items { color: var(--ink-2); font-size: 12px; line-height: 1.7; }
+    .st { display: inline; font-size: 11.5px; font-weight: 500; background: none; color: var(--ink-2); border: 0; padding: 0; }
+    .st.work { color: var(--ink-2); }
+    .st.ready { color: var(--ink); font-weight: 600; }
+    .empty { text-align: center; color: var(--ink-3); font-weight: 500; padding: 44px 0; }
+    .count { font-size: 12px; font-weight: 500; color: var(--ink-3); }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>

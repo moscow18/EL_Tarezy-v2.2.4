@@ -39,7 +39,11 @@ function fmtWhen(v) {
   if (!v) return '—';
   // stored as 'YYYY-MM-DD HH:MM:SS' in local time
   const s = String(v).replace('T', ' ');
-  return s.slice(0, 16);
+  // his rule: dates are dd/mm/yyyy, times 24-hour
+  const m = s.match(/^(\d{4})-(\d{2})-(\d{2})[ ]?(\d{2}:\d{2})?/);
+  if (!m) return s.slice(0, 16);
+  // isolate each run so the RTL page does not reorder the numbers
+  return `<span dir="ltr">${m[3]}/${m[2]}/${m[1]}</span>` + (m[4] ? `  <span dir="ltr">${m[4]}</span>` : '');
 }
 
 function detailText(oldV, newV) {

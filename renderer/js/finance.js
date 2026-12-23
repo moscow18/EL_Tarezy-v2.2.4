@@ -514,7 +514,7 @@ async function loadStats(){
   document.getElementById('st_totalSales').textContent=Number(sales).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('st_totalExp').textContent=Number(exp).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   document.getElementById('st_totalRev').textContent=Number(rev).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
-  document.getElementById('st_netProfit').textContent=Number(sales+rev-exp).toLocaleString('en-US');
+  document.getElementById('st_netProfit').textContent=Number(sales+rev-exp).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2});
   const topExpRes=await window.db.query('SELECT type_name,SUM(amount) as total FROM expenses GROUP BY type_name ORDER BY total DESC LIMIT 10',[]);
   const totExp=topExpRes.data?.reduce((s,r)=>s+(r.total||0),0)||1;
   document.getElementById('topExpTypesBody').innerHTML=(topExpRes.data||[]).map(r=>`<tr>

@@ -6,6 +6,7 @@
   <title>EL-TARZY — محادثات الواتساب</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     :root {
@@ -13,7 +14,7 @@
       --wa-green-dark: var(--ink-fill);
       --wa-chat-bg: var(--paper);
       --wa-inbound-bg: var(--surface);
-      --wa-outbound-bg: var(--surface-2);
+      --wa-outbound-bg: var(--ink-fill);
     }
 
     /* ─── Chat Body Container ─── */
@@ -187,7 +188,7 @@
       flex-direction: column;
       height: 100%;
       background: var(--wa-chat-bg);
-      background-image: radial-gradient(#d3c9b8 1px, transparent 1px);
+      background-image: none;
       background-size: 20px 20px;
       position: relative;
     }
@@ -244,6 +245,7 @@
     .message-bubble.outbound {
       align-self: flex-end;
       background: var(--wa-outbound-bg);
+      color: var(--ink-fill-text);
       border-bottom-left-radius: 2px;
     }
 
@@ -810,14 +812,14 @@
           <span class="status-dot"></span>
           <span id="webhookStatusText">جاري فحص السيرفر...</span>
         </span>
-        <span id="metaSyncBadge" style="background:#E6FFFA; color:#234E52; border:1px solid #B2F5EA; font-size:11px; display:none; align-items:center; gap:4px; padding:3px 9px; border-radius:12px; font-weight:700;">متصل ومتزامن مع Meta تلقائياً ✨</span>
+        <span id="metaSyncBadge" style="background:#E6FFFA; color:#234E52; border:1px solid #B2F5EA; font-size:11px; display:none; align-items:center; gap:4px; padding:3px 9px; border-radius:12px; font-weight:700;">متصل ومتزامن مع Meta تلقائياً</span>
         <span id="tunnelUrlText" style="font-family:monospace; color:var(--text-muted); direction:ltr;"></span>
       </div>
 
       <div style="display:flex; align-items:center; gap:8px;">
-        <button class="btn btn-outline btn-sm" onclick="copyWebhookUrl()" id="copyUrlBtn" style="display:none; padding:4px 10px; font-size:11px;">📋 نسخ رابط الـ Webhook</button>
-        <button class="btn btn-outline btn-sm" onclick="sendTestPing()" style="padding:4px 10px; font-size:11px;">🔔 تجربة استقبال رسالة</button>
-        <button class="btn btn-outline btn-sm" onclick="openMetaSettings()" style="padding:4px 10px; font-size:11px;">⚙️ إعدادات Meta</button>
+        <button class="btn btn-outline btn-sm" onclick="copyWebhookUrl()" id="copyUrlBtn" style="display:none; padding:4px 10px; font-size:11px;">نسخ رابط الـ Webhook</button>
+        <button class="btn btn-outline btn-sm" onclick="sendTestPing()" style="padding:4px 10px; font-size:11px;">تجربة استقبال رسالة</button>
+        <button class="btn btn-outline btn-sm" onclick="openMetaSettings()" style="padding:4px 10px; font-size:11px;">إعدادات Meta</button>
       </div>
     </div>
 
@@ -868,14 +870,12 @@
 
             <div class="chat-header-actions" style="display:flex; align-items:center; gap:8px;">
               <button class="btn btn-outline btn-sm" onclick="openCustomerInvoicesModal()" title="عرض فواتير هذا العميل">
-                📄 فواتير العميل
+                فواتير العميل
               </button>
               <button class="btn btn-outline btn-sm" onclick="deleteActiveChat()" style="color:var(--danger); border-color:var(--danger);" title="حذف هذه المحادثة بالكامل">
-                🗑️ حذف المحادثة
+                حذف المحادثة
               </button>
-              <button class="btn btn-outline btn-sm" onclick="refreshCurrentChat()" title="تحديث">
-                🔄
-              </button>
+              <button class="btn btn-outline btn-sm" onclick="refreshCurrentChat()" title="تحديث">تحديث</button>
             </div>
           </div>
 
@@ -889,14 +889,14 @@
             <!-- Emoji Picker Popover -->
             <div class="emoji-picker-popover" id="emojiPickerPopover" style="display:none;" onclick="event.stopPropagation()">
               <div class="emoji-picker-header">
-                <input type="text" id="emojiSearchInput" class="emoji-search-input" placeholder="🔍 ابحث عن إيموجي..." oninput="handleEmojiSearch(this.value)" />
+                <input type="text" id="emojiSearchInput" class="emoji-search-input" placeholder="ابحث عن إيموجي..." oninput="handleEmojiSearch(this.value)" />
                 <div class="emoji-tabs-bar" id="emojiTabsBar">
-                  <button type="button" class="emoji-tab-item active" onclick="switchEmojiCategory('smileys')" title="مشاعر وابتسامات">😃</button>
-                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('gestures')" title="إيماءات وتفاعل">👍</button>
-                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('hearts')" title="قلوب وحب">❤️</button>
-                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('tailoring')" title="خياطة ومحل وتجارة">🧵</button>
-                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('objects')" title="أغراض وفواتير">📦</button>
-                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('symbols')" title="رموز وإشارات">✅</button>
+                  <button type="button" class="emoji-tab-item active" onclick="switchEmojiCategory('smileys')" title="مشاعر وابتسامات">مشاعر</button>
+                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('gestures')" title="إيماءات وتفاعل">إيماءات</button>
+                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('hearts')" title="قلوب وحب">قلوب</button>
+                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('tailoring')" title="خياطة ومحل وتجارة">خياطة</button>
+                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('objects')" title="أغراض وفواتير">أغراض</button>
+                  <button type="button" class="emoji-tab-item" onclick="switchEmojiCategory('symbols')" title="رموز وإشارات">رموز</button>
                 </div>
               </div>
               <div class="emoji-grid-body" id="emojiGridBody">
@@ -905,9 +905,7 @@
             </div>
 
             <!-- Emoji Toggle Button -->
-            <button type="button" class="chat-input-icon-btn" id="emojiBtn" onclick="toggleEmojiPicker(event)" title="إدراج إيموجي (Emoji)">
-              😊
-            </button>
+            <button type="button" class="chat-input-icon-btn" id="emojiBtn" onclick="toggleEmojiPicker(event)" title="إدراج إيموجي">رموز</button>
 
             <textarea id="chatInput" class="chat-textarea" rows="1" placeholder="اكتب ردك للعميل هنا... (اضغط Enter للإرسال)" onkeydown="handleInputKeydown(event)"></textarea>
             
@@ -927,7 +925,7 @@
 <div class="modal-overlay" id="customerInvoicesModal">
   <div class="modal modal-lg" style="max-width:860px; max-height:90vh; display:flex; flex-direction:column;">
     <div class="modal-header">
-      <div class="modal-title" id="chatCustInvoicesModalTitle">📄 فواتير العميل</div>
+      <div class="modal-title" id="chatCustInvoicesModalTitle">فواتير العميل</div>
       <button class="modal-close" onclick="closeChatInvoicesModal()">إغلاق</button>
     </div>
     <div class="modal-body" style="overflow-y:auto; flex:1; padding:20px;">
@@ -974,7 +972,7 @@
     </div>
     <div class="modal-footer" style="display:flex; justify-content:space-between; align-items:center;">
       <button class="btn btn-outline" onclick="goToCustomerPage()" style="display:flex; align-items:center; gap:6px;">
-        📂 فتح كشف حساب العميل في إدارة العملاء
+        فتح كشف حساب العميل في إدارة العملاء
       </button>
       <button class="btn btn-primary" onclick="closeChatInvoicesModal()">إغلاق</button>
     </div>
@@ -982,7 +980,7 @@
 </div>
 
 <script src="js/shell-v14.js"></script>
-<a href="app-chat.html" style="position:fixed;bottom:14px;left:18px;z-index:950;background:#111;color:#fff;padding:9px 16px;border-radius:999px;font:700 12px Tahoma,sans-serif;text-decoration:none">محادثات تطبيق العميل</a>
+<a href="app-chat.html" style="position:fixed;bottom:14px;left:18px;z-index:950;background:var(--surface);color:var(--ink-2);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-family:var(--f-body);font-size:12px;text-decoration:none">محادثات تطبيق العميل</a>
 <script src="js/whatsapp-chat.js"></script>
 
 <!-- Full Image Lightbox Modal -->
@@ -996,8 +994,8 @@
     <button class="lightbox-tool-btn" onclick="zoomOutImage()" title="تصغير">-</button>
     <button class="lightbox-tool-btn" onclick="resetImageZoom()" title="إعادة الضبط">100%</button>
     <span style="width:1px; height:18px; background:rgba(255,255,255,0.2); margin:0 4px;"></span>
-    <button class="lightbox-tool-btn" onclick="openActiveImageInApp()" title="فتح في عارض الصور الافتراضي للويندوز">🖼️ عارض ويندوز</button>
-    <button class="lightbox-tool-btn" onclick="saveActiveImageToDisk()" title="حفظ الصورة على الكمبيوتر">💾 حفظ الصورة</button>
+    <button class="lightbox-tool-btn" onclick="openActiveImageInApp()" title="فتح في عارض الصور الافتراضي للويندوز">عارض ويندوز</button>
+    <button class="lightbox-tool-btn" onclick="saveActiveImageToDisk()" title="حفظ الصورة على الكمبيوتر">حفظ الصورة</button>
   </div>
 </div>
 

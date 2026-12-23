@@ -197,7 +197,7 @@
         <div class="av" id="userAvatarLetter">م</div>
         <div class="who"><div class="nm" id="currentUserName">مدير النظام</div></div>
       </div>
-      <div class="tb-btn" title="بحث" onclick="navigate('customers.html')" data-perm="customers.view"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
+      <div class="tb-btn" title="بحث عن عميل" onclick="openLookup()" data-perm="customers.view"><svg viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg></div>
       <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
       <div class="tb-btn" title="تطبيق الصنايعي (QR)" onclick="openWorkerAppQrDash()"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
       <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
@@ -639,6 +639,66 @@
     if (bn) { bn.textContent = wal && wName ? ('باسم: ' + wName) : ''; }
   } catch (e) { /* the card simply keeps its dashes */ }
 })();
+</script>
+
+<!-- lookup: search a customer here, and only leave the page once you pick one -->
+<div id="lookupOverlay" style="display:none;position:fixed;inset:0;z-index:1200;background:rgba(16,15,13,.35);padding:12vh 16px 16px;">
+  <div style="max-width:520px;margin:0 auto;background:var(--surface);border:1px solid var(--line);border-radius:14px;overflow:hidden;">
+    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);">
+      <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="var(--ink-3)" stroke-width="1.7"><circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/></svg>
+      <input id="lookupInput" placeholder="اسم العميل أو الموبايل" autocomplete="off"
+        style="flex:1;border:0;outline:0;background:none;font-family:inherit;font-size:15px;color:var(--ink);"
+        oninput="lookupRun()" onkeydown="lookupKey(event)" />
+      <button onclick="closeLookup()" style="border:0;background:none;color:var(--ink-3);font-family:inherit;font-size:13px;cursor:pointer;">إلغاء</button>
+    </div>
+    <div id="lookupResults" style="max-height:46vh;overflow:auto;"></div>
+  </div>
+</div>
+<script>
+function openLookup(){
+  const o = document.getElementById('lookupOverlay');
+  o.style.display = 'block';
+  const i = document.getElementById('lookupInput');
+  i.value = ''; document.getElementById('lookupResults').innerHTML = '';
+  setTimeout(() => i.focus(), 30);
+}
+function closeLookup(){ document.getElementById('lookupOverlay').style.display = 'none'; }
+let _lkTimer = null, _lkRows = [];
+function lookupRun(){
+  clearTimeout(_lkTimer);
+  _lkTimer = setTimeout(async () => {
+    const q = (document.getElementById('lookupInput').value || '').trim();
+    const box = document.getElementById('lookupResults');
+    if (!q) { box.innerHTML = ''; _lkRows = []; return; }
+    const res = await window.db.query(
+      'SELECT id,name,phone,current_balance FROM customers WHERE name LIKE ? OR phone LIKE ? ORDER BY name LIMIT 8',
+      ['%' + q + '%', '%' + q + '%']);
+    _lkRows = (res && res.success && res.data) || [];
+    if (!_lkRows.length) {
+      box.innerHTML = '<div style="padding:16px 14px;color:var(--ink-3);font-size:13px;">مفيش عميل بالاسم ده — اضغط Enter تفتح صفحة العملاء وتضيفه هناك</div>';
+      return;
+    }
+    box.innerHTML = _lkRows.map((c, i) =>
+      '<div onclick="lookupPick(' + i + ')" style="display:flex;align-items:baseline;gap:10px;padding:11px 14px;border-bottom:1px solid var(--line-2);cursor:pointer;">' +
+        '<b style="font-size:13.5px;font-weight:600;">' + (c.name || 'بدون اسم') + '</b>' +
+        '<span style="font-family:var(--f-fig);font-size:12px;color:var(--ink-3);direction:ltr;">' + (c.phone || '') + '</span>' +
+        (Number(c.current_balance) > 0 ? '<span style="margin-inline-start:auto;font-family:var(--f-fig);font-size:12px;">' + Number(c.current_balance).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}) + ' مدين</span>' : '') +
+      '</div>').join('');
+  }, 140);
+}
+function lookupPick(i){
+  const c = _lkRows[i]; if (!c) return;
+  closeLookup();
+  navigate('customers.html?q=' + encodeURIComponent(c.name || ''));
+}
+function lookupKey(e){
+  if (e.key === 'Escape') { closeLookup(); return; }
+  if (e.key === 'Enter') {
+    const q = (document.getElementById('lookupInput').value || '').trim();
+    closeLookup();
+    navigate('customers.html' + (q ? '?q=' + encodeURIComponent(q) : ''));
+  }
+}
 </script>
 </body>
 </html>

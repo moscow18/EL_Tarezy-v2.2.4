@@ -489,6 +489,13 @@ async function viewCustomerInvoicesModal(customerId, customerName) {
 async function init() {
   await loadCustomers();
 
+  // a lookup from another screen hands the query over in the address
+  const handed = new URLSearchParams(location.search).get('q');
+  if (handed) {
+    const box = document.getElementById('customerSearch');
+    if (box) { box.value = handed; renderCustomersTable(); }
+  }
+
   // فحص إذا تم فتح الصفحة لعرض فواتير أو كشف حساب عميل محدد (من شات الواتساب)
   const targetPhone = sessionStorage.getItem('targetCustomerPhone');
   if (targetPhone) {

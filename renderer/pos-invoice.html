@@ -1033,6 +1033,11 @@
 
   #savedModal .pop-ghost{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
   #savedModal .pop-ghost:hover{background:var(--surface-2)!important;color:var(--ink)!important}
+
+  /* three actions, all of them visible: the main one owns its row */
+  #savedModal .modal-footer{display:flex!important;flex-wrap:wrap!important;gap:10px!important;justify-content:flex-start!important;align-items:stretch!important}
+  #savedModal .pop-primary{flex:1 0 100%!important;order:1;padding:0 22px}
+  #savedModal .pop-ghost{flex:1 1 0!important;order:2}
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>

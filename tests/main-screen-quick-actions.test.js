@@ -27,6 +27,8 @@ assert.ok(/INSERT INTO expenses \(type_id, type_name, amount, description, emplo
   'the expense handler does not write the same expenses row الحسابات writes');
 assert.ok(/ipcMain\.handle\('expenses:add'/.test(dbSrc) && /addTreasuryEntry\('مصروف'/.test(dbSrc), 'the expense handler does not reach the drawer');
 assert.ok(/INSERT INTO advances \(employee_id, amount, notes\)/.test(dbSrc), 'the advance handler no longer writes advances');
-assert.ok(/\.quick\{display:grid;grid-template-columns:repeat\(4,1fr\)/.test(html), 'the quick row cannot hold eight buttons');
+// The row is eight tiles wide on the new home screen (it was two rows of four
+// before the identity pass); either way all eight have to fit without wrapping.
+assert.ok(/\.quick\{display:grid;grid-template-columns:repeat\((4|8),1fr\)/.test(html), 'the quick row cannot hold eight buttons');
 
 console.log('main-screen quick actions ok: سلفة and مصروف are one tap from the main screen and land in the same tables');

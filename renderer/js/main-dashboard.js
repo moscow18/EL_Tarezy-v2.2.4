@@ -3,7 +3,12 @@ try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 // ─── Clock ────────────────────────────────────────────────────────────────────
 function updateClock() {
   const now = new Date();
-  document.getElementById('clockDisplay').textContent = now.toLocaleTimeString('ar-EG-u-nu-latn');
+  // 24-hour clock in the figures face: the app's receipts and reports are
+  // 24-hour, so the home clock reads the same way instead of 4:25 م.
+  document.getElementById('clockDisplay').textContent =
+    String(now.getHours()).padStart(2, '0') + ':' +
+    String(now.getMinutes()).padStart(2, '0') + ':' +
+    String(now.getSeconds()).padStart(2, '0');
   document.getElementById('dateDisplay').textContent = now.toLocaleDateString('ar-EG-u-nu-latn', {
     weekday: 'long', year: 'numeric', month: 'long', day: 'numeric'
   });

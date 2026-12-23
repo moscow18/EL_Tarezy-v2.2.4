@@ -6,110 +6,140 @@
   <title>EL-TARZY — الشاشة الرئيسية</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+  <script src="js/theme.js"></script>
 <style>
-  :root{--hero:#f26b3a}
+  /* The home screen in the new identity: paper + ink, Reem Kufi headings,
+     IBM Plex Sans Arabic UI, Plex Mono for every figure. Tokens live in
+     styles/identity.css. */
   html,body{height:100%;margin:0}
-  body{background:#f6f6f6;font-family:var(--font);color:#111;overflow:hidden}
+  body{background:var(--paper);color:var(--ink);font-family:var(--f-body);overflow:hidden}
   .v14-app{display:flex;height:100vh;direction:rtl}
-  .rail{width:76px;background:#fff;border-inline-start:1px solid #ececec;display:flex;flex-direction:column;align-items:center;padding:16px 0;gap:6px;flex-shrink:0}
-  .rail-logo{width:44px;height:44px;border-radius:14px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-size:22px;font-weight:800;margin-bottom:14px}
-  .rail-item{width:46px;height:46px;border-radius:14px;display:flex;align-items:center;justify-content:center;color:#8a8a8a;cursor:pointer;position:relative}
-  .rail-item:hover{background:#f3f3f3;color:#111}
-  .rail-item.active{background:#111;color:#fff}
-  .rail-item svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8}
+
+  /* ── rail ───────────────────────────────────────────────── */
+  .rail{width:84px;background:var(--surface);border-inline-start:1px solid var(--line);display:flex;flex-direction:column;align-items:center;padding:12px 0 10px;gap:1px;flex-shrink:0;overflow-y:auto}
+  .rail::-webkit-scrollbar{width:0}
+  .rail-logo{width:42px;height:42px;border-radius:13px;background:var(--ink-fill);color:var(--ink-fill-text);display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-size:20px;font-weight:600;margin-bottom:12px;flex-shrink:0}
+  .rail-item{width:40px;height:38px;border-radius:12px;display:flex;align-items:center;justify-content:center;color:var(--ink-2);cursor:pointer;position:relative;flex-shrink:0;transition:background .14s,color .14s}
+  .rail-item:hover{background:var(--surface-2);color:var(--ink)}
+  .rail-item.active{background:var(--ink-fill);color:var(--ink-fill-text)}
+  .rail-item svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
   .rail-item .lbl{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
-  .rail-sp{flex:1}
+  .rail-sp{flex:1;min-height:8px}
+  .rail-sep{width:22px;height:1px;background:var(--line);margin:4px 0;flex-shrink:0}
+  .rail .dot{position:absolute;top:7px;inset-inline-end:7px;width:7px;height:7px;border-radius:50%;background:var(--accent-live);box-shadow:0 0 0 2px var(--surface)}
+
+  /* ── top bar ────────────────────────────────────────────── */
   .v14-main{flex:1;display:flex;flex-direction:column;min-width:0}
-  .topbar{display:flex;align-items:center;gap:14px;padding:16px 28px}
-  .pills{display:flex;gap:4px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px}
-  .pill{border:0;background:none;font-family:inherit;font-size:14px;font-weight:700;color:#555;padding:9px 20px;border-radius:999px;cursor:pointer;white-space:nowrap}
-  @media(max-width:1150px){.pill{padding:9px 13px;font-size:13px}.pill-opt{display:none}}
-  .pill.active{background:#111;color:#fff}
-  .pill:hover:not(.active){background:#f3f3f3}
+  .topbar{display:flex;align-items:center;gap:12px;padding:16px var(--pad-page) 6px}
+  .pills{display:flex;gap:2px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:3px}
+  .pill{border:0;background:none;font-family:var(--f-body);font-size:var(--fs-sm);font-weight:500;color:var(--ink-2);padding:8px 18px;border-radius:var(--r-pill);cursor:pointer;white-space:nowrap;transition:background .14s,color .14s}
+  @media(max-width:1150px){.pill{padding:8px 12px;font-size:12px}.pill-opt{display:none}}
+  .pill.active{background:var(--ink-fill);color:var(--ink-fill-text)}
+  .pill:hover:not(.active){background:var(--surface-2);color:var(--ink)}
   .tb-sp{flex:1}
-  .tb-btn{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #ececec;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:#111}
-  .tb-btn svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8}
-  .tb-btn .dot{position:absolute;top:8px;inset-inline-end:9px;min-width:8px;height:8px;background:var(--hero);border-radius:50%}
-  .userchip{display:flex;align-items:center;gap:10px;background:#fff;border:1px solid #ececec;border-radius:999px;padding:4px 14px 4px 6px}
-  .userchip .av{width:32px;height:32px;border-radius:50%;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:14px}
-  .userchip .nm{font-weight:700;font-size:13px;line-height:1.1}
-  .userchip .rl{font-size:11px;color:#8a8a8a}
-  .shift-indicator{display:none;align-items:center;gap:6px;font-size:12px;font-weight:700;color:#555}
-  .shift-dot{width:8px;height:8px;border-radius:50%;background:#111}
-  .scroll{flex:1;overflow-y:auto;padding:0 28px 28px}
-  .greet{display:flex;align-items:flex-end;justify-content:space-between;margin:4px 0 18px}
-  .greet h1{margin:0;font-size:26px;font-weight:800}
-  .greet .sub{color:#8a8a8a;font-size:13px;margin-top:2px}
-  .greet .clk{font-size:13px;color:#555;font-weight:700;text-align:left}
-  .cards6{display:grid;grid-template-columns:repeat(6,1fr);gap:14px;margin-bottom:16px}
-  .c5 .c5-num{font-size:11px;color:#8a8a8a;font-weight:600;margin-top:6px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  .c5 .c5-num.missing{color:#b5b5b5}
-  .c5 .c5-sub{font-size:11.5px;color:#8a8a8a;font-weight:600;margin-top:6px}
-  .c5 .c5-sub b{font-style:normal;font-weight:800;color:#E05252}
-  /* the weekly analysis, as a card that carries its own numbers */
-  .weekcard{padding:18px 20px}
-  .wc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:6px}
-  .wc-stats{display:flex;gap:26px;flex-wrap:wrap}
-  .wc-s span{display:block;font-size:11.5px;color:#8a8a8a;font-weight:600}
-  .wc-s b{display:block;font-size:17px;font-weight:800;color:#111;margin-top:2px;direction:ltr}
-  .c5{background:#fff;border:1px solid #ececec;border-radius:18px;padding:18px 20px;min-height:92px;cursor:pointer;text-align:right;font-family:inherit;transition:border-color .15s}
-  .c5:hover{border-color:#111}
-  .c5 .l{font-size:13px;color:#8a8a8a;font-weight:600;display:flex;justify-content:space-between;align-items:center;gap:8px}
-  .c5 .c5-logo{height:16px;width:auto;border-radius:4px;flex:0 0 auto}
-  .c5 .v{font-size:26px;font-weight:800;margin-top:8px;direction:ltr;text-align:right}
-  .c5 .v small{font-size:12px;color:#8a8a8a;font-weight:600;margin-inline-start:4px}
-  .grid2{display:grid;grid-template-columns:1.1fr 1fr;gap:14px;margin-bottom:16px}
-  .hero .t{font-size:14px;font-weight:700;opacity:.9}
-  .hero .big{font-size:48px;font-weight:800;margin:8px 0 2px;direction:ltr;text-align:right}
-  .hero .big small{font-size:16px;font-weight:700;opacity:.9;margin-inline-start:6px}
-  .hero .vs{font-size:13px;font-weight:600;opacity:.95}
-  .hero .bar{height:8px;background:rgba(255,255,255,.3);border-radius:8px;margin:16px 0 6px;overflow:hidden}
-  .hero .bar i{display:block;height:100%;background:#fff;border-radius:8px;width:0}
-  .hero .tg{font-size:12px;opacity:.9}
-  .hero .btns{display:flex;gap:10px;margin-top:auto;padding-top:14px}
-  .hbtn{border:0;border-radius:14px;padding:15px 26px;min-height:48px;font-family:inherit;font-weight:800;font-size:15px;cursor:pointer}
-  .hbtn.w{background:#fff;color:#111}.hbtn.g{background:rgba(255,255,255,.22);color:#fff}
-  .white{background:#fff;border:1px solid #ececec;border-radius:22px;padding:20px 22px}
-  .white h3{margin:0 0 4px;font-size:16px;font-weight:800}
-  .white .hint{font-size:12px;color:#8a8a8a;margin-bottom:10px}
-  #weekChart{width:100%;height:150px;display:block}
-  @media(max-width:1100px){.hero{flex-direction:column;align-items:stretch}.hero-l{min-width:0}}
-  .inv-row{display:flex;align-items:center;gap:12px;padding:8px 0;border-top:1px solid #f1f1f1;cursor:pointer}
-  .inv-row:first-of-type{border-top:0}
-  .inv-row .n{flex:1;min-width:0}
-  .inv-row .n b{display:block;font-size:14px}
-  .inv-row .n span{font-size:12px;color:#8a8a8a}
-  .inv-row .st{font-size:12px;color:#555;font-weight:600}
-  .inv-row .am{font-weight:800;font-size:14px;min-width:70px;text-align:left;direction:ltr}
-  .quick{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-  .qa{background:#fff;border:1px solid #ececec;border-radius:18px;padding:14px 10px;min-height:78px;justify-content:center;display:flex;flex-direction:column;align-items:center;gap:10px;cursor:pointer;font-family:inherit;font-weight:700;font-size:14px;color:#111}
-  .qa:hover{border-color:#111}
-  .qa svg{width:24px;height:24px;stroke:currentColor;fill:none;stroke-width:1.7}
-  .qa.admin-only{}
-  #trialBanner{margin:0 28px 12px;border:1px solid #ececec;background:#fff;border-radius:14px}
-  /* drill-down */
+  .tb-btn{width:40px;height:40px;border-radius:50%;background:var(--surface);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;color:var(--ink-2);transition:color .14s,border-color .14s}
+  .tb-btn:hover{color:var(--ink);border-color:var(--ink-3)}
+  .tb-btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}
+  .tb-btn .dot{position:absolute;top:7px;inset-inline-end:8px;min-width:7px;height:7px;background:var(--accent-live);border-radius:50%}
+  .userchip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:var(--r-pill);padding:4px 14px 4px 5px}
+  .userchip .av{width:30px;height:30px;border-radius:50%;background:var(--ink-fill);color:var(--ink-fill-text);display:flex;align-items:center;justify-content:center;font-family:var(--f-display);font-weight:600;font-size:13px}
+  .userchip .nm{font-weight:500;font-size:13px;line-height:1.2;color:var(--ink)}
+  .userchip .rl{font-size:11px;color:var(--ink-3);line-height:1.2}
+  .shift-indicator{display:none;align-items:center;gap:7px;font-size:12px;font-weight:500;color:var(--ink-2);padding:0 6px}
+  .shift-dot{width:7px;height:7px;border-radius:50%;background:var(--accent-live)}
+
+  /* ── page ───────────────────────────────────────────────── */
+  .scroll{flex:1;overflow-y:auto;padding:4px var(--pad-page) 26px}
+  .greet{display:flex;align-items:flex-end;justify-content:space-between;gap:20px;margin:14px 0 22px}
+  .greet h1{margin:0;font-family:var(--f-display);font-size:var(--fs-display);font-weight:600;line-height:1.1;color:var(--ink)}
+  .greet .sub{color:var(--ink-3);font-size:var(--fs-sm);margin-top:6px;font-weight:400}
+  .greet .clk{text-align:left;flex-shrink:0}
+  .greet .clk #clockDisplay{font-family:var(--f-fig);font-size:var(--fs-fig-sm);font-weight:500;color:var(--ink);font-variant-numeric:tabular-nums;direction:ltr}
+  .greet .clk #dateDisplay{color:var(--ink-3);font-size:var(--fs-label);margin-top:2px}
+
+  .grid{display:grid;grid-template-columns:repeat(12,1fr);gap:var(--gap)}
+  .c-sales{grid-column:span 6}
+  .c-money{grid-column:span 2}
+  .c-exp{grid-column:span 2}
+  .c-quick{grid-column:span 8}
+  .c-week{grid-column:span 12}
+
+  .card{background:var(--surface);border:1px solid var(--line);border-radius:var(--r-card);padding:var(--pad-card);text-align:right;font-family:inherit;color:var(--ink);position:relative}
+  button.card{cursor:pointer;transition:border-color .14s,transform .14s}
+  button.card:hover{border-color:var(--ink-3)}
+  .card .lbl{display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:var(--fs-label);font-weight:500;color:var(--ink-3);letter-spacing:0}
+  .card .val{font-family:var(--f-fig);font-variant-numeric:tabular-nums;direction:ltr;text-align:right;font-weight:500;color:var(--ink);margin-top:10px;line-height:1}
+  .card .val small{font-family:var(--f-body);font-size:var(--fs-label);font-weight:400;color:var(--ink-3);margin-inline-start:5px}
+  .c-money .val{font-size:var(--fs-fig)}
+  .c-money{padding:16px 16px 14px}
+  .c-money .c5-logo{height:14px;width:auto;border-radius:3px;opacity:.9}
+  .c5-num{font-family:var(--f-fig);font-size:var(--fs-label);color:var(--ink-3);margin-top:8px;direction:ltr;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  .c5-num.missing{color:var(--ink-3);opacity:.7}
+  .c5-sub{font-size:var(--fs-micro);color:var(--ink-3);margin-top:3px;font-weight:400}
+
+  /* the one filled block on the screen */
+  .c-sales{background:var(--ink-fill);border-color:var(--ink-fill);color:var(--ink-fill-text);padding:22px 24px}
+  .c-sales .lbl{color:var(--ink-fill-text);opacity:.62}
+  .c-sales .val{color:var(--ink-fill-text);font-size:var(--fs-fig-xl);font-weight:500;margin-top:14px}
+  .c-sales .val small{color:var(--ink-fill-text);opacity:.6}
+  .c-sales .c5-sub{color:var(--ink-fill-text);opacity:.62;font-size:var(--fs-label);margin-top:12px}
+  .c-sales .c5-sub b{color:var(--ink-fill-text);opacity:1;font-weight:500}
+  #heroSpark{position:absolute;inset-inline-end:24px;top:24px;width:34%;height:46px;opacity:.4}
+  html[data-theme='dark'] .c-sales{background:var(--surface-2);border-color:var(--line);border-top:1px solid var(--accent-live)}
+  html[data-theme='dark'] .c-sales .lbl,
+  html[data-theme='dark'] .c-sales .val,
+  html[data-theme='dark'] .c-sales .c5-sub{color:var(--ink);opacity:1}
+  html[data-theme='dark'] .c-sales .lbl{color:var(--ink-3)}
+  html[data-theme='dark'] .c-sales .val small{color:var(--ink-3)}
+
+  .c-exp .val{font-size:var(--fs-fig)}
+
+  /* quick actions */
+  .c-quick{display:flex;flex-direction:column}
+  .c-quick .lbl{margin-bottom:10px}
+  .quick{display:grid;grid-template-columns:repeat(8,1fr);gap:8px}
+  .qa{background:var(--surface-2);border:1px solid var(--line-2);border-radius:var(--r-inner);padding:10px 4px;min-height:64px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;cursor:pointer;font-family:inherit;font-weight:500;font-size:var(--fs-label);color:var(--ink-2);transition:background .14s,color .14s,border-color .14s}
+  .qa:hover{background:var(--surface);border-color:var(--ink-3);color:var(--ink)}
+  .qa svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.5;stroke-linecap:round;stroke-linejoin:round}
+
+  /* week */
+  .wc-head{display:flex;align-items:flex-start;justify-content:space-between;gap:18px;flex-wrap:wrap;margin-bottom:10px}
+  .wc-head h3{font-family:var(--f-display);font-size:var(--fs-h3);font-weight:600}
+  .wc-head .hint{font-size:var(--fs-label);color:var(--ink-3);margin-top:3px}
+  .wc-stats{display:flex;gap:28px;flex-wrap:wrap}
+  .wc-s span{display:block;font-size:var(--fs-micro);color:var(--ink-3);font-weight:500}
+  .wc-s b{display:block;font-family:var(--f-fig);font-size:var(--fs-fig-sm);font-weight:500;color:var(--ink);margin-top:4px;direction:ltr;font-variant-numeric:tabular-nums}
+  #weekChart{width:100%;height:136px;display:block}
+
+  #trialBanner{margin:0 var(--pad-page) 12px;border:1px solid var(--line);background:var(--surface);border-radius:var(--r-inner)}
+
+  /* ── drill-down ─────────────────────────────────────────── */
   .drill{display:none}
   .drill.on{display:block}
-  .drill-h{display:flex;align-items:center;gap:14px;margin-bottom:16px}
-  .drill-h .back{width:42px;height:42px;border-radius:50%;background:#fff;border:1px solid #ececec;cursor:pointer;font-size:18px}
-  .drill-h h2{margin:0;font-size:22px;font-weight:800}
-  .drill-h .bal{margin-inline-start:auto;font-size:14px;color:#555}
-  .drill-h .bal b{font-size:24px;color:#111;margin-inline-start:6px}
-  .filters{display:flex;gap:10px;align-items:flex-end;margin-bottom:14px;flex-wrap:wrap}
-  .filters label{font-size:12px;color:#8a8a8a;display:block;margin-bottom:3px}
-  .filters input,.filters select{border:1px solid #ececec;background:#fff;border-radius:12px;padding:9px 12px;font-family:inherit;font-size:13px}
-  .filters button{background:#111;color:#fff;border:0;border-radius:12px;padding:10px 20px;font-family:inherit;font-weight:700;cursor:pointer}
-  table.mv{width:100%;border-collapse:collapse;font-size:13px}
-  table.mv th{text-align:right;color:#8a8a8a;font-weight:600;padding:10px 8px;border-bottom:1px solid #ececec}
-  table.mv td{padding:11px 8px;border-bottom:1px solid #f4f4f4}
-  .tot{display:flex;gap:30px;padding:14px 8px 0;font-weight:800;font-size:14px}
-  .tot span{color:#8a8a8a;font-weight:600;margin-inline-end:6px}
-  @media(max-width:1250px){.cards6{grid-template-columns:repeat(3,1fr)}}
-  @media(max-width:1100px){.grid2{grid-template-columns:1fr}.quick{grid-template-columns:repeat(3,1fr)}}
-  @media(max-width:760px){.cards6{grid-template-columns:repeat(2,1fr)}.wc-stats{gap:16px}}
+  .drill-h{display:flex;align-items:center;gap:14px;margin:14px 0 20px}
+  .drill-h .back{width:38px;height:38px;border-radius:50%;background:var(--surface);border:1px solid var(--line);cursor:pointer;font-size:16px;color:var(--ink-2);font-family:var(--f-body)}
+  .drill-h h2{margin:0;font-family:var(--f-display);font-size:var(--fs-h2);font-weight:600}
+  .drill-h .bal{margin-inline-start:auto;font-size:var(--fs-label);color:var(--ink-3)}
+  .drill-h .bal b{font-family:var(--f-fig);font-size:var(--fs-h2);color:var(--ink);margin-inline-start:6px;font-weight:500}
+  .filters{display:flex;gap:10px;align-items:flex-end;margin-bottom:16px;flex-wrap:wrap}
+  .filters label{font-size:var(--fs-micro);color:var(--ink-3);display:block;margin-bottom:4px}
+  .filters input,.filters select{border:1px solid var(--line);background:var(--surface);border-radius:var(--r-inner);padding:9px 12px;font-family:var(--f-body);font-size:var(--fs-sm);color:var(--ink)}
+  .filters button{background:var(--ink-fill);color:var(--ink-fill-text);border:0;border-radius:var(--r-inner);padding:10px 22px;font-family:var(--f-body);font-weight:500;cursor:pointer}
+  table.mv{width:100%;border-collapse:collapse;font-size:var(--fs-sm)}
+  table.mv tbody tr:nth-child(even){background:transparent}
+  table.mv tbody tr:hover{background:var(--surface-2)}
+  table.mv th{text-align:right;color:var(--ink-3);font-weight:500;font-size:var(--fs-micro);padding:10px 8px;border-bottom:1px solid var(--line)}
+  table.mv td{padding:12px 8px;border-bottom:1px solid var(--line-2);color:var(--ink)}
+  table.mv td:nth-child(n+3){font-family:var(--f-fig);font-variant-numeric:tabular-nums}
+  .tot{display:flex;gap:30px;padding:16px 8px 4px;font-weight:500;font-size:var(--fs-sm);color:var(--ink)}
+  .tot span{color:var(--ink-3);font-weight:400;margin-inline-end:6px}
+
+  @media(max-width:1250px){.c-sales{grid-column:span 12}.c-money{grid-column:span 4}.c-exp{grid-column:span 4}.c-quick{grid-column:span 12}.quick{grid-template-columns:repeat(4,1fr)}}
+  @media(max-width:760px){.c-money{grid-column:span 6}.c-exp{grid-column:span 6}.quick{grid-template-columns:repeat(4,1fr)}.wc-stats{gap:16px}}
 </style>
-  <script src="js/skeleton-v14.js"></script>
+
 </head>
 <body>
 <div class="v14-app">
@@ -117,13 +147,21 @@
     <div class="rail-logo" id="navbarLogoIcon">ت</div>
     <div class="rail-item sidebar-nav-item active" title="الرئيسية" onclick="showHome()"><svg viewBox="0 0 24 24"><path d="M3 11l9-8 9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg><span class="lbl">الرئيسية</span></div>
     <div class="rail-item sidebar-nav-item" title="نقطة البيع" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><circle cx="9" cy="20" r="1.5"/><circle cx="18" cy="20" r="1.5"/><path d="M2 3h3l2.5 12h11l2-8H6"/></svg><span class="lbl">نقطة البيع</span></div>
+    <div class="rail-item sidebar-nav-item" title="المرتجعات" onclick="navigate('returns.html')" data-perm="invoice.return"><svg viewBox="0 0 24 24"><path d="M9 14l-4-4 4-4"/><path d="M5 10h10a4 4 0 0 1 0 8h-2"/></svg><span class="lbl">المرتجعات</span></div>
+    <div class="rail-item sidebar-nav-item" title="شغلي" onclick="navigate('mywork.html')" data-perm="mywork.view"><svg viewBox="0 0 24 24"><path d="M4 6h16v14H4z"/><path d="M8 6V4h8v2M8 11h8M8 15h5"/></svg><span class="lbl">شغلي</span></div>
     <div class="rail-item sidebar-nav-item" title="العملاء" onclick="navigate('customers.html')" data-perm="customers.view"><svg viewBox="0 0 24 24"><path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 0 0-3-3.9M16 3.1a4 4 0 0 1 0 7.8"/></svg><span class="lbl">العملاء</span></div>
-    <div class="rail-item sidebar-nav-item" id="sidebarSectionFinance" title="الحسابات" onclick="navigate('finance.html')" data-perm="finance.view"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
-    <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
-    <div class="rail-item sidebar-nav-item" title="شات العملاء" onclick="navigate('app-chat.html')" data-perm="appchat.view"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">شات العملاء</span><span id="sidebarAppChatBadge" class="dot" style="display:none;position:absolute;top:8px;inset-inline-end:8px;width:8px;height:8px;border-radius:50%;background:var(--hero)"></span></div>
-    <div class="rail-item sidebar-nav-item" id="sidebarSectionHr" title="شئون الموظفين" onclick="navigate('hr.html')" data-perm="hr.view"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
+    <div class="rail-item sidebar-nav-item" title="الحسابات" onclick="navigate('finance.html')" data-perm="finance.view"><svg viewBox="0 0 24 24"><path d="M21 8l-9-5-9 5v8l9 5 9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/></svg><span class="lbl">الحسابات</span></div>
+    <div class="rail-item sidebar-nav-item" title="الخدمات والأصناف" onclick="navigate('services.html')" data-perm="services.view"><svg viewBox="0 0 24 24"><path d="M20.6 13.4l-7.2 7.2a2 2 0 0 1-2.8 0L2 12V2h10l8.6 8.6a2 2 0 0 1 0 2.8z"/><circle cx="7" cy="7" r="1"/></svg><span class="lbl">الخدمات والأصناف</span></div>
+    <div class="rail-item sidebar-nav-item" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M21 11.5a8.4 8.4 0 0 1-12.4 7.4L3 21l2-5.4A8.4 8.4 0 1 1 21 11.5z"/></svg><span class="lbl">المحادثات</span><span id="sidebarWaBadge" class="dot" style="display:none"></span></div>
+    <div class="rail-item sidebar-nav-item" title="شات العملاء" onclick="navigate('app-chat.html')" data-perm="appchat.view"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M8 9h8M8 13h5"/></svg><span class="lbl">شات العملاء</span><span id="sidebarAppChatBadge" class="dot" style="display:none"></span></div>
+    <div class="rail-item sidebar-nav-item" title="شئون الموظفين" onclick="navigate('hr.html')" data-perm="hr.view"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></svg><span class="lbl">شئون الموظفين</span></div>
     <div class="rail-item sidebar-nav-item" title="التقارير" onclick="navigate('reports.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg><span class="lbl">التقارير</span></div>
+    <div class="rail-item sidebar-nav-item" title="اسأل نظامك" onclick="navigate('ask.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/><path d="M9.7 8.4a2.4 2.4 0 1 1 3.3 2.3c-.6.2-.9.7-.9 1.3"/><circle cx="12" cy="15.2" r=".7"/></svg><span class="lbl">اسأل نظامك</span></div>
+    <div class="rail-item sidebar-nav-item" title="سجل العمليات" onclick="navigate('audit.html')" data-perm="audit.view"><svg viewBox="0 0 24 24"><path d="M9 3h6a2 2 0 0 1 2 2h1a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h1a2 2 0 0 1 2-2z"/><path d="M8 12h8M8 16h5"/></svg><span class="lbl">سجل العمليات</span></div>
+    <div class="rail-item sidebar-nav-item" title="استيراد العملاء" onclick="navigate('import.html')" data-perm="import.run"><svg viewBox="0 0 24 24"><path d="M12 3v12"/><path d="M7 10l5 5 5-5"/><path d="M4 21h16"/></svg><span class="lbl">استيراد العملاء</span></div>
     <div class="rail-sp"></div>
+    <div class="rail-sep"></div>
+    <div class="rail-item" id="themeToggle" title="الوضع الليلي" onclick="toggleTheme(this)"><svg id="themeIcon" viewBox="0 0 24 24"><path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/></svg></div>
     <div class="rail-item sidebar-nav-item" id="sidebarNavSettings" title="الإعدادات" onclick="navigate('settings.html')" data-perm="settings.view"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 0 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 0 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 0 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 0 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg><span class="lbl">الإعدادات</span></div>
   </aside>
 
@@ -137,7 +175,6 @@
       <div class="tb-btn" title="المحادثات" onclick="navigate('whatsapp-chat.html')" data-perm="chat.view"><svg viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 9-3 9h18s-3-2-3-9M13.7 21a2 2 0 0 1-3.4 0"/></svg><span id="headerWaBadge" class="dot" style="display:none"></span></div>
       <div class="tb-btn" title="تطبيق الصنايعي (QR)" onclick="openWorkerAppQrDash()"><svg viewBox="0 0 24 24"><rect x="5" y="2" width="14" height="20" rx="2"/><line x1="12" y1="18" x2="12.01" y2="18"/></svg></div>
       <div class="tb-btn" title="الدعم الفني" onclick="openWhatsApp()"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3M12 17h.01"/></svg></div>
-    
       <div class="tb-sp"></div>
       <div class="shift-indicator" id="shiftIndicator"><div class="shift-dot"></div><span>شيفت جارٍ</span></div>
       <div class="pills">
@@ -152,52 +189,78 @@
     </header>
 
     <div id="trialBanner" style="display:none;padding:10px 18px;align-items:center;justify-content:space-between;gap:16px;">
-      <span id="trialBannerText" style="font-size:13px;font-weight:700;">أنت في فترة التجربة المجانية</span>
-      <button onclick="window.electron.navigate('activation.html')" style="background:#111;border:0;border-radius:12px;color:#fff;font-family:inherit;font-size:12px;font-weight:800;padding:8px 18px;cursor:pointer">تفعيل النسخة</button>
+      <span id="trialBannerText" style="font-size:13px;font-weight:500;">أنت في فترة التجربة المجانية</span>
+      <button onclick="window.electron.navigate('activation.html')" style="background:var(--ink-fill);border:0;border-radius:10px;color:var(--ink-fill-text);font-family:inherit;font-size:12px;font-weight:500;padding:8px 18px;cursor:pointer">تفعيل النسخة</button>
     </div>
 
     <div class="scroll">
      <div id="homeView">
       <div class="greet">
         <div><h1 id="greetLine">صباح الخير</h1><div class="sub">ملخص اليوم</div></div>
-        <div class="clk"><div id="clockDisplay">00:00:00</div><div id="dateDisplay" style="color:#8a8a8a;font-weight:600">—</div></div>
+        <div class="clk"><div id="clockDisplay">00:00:00</div><div id="dateDisplay">—</div></div>
       </div>
 
-      <div class="cards6">
-        <button class="c5" onclick="openDrill('cash')"><div class="l"><span>صافي الدرج</span></div><div class="v"><span id="dailyNetCash">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('vodafone')"><div class="l"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div><div class="v"><span id="dailyNetVodafone">0</span><small>ج</small></div><div class="c5-num" id="homeWallet" dir="ltr">—</div><div class="c5-sub" id="homeWalletName" style="margin-top:2px;font-size:11px;color:#555;font-weight:700;"></div></button>
-        <button class="c5" onclick="openDrill('instapay')"><div class="l"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div><div class="v"><span id="dailyNetInstapay">0</span><small>ج</small></div><div class="c5-num" id="homeInstapay" dir="ltr">—</div></button>
-        <button class="c5" onclick="openDrill('advances')"><div class="l"><span>السلف</span></div><div class="v"><span id="todayAdvances">0</span><small>ج</small></div></button>
-        <button class="c5" onclick="openDrill('expenses')"><div class="l"><span>مصروفات اليوم</span></div><div class="v"><span id="todayExpenses">0</span><small>ج</small></div></button>
-        <div class="c5" style="cursor:default"><div class="l"><span>مبيعات اليوم</span></div><div class="v"><span id="todaySales">0</span><small>ج</small></div><div class="c5-sub" id="heroVs">—</div></div>
-      </div>
+      <div class="grid">
+        <div class="card c-sales">
+          <div class="lbl"><span>مبيعات اليوم</span></div>
+          <div class="val"><span id="todaySales">0</span><small>ج.م</small></div>
+          <div class="c5-sub" id="heroVs">—</div>
+          <svg id="heroSpark" viewBox="0 0 240 56" preserveAspectRatio="none" aria-hidden="true"></svg>
+        </div>
 
-      <div class="quick">
-        <button class="qa" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>فاتورة بيع</button>
-        <button class="qa" onclick="showNewCustomerModal()"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/></svg>عميل جديد</button>
-        <button class="qa" onclick="handleAttendance('in')"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>حضور</button>
-        <button class="qa" onclick="handleAttendance('out')"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>انصراف</button>
-        <button class="qa" id="btnOpenDrawer" onclick="handleOpenCashDrawer()"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 8l2-5h8l2 5M9 14h6"/></svg>فتح الدرج</button>
-        <button class="qa" onclick="navigate('reports.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>التقارير</button>
-        <button class="qa" onclick="showAdvanceModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M12 12v6"/></svg>سلفة</button>
-        <button class="qa" onclick="showExpenseModal()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>مصروف</button>
-      </div>
+        <button class="card c-money" onclick="openDrill('cash')">
+          <div class="lbl"><span>صافي الدرج</span></div>
+          <div class="val"><span id="dailyNetCash">0</span><small>ج</small></div>
+        </button>
 
-      <div class="white" style="margin-bottom:16px">
-        <h3>آخر الفواتير</h3><div class="hint">الأحدث أولاً. اضغط لفتح نقطة البيع</div>
-        <div id="latestInvoices"></div>
-      </div>
+        <button class="card c-money" onclick="openDrill('vodafone')">
+          <div class="lbl"><span>فودافون كاش</span><img class="c5-logo" src="assets/pay_vodafone.png" alt=""></div>
+          <div class="val"><span id="dailyNetVodafone">0</span><small>ج</small></div>
+          <div class="c5-num" id="homeWallet" dir="ltr">—</div>
+          <div class="c5-sub" id="homeWalletName"></div>
+        </button>
 
-      <div class="white weekcard" style="margin-bottom:16px">
-        <div class="wc-head">
-          <div><h3>مبيعات الأسبوع</h3><div class="hint">آخر ٨ أيام</div></div>
-          <div class="wc-stats">
-            <div class="wc-s"><span>إجمالي الأسبوع</span><b id="weekTotal">0</b></div>
-            <div class="wc-s"><span>أفضل يوم</span><b id="weekBest">—</b></div>
-            <div class="wc-s"><span>متوسط اليوم</span><b id="weekAvg">0</b></div>
+        <button class="card c-money" onclick="openDrill('instapay')">
+          <div class="lbl"><span>إنستا باي</span><img class="c5-logo" src="assets/pay_instapay.png" alt=""></div>
+          <div class="val"><span id="dailyNetInstapay">0</span><small>ج</small></div>
+          <div class="c5-num" id="homeInstapay" dir="ltr">—</div>
+        </button>
+
+        <button class="card c-exp" onclick="openDrill('expenses')">
+          <div class="lbl"><span>مصروفات اليوم</span></div>
+          <div class="val"><span id="todayExpenses">0</span><small>ج</small></div>
+        </button>
+
+        <button class="card c-exp" onclick="openDrill('advances')">
+          <div class="lbl"><span>السلف</span></div>
+          <div class="val"><span id="todayAdvances">0</span><small>ج</small></div>
+        </button>
+
+        <div class="card c-quick">
+          <div class="lbl"><span>اختصارات</span></div>
+          <div class="quick">
+            <button class="qa" onclick="navigate('pos-invoice.html')" data-perm="pos.use"><svg viewBox="0 0 24 24"><path d="M14 3H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V9z"/><path d="M14 3v6h6M12 12v6M9 15h6"/></svg>فاتورة بيع</button>
+            <button class="qa" onclick="showNewCustomerModal()"><svg viewBox="0 0 24 24"><circle cx="9" cy="7" r="4"/><path d="M1 21v-2a4 4 0 0 1 4-4h8a4 4 0 0 1 4 4v2M19 8v6M16 11h6"/></svg>عميل جديد</button>
+            <button class="qa" onclick="handleAttendance('in')"><svg viewBox="0 0 24 24"><path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>حضور</button>
+            <button class="qa" onclick="handleAttendance('out')"><svg viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/></svg>انصراف</button>
+            <button class="qa" id="btnOpenDrawer" onclick="handleOpenCashDrawer()"><svg viewBox="0 0 24 24"><rect x="3" y="8" width="18" height="12" rx="2"/><path d="M6 8l2-5h8l2 5M9 14h6"/></svg>فتح الدرج</button>
+            <button class="qa" onclick="navigate('reports.html')" data-perm="reports.view"><svg viewBox="0 0 24 24"><path d="M18 20V10M12 20V4M6 20v-6"/></svg>التقارير</button>
+            <button class="qa" onclick="showAdvanceModal()"><svg viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1M12 12v6"/></svg>سلفة</button>
+            <button class="qa" onclick="showExpenseModal()"><svg viewBox="0 0 24 24"><path d="M4 4h16v16H4z"/><path d="M8 9h8M8 13h8M8 17h4"/></svg>مصروف</button>
           </div>
         </div>
-        <svg id="weekChart" viewBox="0 0 900 170" preserveAspectRatio="none" style="height:190px"></svg>
+
+        <div class="card c-week">
+          <div class="wc-head">
+            <div><h3>مبيعات الأسبوع</h3><div class="hint">آخر ٨ أيام</div></div>
+            <div class="wc-stats">
+              <div class="wc-s"><span>إجمالي الأسبوع</span><b id="weekTotal">0</b></div>
+              <div class="wc-s"><span>أفضل يوم</span><b id="weekBest">—</b></div>
+              <div class="wc-s"><span>متوسط اليوم</span><b id="weekAvg">0</b></div>
+            </div>
+          </div>
+          <svg id="weekChart" viewBox="0 0 900 170" preserveAspectRatio="none" style="height:136px"></svg>
+        </div>
       </div>
 
       <div style="display:none"><span id="treasuryBalance">0</span></div>
@@ -215,7 +278,7 @@
         <div id="fTypeWrap"><label>النوع</label><select id="fType"><option value="">الكل</option><option value="إيراد">وارد</option><option value="مصروف">صادر</option></select></div>
         <button onclick="loadDrill()">عرض</button>
       </div>
-      <div class="white" style="padding:10px 18px">
+      <div class="card" style="padding:10px 18px">
         <table class="mv"><thead id="mvHead"></thead><tbody id="mvBody"></tbody></table>
         <div class="tot" id="mvTot"></div>
       </div>
@@ -223,6 +286,21 @@
     </div>
   </div>
 </div>
+<script>
+  // theme toggle in the rail: sun/moon, remembered per machine
+  function paintThemeIcon(mode) {
+    var el = document.getElementById('themeIcon');
+    if (!el) return;
+    el.innerHTML = mode === 'dark'
+      ? '<circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M2 12h2M20 12h2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/>'
+      : '<path d="M21 12.8A8.5 8.5 0 1 1 11.2 3a6.6 6.6 0 0 0 9.8 9.8z"/>';
+    var btn = document.getElementById('themeToggle');
+    if (btn) btn.title = mode === 'dark' ? 'الوضع النهاري' : 'الوضع الليلي';
+  }
+  function toggleTheme() { window.ElTheme.toggle(); paintThemeIcon(window.ElTheme.get()); }
+  paintThemeIcon(window.ElTheme ? window.ElTheme.get() : 'light');
+</script>
+
 <!-- Toast Container -->
 <div class="toast-container" id="toastContainer"></div>
 

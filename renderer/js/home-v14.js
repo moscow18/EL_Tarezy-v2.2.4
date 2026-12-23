@@ -10,6 +10,9 @@ function greet() {
   document.getElementById('greetLine').textContent = `${w} يا ${n.split(' ')[0]}`;
 }
 function dayStr(offset) { const d = new Date(); d.setDate(d.getDate() + offset); return getLocalISODate(d); }
+// dates read day/month/year with a 24-hour time, like the receipt
+const dmy = s => { const p = String(s || '').split('-'); return p.length === 3 ? p[2] + '/' + p[1] + '/' + p[0] : (s || ''); };
+const hm = s => String(s || '').slice(0, 5);
 
 async function loadHomeV14() {
   greet();
@@ -36,10 +39,21 @@ async function loadHomeV14() {
   const X = i => px + i * (W - 2 * px) / 7, Y = v => top + (H - top - bot) * (1 - v / mx);
   const line = pts.map((p, i) => `${i ? 'L' : 'M'}${X(i).toFixed(1)},${Y(p.v).toFixed(1)}`).join(' ');
   const names = ['أحد', 'اثنين', 'ثلاثاء', 'أربعاء', 'خميس', 'جمعة', 'سبت'];
-  const grid = [0, .5, 1].map(f => `<line x1="${px}" x2="${W - px}" y1="${Y(mx * f)}" y2="${Y(mx * f)}" stroke="#f0f0f0"/>`).join('');
-  const lbl = pts.map((p, i) => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="10" fill="#8a8a8a" font-family="Cairo,sans-serif">${names[new Date(p.d + 'T12:00:00').getDay()]}</text>`).join('');
-  const dots = pts.map((p, i) => i === 7 ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4.5" fill="#f26b3a"/>` : '').join('');
-  document.getElementById('weekChart').innerHTML = `${grid}<path d="${line}" fill="none" stroke="#f26b3a" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"/>${dots}${lbl}`;
+  const grid = [0, .5, 1].map(f => `<line x1="${px}" x2="${W - px}" y1="${Y(mx * f)}" y2="${Y(mx * f)}" style="stroke:var(--line-2)"/>`).join('');
+  const lbl = pts.map((p, i) => `<text x="${X(i)}" y="${H - 8}" text-anchor="middle" font-size="11" style="fill:var(--ink-3)" font-family="IBM Plex Sans Arabic,sans-serif">${names[new Date(p.d + 'T12:00:00').getDay()]}</text>`).join('');
+  const dots = pts.map((p, i) => i === 7 ? `<circle cx="${X(i)}" cy="${Y(p.v)}" r="4" style="fill:var(--accent-live)"/>` : '').join('');
+  const area = `${line} L${X(7).toFixed(1)},${Y(0).toFixed(1)} L${X(0).toFixed(1)},${Y(0).toFixed(1)} Z`;
+  document.getElementById('weekChart').innerHTML = `${grid}<path d="${area}" style="fill:var(--accent-wash)" opacity=".55"/><path d="${line}" fill="none" style="stroke:var(--accent-live)" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>${dots}${lbl}`;
+
+  // the same 8 days, drawn small inside the day's card: the trend without a second chart
+  const spark = document.getElementById('heroSpark');
+  if (spark) {
+    const sw = 240, sh = 56, smx = Math.max(1, ...pts.map(p => p.v));
+    const sx = i => (i * sw) / 7, sy = v => sh - 4 - ((sh - 10) * v) / smx;
+    const sp = pts.map((p, i) => `${i ? 'L' : 'M'}${sx(i).toFixed(1)},${sy(p.v).toFixed(1)}`).join(' ');
+    spark.innerHTML = `<path d="${sp}" fill="none" style="stroke:var(--hero-spark)" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/>` +
+      `<circle cx="${sx(7).toFixed(1)}" cy="${sy(pts[7].v).toFixed(1)}" r="2.6" style="fill:var(--accent-live)"/>`;
+  }
 
   // the week's own numbers, so the card says something instead of only drawing
   const weekSum = pts.reduce((a, p) => a + p.v, 0);
@@ -49,10 +63,6 @@ async function loadHomeV14() {
   setTxt('weekBest', best && best.v > 0 ? (names[new Date(best.d + 'T12:00:00').getDay()] + ' · ' + hfmt(best.v)) : '—');
   setTxt('weekAvg', hfmt(Math.round(weekSum / 8)) + ' ج');
 
-  // latest invoices
-  const inv = await hq(`SELECT i.id, i.invoice_number n, i.net_total t, i.status st, i.is_held h, c.name cn FROM invoices i LEFT JOIN customers c ON c.id=i.customer_id WHERE i.is_returned=0 ORDER BY i.id DESC LIMIT 4`);
-  const box = document.getElementById('latestInvoices');
-  box.innerHTML = inv.length ? inv.map(r => `<div class="inv-row" onclick="navigate('pos-invoice.html')"><div class="n"><b>${hesc(r.cn || 'عميل نقدي')}</b><span>#${hesc(r.n || r.id)}</span></div><div class="st">${hesc(r.h ? 'معلّقة' : (r.st || ''))}</div><div class="am">${hfmt(r.t)} ج</div></div>`).join('') : '<div style="color:#8a8a8a;padding:14px 0">لا توجد فواتير بعد</div>';
 }
 function hesc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 
@@ -81,18 +91,18 @@ async function loadDrill() {
     let run = 0; const withRun = all.map(r => { run += r.type === 'إيراد' ? r.amount : -r.amount; return { ...r, run }; });
     const rows = withRun.filter(r => r.date >= f && (!ty || r.type === ty)).reverse();
     head.innerHTML = '<tr><th>التاريخ</th><th>البيان</th><th>وارد</th><th>صادر</th><th>الرصيد</th></tr>';
-    body.innerHTML = rows.map(r => `<tr><td>${hesc(r.date)} ${hesc((r.time || '').slice(0, 5))}</td><td>${hesc(r.description)}</td><td>${r.type === 'إيراد' ? hfmt(r.amount) : ''}</td><td>${r.type !== 'إيراد' ? hfmt(r.amount) : ''}</td><td>${hfmt(r.run)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:#8a8a8a">لا توجد حركات</td></tr>';
+    body.innerHTML = rows.map(r => `<tr><td>${hesc(dmy(r.date))} <span style="color:var(--ink-3)">${hesc(hm(r.time))}</span></td><td>${hesc(r.description)}</td><td>${r.type === 'إيراد' ? hfmt(r.amount) : ''}</td><td>${r.type !== 'إيراد' ? hfmt(r.amount) : ''}</td><td>${hfmt(r.run)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:#8a8a8a">لا توجد حركات</td></tr>';
     const inc = rows.filter(r => r.type === 'إيراد').reduce((a, r) => a + r.amount, 0), out = rows.filter(r => r.type !== 'إيراد').reduce((a, r) => a + r.amount, 0);
     tot.innerHTML = `<div><span>إجمالي الوارد</span>${hfmt(inc)}</div><div><span>إجمالي الصادر</span>${hfmt(out)}</div><div><span>الصافي</span>${hfmt(inc - out)}</div>`;
   } else if (k === 'advances') {
     const rows = await hq(`SELECT a.date, a.amount, a.notes, e.name FROM advances a LEFT JOIN employees e ON e.id=a.employee_id WHERE a.date>=? AND a.date<=? ORDER BY a.date DESC, a.id DESC`, [f, t]);
     head.innerHTML = '<tr><th>التاريخ</th><th>الموظف</th><th>ملاحظات</th><th>المبلغ</th></tr>';
-    body.innerHTML = rows.map(r => `<tr><td>${hesc(r.date)}</td><td>${hesc(r.name)}</td><td>${hesc(r.notes)}</td><td>${hfmt(r.amount)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:#8a8a8a">لا توجد سلف</td></tr>';
+    body.innerHTML = rows.map(r => `<tr><td>${hesc(dmy(r.date))}</td><td>${hesc(r.name)}</td><td>${hesc(r.notes)}</td><td>${hfmt(r.amount)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:#8a8a8a">لا توجد سلف</td></tr>';
     tot.innerHTML = `<div><span>إجمالي الفترة</span>${hfmt(rows.reduce((a, r) => a + r.amount, 0))}</div>`;
   } else {
     const rows = await hq(`SELECT date, time, type_name, description, amount, payment_source FROM expenses WHERE date>=? AND date<=? ORDER BY date DESC, id DESC`, [f, t]);
     head.innerHTML = '<tr><th>التاريخ</th><th>النوع</th><th>البيان</th><th>المصدر</th><th>المبلغ</th></tr>';
-    body.innerHTML = rows.map(r => `<tr><td>${hesc(r.date)}</td><td>${hesc(r.type_name)}</td><td>${hesc(r.description)}</td><td>${hesc(r.payment_source)}</td><td>${hfmt(r.amount)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:#8a8a8a">لا توجد مصروفات</td></tr>';
+    body.innerHTML = rows.map(r => `<tr><td>${hesc(dmy(r.date))}</td><td>${hesc(r.type_name)}</td><td>${hesc(r.description)}</td><td>${hesc(r.payment_source)}</td><td>${hfmt(r.amount)}</td></tr>`).join('') || '<tr><td colspan="5" style="color:#8a8a8a">لا توجد مصروفات</td></tr>';
     tot.innerHTML = `<div><span>إجمالي الفترة</span>${hfmt(rows.reduce((a, r) => a + r.amount, 0))}</div>`;
   }
 }

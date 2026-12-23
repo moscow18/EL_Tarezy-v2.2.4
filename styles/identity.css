@@ -1,0 +1,138 @@
+/* ============================================================
+   EL-TARZY — Identity: type + colour foundation
+   Type reproduced from the live DRT site (drt-solutions.pages.dev):
+     display  Reem Kufi · body  IBM Plex Sans Arabic · figures  IBM Plex Mono
+   The printed receipt uses Ruqaa (Aref Ruqaa), as the shop's own
+   invoice asks for.
+   Colour: paper + ink, one live accent. Light and dark are the same
+   set of tokens, switched on <html data-theme="dark">.
+   ============================================================ */
+
+@import url('../renderer/fonts/identity/fonts.css');
+
+:root {
+  color-scheme: light;
+
+  /* ── type families ───────────────────────────────────────── */
+  --f-display: 'Reem Kufi', 'IBM Plex Sans Arabic', 'Segoe UI', sans-serif;
+  --f-body:    'IBM Plex Sans Arabic', 'Segoe UI', Tahoma, sans-serif;
+  --f-fig:     'IBM Plex Mono', ui-monospace, 'Consolas', monospace;
+  --f-receipt: 'Aref Ruqaa', 'IBM Plex Sans Arabic', serif;
+
+  /* ── type scale ──────────────────────────────────────────── */
+  --fs-display: 2.125rem;   /* 34 — page greeting */
+  --fs-h1:      1.625rem;   /* 26 */
+  --fs-h2:      1.25rem;    /* 20 */
+  --fs-h3:      1rem;       /* 16 */
+  --fs-body:    .875rem;    /* 14 */
+  --fs-sm:      .8125rem;   /* 13 */
+  --fs-label:   .75rem;     /* 12 */
+  --fs-micro:   .6875rem;   /* 11 */
+
+  --fs-fig-xl:  2.25rem;    /* 36 — the one big number on a screen */
+  --fs-fig:     1.375rem;   /* 22 — card numbers */
+  --fs-fig-sm:  .9375rem;   /* 15 — inline numbers, invoice numbers, phones */
+
+  --lh-tight: 1.15;
+  --lh-snug:  1.35;
+  --lh-body:  1.65;
+
+  --fw-regular: 400;
+  --fw-medium:  500;
+  --fw-strong:  600;
+
+  /* ── colour: light ───────────────────────────────────────── */
+  --paper:      #F4F0E8;
+  --surface:    #FFFFFF;
+  --surface-2:  #FAF7F1;
+  --ink:        #100F0D;
+  --ink-2:      #514B42;
+  --ink-3:      #8C8578;
+  --line:       #E4DDD0;
+  --line-2:     #EFE9DE;
+  --accent:     #9E1B27;   /* brand red, as text and fills */
+  --accent-live:#C8152D;   /* the live mark: active item, today, alerts */
+  --accent-wash:#F7E9E9;
+  --ink-fill:   #100F0D;   /* filled blocks (the one big card) */
+  --ink-fill-text: #F6F2EA;
+  --hero-spark: rgba(246,242,234,.55);
+  --ok:         #2E6B4F;
+  --warn:       #9A5B12;
+
+  /* ── shape ───────────────────────────────────────────────── */
+  --r-card: 16px;
+  --r-inner: 12px;
+  --r-pill: 999px;
+  --line-w: 1px;
+
+  /* ── rhythm ──────────────────────────────────────────────── */
+  --gap: 14px;
+  --gap-lg: 18px;
+  --pad-card: 18px 20px;
+  --pad-page: 26px;
+}
+
+html[data-theme='dark'] {
+  color-scheme: dark;
+
+  --paper:      #0E0D0C;
+  --surface:    #171614;
+  --surface-2:  #1E1C19;
+  --ink:        #F3EEE4;
+  --ink-2:      #B5AEA2;
+  --ink-3:      #7E786C;
+  --line:       #2B2823;
+  --line-2:     #211F1B;
+  --accent:     #E8564E;
+  --accent-live:#FF6B5E;
+  --accent-wash:#2A1614;
+  --ink-fill:   #F3EEE4;
+  --ink-fill-text: #0E0D0C;
+  --hero-spark: rgba(243,238,228,.30);
+  --ok:         #6FBF95;
+  --warn:       #D89A4E;
+}
+
+/* ── base ──────────────────────────────────────────────────── */
+html { -webkit-text-size-adjust: 100%; }
+
+body {
+  font-family: var(--f-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  color: var(--ink);
+  background: var(--paper);
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+h1, h2, h3, h4, .display {
+  font-family: var(--f-display);
+  font-weight: var(--fw-strong);
+  line-height: var(--lh-snug);
+  margin: 0;
+  letter-spacing: 0;
+}
+
+.fig {
+  font-family: var(--f-fig);
+  font-variant-numeric: tabular-nums;
+  font-feature-settings: 'tnum' 1;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
+.receipt-type { font-family: var(--f-receipt); }
+
+::selection { background: var(--accent); color: #fff; }
+
+:focus-visible {
+  outline: 2px solid var(--accent-live);
+  outline-offset: 2px;
+}
+
+/* scrollbars follow the theme */
+* { scrollbar-color: var(--line) transparent; scrollbar-width: thin; }
+::-webkit-scrollbar { width: 10px; height: 10px; }
+::-webkit-scrollbar-thumb { background: var(--line); border-radius: 8px; }
+::-webkit-scrollbar-track { background: transparent; }

@@ -64,7 +64,7 @@ function printCurrentSection(mode) {
   const activeSection = document.querySelector('.section.active').id.replace('section-', '');
   const from = document.getElementById('filterFrom').value;
   const to = document.getElementById('filterTo').value;
-  const period = (from && to) ? `من ${from} إلى ${to}` : (from ? `من ${from}` : (to ? `إلى ${to}` : 'كل الفترات'));
+  const period = (from && to) ? `من ${dmy(from)} إلى ${dmy(to)}` : (from ? `من ${dmy(from)}` : (to ? `إلى ${dmy(to)}` : 'كل الفترات'));
   const isA4 = mode === 'a4';
 
   let data = [];
@@ -158,7 +158,7 @@ function printCurrentSection(mode) {
         ${totalHtmlFn()}
       </tbody>
     </table>
-    <div class="footer">${brandLogo(88)}<div>${new Date().toLocaleDateString('ar-EG-u-nu-latn')}</div></div>
+    <div class="footer">${brandLogo(88)}<div>${new Date().toLocaleDateString('en-GB')}</div></div>
     </body></html>`;
   } else {
     html = `<!DOCTYPE html><html dir="rtl" lang="ar"><head><meta charset="utf-8"><title>${title}</title>
@@ -180,7 +180,7 @@ function printCurrentSection(mode) {
     ${data.map(r=>thermalRowFn(r)).join('')}
     <div class="line"></div>
     ${totalLabel ? `<div class="total">${totalLabel}</div><div class="line"></div>` : ''}
-    <div class="center" style="margin-top:4px;">${brandLogo(88)}<div style="font-size:11px;">${new Date().toLocaleDateString('ar-EG-u-nu-latn')}</div></div>
+    <div class="center" style="margin-top:4px;">${brandLogo(88)}<div style="font-size:11px;">${new Date().toLocaleDateString('en-GB')}</div></div>
     </body></html>`;
   }
 

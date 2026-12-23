@@ -32,7 +32,7 @@
     var nameEl = chip.querySelector('b, .nm');
     var roleEl = chip.querySelector('small, .rl');
     var name = (nameEl && nameEl.textContent.trim()) || 'المستخدم';
-    var role = (roleEl && roleEl.textContent.trim()) || '';
+    var role = (roleEl && roleEl.textContent.trim()) || sessionStorage.getItem('elTarzy_roleLabel') || '';
     var av = chip.querySelector('i, .av');
     var letter = (av && av.textContent.trim()) || name.charAt(0);
 
@@ -42,11 +42,8 @@
     menu.innerHTML =
       '<div class="acct-head">' +
         '<span class="acct-av">' + letter + '</span>' +
-        '<span class="acct-who"><b>' + name + '</b>' + (role ? '<small>' + role + '</small>' : '') + '</span>' +
+        '<span class="acct-who"><b>' + name + '</b></span>' +
       '</div>' +
-      '<div class="acct-sep"></div>' +
-      '<button type="button" class="acct-item" data-acct-go="settings.html">الإعدادات</button>' +
-      '<button type="button" class="acct-item" data-acct-go="hr.html">الموظفين</button>' +
       '<div class="acct-sep"></div>' +
       '<button type="button" class="acct-item acct-danger" data-acct-logout>تسجيل خروج</button>';
 

@@ -86,10 +86,10 @@
   #v14-top .pill{border:0;background:none;font-family:var(--f-body);font-size:var(--fs-sm);font-weight:500;color:var(--ink-2);padding:8px 18px;border-radius:999px;cursor:pointer}
   #v14-top .pill.on{background:var(--ink-fill);color:var(--ink-fill-text)}#v14-top .pill:hover:not(.on){background:var(--surface-2)}
   #v14-top .sp{flex:1}
-  #v14-top .chip{display:flex;align-items:center;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 6px;cursor:pointer}
+  #v14-top .chip{display:flex;align-items:center;flex-wrap:nowrap;gap:10px;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:4px 14px 4px 6px;cursor:pointer}
   #v14-top .chip i{width:30px;height:30px;border-radius:50%;background:var(--ink-fill);color:var(--ink-fill-text);font-family:var(--f-display);display:flex;align-items:center;justify-content:center;font-style:normal;font-weight:800;font-size:13px}
   #v14-top .chip b{font-size:13px;font-weight:500}
-  #v14-top .chip small{font-size:11px;color:var(--ink-3);font-weight:400}
+  #v14-top .chip small{font-size:11px;color:var(--ink-3);font-weight:400;white-space:nowrap}
   #v14-content{position:fixed;top:64px;right:84px;left:0;bottom:0;overflow:hidden;z-index:950}
   @media print{#v14-rail,#v14-top{display:none!important}#v14-content{position:static!important;overflow:visible!important}html,body{overflow:visible!important;height:auto!important}}
   #v14-content>.v14-root{height:100%!important;max-height:100%!important;width:100%!important}
@@ -125,7 +125,7 @@
       (showSettings ? `<div class="ri${act[0] === 'set' ? ' on' : ''}" title="الإعدادات" data-go="settings.html"><svg viewBox="0 0 24 24">${ic.set}</svg></div>` : '');
     const t = document.createElement('div'); t.id = 'v14-top';
     const pillItems = pills.filter(p => allowed(perms, p[3]));
-    t.innerHTML = `<div class="chip" data-go="main-dashboard.html" title="الرئيسية"><i>${nm.trim().charAt(0)}</i><b>${nm}</b>${roleLabel ? `<small>${roleLabel}</small>` : ''}</div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
+    t.innerHTML = `<div class="chip" title="الحساب"><i>${nm.trim().charAt(0)}</i><b>${nm}</b>${roleLabel ? `<small>${roleLabel}</small>` : ''}</div><div class="sp"></div>` + '<div class="pills">' + pillItems.map(p => `<button class="pill${p[2] && p[2] === act[1] ? ' on' : ''}" data-go="${p[1]}">${p[0]}</button>`).join('') + '</div>';
     const c = document.createElement('div'); c.id = 'v14-content';
     const isFloating = (n) => n.id === 'receiptPrint' || /modal-overlay|toast-container/i.test(n.className || '');
     const kids = Array.from(document.body.children).filter(n => n.tagName !== 'SCRIPT' && n.tagName !== 'LINK' && n.tagName !== 'STYLE' && !isFloating(n));

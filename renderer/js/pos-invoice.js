@@ -1671,8 +1671,8 @@ function buildReceiptHTML(inv) {
   // fresh install with no logo path set. A logo he picks in settings still wins.
   // Absolute file:// URL: the receipt prints from a temp document, so a relative
   // path would resolve against the temp folder and show a broken image.
-  const logoSrc = safeLogo || new URL('assets/el-tarzy-logo.jpg', document.baseURI).href;
-  const logoHTML = `<div style="text-align:center;margin-bottom:2px;"><img src="${logoSrc}" style="width:${safeLogo ? '70%' : '100%'};max-height:${safeLogo ? '40px' : '30mm'};object-fit:contain;display:block;margin:0 auto;"></div>`;
+  const logoSrc = safeLogo || new URL('assets/el-tarzy-logo.svg', document.baseURI).href;
+  const logoHTML = `<div style="text-align:center;margin-bottom:2px;"><img src="${logoSrc}" style="width:${safeLogo ? '70%' : '46mm'};max-height:${safeLogo ? '40px' : 'none'};object-fit:contain;display:block;margin:0 auto;"></div>`;
 
   const shopTitle = (settings.company_name && String(settings.company_name).trim()) ? String(settings.company_name).trim() : 'الترزي';
   const phones = [...new Set([settings.phone, settings.wa_phone1, settings.wa_phone2].map(x => (x || '').trim()).filter(Boolean))];

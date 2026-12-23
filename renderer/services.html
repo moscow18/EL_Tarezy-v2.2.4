@@ -171,7 +171,7 @@
 
 <!-- Service Modal -->
 <div class="modal-overlay" id="serviceModal">
-  <div class="modal modal-sm">
+  <div class="modal modal-sm pop">
     <div class="modal-header">
       <div class="modal-title" id="serviceModalTitle">إضافة خدمة جديدة</div>
       <button class="modal-close" onclick="closeModal('serviceModal')">✕</button>
@@ -193,24 +193,24 @@
           <label class="form-label">الباركود</label>
           <div class="flex gap-2">
             <input type="text" id="srvBarcode" class="form-control" placeholder="امسح أو اكتب" />
-            <button class="btn btn-outline" style="padding:0 12px;" onclick="generateBarcode()">توليد</button>
+            <button class="btn btn-outline pop-add" onclick="generateBarcode()">توليد</button>
           </div>
         </div>
         <div class="form-row cols-2">
           <div class="form-group">
             <label class="form-label">سعر التكلفة</label>
-            <input type="number" id="srvCost" class="form-control" placeholder="0" step="0.5" />
+            <div class="pop-money"><input type="number" id="srvCost" class="form-control" placeholder="0" step="0.5" /></div>
           </div>
           <div class="form-group">
             <label class="form-label">سعر البيع *</label>
-            <input type="number" id="srvSell" class="form-control" placeholder="0" step="0.5" />
+            <div class="pop-money"><input type="number" id="srvSell" class="form-control" placeholder="0" step="0.5" /></div>
           </div>
         </div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-success" onclick="saveService()">حفظ الخدمة</button>
-      <button class="btn btn-outline" onclick="closeModal('serviceModal')">إلغاء</button>
+      <button class="btn btn-success pop-primary" onclick="saveService()">حفظ الخدمة</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('serviceModal')">إلغاء</button>
     </div>
   </div>
 </div>

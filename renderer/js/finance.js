@@ -79,7 +79,7 @@ function printCurrentSection(mode) {
     data = window._currentExpensesData;
     title = 'تقرير المصروفات';
     thHtml = '<th>نوع المصروف</th><th>المبلغ</th><th>التاريخ</th><th>الوقت</th><th>البيان</th><th>الموظف</th><th>المصدر</th>';
-    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td style="color:red;font-weight:700;">${Number(r.amount||0).toFixed(2)} ج</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
+    tdHtmlFn = r => `<td>${r.type_name||'—'}</td><td class="fin-num">${Number(r.amount||0).toFixed(2)}</td><td>${dmy(r.date)}</td><td>${r.time||'—'}</td><td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td><td>${r.payment_source||'خزينة'}</td>`;
     const total = data ? data.reduce((s,r)=>s+(r.amount||0),0) : 0;
     totalHtmlFn = () => `<tr class="total-row"><td colspan="1">الإجمالي</td><td colspan="6" style="color:red;">${Number(total).toFixed(2)} جنيه</td></tr>`;
     thermalRowFn = r => `<div class="row"><span>${r.type_name||'—'} | ${dmy(r.date)}</span><span class="bold">${Number(r.amount||0).toFixed(2)} ج</span></div>${r.description?`<div class="desc">${r.description}</div>`:''}`;
@@ -216,7 +216,7 @@ async function loadExpenseTypes(){
   list.innerHTML=res.data.map(t=>`
     <div style="display:flex;align-items:center;justify-content:space-between;padding:7px 10px;border:1px solid var(--border);border-radius:5px;margin-bottom:5px;">
       <span style="font-size:13px;font-weight:600;">${t.name}</span>
-      <button class="btn btn-sm btn-danger" onclick="deleteExpenseType(${t.id})" style="padding:0 8px;height:24px;font-size:11px;">حذف</button>
+      <button class="fin-link" onclick="deleteExpenseType(${t.id})">حذف</button>
     </div>`).join('');
 }
 async function addExpenseType(){
@@ -285,12 +285,12 @@ async function loadExpenses(){
   // Save current data for printing
   window._currentExpensesData = res.data;
   tbody.innerHTML=res.data.map(r=>`<tr>
-    <td><span class="badge badge-danger">${r.type_name||'—'}</span></td>
-    <td style="font-weight:700;color:var(--danger);">${fmt(r.amount)}</td>
+    <td>${r.type_name||'—'}</td>
+    <td class="fin-num">${fmt(r.amount)}</td>
     <td>${dmy(r.date)}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
     <td>${r.description||'—'}</td><td>${r.emp_name||'—'}</td>
-    <td><span class="badge ${r.payment_source==='فودافون كاش'?'badge-info':(r.payment_source==='إنستا باي'?'badge-accent':'badge-success')}">${r.payment_source||'خزينة'}</span></td>
-    <td>${isAdmin ? `<button class="btn btn-sm btn-danger" onclick="deleteExpense(${r.id})">حذف</button>` : '—'}</td>
+    <td style="color:var(--ink-2);">${r.payment_source||'خزينة'}</td>
+    <td>${isAdmin ? `<button class="fin-link" onclick="deleteExpense(${r.id})">حذف</button>` : '—'}</td>
   </tr>`).join('');
   const total=res.data.reduce((s,r)=>s+(r.amount||0),0);
   document.getElementById('expensesTotal').textContent=fmt(total)+' جنيه';
@@ -324,7 +324,7 @@ async function deleteExpense(id){
     await window.db.run('DELETE FROM expenses WHERE id=?',[id]);
     loadExpenses();
     const src = refundTreasury === 'فودافون كاش' ? 'فودافون كاش' : (refundTreasury === 'إنستا باي' ? 'إنستا باي' : 'الخزينة');
-    showToast('تم الحذف واسترداد ' + fmt(exp.amount) + ' جنيه من ' + src + ' ✅','success');
+    showToast('تم الحذف واسترداد ' + fmt(exp.amount) + ' جنيه من ' + src + ' ','success');
   } else {
     showToast('حدث خطأ أثناء استرجاع بيانات المصروف', 'error');
   }
@@ -360,7 +360,7 @@ async function loadRevenues(){
     <td style="font-weight:600;">${r.description||'—'}</td>
     <td style="color:var(--success);font-weight:700;">${fmt(r.amount)}</td>
     <td>${dmy(r.date)}</td><td>${r.emp_name||'—'}</td>
-    <td><button class="btn btn-sm btn-danger" onclick="deleteRevenue(${r.id})">حذف</button></td>
+    <td><button class="fin-link" onclick="deleteRevenue(${r.id})">حذف</button></td>
   </tr>`).join('');
 }
 async function deleteRevenue(id){
@@ -385,7 +385,7 @@ async function deleteRevenue(id){
     await window.db.addTreasuryEntry('مصروف', `استبعاد إيراد ملغي: ${rev.description||''}`, rev.amount, 'الخزينة');
     await window.db.run('DELETE FROM revenues WHERE id=?',[id]);
     loadRevenues();
-    showToast('تم حذف الإيراد وخصم ' + fmt(rev.amount) + ' جنيه من الخزينة بنجاح ✅', 'success');
+    showToast('تم حذف الإيراد وخصم ' + fmt(rev.amount) + ' جنيه من الخزينة بنجاح', 'success');
   } else {
     showToast('حدث خطأ أثناء استرجاع بيانات الإيراد', 'error');
   }
@@ -435,9 +435,9 @@ async function loadTreasury(type='الخزينة'){
       descHtml = descHtml.replace(/\(بواسطة:\s*([^)]+)\)/, '<span style="display:inline-block;margin-right:6px;font-size:11px;padding:2px 7px;border-radius:4px;background:rgba(0,0,0,0.06);color:var(--text-muted);font-weight:600;">بواسطة: $1</span>');
     }
     return `<tr>
-      <td><span class="badge ${r.type==='إيراد'?'badge-success':'badge-danger'}">${r.type}</span></td>
+      <td>${r.type}</td>
       <td>${descHtml}</td>
-      <td style="font-weight:700;color:${r.type==='إيراد'?'var(--success)':'var(--danger)'};">${fmt(r.amount)}</td>
+      <td class="fin-num">${fmt(r.amount)}</td>
       <td style="color:var(--primary);font-weight:600;">${fmt(r.balance_after)}</td>
       <td>${dmy(r.date)}</td><td style="color:var(--text-muted);">${r.time||'—'}</td>
     </tr>`;
@@ -455,7 +455,7 @@ async function saveTreasuryManual(){
   if(!desc){ showToast('يرجى كتابة بيان العملية', 'error'); return; }
   await window.db.addTreasuryEntry(type, desc, amount, treasury);
   const label = type === 'إيراد' ? 'إيداع' : 'سحب';
-  showToast(`تم تسجيل ${label}: ${amount} جنيه من ${treasury} ✅`, 'success');
+  showToast(`تم تسجيل ${label}: ${amount} جنيه من ${treasury} `, 'success');
   document.getElementById('tr_amount').value = '';
   document.getElementById('tr_desc').value = '';
   loadTreasury(treasury);
@@ -474,7 +474,7 @@ async function loadCustomerAccounts(){
   tbody.innerHTML=res.data.map(c=>`<tr>
     <td style="font-weight:700;">${c.name}</td><td>${c.phone||'—'}</td>
     <td>${fmt(c.opening_balance)}</td>
-    <td style="font-weight:700;color:${c.current_balance>0?'var(--danger)':'var(--success)'};">${fmt(c.current_balance)}</td>
+    <td class="fin-num">${fmt(c.current_balance)}</td>
     <td style="text-align:center;">${c.inv_count}</td>
     <td><button class="btn btn-sm btn-primary" onclick="viewCustomerInvoices(${c.id},'${c.name}')">كشف الحساب</button></td>
   </tr>`).join('');
@@ -518,7 +518,7 @@ async function loadStats(){
   const topExpRes=await window.db.query('SELECT type_name,SUM(amount) as total FROM expenses GROUP BY type_name ORDER BY total DESC LIMIT 10',[]);
   const totExp=topExpRes.data?.reduce((s,r)=>s+(r.total||0),0)||1;
   document.getElementById('topExpTypesBody').innerHTML=(topExpRes.data||[]).map(r=>`<tr>
-    <td>${r.type_name}</td><td style="font-weight:700;color:var(--danger);">${fmt(r.total)}</td>
+    <td>${r.type_name}</td><td class="fin-num">${fmt(r.total)}</td>
     <td>${((r.total/totExp)*100).toFixed(1)}%</td></tr>`).join('')||'<tr><td colspan="3" class="table-empty">—</td></tr>';
   const topCustRes=await window.db.query('SELECT c.name,COALESCE(SUM(i.net_total),0) as total FROM customers c LEFT JOIN invoices i ON c.id=i.customer_id GROUP BY c.id ORDER BY total DESC LIMIT 10',[]);
   document.getElementById('topCustomersBody').innerHTML=(topCustRes.data||[]).map(r=>`<tr>

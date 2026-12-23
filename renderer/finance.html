@@ -50,7 +50,7 @@
     }
     .type-pill:hover { opacity: 0.85; }
     .type-pill.income { background: var(--success-light); color: var(--success); border-color: var(--success); }
-    .type-pill.expense { background: var(--danger-light); color: var(--danger); border-color: var(--danger); }
+    .type-pill.expense { background: var(--surface-2); color: var(--ink); border-color: var(--line); }
 
     /* ── identity pass: the money pages join the system ── */
     .fin-sidebar { background: transparent !important; border: 0 !important; }
@@ -76,7 +76,7 @@
     /* money in / money out is a word, not a coloured pill */
     .type-pill { border-radius: 8px !important; border-width: 1px !important; font-weight: 500 !important; }
     .type-pill.income { background: var(--surface-2) !important; color: var(--ok) !important; border-color: var(--line) !important; }
-    .type-pill.expense { background: var(--surface-2) !important; color: var(--danger) !important; border-color: var(--line) !important; }
+    .type-pill.expense { background: var(--surface-2) !important; color: var(--ink) !important; border-color: var(--line) !important; }
 
     .fin-body .card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
     .fin-body .card-title { font-family: var(--f-display); font-size: 16px; font-weight: 600; color: var(--ink); }
@@ -86,7 +86,14 @@
     .fin-body .btn-danger { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill) !important; }
     .app-header .btn-outline { background: transparent !important; border-color: var(--line) !important; color: var(--ink) !important; }
     .app-header .btn-primary { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; border-color: var(--ink-fill) !important; }
-  </style>
+      /* finance: figures are figures, the delete is a word */
+    /* the two cards at the top are as tall as what they hold, not as tall as
+       their neighbour: an empty list is not a page of paper */
+    .fin-body .grid-2 { align-items: start; }
+    .fin-num { font-family: var(--f-fig); font-variant-numeric: tabular-nums; direction: ltr; text-align: right; white-space: nowrap; font-weight: 500; }
+    .fin-link { background: none; border: 0; padding: 2px 6px; color: var(--ink); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
+    .fin-link:hover { text-decoration-color: var(--ink); }
+</style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>

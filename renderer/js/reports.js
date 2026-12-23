@@ -7,15 +7,17 @@ function fmt(n){ return Number(n||0).toLocaleString('en-US', {minimumFractionDig
 // cashier's list: same box, same padding, one line, only the tone differs.
 // inline-block + nowrap is what keeps the fill in one piece when the cell is
 // narrow; a plain inline span splits across two lines and paints each fragment.
-var STATUS_TAG_BASE = 'display:inline-block;white-space:nowrap;vertical-align:middle;padding:4px 10px;border-radius:8px;font-weight:700;line-height:1.25;font-size:12px;';
+// The state reads as words, not as a coloured pill: the shop called the
+// coloured badges AI-looking and asked for them gone from every page.
+var STATUS_TAG_BASE = 'display:inline-block;white-space:nowrap;vertical-align:middle;padding:0;border-radius:0;font-weight:500;line-height:1.25;font-size:12px;color:var(--ink-2);';
 var STATUS_TAG_TONE = {
-  'استلام الطلب': 'background:#FFF1E8;color:#C2410C;font-weight:800;',
-  'تحت الشغل': 'background:#F1F2F4;color:#3F3F46;',
-  'في انتظار الاستلام': 'background:#EDF1F6;color:#24476B;',
-  'تم التسليم': 'background:#EAF5EE;color:#1B6B3A;'
+  'استلام الطلب': 'color:var(--ink-2);',
+  'تحت الشغل': 'color:var(--ink-2);',
+  'في انتظار الاستلام': 'color:var(--ink);',
+  'تم التسليم': 'color:var(--ok);'
 };
 function statusTagStyle(status) {
-  return STATUS_TAG_BASE + (STATUS_TAG_TONE[String(status || '').trim()] || 'background:#F1F2F4;color:#3F3F46;');
+  return STATUS_TAG_BASE + (STATUS_TAG_TONE[String(status || '').trim()] || 'color:var(--ink-2);');
 }
 
 // ─── Live ────────────────────────────────────────────────────────────────────

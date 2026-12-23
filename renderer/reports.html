@@ -5,6 +5,8 @@
   <title>EL-TARZY — التقارير</title>
   <link rel="stylesheet" href="../styles/global.css" />
   <link rel="stylesheet" href="../styles/v14.css" />
+  <link rel="stylesheet" href="../styles/identity.css" />
+  <script src="js/theme.js"></script>
   <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
   <style>
     .rpt-layout { display: flex; height: 100vh; flex-direction: column; }
@@ -149,6 +151,21 @@
   .table-wrapper thead th:last-child{z-index:12;border-inline-start:1px solid var(--border-light)}
   .table-wrapper tbody td:last-child{border-inline-start:1px solid var(--border-light)}
   .table-wrapper tbody tr:hover td:last-child{background:#f7f7f7}
+    /* ── identity pass ─────────────────────────────────────── */
+    body { font-family: var(--f-body); background: var(--paper); color: var(--ink); }
+    .header-title { font-family: var(--f-display); font-size: 26px; font-weight: 600; line-height: 1.2; }
+    .header-subtitle { color: var(--ink-3); font-weight: 400; font-size: var(--fs-sm); }
+    .summary-card { background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); }
+    .summary-card .value, .summary-card .num, .summary-card h3, .summary-card b { font-family: var(--f-fig); font-weight: 500; font-variant-numeric: tabular-nums; }
+    .summary-card .label, .summary-card small, .summary-card span { color: var(--ink-3); font-weight: 400; }
+    .rpt-tab { font-family: var(--f-body); font-weight: 500; color: var(--ink-2); border-radius: 0; }
+    .rpt-tab.active { color: var(--ink); border-bottom: 2px solid var(--accent-live); }
+    table th { font-size: var(--fs-micro); color: var(--ink-3); font-weight: 500; background: var(--surface) !important; border-bottom: 1px solid var(--line); }
+    table td { border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); }
+    table tbody tr:nth-child(even) { background: transparent; }
+    table tbody tr:hover { background: var(--surface-2); }
+    .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
+    .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
   </style>
   <script src="js/skeleton-v14.js"></script>
 </head>

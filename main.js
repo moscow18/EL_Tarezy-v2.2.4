@@ -424,7 +424,15 @@ ipcMain.on('cancel-quit', () => {
 // â”€â”€â”€ Navigation IPC â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
 ipcMain.handle('navigate', async (_, page) => {
   if (!mainWindow) return;
-  const pagePath = path.join(__dirname, 'renderer', page);
+  // A screen can be handed a query (customers.html?q=...): the query belongs to
+  // the address, not to the file name. Left in the path it resolved to a file
+  // called "customers.html?q=...", the load failed with ERR_FILE_NOT_FOUND and
+  // the window sat on the error page.
+  const target = String(page || '');
+  const qAt = target.indexOf('?');
+  const filePart = qAt === -1 ? target : target.slice(0, qAt);
+  const search = qAt === -1 ? '' : target.slice(qAt);
+  const pagePath = path.join(__dirname, 'renderer', filePart);
   // Paint the app's own background over the old screen before the new page
   // starts loading, so the switch never shows a white window or the desktop.
   try {
@@ -436,7 +444,7 @@ ipcMain.handle('navigate', async (_, page) => {
     );
   } catch (e) {}
   try {
-    await mainWindow.loadFile(pagePath);
+    await mainWindow.loadFile(pagePath, search ? { search } : undefined);
   } catch (err) {
     // Never leave the cover over a screen that failed to open.
     try {

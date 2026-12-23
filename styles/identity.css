@@ -234,7 +234,14 @@ html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !importa
 .pop .modal-footer>.pop-primary svg{width:16px;height:16px}
 .pop .modal-footer>.pop-ghost{background:none!important;color:var(--ink-2)!important;border:1px solid var(--line)!important}
 .pop .modal-footer>.pop-ghost:hover{background:var(--surface-2)!important;color:var(--ink)!important}
-.pop .modal-footer>.pop-danger{color:var(--accent)!important}
+/* two actions only: one line, equal halves, primary first in RTL (so: on the right) */
+.pop .modal-footer:has(> :last-child:nth-child(2))>*{flex:1 1 calc(50% - 4px)!important;height:46px!important}
+.pop .modal-footer:has(> :last-child:nth-child(2))>.pop-primary{flex:1 1 calc(50% - 4px)!important;order:-1}
+/* three or more: a single leftover secondary becomes a quiet text link, not a button */
+.pop .modal-footer:has(> :last-child:nth-child(even)):not(:has(> :last-child:nth-child(2)))>*:last-child{flex:1 1 100%!important;height:38px!important;background:none!important;border:0!important;color:var(--ink-3)!important;font-size:13.5px!important;font-weight:600!important;box-shadow:none!important}
+/* quiet danger: red words, quiet treatment */
+.pop .modal-footer>.pop-ghost.btn-danger,.pop .modal-footer>.pop-danger{color:var(--accent)!important}
+.pop .modal-footer>.pop-ghost.btn-danger:hover,.pop .modal-footer>.pop-danger:hover{background:var(--surface-2)!important;color:var(--accent)!important;filter:none}
 html[data-theme='dark'] .pop .form-control,
 html[data-theme='dark'] .pop .pop-money{background:var(--surface-2)!important;border-color:var(--line)!important}
 html[data-theme='dark'] .pop .modal-close{background:var(--surface-2)!important;border-color:var(--line)!important}

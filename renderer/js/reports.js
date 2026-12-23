@@ -709,7 +709,10 @@ async function reprintPastInvoice(inv) {
     const totalQty = inv.items.reduce((s, i) => s + Number(i.quantity || 1), 0);
 
     const safeLogo = settings.logo_path ? 'file:///' + settings.logo_path.replace(/\\/g, '/') : '';
-    const logoHTML = safeLogo ? `<div style="text-align:center;margin-bottom:2px;"><img src="${safeLogo}" style="max-width:75%;max-height:50px;object-fit:contain;"></div>` : '';
+    // No uploaded logo: the app ships his own traced signboard, so the printed
+    // invoice carries the shop's mark instead of a blank line.
+    const logoSrc = safeLogo || new URL('assets/el-tarzy-logo.svg', document.baseURI).href;
+    const logoHTML = `<div style="text-align:center;margin-bottom:2px;"><img src="${logoSrc}" style="max-width:${safeLogo ? '75%' : '46mm'};max-height:${safeLogo ? '50px' : 'none'};object-fit:contain;"></div>`;
     const contactParts = [settings.address, settings.phone].filter(Boolean);
     const contactHTML = contactParts.length ? `<div style="text-align:center;font-size:9.5px;font-weight:600;line-height:1.25;margin-bottom:2px;">${contactParts.join(' · ')}</div>` : '';
 

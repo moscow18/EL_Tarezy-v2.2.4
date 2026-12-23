@@ -204,6 +204,13 @@ html[data-theme='dark'] #v14-top .chip { background: var(--surface) !important; 
 html[data-theme='dark'] #v14-top .pill { color: var(--ink-2) !important; }
 html[data-theme='dark'] #v14-top .pill.on { background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; }
 
+.brand-mark{display:block;background:var(--ink);-webkit-mask:url(../renderer/assets/el-tarzy-mark.png) center/contain no-repeat;mask:url(../renderer/assets/el-tarzy-mark.png) center/contain no-repeat}
+/* the mark is drawn, not boxed: the old letter tiles were a red or ink square */
+.sidebar-logo .logo-icon{background:transparent!important;border-radius:0!important;color:var(--ink)!important}
+.sidebar-logo .logo-icon .brand-mark{width:34px;height:34px}
+#posLogoIcon{background:transparent!important;border-radius:0!important}
+#posLogoIcon .brand-mark{width:34px;height:34px}
+
 /* ---------------------------------------------------------------
    Popups. Opt in with class="modal pop" on the card. Derived from
    the تسجيل سلفة popup: display title, labelled fields, one primary

@@ -63,6 +63,17 @@ async function loadHomeV14() {
   setTxt('weekBest', best && best.v > 0 ? (names[new Date(best.d + 'T12:00:00').getDay()] + ' · ' + hfmt(best.v)) : '—');
   setTxt('weekAvg', hfmt(Math.round(weekSum / 8)) + ' ج');
 
+  // latest invoices under the chart: the last eight, plain words for the state
+  const inv = await hq(`SELECT i.invoice_number, c.name customer, i.net_total, i.status, i.invoice_date
+    FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
+    WHERE i.is_returned = 0 ORDER BY i.id DESC LIMIT 8`);
+  const tb = document.getElementById('lastInvBody');
+  if (tb) {
+    tb.innerHTML = inv.length
+      ? inv.map(r => `<tr><td>${hesc(r.invoice_number)}</td><td>${hesc(r.customer || 'نقدي')}</td><td>${hfmt(r.net_total)} ج</td><td>${hesc(r.status || '—')}</td><td>${dmy(r.invoice_date)}</td></tr>`).join('')
+      : '<tr><td colspan="5" class="empty">لا توجد فواتير بعد</td></tr>';
+  }
+
 }
 function hesc(s) { return String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c])); }
 

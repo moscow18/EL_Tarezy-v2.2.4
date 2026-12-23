@@ -29,6 +29,8 @@ button.hero-btn{background:var(--hero);color:#fff}
 video{width:100%;max-height:240px;object-fit:cover;border-radius:12px;background:#111}
 
 /* Compact priority & filter pills */
+.brand-row{text-align:center;margin:2px 0 10px}
+.brand-row img{width:104px;height:auto;display:inline-block}
 .hdr-bar{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-bottom:6px}
 .hdr-actions{display:flex;align-items:center;gap:4px}
 .apk-pill{display:inline-flex;align-items:center;gap:4px;padding:4px 9px;border-radius:999px;background:#111;color:#fff;text-decoration:none;font-size:11px;font-weight:700}

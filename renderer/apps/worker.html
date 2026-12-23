@@ -43,7 +43,7 @@ function apkLinkHTML(label){
 }
 function login(msg){
   const defBase=API||(location.protocol.startsWith('http')?location.origin:'');
-  app.innerHTML=`<div class="hdr-bar"><h1>دخول الصنايعي</h1>${appMeta.hasApk?apkLinkHTML('تنزيل APK'):''}</div>
+  app.innerHTML=`<div class="brand-row"><img src="el-tarzy-logo.svg" alt="الترزي"></div><div class="hdr-bar"><h1>دخول الصنايعي</h1>${appMeta.hasApk?apkLinkHTML('تنزيل APK'):''}</div>
     <div class="card">
       <label class="mute">الكود</label><input id="c" type="text" inputmode="text" autocapitalize="characters" autocomplete="username" spellcheck="false" placeholder="مثال: T1234">
       <label class="mute">الرقم السري</label><input id="p" type="password" inputmode="numeric" placeholder="الرقم السري">
@@ -94,6 +94,7 @@ function drawTasks(){
   const shown = taskTab==='started' ? startedList : (taskTab==='waiting' ? waitingList : (taskTab==='all' ? lastTasks : newList));
   const expCount=activeList.filter(i=>i.is_express||Number(i.express_percent||0)>0).length;
   app.innerHTML=`
+    <div class="brand-row"><img src="el-tarzy-logo.svg" alt="الترزي"></div>
     <div class="hdr-bar">
       <h1>شغلي ${expCount?`<span class="badge-express">⚡ ${expCount} مستعجل</span>`:''}</h1>
       <div class="hdr-actions">

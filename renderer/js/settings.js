@@ -84,7 +84,7 @@ function showSection(name) {
   }
 
   if (name === 'users')        loadUsers();
-  if (name === 'backup')       { loadBackups(); loadExternalBackupPath(); }
+  if (name === 'backup' || name === 'cloud') { loadBackups(); loadExternalBackupPath(); }
   if (name === 'whatsapp')     { checkWaStatus(); loadWaProviderSettings(); }
   if (name === 'wa-templates') loadWaTemplates();
 }
@@ -500,6 +500,13 @@ async function handleLogoUpload(event) {
   }
 }
 
+// dates read dd/mm/yyyy and times 24-hour, everywhere
+function fmtDT(v) {
+  if (!v) return '—';
+  const m = String(v).trim().match(/^(\d{4})-(\d{2})-(\d{2})[ T](\d{2}):(\d{2})/);
+  return m ? `${m[3]}/${m[2]}/${m[1]} ${m[4]}:${m[5]}` : String(v);
+}
+
 // ─── Users ────────────────────────────────────────────────────────────────────
 async function loadUsers() {
   const res = await window.users.list();
@@ -521,7 +528,7 @@ async function loadUsers() {
       <td>${u.employee_name || '—'}</td>
       <td><strong>${u.username}</strong></td>
       <td><span class="badge ${(u.role === 'admin' || u.role === 'owner') ? 'badge-accent' : 'badge-info'}">${ROLE_AR[u.role] || u.role || '—'}</span></td>
-      <td style="font-size:12px;">${u.last_login || '—'}</td>
+      <td style="font-size:12px;">${fmtDT(u.last_login)}</td>
       <td>
         <span class="badge ${u.is_active ? 'badge-success' : 'badge-danger'}">
           ${u.is_active ? 'نشط' : 'معطّل'}
@@ -668,7 +675,7 @@ async function loadBackups() {
       <div class="backup-item-info">
         <div class="backup-item-name">${b.file_name}</div>
         <div class="backup-item-meta">
-          ${b.created_at} — ${b.file_size_kb} KB — ${b.backup_type}${cloudTag(b)}
+          ${fmtDT(b.created_at)} — ${b.file_size_kb} KB — ${b.backup_type}${cloudTag(b)}
           ${b.exists ? '' : ' — الملف غير موجود'}
         </div>
       </div>
@@ -697,7 +704,7 @@ async function loadCloudBackups() {
     <div class="backup-item">
       <div class="backup-item-info">
         <div class="backup-item-name">${c.name}</div>
-        <div class="backup-item-meta">${String(c.created_at || '').replace('T', ' ').slice(0, 16)} — ${Math.round((Number(c.size_bytes) || 0) / 1024)} KB</div>
+        <div class="backup-item-meta">${fmtDT(c.created_at)} — ${Math.round((Number(c.size_bytes) || 0) / 1024)} KB</div>
       </div>
       <button class="btn btn-sm btn-warning" onclick="restoreCloudBackup('${String(c.name).replace(/'/g, "\\'")}')">استرجاع من السحابة</button>
     </div>`).join('');

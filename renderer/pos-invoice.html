@@ -1239,7 +1239,7 @@
 
 <!-- New Customer Modal -->
 <div class="modal-overlay" id="newCustomerModal">
-  <div class="modal modal-sm">
+  <div class="modal modal-sm pop">
     <div class="modal-header">
       <div class="modal-title">عميل جديد</div>
       <button class="modal-close" onclick="closeModal('newCustomerModal')">✕</button>
@@ -1260,13 +1260,13 @@
         </div>
         <div class="form-group">
           <label class="form-label">الرصيد الافتتاحي (جنيه)</label>
-          <input type="number" id="nc_balance" class="form-control" placeholder="0" value="0" />
+          <div class="pop-money"><input type="number" id="nc_balance" class="form-control" placeholder="0" value="0" /></div>
         </div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-success" onclick="saveNewCustomer()">حفظ</button>
-      <button class="btn btn-outline" onclick="closeModal('newCustomerModal')">إلغاء</button>
+      <button class="btn btn-success pop-primary" onclick="saveNewCustomer()">حفظ</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('newCustomerModal')">إلغاء</button>
     </div>
   </div>
 </div>
@@ -1419,7 +1419,7 @@
 
 <!-- Suspended Invoices Modal -->
 <div class="modal-overlay" id="suspendedModal">
-  <div class="modal modal-md">
+  <div class="modal modal-md pop">
     <div class="modal-header">
       <div class="modal-title">الفواتير المعلقة</div>
       <button class="modal-close" onclick="closeModal('suspendedModal')">✕</button>

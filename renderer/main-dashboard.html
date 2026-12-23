@@ -360,7 +360,7 @@
 
 <!-- New Supplier Modal -->
 <div class="modal-overlay" id="newSupplierModal">
-  <div class="modal modal-sm">
+  <div class="modal modal-sm pop">
     <div class="modal-header">
       <div class="modal-title">مورد جديد</div>
       <button class="modal-close" onclick="closeModal('newSupplierModal')">✕</button>
@@ -381,16 +381,16 @@
         </div>
         <div class="form-group">
           <label class="form-label">الرصيد الافتتاحي (جنيه)</label>
-          <input type="number" id="newSuppBalance" class="form-control" placeholder="0" value="0" />
+          <div class="pop-money"><input type="number" id="newSuppBalance" class="form-control" placeholder="0" value="0" /></div>
         </div>
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-success" onclick="saveNewSupplier()">
+      <button class="btn btn-success pop-primary" onclick="saveNewSupplier()">
         <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
         حفظ
       </button>
-      <button class="btn btn-outline" onclick="closeModal('newSupplierModal')">إلغاء</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('newSupplierModal')">إلغاء</button>
     </div>
   </div>
 </div>
@@ -476,7 +476,7 @@
 
 <!-- Partners Modal -->
 <div class="modal-overlay" id="partnersModal">
-  <div class="modal">
+  <div class="modal pop">
     <div class="modal-header">
       <div class="modal-title">إدارة الشركاء</div>
       <button class="modal-close" onclick="closeModal('partnersModal')">✕</button>
@@ -496,7 +496,7 @@
           <input type="text" id="partnerPhone" class="form-control" placeholder="01xxxxxxxxx" />
         </div>
         <div style="display:flex; align-items:flex-end;">
-          <button class="btn btn-accent" onclick="addPartner()">+ إضافة</button>
+          <button class="btn btn-accent pop-add" onclick="addPartner()">+ إضافة</button>
         </div>
       </div>
       <div class="table-wrapper">
@@ -517,7 +517,7 @@
       </div>
     </div>
     <div class="modal-footer">
-      <button class="btn btn-outline" onclick="closeModal('partnersModal')">إغلاق</button>
+      <button class="btn btn-outline pop-ghost" onclick="closeModal('partnersModal')">إغلاق</button>
     </div>
   </div>
 </div>
@@ -543,7 +543,7 @@
 
 <!-- Attendance Modal -->
 <div class="modal-overlay" id="attendanceModal">
-  <div class="modal modal-sm" style="max-width:400px;">
+  <div class="modal modal-sm pop" style="max-width:400px;">
     <div class="modal-header">
       <div class="modal-title" id="attModalTitle">تسجيل حضور / انصراف</div>
       <button class="modal-close" onclick="closeModal('attendanceModal')">&times;</button>
@@ -566,10 +566,10 @@
         <input type="time" class="form-control" id="attTimeOut">
       </div>
     </div>
-    <div class="modal-footer" style="justify-content:center;gap:10px;">
-      <button class="btn btn-primary" id="btnSubmitAttIn" onclick="saveDashboardAttendance()">تسجيل حضور</button>
-      <button class="btn btn-warning" id="btnSubmitAttOut" onclick="saveDashboardCheckout()">تسجيل انصراف</button>
-      <button class="btn btn-outline" id="btnSubmitAttOutAll" onclick="saveDashboardCheckoutAll()" style="display:none; color:var(--warning); border-color:var(--warning);">انصراف للكل</button>
+    <div class="modal-footer">
+      <button class="btn btn-primary pop-primary" id="btnSubmitAttIn" onclick="saveDashboardAttendance()">تسجيل حضور</button>
+      <button class="btn btn-warning pop-ghost" id="btnSubmitAttOut" onclick="saveDashboardCheckout()">تسجيل انصراف</button>
+      <button class="btn btn-outline pop-ghost" id="btnSubmitAttOutAll" onclick="saveDashboardCheckoutAll()" style="display:none;">انصراف للكل</button>
     </div>
   </div>
 </div>

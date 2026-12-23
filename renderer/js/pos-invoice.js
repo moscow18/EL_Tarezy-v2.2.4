@@ -150,21 +150,21 @@ async function openSuspendedModal() {
       const subtotal = (inv.items || []).reduce((s, i) => s + ((Number(i.sell_price) || 0) * (Number(i.quantity) || 1)), 0);
       const timeStr = inv.pickup_at ? fmtPickup(inv.pickup_at) : (inv.invoice_date || '');
       const expBadge = Number(inv.express_percent || 0) > 0
-        ? `<span style="background:#f26b3a;color:#fff;font-size:10px;font-weight:800;padding:1px 6px;border-radius:999px;margin-right:4px;">⚡ +${inv.express_percent}%</span>`
+        ? `<span style="background:none;color:var(--accent);font-size:10.5px;font-weight:700;padding:0;border-radius:0;margin-right:4px;">⚡ +${inv.express_percent}%</span>`
         : '';
       const itemsPreview = (inv.items || []).map(it => `${esc(it.service_name)} ×${it.quantity}`).join('، ');
-      return { ts: String(inv.created_at || inv.invoice_date || ''), html: '<tr style="border-bottom:1px solid var(--border);background:#fffaf7;">' +
+      return { ts: String(inv.created_at || inv.invoice_date || ''), html: '<tr style="border-bottom:1px solid var(--border);background:var(--surface-2);">' +
         '<td style="padding:10px 12px; font-size:11.5px;">' +
-          '<div style="font-weight:700;color:#111;">' + esc(inv.invoice_number || '') + '</div>' +
-          '<div style="color:#6b7280;font-size:11px;">' + esc(timeStr) + '</div>' +
+          '<div style="font-weight:700;color:var(--ink);">' + esc(inv.invoice_number || '') + '</div>' +
+          '<div style="color:var(--ink-3);font-size:11px;">' + esc(timeStr) + '</div>' +
         '</td>' +
         '<td style="padding:10px 12px;">' +
-          '<div style="font-weight:800;color:#c2410c;">✂️ الخياط: ' + esc(inv.tailor_name || 'صنايعي') + expBadge + '</div>' +
-          '<div style="font-size:11px;color:#6b7280;margin-top:2px;">' + (inv.customer_name ? esc(inv.customer_name) : 'اكمل بيانات العميل في البيع') + '</div>' +
+          '<div style="font-weight:800;color:var(--accent);">✂️ الخياط: ' + esc(inv.tailor_name || 'صنايعي') + expBadge + '</div>' +
+          '<div style="font-size:11px;color:var(--ink-3);margin-top:2px;">' + (inv.customer_name ? esc(inv.customer_name) : 'اكمل بيانات العميل في البيع') + '</div>' +
         '</td>' +
         '<td style="padding:10px 12px; font-size:11.5px; max-width:200px;">' +
           '<div style="font-weight:700;white-space:nowrap;">' + (inv.items || []).length + ' صنف</div>' +
-          '<div style="color:#6b7280;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + itemsPreview + '">' + itemsPreview + '</div>' +
+          '<div style="color:var(--ink-3);font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;" title="' + itemsPreview + '">' + itemsPreview + '</div>' +
         '</td>' +
         '<td style="padding:10px 12px; color:var(--primary); font-weight:800; white-space:nowrap;">' + (subtotal > 0 ? fmt(subtotal) : 'يُحدد بالبيع') + '</td>' +
         '<td style="padding:10px 12px; text-align:center; white-space:nowrap;">' +

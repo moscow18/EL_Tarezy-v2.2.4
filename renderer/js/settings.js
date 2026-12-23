@@ -57,11 +57,15 @@ function showSection(name) {
   const role = sessionStorage.getItem('elTarzy_role');
   const canManageUsers = (typeof hasPerm === 'function' && hasPerm('users.manage')) ||
     role === 'owner' || role === 'admin';
-  if (!canManageUsers && (name === 'cashier' || name === 'users')) {
+  // the old section names still arrive from sessionStorage and older links
+  const LEGACY_SECTION = { backup: 'cloud', 'wa-templates': 'whatsapp', cashier: 'users' };
+  if (LEGACY_SECTION[name]) name = LEGACY_SECTION[name];
+
+  if (!canManageUsers && name === 'users') {
     name = 'store';
   }
 
-  ['store', 'cashier', 'users', 'backup', 'whatsapp', 'wa-templates', 'points', 'cloud'].forEach(s => {
+  ['store', 'invoice', 'payment', 'users', 'whatsapp', 'points', 'apps', 'cloud'].forEach(s => {
     const el = document.getElementById(`section-${s}`);
     if (el) el.style.display = s === name ? '' : 'none';
   });

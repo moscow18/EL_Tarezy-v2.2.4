@@ -636,7 +636,7 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   <div class="set-section-title">الأجهزة اللي اتصلت</div>
   <div class="table-wrapper">
     <table>
-      <thead><tr><th>التطبيق</th><th>الاسم</th><th>آخر اتصال</th></tr></thead>
+      <thead><tr><th>التطبيق</th><th>عدد الأجهزة</th><th>آخر اتصال</th></tr></thead>
       <tbody id="appsDevicesBody"><tr><td colspan="3" class="table-empty">جارٍ التحميل...</td></tr></tbody>
     </table>
   </div>
@@ -743,15 +743,24 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     var body = document.getElementById('appsDevicesBody');
     if (!window.db || !window.db.appDevices) { if (body) body.innerHTML = '<tr><td colspan="3" class="table-empty">مش متاح في النسخة دي</td></tr>'; return; }
     window.db.appDevices().then(function (r) {
+      if (r && r.success === false) {
+        if (body) body.innerHTML = '<tr><td colspan="3" class="table-empty">' + (r.error || 'تعذّر قراءة الأجهزة') + '</td></tr>';
+        return;
+      }
       var d = (r && r.success && r.data) || {};
-      var rows = d.devices || [];
+      var rows = d.kinds || [];
+      var total = 0, last = '';
+      rows.forEach(function (x) {
+        total += Number(x.devices) || 0;
+        if (!last || String(x.last_seen) > String(last)) last = x.last_seen;
+      });
       set('appsNowState', d.listening ? 'السيرفر شغال' : 'السيرفر مقفول');
-      set('appsNowDevices', rows.length ? (rows.length + (rows.length === 1 ? ' جهاز متصل' : ' أجهزة متصلة')) : 'مفيش جهاز متصل');
-      set('appsNowLast', rows.length ? ('آخر اتصال ' + seen(rows[0].last_seen)) : 'لسه مفيش اتصال');
+      set('appsNowDevices', total ? (total + (total === 1 ? ' جهاز متصل' : ' أجهزة متصلة')) : 'مفيش جهاز متصل');
+      set('appsNowLast', last ? ('آخر اتصال ' + seen(last)) : 'لسه مفيش اتصال');
       if (!body) return;
       if (!rows.length) { body.innerHTML = '<tr><td colspan="3" class="table-empty">مفيش جهاز اتصل لسه — افتح كاميرا الموبايل على الكود اللي فوق</td></tr>'; return; }
       body.innerHTML = rows.map(function (x) {
-        return '<tr><td>' + (x.kind === 'tailor' ? 'تطبيق الصنايعي' : 'تطبيق العميل') + '</td><td>' + (x.who || '—') + '</td><td dir="ltr">' + seen(x.last_seen) + '</td></tr>';
+        return '<tr><td>' + (x.kind === 'tailor' ? 'تطبيق الصنايعي' : 'تطبيق العميل') + '</td><td>' + (Number(x.devices) || 0) + '</td><td dir="ltr">' + seen(x.last_seen) + '</td></tr>';
       }).join('');
       ['worker', 'customer'].forEach(function (w) {
         var img = document.getElementById('qr_' + w);

@@ -2074,24 +2074,24 @@ function setupIpcHandlers(ipcMain, app) {
     try { const i = appHostInfo(); return { success: true, data: await require('qrcode').toDataURL(i.url + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
-  // Read-only: what the phone apps actually look like from here — whether the
-  // local server is up, and which devices have talked to it and when.
+  // Read-only: whether the local server is up, and how many phones have talked
+  // to it, by kind. Counts and kinds only: the settings screen has no business
+  // naming the shop's customers or tailors, so no name ever leaves this query.
   ipcMain.handle('v14:appDevices', () => {
     try {
+      requirePerm('settings.view');
       const listening = !!(global.__v14Api && global.__v14Api.listening);
-      // One row per device, not per login: every sign-in writes a new session
-      // token, so the same phone showed up twice with the same minute.
+      // One device, not one login: every sign-in writes a new session token, so
+      // the same phone showed up twice with the same minute.
       const rows = db.prepare(`
         SELECT s.kind,
-               MAX(s.last_seen) AS last_seen,
+               COUNT(DISTINCT s.kind || ':' || COALESCE(s.employee_id, -1) || ':' || COALESCE(s.customer_id, -1)) AS devices,
                COUNT(*) AS sessions,
-               CASE WHEN s.kind = 'tailor' THEN e.name ELSE c.name END AS who
+               MAX(s.last_seen) AS last_seen
         FROM app_sessions s
-        LEFT JOIN employees e ON e.id = s.employee_id
-        LEFT JOIN customers c ON c.id = s.customer_id
-        GROUP BY s.kind, COALESCE(s.employee_id, -1), COALESCE(s.customer_id, -1), who
-        ORDER BY last_seen DESC LIMIT 50`).all();
-      return { success: true, data: { listening, devices: rows } };
+        GROUP BY s.kind
+        ORDER BY last_seen DESC`).all();
+      return { success: true, data: { listening, kinds: rows } };
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:loyaltyLadder', (_, customerId) => {

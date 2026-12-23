@@ -225,7 +225,7 @@ body.v14-settings #v14-content .app-layout > .sidebar .sidebar-nav-item.active{
 .set-bar{
   flex-shrink:0; background:var(--surface); border-top:1px solid var(--line);
   box-shadow:0 -10px 18px -14px rgba(0,0,0,.45); padding:11px 22px; position:relative; z-index:2; }
-.set-bar-in{ max-width:980px; margin:0; margin-inline-start:0; margin-inline-end:auto; display:flex; gap:10px; justify-content:flex-end; align-items:center; }
+.set-bar-in{ display:flex; gap:10px; justify-content:flex-end; align-items:center; }
 .set-bar .btn{ border-radius:12px!important; font-weight:600!important; padding:10px 22px!important; font-size:13.5px!important; }
 .set-bar .btn-primary, .set-bar .btn-success{ background:var(--accent)!important; border:1px solid var(--accent)!important; color:#fff!important; }
 .set-bar .btn-outline{ background:transparent!important; border:1px solid var(--line)!important; color:var(--ink)!important; }
@@ -272,6 +272,18 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 .now-name{ font-family:var(--f-display); font-size:32px; font-weight:600; color:var(--ink); line-height:1.2; margin:3px 0 7px; }
 .now-line{ font-size:13px; color:var(--ink-2); }
 .now-line b{ font-weight:600; color:var(--ink); }
+
+/* ── invoice: the controls and the slip they produce, side by side ───────── */
+.inv-wrap{ display:grid; grid-template-columns:minmax(320px,1fr) 420px; gap:16px; max-width:1180px; align-items:start; margin-inline-end:auto; }
+.inv-preview{ background:var(--surface); border:1px solid var(--line); border-radius:18px; overflow:hidden; position:sticky; top:0; }
+.inv-preview-bar{ display:flex; align-items:baseline; justify-content:space-between; gap:10px; padding:12px 16px; border-bottom:1px solid var(--line); }
+.inv-preview-bar b{ font-family:var(--f-display); font-size:14px; color:var(--ink); font-weight:600; }
+.inv-preview-bar span{ font-size:11px; color:var(--ink-3); }
+.inv-scroll{ background:var(--surface-2); padding:18px; display:flex; justify-content:center; max-height:640px; overflow:auto; }
+.inv-paper{ background:#fff; color:#000; width:302px; padding:8px 7px; box-shadow:0 2px 10px rgba(0,0,0,.10); }
+.inv-paper *{ color:#000; }
+.inv-side .set-section{ max-width:none!important; margin:0 0 12px!important; }
+@media (max-width:1200px){ .inv-wrap{ grid-template-columns:1fr; } .inv-preview{ position:static; } }
 </style>
 </head>
 <body>
@@ -329,13 +341,62 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-invoice" style="display:none;">
- <div class="set-body"><div class="set-head"><div class="set-head-title">الفاتورة والطباعة</div><div class="set-head-sub">ما يُطبع على الفاتورة ومدة التنفيذ</div></div><div class="set-section">
+ <div class="set-body"><div class="set-head"><div class="set-head-title">الفاتورة والطباعة</div><div class="set-head-sub">ما يُطبع على الفاتورة ومدة التنفيذ</div></div><div class="inv-wrap">
+  <div class="inv-preview">
+    <div class="inv-preview-bar"><b>معاينة الفاتورة</b><span>فاتورة تجريبية — بتتغير مع كل تعديل تحت</span></div>
+    <div class="inv-scroll"><div class="inv-paper" id="invPreview"></div></div>
+  </div>
+  <div class="inv-side"><div class="set-section">
   <div class="set-section-title">الفاتورة والطباعة</div>
   <div class="form-group mb-3"> <label class="form-label">ملاحظات ثابتة على كل فاتورة</label> <textarea id="receiptNotes" class="form-control" rows="3" placeholder="مثال: البضاعة المباعة لا ترد ولا تستبدل بعد 14 يوم"></textarea> </div>
   <div class="form-group mb-4"> <label class="form-label">مدة التنفيذ الافتراضية (موعد الاستلام)</label> <div style="display:flex; gap:8px; align-items:center;"> <input type="number" id="defaultTurnaroundHours" class="form-control" min="1" max="720" step="1" style="max-width:140px;" /> <span style="font-size:12px; color:var(--text-muted);">ساعة</span> </div> <div style="font-size:11px; color:var(--text-muted); margin-top:4px;">يُحسب منها موعد الاستلام تلقائياً على كل فاتورة جديدة، وتقدر تعدّله لكل فاتورة على حدة.</div> </div>
   <div class="form-group mb-4"> <label class="form-label">تذييل الفاتورة</label> <input type="text" id="receiptFooter" class="form-control" placeholder="مثال: شكراً لزيارتكم" /> </div>
   <div style="border-top:2px solid var(--border); padding-top:16px;"> <div class="toggle-row"> <div> <div class="toggle-label">إظهار اسم الخياط على الفاتورة</div> <div class="toggle-hint">يُطبع اسم الموظف/الخياط على الفاتورة</div> </div> <label class="toggle-switch"> <input type="checkbox" id="showTailorName" checked /> <span class="toggle-slider"></span> </label> </div> <div class="toggle-row"> <div> <div class="toggle-label">إظهار تليفون العميل على الفاتورة</div> <div class="toggle-hint">يُطبع رقم تليفون العميل على الفاتورة</div> </div> <label class="toggle-switch"> <input type="checkbox" id="showCustomerPhone" checked /> <span class="toggle-slider"></span> </label> </div> </div>
-</div></div>
+</div></div></div>
+<script>
+(function () {
+  var SAMPLE = {
+    invoiceNumber: 'A-1042', invoice_date: '2026-12-23', invoice_time: '14:05:00',
+    items: [
+      { service_name: 'بنطلون قماش', quantity: 2, sell_price: 250, total: 500 },
+      { service_name: 'قميص كلاسيك', quantity: 1, sell_price: 180, total: 180 }
+    ],
+    subtotal: 680, discount: 30, total: 650, paid: 300, remaining: 350,
+    express_percent: 0, customer_name: 'عميل تجريبي', customer_phone: '01000000000',
+    tailor_name: 'الخياط', notes: 'الاستلام بعد العيد'
+  };
+  var base = null;
+  function live() {
+    function v(id) { var e = document.getElementById(id); return e ? e.value : ''; }
+    function c(id) { var e = document.getElementById(id); return !!(e && e.checked); }
+    return {
+      receipt_notes: v('receiptNotes'),
+      receipt_footer: v('receiptFooter'),
+      default_turnaround_hours: v('defaultTurnaroundHours'),
+      show_tailor_name: c('showTailorName'),
+      show_customer_phone: c('showCustomerPhone')
+    };
+  }
+  function render() {
+    var el = document.getElementById('invPreview');
+    if (!el || !base || !window.ElReceipt) return;
+    var s = Object.assign({}, base, live());
+    try {
+      el.innerHTML = window.ElReceipt.build(SAMPLE, {
+        settings: s, items: SAMPLE.items, invoiceNumber: SAMPLE.invoiceNumber,
+        pickupAt: null, employees: null, customers: null,
+        fmt: function (n) { return (Number(n) || 0).toFixed(2); }
+      });
+    } catch (e) { el.textContent = 'تعذّر رسم المعاينة'; }
+  }
+  ['receiptNotes', 'receiptFooter', 'defaultTurnaroundHours', 'showTailorName', 'showCustomerPhone'].forEach(function (id) {
+    var e = document.getElementById(id);
+    if (e) { e.addEventListener('input', render); e.addEventListener('change', render); }
+  });
+  window.db.getSettings().then(function (r) { if (r && r.success) { base = r.data || {}; render(); } });
+  setTimeout(function () { if (!base) window.db.getSettings().then(function (r) { if (r && r.success) { base = r.data || {}; render(); } }); }, 1500);
+})();
+</script></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>
 <div class="content-area" id="section-payment" style="display:none;">
@@ -566,6 +627,6 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
 <div class="modal-overlay" id="quitModal"> <div class="modal modal-sm pop" style="max-width:420px;"> <div class="modal-header"><div class="modal-title">إغلاق البرنامج</div></div> <div class="modal-body" style="text-align:center;"> <p style="font-size:14px;font-weight:600;">هل تريد إنشاء نسخة احتياطية قبل الخروج؟</p> </div> <div class="modal-footer"> <button class="btn btn-primary pop-primary" onclick="sendDailyReportAndQuit()">إرسال التقرير وإنهاء</button> <button class="btn btn-success pop-ghost" onclick="window.electron.quitWithBackup()">نسخ وخروج</button> <button class="btn btn-danger pop-ghost" onclick="window.electron.quitWithoutBackup()">خروج بدون نسخة</button> <button class="btn btn-outline pop-ghost" onclick="document.getElementById('quitModal').classList.remove('open'); window.electron.cancelQuit();">إلغاء</button> </div> </div>
 </div> <script src="js/shared/common.js"></script>
 <script src="js/shell-v14.js"></script>
-<script src="js/theme.js"></script> <script src="js/settings.js"></script>
+<script src="js/theme.js"></script> <script src="js/receipt-template.js"></script> <script src="js/settings.js"></script>
 </body>
 </html>

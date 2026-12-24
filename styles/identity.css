@@ -330,3 +330,13 @@ html[data-theme='dark'] .modal:not(.pop) .modal-footer .btn-outline:hover{backgr
 .acct-danger{color:var(--accent)}
 .acct-danger:hover{background:var(--surface-2);color:var(--accent)}
 [data-acct-open]{outline:1px solid var(--line);outline-offset:2px}
+
+/* the switch link between the two chat screens: a quiet text link in the
+   screen's own header, never floating over the composer */
+.chat-switch-link{background:none;border:0;padding:0;cursor:pointer;color:var(--ink-3);
+  font-family:var(--f-body);font-size:12px;white-space:nowrap;text-decoration:underline;
+  text-underline-offset:3px;text-decoration-color:var(--line);}
+.chat-switch-link:hover{color:var(--ink);}
+/* the search box inherited white text on a white field in the light theme */
+.search-bar input{color:var(--ink)!important;}
+.search-bar input::placeholder{color:var(--ink-3)!important;}

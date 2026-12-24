@@ -95,7 +95,8 @@
         <b id="head">محادثات تطبيق العميل</b>
         <small id="headPhone">اختر عميلاً للبدء أو للرد على رسائله</small>
       </div>
-      <div style="display:flex;align-items:center;gap:8px;">
+      <div style="display:flex;align-items:center;gap:10px;">
+        <a class="chat-switch-link" href="whatsapp-chat.html">محادثات الواتساب</a>
         <button class="ac-sync-btn" id="soundBtn" onclick="pickSound()" title="صوت الرسائل">الصوت</button>
         <span class="ac-sync-pill" id="syncStatus">جاري الفحص...</span>
       </div>
@@ -688,6 +689,5 @@ setInterval(() => syncAndReload(false), 6000);
 setInterval(() => { if (!document.hidden) redraw(); }, 3000);
 </script>
 <script src="js/shell-v14.js"></script>
-<a href="whatsapp-chat.html" style="position:fixed;bottom:14px;left:18px;z-index:950;background:var(--surface);color:var(--ink-2);border:1px solid var(--line);padding:7px 14px;border-radius:999px;font-family:var(--f-body);font-size:12px;text-decoration:none">محادثات الواتساب</a>
 </body>
 </html>

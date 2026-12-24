@@ -346,12 +346,21 @@ async function init() {
   // Settings
   if (setRes.success && setRes.data) {
     settings = {...settings, ...setRes.data};
+    // The redesigned till draws the shop's lockup itself, so the old logo slot
+    // and its text are gone from the page. Writing into a missing element threw
+    // inside init() and took the whole screen with it: no categories, no
+    // services, no preview, and the skeleton never released. A screen that
+    // cannot show the shop's own logo still has to show the shop's work.
     if (settings.logo_path) {
-      const safeLogo = 'file:///' + settings.logo_path.replace(/\\/g, '/');
-      document.getElementById('posLogoIcon').innerHTML = `<img src="${safeLogo}" style="width:100%;height:100%;object-fit:contain;border-radius:12px;" />`;
+      const logoEl = document.getElementById('posLogoIcon');
+      if (logoEl) {
+        const safeLogo = 'file:///' + settings.logo_path.replace(/\\/g, '/');
+        logoEl.innerHTML = `<img src="${safeLogo}" style="width:100%;height:100%;object-fit:contain;border-radius:12px;" />`;
+      }
     }
     if (settings.company_name) {
-      document.querySelector('#posLogoContainer .logo-text').textContent = settings.company_name;
+      const nameEl = document.querySelector('#posLogoContainer .logo-text');
+      if (nameEl) nameEl.textContent = settings.company_name;
     }
     if (sessionRole === 'cashier') {
       if (Number(settings.prevent_cashier_price_edit) === 1) {
@@ -2026,7 +2035,11 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-Promise.resolve(init()).then(function () { try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {} });
+Promise.resolve(init())
+  // A screen that failed to build itself still has to let the skeleton go:
+  // otherwise the shop stares at a loading shell that will never finish.
+  .catch(function (e) { try { console.error('[POS] init failed:', e); } catch (_) {} })
+  .then(function () { try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {} });
 
 // ─── Quit Confirmation ────────────────────────────────────────────────────────
 window.electron.onConfirmBackupBeforeQuit(() => {

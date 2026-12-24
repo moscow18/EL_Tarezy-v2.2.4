@@ -430,7 +430,8 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   }
   function render() {
     var el = document.getElementById('invPreview');
-    if (!el || !base || !window.ElReceipt) return;
+    if (!el) return;
+    if (!window.ElReceipt) { el.textContent = 'تعذّر تحميل قالب الفاتورة'; return; }
     var s = Object.assign({}, base, live());
     try {
       el.innerHTML = window.ElReceipt.build(SAMPLE, {
@@ -444,8 +445,14 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     var e = document.getElementById(id);
     if (e) { e.addEventListener('input', render); e.addEventListener('change', render); }
   });
-  window.db.getSettings().then(function (r) { if (r && r.success) { base = r.data || {}; render(); } });
-  setTimeout(function () { if (!base) window.db.getSettings().then(function (r) { if (r && r.success) { base = r.data || {}; render(); } }); }, 1500);
+  function loadSettings() {
+    window.db.getSettings().then(function (r) {
+      base = (r && r.success && r.data) ? r.data : {};
+      render();
+    }).catch(function () { base = {}; render(); });
+  }
+  loadSettings();
+  setTimeout(function () { if (!base) loadSettings(); }, 1500);
 })();
 </script></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>

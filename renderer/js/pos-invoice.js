@@ -351,7 +351,9 @@ async function init() {
       document.getElementById('posLogoIcon').innerHTML = `<img src="${safeLogo}" style="width:100%;height:100%;object-fit:contain;border-radius:12px;" />`;
     }
     if (settings.company_name) {
-      document.querySelector('#posLogoContainer .logo-text').textContent = settings.company_name;
+      // الهيدر الجديد مابقاش فيه سطر اسم تحت اللوجو؛ لو موجود نكتبه، ولو مش موجود مفيش مشكلة
+      const logoText = document.querySelector('#posLogoContainer .logo-text');
+      if (logoText) logoText.textContent = settings.company_name;
     }
     if (sessionRole === 'cashier') {
       if (Number(settings.prevent_cashier_price_edit) === 1) {
@@ -2026,7 +2028,7 @@ document.addEventListener('keydown', (e) => {
   }
 });
 
-Promise.resolve(init()).then(function () { try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {} });
+Promise.resolve().then(init).catch(function (e) { console.error('POS init failed', e); }).then(function () { try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {} });
 
 // ─── Quit Confirmation ────────────────────────────────────────────────────────
 window.electron.onConfirmBackupBeforeQuit(() => {

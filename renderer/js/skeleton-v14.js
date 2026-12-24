@@ -1,12 +1,25 @@
 // Skeleton loading screen (flat, gray shimmer, no color). Shown over the page until it has rendered.
 (function () {
   if (window.__sk14) return; window.__sk14 = 1;
-  var css = '.sk14{position:fixed;inset:0;z-index:2147483000;background:#f6f6f6;display:flex;direction:rtl;transition:opacity .22s}' +
+  // Follow the app theme: the loading screen used to be white no matter what,
+  // so on the dark theme it flashed a blank white page before every screen.
+  var skDark = (function () {
+    try {
+      var t = document.documentElement.getAttribute('data-theme') || localStorage.getItem('elTarzy_theme');
+      return t === 'dark';
+    } catch (e) { return false; }
+  })();
+  var skPaper = skDark ? '#171614' : '#F4F0E8',
+      skCard  = skDark ? '#1F1D1A' : '#FFFFFF',
+      skLine  = skDark ? '#2E2B26' : '#E4DDD0',
+      skSh1   = skDark ? '#302C27' : '#E8E1D4',
+      skSh2   = skDark ? '#232120' : '#F7F3EB';
+  var css = '.sk14{position:fixed;inset:0;z-index:2147483000;background:' + skPaper + ';display:flex;direction:rtl;transition:opacity .22s}' +
     '.sk14.out{opacity:0;pointer-events:none}' +
-    '.sk14 .sb{width:230px;background:#fff;border-inline-start:1px solid #ececec;padding:22px 16px;display:flex;flex-direction:column;gap:14px}' +
+    '.sk14 .sb{width:230px;background:' + skCard + ';border-inline-start:1px solid ' + skLine + ';padding:22px 16px;display:flex;flex-direction:column;gap:14px}' +
     '.sk14 .mn{flex:1;padding:26px 30px;display:flex;flex-direction:column;gap:16px;overflow:hidden}' +
     '.sk14 .row{display:flex;gap:16px}.sk14 .row>*{flex:1}' +
-    '.sk14 i{display:block;border-radius:12px;background:linear-gradient(90deg,#ececec 25%,#f6f6f6 45%,#ececec 65%);background-size:300% 100%;animation:sk14 1.3s linear infinite}' +
+    '.sk14 i{display:block;border-radius:12px;background:linear-gradient(90deg,' + skSh1 + ' 25%,' + skSh2 + ' 45%,' + skSh1 + ' 65%);background-size:300% 100%;animation:sk14 1.3s linear infinite}' +
     '@keyframes sk14{0%{background-position:100% 0}100%{background-position:0 0}}' +
     '@media (prefers-reduced-motion:reduce){.sk14 i{animation:none}}' +
     '@media (max-width:760px){.sk14 .sb{display:none}.sk14 .mn{padding:16px}}';

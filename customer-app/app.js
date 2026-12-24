@@ -506,6 +506,96 @@
     wrap.hidden = false;
   }
 
+  // ── تقييم بعد التسليم ─────────────────────────────────────────────────────
+  // التقييم بيظهر على الطلب اللي اتسلّم بس، وتقييم واحد لكل فاتورة يتعدّل.
+  function ratingOf(invoiceId) {
+    var all = state.data.ratings || load('ratings') || [];
+    for (var i = 0; i < all.length; i++) { if (all[i].invoice_id === invoiceId) return all[i]; }
+    return null;
+  }
+  function starsRow(value, interactive) {
+    var out = '';
+    for (var i = 1; i <= 5; i++) {
+      out += '<button class="star' + (i <= value ? ' on' : '') + '" type="button" data-star="' + i + '"' +
+        (interactive ? '' : ' disabled') + ' aria-label="' + i + ' من ٥">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8z" ' +
+        (i <= value ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"') +
+        '/></svg></button>';
+    }
+    return out;
+  }
+  function ratingCardHTML(o) {
+    if (!o || !o.delivered_at || isReturned(o)) return '';
+    var mine = ratingOf(o.id);
+    if (mine) {
+      return '<div class="card rate-card" id="rate-card">' +
+        '<div class="rate-title">تقييمك للخدمة</div>' +
+        '<div class="rate-stars rate-stars-static">' + starsRow(Number(mine.stars), false) + '</div>' +
+        (mine.note ? '<div class="rate-note">' + esc(mine.note) + '</div>' : '') +
+        '<button class="rate-edit" id="rate-edit" type="button">غيّر التقييم</button>' +
+        '</div>';
+    }
+    return '<div class="card rate-card" id="rate-card">' +
+      '<div class="rate-title">قيّم الخدمة</div>' +
+      '<div class="rate-hint">إيه رأيك في الشغل؟ تقييمك بيوصل للمحل.</div>' +
+      '<div class="rate-stars" id="rate-stars">' + starsRow(0, true) + '</div>' +
+      '<textarea class="rate-text" id="rate-text" rows="2" placeholder="كلمة (اختياري)"></textarea>' +
+      '<button class="btn" id="rate-send" type="button">إرسال التقييم</button>' +
+      '<div class="rate-msg" id="rate-msg" hidden></div>' +
+      '</div>';
+  }
+  function wireRating(o) {
+    var card = $('rate-card');
+    if (!card) return;
+    var chosen = 0;
+    var stars = $('rate-stars');
+    if (stars) {
+      Array.prototype.forEach.call(stars.querySelectorAll('.star'), function (b) {
+        b.addEventListener('click', function () {
+          chosen = Number(b.getAttribute('data-star'));
+          Array.prototype.forEach.call(stars.querySelectorAll('.star'), function (x, i) {
+            var on = i < chosen;
+            x.classList.toggle('on', on);
+            var path = x.querySelector('path');
+            if (path) {
+              path.setAttribute('fill', on ? 'currentColor' : 'none');
+              if (!on) { path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.6'); }
+            }
+          });
+        });
+      });
+    }
+    var send = $('rate-send');
+    if (send) {
+      send.addEventListener('click', function () {
+        var msg = $('rate-msg');
+        if (!chosen) {
+          if (msg) { msg.hidden = false; msg.textContent = 'اختار من نجمة لخمس نجوم الأول'; }
+          return;
+        }
+        send.disabled = true;
+        var note = ($('rate-text') && $('rate-text').value) || null;
+        call('cust_rate', { p_invoice: o.id, p_stars: chosen, p_note: note }).then(function () {
+          var all = (state.data.ratings || []).filter(function (r) { return r.invoice_id !== o.id; });
+          all.unshift({ invoice_id: o.id, stars: chosen, note: note || '' });
+          state.data.ratings = all; store('ratings', all);
+          openDetail(o, true);
+        }).catch(function (e) {
+          send.disabled = false;
+          if (msg) { msg.hidden = false; msg.textContent = (e && e.message) || 'حصلت مشكلة، جرب تاني'; }
+        });
+      });
+    }
+    var edit = $('rate-edit');
+    if (edit) {
+      edit.addEventListener('click', function () {
+        var all = (state.data.ratings || []).filter(function (r) { return r.invoice_id !== o.id; });
+        state.data.ratings = all; store('ratings', all);
+        openDetail(o, true);
+      });
+    }
+  }
+
   function openDetail(o, fromRefresh) {
     if (!o) return;
     state.detailId = o.id;
@@ -536,6 +626,7 @@
       '</div>' +
       (isReturned(o) ? '' : '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>') +
       payCard(o) +
+      ratingCardHTML(o) +
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
@@ -586,6 +677,7 @@
         });
       });
     }
+    wireRating(o);
     if ($('detail-express')) {
       $('detail-express').addEventListener('click', function () {
         var btn = $('detail-express');
@@ -1157,6 +1249,10 @@
         if ($('orders-empty')) $('orders-empty').hidden = true;
       }));
       jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); showSkel('orders', false); }));
+      // تقييم العميل لطلباته: بيتبني عليه كارت «قيّم الخدمة» في شاشة الطلب
+      jobs.push(call('cust_my_ratings', {}).then(function (rs) {
+        state.data.ratings = rs || []; store('ratings', state.data.ratings);
+      }).catch(function () {}));
     } else if (view === 'notifications') {
       jobs.push(call('cust_notifications', { p_mark_read: true }).then(function (rows) { state.data.notifications = rows; store('notifications', rows); renderNotifications(rows); showSkel('notifications', false); }));
     } else if (view === 'chat') {

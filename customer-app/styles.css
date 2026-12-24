@@ -555,6 +555,33 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   .rail-fill { transition: none !important }
 }
 
+
+/* ── تقييم بعد التسليم: نجوم خط واحد + كلمة + زرار واحد ── */
+.rate-card { padding: 18px 16px 16px; }
+.rate-title { font-size: var(--text-body); font-weight: 700; color: var(--label); }
+.rate-hint { margin-top: 5px; font-size: var(--text-caption); color: var(--label-2); line-height: 1.6; }
+.rate-stars { display: flex; gap: 6px; margin: 12px 0 4px; direction: ltr; justify-content: flex-start; }
+.rate-stars-static { margin-bottom: 2px; }
+.star {
+  width: 38px; height: 38px; padding: 0; display: flex; align-items: center; justify-content: center;
+  background: none; border: 0; color: var(--label-3); transition: transform .12s ease, color .12s ease;
+}
+.star svg { width: 26px; height: 26px; display: block; }
+.star.on { color: var(--accent); }
+.star:not(:disabled):active { transform: scale(.9); }
+.rate-text {
+  width: 100%; margin: 10px 0 12px; padding: 12px 14px; box-sizing: border-box;
+  border: 1px solid var(--separator); border-radius: 14px; background: var(--bg);
+  font: inherit; font-size: var(--text-subhead); color: var(--label); resize: none;
+}
+.rate-text::placeholder { color: var(--label-3); }
+.rate-note { margin-top: 8px; font-size: var(--text-subhead); color: var(--label-2); line-height: 1.6; }
+.rate-edit {
+  margin-top: 10px; padding: 0; background: none; border: 0;
+  font: inherit; font-size: var(--text-caption); color: var(--accent);
+}
+.rate-msg { margin-top: 10px; font-size: var(--text-caption); color: var(--accent); }
+
 /* last word on the pinned action bar: it stays at the bottom of the screen */
 #view-detail .detail-actions {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;

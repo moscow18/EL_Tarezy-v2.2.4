@@ -10,15 +10,27 @@
   --brand: #111111;
   --accent: #E05252;
 
-  /* Semantic colors, light */
-  --bg: #F2F2F7;
+  /* Semantic colors — the shop's own paper and ink, not an iOS sheet */
+  --bg: #F4F0E8;
   --card: #FFFFFF;
-  --label: #000000;
-  --label-2: rgba(60, 60, 67, 0.6);
-  --label-3: rgba(60, 60, 67, 0.3);
-  --separator: rgba(60, 60, 67, 0.29);
-  --fill: rgba(120, 120, 128, 0.12);
+  --label: #100F0D;
+  --label-2: #5B564C;
+  --label-3: #8C8578;
+  --separator: #E3DCCA;
+  --line: #E3DCCA;
+  --fill: #EFE9DC;
   --on-brand: #FFFFFF;
+  --accent-ink: #FFFFFF;
+
+  /* Motion: one set of curves for the whole app (Emil Kowalski's rules:
+     ease-out for anything the user triggers, ease-in-out for movement on
+     screen, nothing over 300ms except sheets and drawers). */
+  --ease-out: cubic-bezier(0.23, 1, 0.32, 1);
+  --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1);
+  --ease-drawer: cubic-bezier(0.32, 0.72, 0, 1);
+  --dur-press: 130ms;
+  --dur-pop: 180ms;
+  --dur-sheet: 260ms;
 
   /* Type scale - iOS Large defaults */
   --text-large-title: 2.125rem; /* 34 */
@@ -190,7 +202,13 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .chat-plus { border: 1px solid var(--separator); background: var(--card); color: var(--label-2); }
 .chat-send { border: 0; background: var(--brand); color: var(--on-brand); }
 .chat-send:disabled { opacity: .5; }
-.chat-tray { display: flex; gap: 10px; padding: 8px 0 4px; }
+.chat-tray {
+  display: flex; gap: 10px; padding: 8px 0 4px;
+  transform-origin: bottom right;
+  animation: trayin var(--dur-pop) var(--ease-out) both;
+}
+@keyframes trayin { from { opacity: 0; transform: translateY(6px) scale(.96) } to { opacity: 1; transform: none } }
+@media (prefers-reduced-motion: reduce) { .chat-tray { animation: none } }
 .chat-tray[hidden] { display: none; }
 /* the shop's own header on the thread, the same block as a chat screen */
 .chat-head {
@@ -252,9 +270,29 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 }
 
 /* ── shop header: the brand band, dark in both appearances ── */
-:root { --brand-surface: #111111; --on-brand-surface: #FFFFFF; --accent-soft: rgba(224, 82, 82, .12); }
+:root { --brand-surface: #100F0D; --on-brand-surface: #F4F0E8; --accent-soft: rgba(158, 27, 39, .12); --accent: #9E1B27; }
 @media (prefers-color-scheme: dark) {
-  :root { --brand-surface: #161618; --on-brand-surface: #FFFFFF; }
+  :root {
+    --bg: #0E0D0C;
+    --card: #171614;
+    --label: #F3EEE4;
+    --label-2: #BDB6A9;
+    --label-3: #8A8478;
+    --separator: #2B2723;
+    --line: #2B2723;
+    --fill: #211E1A;
+    --brand-surface: #161614;
+    --on-brand-surface: #F3EEE4;
+    --accent: #E8564E;
+    --accent-soft: rgba(232, 86, 78, .16);
+  }
+}
+
+/* Keyboard focus is always visible, and it is the same ring everywhere */
+:where(a, button, input, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+  border-radius: 8px;
 }
 .shophead {
   background: var(--brand-surface); color: var(--on-brand-surface);
@@ -456,7 +494,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   background: #0E0E0E; color: #fff;
   border: 1px solid rgba(255,255,255,.07);
   border-radius: 28px; padding: 22px 20px 20px; margin: 4px 0 18px;
-  animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
+  animation: rise 400ms var(--ease-out) both;
 }
 .hero-media { display: none; }
 .hero-mark {
@@ -517,8 +555,9 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   transition: transform .16s ease, opacity .16s ease;
   animation: rise .55s .14s cubic-bezier(.2,.7,.2,1) both;
 }
+.hero-cta { transition: transform var(--dur-press) var(--ease-out), opacity var(--dur-press) var(--ease-out); }
 .hero-cta:active { transform: scale(.975); opacity: .9; }
-@keyframes rise { from { opacity: 0; transform: translateY(14px) } to { opacity: 1; transform: none } }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) } to { opacity: 1; transform: none } }
 
 .tiles-wrap { margin: 0 0 18px; }
 .tiles {
@@ -569,6 +608,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .star svg { width: 26px; height: 26px; display: block; }
 .star.on { color: var(--accent); }
 .star:not(:disabled):active { transform: scale(.9); }
+.star { transition: transform var(--dur-press) var(--ease-out), color var(--dur-press) var(--ease-out); }
 .rate-text {
   width: 100%; margin: 10px 0 12px; padding: 12px 14px; box-sizing: border-box;
   border: 1px solid var(--separator); border-radius: 14px; background: var(--bg);
@@ -697,7 +737,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   background: var(--card); border: 1px solid var(--line, rgba(0,0,0,.06));
   border-radius: 18px; transition: transform .16s ease;
 }
-.orow:active { transform: scale(.985); }
+.orow:active { transform: scale(.985); transition: transform var(--dur-press) var(--ease-out); }
 .orow-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--text-caption); color: var(--label-3); }
 .orow-no { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .orow-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; }
@@ -753,8 +793,8 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 
 /* على الشاشات الكبيرة: التطبيق يقف في نص الصفحة بعرض موبايل بدل ما يتمدد */
 @media (min-width: 620px) {
-  body { background: #E7E9EE; }
-  @media (prefers-color-scheme: dark) { body { background: #08080A; } }
+  body { background: #E7E1D5; }
+  @media (prefers-color-scheme: dark) { body { background: #080706; } }
   #screen-auth, #screen-app {
     max-width: 430px; margin: 0 auto; background: var(--bg);
     box-shadow: 0 0 0 1px rgba(0,0,0,.05);

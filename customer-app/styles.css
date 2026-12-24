@@ -749,7 +749,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 /* ── express payment card (detail screen) ───────────────────────────────── */
 .pay-card{border:1px solid var(--line)}
 .pay-head{font-weight:800;font-size:17px;margin-bottom:6px}
-.pay-head.pay-ok{color:#0b7a3b}
+.pay-head.pay-ok{color:var(--label)}
 .pay-note{color:var(--mute);font-size:13px;line-height:1.7;margin-bottom:8px}
 .pay-row{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-top:1px solid var(--line);font-size:14px}
 .pay-row b{font-family:monospace;font-weight:700}

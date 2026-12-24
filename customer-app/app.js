@@ -626,10 +626,10 @@
       '</div>' +
       (isReturned(o) ? '' : '<div class="card detail-card"><div class="timeline">' + timeline + '</div></div>') +
       payCard(o) +
-      ratingCardHTML(o) +
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
+      ratingCardHTML(o) +
       expressStateHTML(o) +
       '<div class="detail-actions">' +
         (canAskExpress ? '<button class="btn exp-action-btn" id="detail-express" type="button">⚡ طلب تحويل لإكسبريس (مستعجل)</button>' : '') +

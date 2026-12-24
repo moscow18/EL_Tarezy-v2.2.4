@@ -1109,7 +1109,7 @@
     var file = input && input.files && input.files[0];
     if (!file) return;
     var btn = $('chat-photo');
-    btn.disabled = true; btn.textContent = '⏳';
+    btn.disabled = true; btn.classList.add('busy');
     shrinkImage(file).then(function (img) {
       return chatMedia({ action: 'upload', kind: 'image', mime: img.mime, data: img.base64 });
     }).then(function (up) {
@@ -1118,7 +1118,7 @@
     }).catch(function (e) {
       setOnline(false, e && e.message ? e.message : 'تعذر إرسال الصورة');
     }).then(function () {
-      btn.disabled = false; btn.textContent = '📷';
+      btn.disabled = false; btn.classList.remove('busy');
     });
   }
 
@@ -1137,15 +1137,15 @@
       rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
       rec.onstop = function () {
         clearInterval(recTimer);
-        btn.classList.remove('rec'); btn.textContent = '🎙'; btn.disabled = true;
+        btn.classList.remove('rec'); btn.classList.add('busy'); btn.disabled = true;
         var dur = Math.min(60, Math.round((Date.now() - recStart) / 1000));
         var type = rec.mimeType || 'audio/webm';
         var blob = new Blob(recChunks, { type: type });
         stream.getTracks().forEach(function (t) { t.stop(); });
         rec = null;
         $('chat-text').placeholder = 'اكتب رسالة للمحل';
-        if (!blob.size) { btn.disabled = false; return; }
-        btn.textContent = '⏳';
+        if (!blob.size) { btn.disabled = false; btn.classList.remove('busy'); return; }
+        btn.classList.add('busy');
         var fr = new FileReader();
         var done = new Promise(function (resolve, reject) { fr.onload = resolve; fr.onerror = reject; });
         fr.readAsDataURL(blob);
@@ -1158,17 +1158,17 @@
         }).catch(function (e) {
           setOnline(false, e && e.message ? e.message : 'تعذر إرسال التسجيل');
         }).then(function () {
-          btn.disabled = false; btn.textContent = '🎙';
+          btn.disabled = false; btn.classList.remove('busy');
         });
       };
       rec.start();
-      btn.classList.add('rec'); btn.textContent = '⏹';
+      btn.classList.add('rec'); btn.setAttribute('aria-pressed', 'true');
       recTimer = setInterval(function () {
         var s2 = Math.round((Date.now() - recStart) / 1000);
-        $('chat-text').placeholder = 'بيسجل… ' + chatDur(s2) + ' — اضغط ⏹ للوقف';
+        $('chat-text').placeholder = 'بيسجل… ' + chatDur(s2) + ' — دوس المايك تاني للوقف';
         if (s2 >= 60 && rec) rec.stop();
       }, 500);
-      $('chat-text').placeholder = 'بيسجل… 0:00 — اضغط ⏹ للوقف';
+      $('chat-text').placeholder = 'بيسجل… 0:00 — دوس المايك تاني للوقف';
     }).catch(function () { setOnline(false, 'مش قادر أوصل للمايك'); });
   }
 
@@ -1296,15 +1296,14 @@
         '<div class="shop-rate-stars">' + starsRow(Math.round(avg), false) + '</div>' +
         '<div class="shop-rate-count">' + count + (count === 1 ? ' تقييم' : ' تقييم') + '</div></div>'
       : '';
-    var empty = rows.length ? '' :
-      '<div class="shop-empty">المحل لسه ماسجّلش العنوان والمواعيد. أول ما يسجّلهم هتلاقيهم هنا.</div>';
+    if (!rows.length && !rateBox) {
+      $('shop-body').innerHTML =
+        '<div class="shop-empty">المحل لسه ماسجّلش العنوان والمواعيد. أول ما يسجّلهم هتلاقيهم هنا.</div>';
+      return;
+    }
     $('shop-body').innerHTML =
-      '<div class="card shop-head-card">' +
-        '<div class="shop-name">' + esc(sh.name || 'الترزي') + '</div>' +
-        rateBox +
-      '</div>' +
-      (rows.length ? '<div class="card shop-rows">' + rows.join('') + '</div>' : '') +
-      empty;
+      (rateBox ? '<div class="card shop-head-card">' + rateBox + '</div>' : '') +
+      (rows.length ? '<div class="card shop-rows">' + rows.join('') + '</div>' : '');
   }
 
   function refresh() {

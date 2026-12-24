@@ -892,7 +892,7 @@
   }
   function soundButton() {
     var b = $('chat-sound');
-    if (b) b.textContent = soundId() === 'off' ? '🔕' : '🔔';
+    if (b) b.setAttribute('data-muted', soundId() === 'off' ? '1' : '0');
   }
   function nextSound() {
     var i = 0;
@@ -1198,6 +1198,10 @@
   if ($('chat-photo-input')) $('chat-photo-input').addEventListener('change', function () { chatPhotoChosen(this); });
   if ($('chat-mic')) $('chat-mic').addEventListener('click', chatMic);
   if ($('chat-sound')) { soundButton(); $('chat-sound').addEventListener('click', nextSound); }
+  if ($('chat-plus')) $('chat-plus').addEventListener('click', function () {
+    var t = $('chat-tray');
+    if (t) t.hidden = !t.hidden;
+  });
 
   // Emoji: a plain grid, no library, dropped into the box at the caret so he can
   // put one in the middle of a sentence.

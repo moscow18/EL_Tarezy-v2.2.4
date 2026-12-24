@@ -582,6 +582,36 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 }
 .rate-msg { margin-top: 10px; font-size: var(--text-caption); color: var(--accent); }
 
+
+/* ── صفحة المحل: بياناته وتقييم العملاء ── */
+.shop-back {
+  padding: 0; background: none; border: 0; font: inherit;
+  font-size: var(--text-footnote); color: var(--label-2);
+}
+.shop-head-card { padding: 18px 16px; }
+.shop-name { font-size: var(--text-title3, 1.375rem); font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
+.shop-rate { display: flex; align-items: center; gap: 10px; margin-top: 10px; }
+.shop-rate-num { font-size: 1.5rem; font-weight: 700; color: var(--label); font-variant-numeric: tabular-nums; }
+.shop-rate-stars { display: flex; gap: 2px; color: var(--accent); direction: ltr; }
+.shop-rate-stars .star { width: 18px; height: 18px; color: inherit; }
+.shop-rate-stars .star svg { width: 16px; height: 16px; }
+.shop-rate-count { font-size: var(--text-caption); color: var(--label-3); }
+.shop-rows { padding: 4px 16px; }
+.shop-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 14px;
+  padding: 14px 0; border-bottom: 1px solid var(--separator);
+  text-decoration: none; color: inherit;
+}
+.shop-row:last-child { border-bottom: 0; }
+.shop-row-k { font-size: var(--text-subhead); color: var(--label-3); flex: 0 0 auto; }
+.shop-row-v { font-size: var(--text-subhead); color: var(--label); text-align: left; line-height: 1.5; }
+.shop-row-wa .shop-row-v { color: var(--accent); font-weight: 600; }
+.shop-empty {
+  padding: 18px 16px; border-radius: 18px; background: var(--card);
+  border: 1px solid var(--line, rgba(0,0,0,.06));
+  font-size: var(--text-subhead); color: var(--label-2); line-height: 1.7;
+}
+
 /* last word on the pinned action bar: it stays at the bottom of the screen */
 #view-detail .detail-actions {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;

@@ -184,7 +184,7 @@
   }
 
   // ── views ───────────────────────────────────────────────────────────────
-  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط', profile: 'حسابي' };
+  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط', profile: 'حسابي', shop: 'المحل' };
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (btn) {
     btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
   });
@@ -194,10 +194,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    ['orders', 'notifications', 'chat', 'points', 'profile', 'detail'].forEach(function (v) {
+    ['orders', 'notifications', 'chat', 'points', 'profile', 'shop', 'detail'].forEach(function (v) {
       $('view-' + v).hidden = v !== view;
     });
-    $('tabbar').hidden = view === 'detail';
+    $('tabbar').hidden = view === 'detail' || view === 'shop';
     // only the screen you are looking at keeps its skeleton
     Object.keys(SKELETONS).forEach(function (v) { if (v !== view) showSkel(v, false); });
     window.scrollTo(0, 0);
@@ -801,6 +801,8 @@
     var ua = navigator.userAgent || '';
     return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
+  function openShop() { setView('shop'); }
+
   function refreshInstallButton() {
     var b = $('install-btn'), hint = $('install-hint');
     if ($('profile-install')) $('profile-install').hidden = isStandalone();
@@ -1220,6 +1222,52 @@
     if ($('profile-install')) $('profile-install').hidden = isStandalone();
   }
 
+  // ── صفحة المحل: العنوان والمواعيد والواتساب واللوكيشن والتقييم ─────────────
+  // الحقول اللي المحل مسجّلهاش مابتظهرش خالص، والشاشة بتقول إن البيانات لسه
+  // ماوصلتش بدل ما تعرض عنوان فاضي أو تخترع واحد.
+  function mapsHref(sh) {
+    if (sh.lat && sh.lng) return 'https://www.google.com/maps/search/?api=1&query=' + sh.lat + ',' + sh.lng;
+    if (sh.address) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sh.address);
+    return '';
+  }
+  function waHref(phone) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.indexOf('0') === 0) digits = '2' + digits;
+    return 'https://wa.me/' + digits;
+  }
+  function renderShop(sh) {
+    sh = sh || {};
+    var rows = [];
+    if (sh.address) {
+      var m = mapsHref(sh);
+      rows.push('<a class="shop-row" href="' + m + '" target="_blank" rel="noopener">' +
+        '<span class="shop-row-k">العنوان</span><span class="shop-row-v">' + esc(sh.address) + '</span></a>');
+    }
+    if (sh.hours) rows.push('<div class="shop-row"><span class="shop-row-k">المواعيد</span><span class="shop-row-v">' + esc(sh.hours) + '</span></div>');
+    if (sh.phone) {
+      var wa = waHref(sh.whatsapp || sh.phone);
+      rows.push('<a class="shop-row" href="tel:' + esc(sh.phone) + '"><span class="shop-row-k">التليفون</span><span class="shop-row-v" dir="ltr">' + esc(sh.phone) + '</span></a>');
+      if (wa) rows.push('<a class="shop-row shop-row-wa" href="' + wa + '" target="_blank" rel="noopener"><span class="shop-row-k">واتساب</span><span class="shop-row-v">كلّم المحل</span></a>');
+    }
+    var avg = sh.rating_avg ? Number(sh.rating_avg) : 0;
+    var count = Number(sh.rating_count || 0);
+    var rateBox = count
+      ? '<div class="shop-rate"><div class="shop-rate-num">' + avg.toFixed(1) + '</div>' +
+        '<div class="shop-rate-stars">' + starsRow(Math.round(avg), false) + '</div>' +
+        '<div class="shop-rate-count">' + count + (count === 1 ? ' تقييم' : ' تقييم') + '</div></div>'
+      : '';
+    var empty = rows.length ? '' :
+      '<div class="shop-empty">المحل لسه ماسجّلش العنوان والمواعيد. أول ما يسجّلهم هتلاقيهم هنا.</div>';
+    $('shop-body').innerHTML =
+      '<div class="card shop-head-card">' +
+        '<div class="shop-name">' + esc(sh.name || 'الترزي') + '</div>' +
+        rateBox +
+      '</div>' +
+      (rows.length ? '<div class="card shop-rows">' + rows.join('') + '</div>' : '') +
+      empty;
+  }
+
   function refresh() {
     if (!state.token) return;
     var view = state.view;
@@ -1259,6 +1307,8 @@
       jobs.push(call('cust_chat_list', {}).then(function (rows) { state.data.chat = rows; store('chat', rows); renderChat(rows); showSkel('chat', false); }));
     } else if (view === 'points') {
       jobs.push(call('cust_points', {}).then(function (p) { state.data.points = p; store('points', p); renderPoints(p); showSkel('points', false); }));
+    } else if (view === 'shop') {
+      jobs.push(call('cust_shop', {}).then(function (sh) { state.data.shop = sh; renderShop(sh); }));
     } else if (view === 'profile') {
       renderProfile(state.data.me || load('me'));
       jobs.push(call('cust_me', {}).then(function (me) { state.data.me = me; store('me', me); renderProfile(me); }));
@@ -1306,6 +1356,8 @@
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   if ($('install-btn')) $('install-btn').addEventListener('click', installApp);
   if ($('profile-logout')) $('profile-logout').addEventListener('click', signOut);
+  if ($('profile-shop')) $('profile-shop').addEventListener('click', function () { setView('shop'); });
+  if ($('shop-back')) $('shop-back').addEventListener('click', function () { setView('profile'); });
   if ($('profile-install')) $('profile-install').addEventListener('click', function () {
     // Android Chrome hands us a real install prompt; everywhere else (iPhone
     // has none) the install page says what to press, step by step.

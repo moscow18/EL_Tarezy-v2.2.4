@@ -385,6 +385,45 @@
     Array.prototype.forEach.call($('orders-list').querySelectorAll('.orow'), function (el) {
       el.addEventListener('click', function () { openDetail(rest[Number(el.getAttribute('data-idx'))]); });
     });
+    renderMaintenance(rows);
+  }
+
+  // ── تذكير الصيانة ─────────────────────────────────────────────────────────
+  // الفترة بتتحسب من آخر طلب اتسلّم: بعد ٩٠ يوم بيظهر تذكير واحد في الرئيسية،
+  // والزرار بيفتح الشات وبيحط الجملة في خانة الكتابة (العميل يبعتها بنفسه).
+  var MAINTENANCE_DAYS = 90;
+  function daysSince(v) {
+    if (!v) return -1;
+    var t = Date.parse(v);
+    if (isNaN(t)) return -1;
+    return Math.floor((Date.now() - t) / 86400000);
+  }
+  function renderMaintenance(rows) {
+    var card = $('maintenance-card');
+    if (!card) return;
+    var last = null, lastDays = -1;
+    (rows || []).forEach(function (o) {
+      if (!o.delivered_at) return;
+      var d = daysSince(o.delivered_at);
+      if (d >= 0 && (lastDays < 0 || d < lastDays)) { lastDays = d; last = o; }
+    });
+    var active = (rows || []).some(function (o) { return !isReturned(o) && stageIndex(o) < STAGES.length - 1; });
+    if (!last || active || lastDays < MAINTENANCE_DAYS) { card.hidden = true; return; }
+    var months = Math.floor(lastDays / 30);
+    var when = months >= 2 ? 'بقالك ' + months + ' شهور' : 'بقالك ' + lastDays + ' يوم';
+    card.innerHTML = '<div class="maint-title">حان وقت الصيانة</div>' +
+      '<div class="maint-note">' + when + ' من آخر طلب (' + esc(last.invoice_number) + '). ' +
+      'لو محتاج تعديل أو ترميم، ابعتلنا.</div>' +
+      '<button class="btn" id="maint-ask" type="button">احجز صيانة</button>';
+    card.hidden = false;
+    var btn = $('maint-ask');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        setView('chat');
+        var box = $('chat-text');
+        if (box) { box.value = 'عايز أحجز صيانة'; box.focus(); }
+      });
+    }
   }
 
   // الرئيسية بتعرض الطلب اللي بيتحرك دلوقتي: أول طلب لسه مااتسلّمش، الأحدث

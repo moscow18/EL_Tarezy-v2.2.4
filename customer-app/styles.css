@@ -612,6 +612,12 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   font-size: var(--text-subhead); color: var(--label-2); line-height: 1.7;
 }
 
+
+/* ── تذكير الصيانة: كارت واحد في الرئيسية لما يعدّي وقت طويل على آخر طلب ── */
+.maint-card { padding: 18px 16px 16px; }
+.maint-title { font-size: var(--text-body); font-weight: 700; color: var(--label); }
+.maint-note { margin: 6px 0 14px; font-size: var(--text-subhead); color: var(--label-2); line-height: 1.65; }
+
 /* last word on the pinned action bar: it stays at the bottom of the screen */
 #view-detail .detail-actions {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;

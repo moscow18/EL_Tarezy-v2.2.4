@@ -184,7 +184,7 @@
   }
 
   // ── views ───────────────────────────────────────────────────────────────
-  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط', profile: 'حسابي' };
+  var titles = { orders: 'طلباتي', notifications: 'الإشعارات', chat: 'الشات', points: 'النقاط', profile: 'حسابي', shop: 'المحل' };
   Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (btn) {
     btn.addEventListener('click', function () { setView(btn.getAttribute('data-view')); });
   });
@@ -194,10 +194,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('.tabbar-item'), function (b) {
       b.classList.toggle('active', b.getAttribute('data-view') === view);
     });
-    ['orders', 'notifications', 'chat', 'points', 'profile', 'detail'].forEach(function (v) {
+    ['orders', 'notifications', 'chat', 'points', 'profile', 'shop', 'detail'].forEach(function (v) {
       $('view-' + v).hidden = v !== view;
     });
-    $('tabbar').hidden = view === 'detail';
+    $('tabbar').hidden = view === 'detail' || view === 'shop';
     // only the screen you are looking at keeps its skeleton
     Object.keys(SKELETONS).forEach(function (v) { if (v !== view) showSkel(v, false); });
     window.scrollTo(0, 0);
@@ -385,11 +385,51 @@
     Array.prototype.forEach.call($('orders-list').querySelectorAll('.orow'), function (el) {
       el.addEventListener('click', function () { openDetail(rest[Number(el.getAttribute('data-idx'))]); });
     });
+    renderMaintenance(rows);
   }
 
-  // The newest invoice is the one under «طلبك الحالي»: the customer asks about the
-  // receipt in his hand, not about whichever order happens to be express. Two
-  // invoices stack, the newer above the older, and the older ones follow below.
+  // ── تذكير الصيانة ─────────────────────────────────────────────────────────
+  // الفترة بتتحسب من آخر طلب اتسلّم: بعد ٩٠ يوم بيظهر تذكير واحد في الرئيسية،
+  // والزرار بيفتح الشات وبيحط الجملة في خانة الكتابة (العميل يبعتها بنفسه).
+  var MAINTENANCE_DAYS = 90;
+  function daysSince(v) {
+    if (!v) return -1;
+    var t = Date.parse(v);
+    if (isNaN(t)) return -1;
+    return Math.floor((Date.now() - t) / 86400000);
+  }
+  function renderMaintenance(rows) {
+    var card = $('maintenance-card');
+    if (!card) return;
+    var last = null, lastDays = -1;
+    (rows || []).forEach(function (o) {
+      if (!o.delivered_at) return;
+      var d = daysSince(o.delivered_at);
+      if (d >= 0 && (lastDays < 0 || d < lastDays)) { lastDays = d; last = o; }
+    });
+    var active = (rows || []).some(function (o) { return !isReturned(o) && stageIndex(o) < STAGES.length - 1; });
+    if (!last || active || lastDays < MAINTENANCE_DAYS) { card.hidden = true; return; }
+    var months = Math.floor(lastDays / 30);
+    var when = months >= 2 ? 'بقالك ' + months + ' شهور' : 'بقالك ' + lastDays + ' يوم';
+    card.innerHTML = '<div class="maint-title">حان وقت الصيانة</div>' +
+      '<div class="maint-note">' + when + ' من آخر طلب (' + esc(last.invoice_number) + '). ' +
+      'لو محتاج تعديل أو ترميم، ابعتلنا.</div>' +
+      '<button class="btn" id="maint-ask" type="button">احجز صيانة</button>';
+    card.hidden = false;
+    var btn = $('maint-ask');
+    if (btn) {
+      btn.addEventListener('click', function () {
+        setView('chat');
+        var box = $('chat-text');
+        if (box) { box.value = 'عايز أحجز صيانة'; box.focus(); }
+      });
+    }
+  }
+
+  // الرئيسية بتعرض الطلب اللي بيتحرك دلوقتي: أول طلب لسه مااتسلّمش، الأحدث
+  // الأول. لو مفيش طلب شغال، بتعرض آخر طلب مع زرار «طلب جديد».
+  // الحالة اللي بتتحسب هي اللي شريط المراحل بيرسمها، فالكتابة والنقط
+  // مايقدروش يختلفوا.
   function renderHero(rows) {
     var hero = $('orders-hero');
     var sorted = (rows || []).slice().sort(function (a, b) {
@@ -397,18 +437,49 @@
       if (d) return d;
       return String(b.invoice_number || '').localeCompare(String(a.invoice_number || ''));
     });
-    var o = sorted[0];
+    var active = null;
+    for (var i = 0; i < sorted.length; i++) {
+      if (!isReturned(sorted[i]) && stageIndex(sorted[i]) < STAGES.length - 1) { active = sorted[i]; break; }
+    }
+    var o = active || sorted[0];
     if (!o) { hero.hidden = true; return null; }
     var stages = stagesFor(o);
     var at = stageIndex(o);
-    var now = stages[at];
+    var due = Number(o.remaining || 0);
+
+    $('hero-eyebrow').textContent = active ? 'طلبك الحالي' : 'آخر طلب';
+    $('hero-no').textContent = o.invoice_number || '';
     $('hero-status').innerHTML = esc(headlineFor(o)) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS</span>' : '');
-    var line = o.invoice_number;
-    var nextDate = stages[at + 1] && stages[at + 1].when;
-    if (nextDate) line += ' · ' + stages[at + 1].label + ' ' + nextDate;
-    else if (now.when) line += ' · ' + now.when;
-    $('hero-meta').textContent = line;
-    $('hero-cta').onclick = function () { openDetail(o); };
+
+    // شريط المراحل: نسبة الامتلاء من أول مرحلة لآخر مرحلة، مش من عدد النقط
+    var pct = stages.length > 1 ? at / (stages.length - 1) : 0;
+    $('hero-rail').innerHTML = '<div class="rail" style="--p:' + pct.toFixed(3) + '">' +
+      '<span class="rail-track"></span><span class="rail-fill"></span>' +
+      stages.map(function (st) {
+        return '<div class="rstep ' + st.state + '"><span class="rdot"></span>' +
+          '<span class="rlabel">' + esc(st.short) + '</span></div>';
+      }).join('') + '</div>';
+
+    // آخر تحديث + الخطوة الجاية + المتبقي. مفيش «وقت متوقع» في بيانات المحل،
+    // فمابنخترعش موعد: بنقول اللي حصل واللي جاي.
+    var lastWhen = '';
+    for (var k = at; k >= 0; k--) { if (stages[k].when) { lastWhen = stages[k].when; break; } }
+    var bits = [];
+    if (lastWhen) bits.push('آخر تحديث ' + lastWhen);
+    var tail = [];
+    if (!isReturned(o) && stages[at + 1]) tail.push('الخطوة الجاية: ' + stages[at + 1].label);
+    if (due > 0) tail.push('المتبقي ' + fmtMoney(due));
+    if (tail.length) bits.push(tail.join(' · '));
+    $('hero-meta').innerHTML = bits.map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('');
+
+    var cta = $('hero-cta');
+    if (active) {
+      cta.textContent = 'شوف الطلب';
+      cta.onclick = function () { openDetail(o); };
+    } else {
+      cta.textContent = 'طلب جديد';
+      cta.onclick = function () { setView('chat'); };
+    }
     hero.hidden = false;
     renderTiles(o);
     return o;
@@ -474,6 +545,96 @@
     wrap.hidden = false;
   }
 
+  // ── تقييم بعد التسليم ─────────────────────────────────────────────────────
+  // التقييم بيظهر على الطلب اللي اتسلّم بس، وتقييم واحد لكل فاتورة يتعدّل.
+  function ratingOf(invoiceId) {
+    var all = state.data.ratings || load('ratings') || [];
+    for (var i = 0; i < all.length; i++) { if (all[i].invoice_id === invoiceId) return all[i]; }
+    return null;
+  }
+  function starsRow(value, interactive) {
+    var out = '';
+    for (var i = 1; i <= 5; i++) {
+      out += '<button class="star' + (i <= value ? ' on' : '') + '" type="button" data-star="' + i + '"' +
+        (interactive ? '' : ' disabled') + ' aria-label="' + i + ' من ٥">' +
+        '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.4l2.6 5.6 6.1.8-4.5 4.2 1.2 6-5.4-3-5.4 3 1.2-6L3.3 9.8l6.1-.8z" ' +
+        (i <= value ? 'fill="currentColor"' : 'fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"') +
+        '/></svg></button>';
+    }
+    return out;
+  }
+  function ratingCardHTML(o) {
+    if (!o || !o.delivered_at || isReturned(o)) return '';
+    var mine = ratingOf(o.id);
+    if (mine) {
+      return '<div class="card rate-card" id="rate-card">' +
+        '<div class="rate-title">تقييمك للخدمة</div>' +
+        '<div class="rate-stars rate-stars-static">' + starsRow(Number(mine.stars), false) + '</div>' +
+        (mine.note ? '<div class="rate-note">' + esc(mine.note) + '</div>' : '') +
+        '<button class="rate-edit" id="rate-edit" type="button">غيّر التقييم</button>' +
+        '</div>';
+    }
+    return '<div class="card rate-card" id="rate-card">' +
+      '<div class="rate-title">قيّم الخدمة</div>' +
+      '<div class="rate-hint">إيه رأيك في الشغل؟ تقييمك بيوصل للمحل.</div>' +
+      '<div class="rate-stars" id="rate-stars">' + starsRow(0, true) + '</div>' +
+      '<textarea class="rate-text" id="rate-text" rows="2" placeholder="كلمة (اختياري)"></textarea>' +
+      '<button class="btn" id="rate-send" type="button">إرسال التقييم</button>' +
+      '<div class="rate-msg" id="rate-msg" hidden></div>' +
+      '</div>';
+  }
+  function wireRating(o) {
+    var card = $('rate-card');
+    if (!card) return;
+    var chosen = 0;
+    var stars = $('rate-stars');
+    if (stars) {
+      Array.prototype.forEach.call(stars.querySelectorAll('.star'), function (b) {
+        b.addEventListener('click', function () {
+          chosen = Number(b.getAttribute('data-star'));
+          Array.prototype.forEach.call(stars.querySelectorAll('.star'), function (x, i) {
+            var on = i < chosen;
+            x.classList.toggle('on', on);
+            var path = x.querySelector('path');
+            if (path) {
+              path.setAttribute('fill', on ? 'currentColor' : 'none');
+              if (!on) { path.setAttribute('stroke', 'currentColor'); path.setAttribute('stroke-width', '1.6'); }
+            }
+          });
+        });
+      });
+    }
+    var send = $('rate-send');
+    if (send) {
+      send.addEventListener('click', function () {
+        var msg = $('rate-msg');
+        if (!chosen) {
+          if (msg) { msg.hidden = false; msg.textContent = 'اختار من نجمة لخمس نجوم الأول'; }
+          return;
+        }
+        send.disabled = true;
+        var note = ($('rate-text') && $('rate-text').value) || null;
+        call('cust_rate', { p_invoice: o.id, p_stars: chosen, p_note: note }).then(function () {
+          var all = (state.data.ratings || []).filter(function (r) { return r.invoice_id !== o.id; });
+          all.unshift({ invoice_id: o.id, stars: chosen, note: note || '' });
+          state.data.ratings = all; store('ratings', all);
+          openDetail(o, true);
+        }).catch(function (e) {
+          send.disabled = false;
+          if (msg) { msg.hidden = false; msg.textContent = (e && e.message) || 'حصلت مشكلة، جرب تاني'; }
+        });
+      });
+    }
+    var edit = $('rate-edit');
+    if (edit) {
+      edit.addEventListener('click', function () {
+        var all = (state.data.ratings || []).filter(function (r) { return r.invoice_id !== o.id; });
+        state.data.ratings = all; store('ratings', all);
+        openDetail(o, true);
+      });
+    }
+  }
+
   function openDetail(o, fromRefresh) {
     if (!o) return;
     state.detailId = o.id;
@@ -507,6 +668,7 @@
       '<div class="card detail-card">' + piecesList(o.items) + moneyRow(total, due) +
         (o.tailor_name ? '<div class="detail-meta"><span>الترزي</span><span>' + esc(o.tailor_name) + '</span></div>' : '') +
       '</div>' +
+      ratingCardHTML(o) +
       expressStateHTML(o) +
       '<div class="detail-actions">' +
         (canAskExpress ? '<button class="btn exp-action-btn" id="detail-express" type="button">⚡ طلب تحويل لإكسبريس (مستعجل)</button>' : '') +
@@ -554,6 +716,7 @@
         });
       });
     }
+    wireRating(o);
     if ($('detail-express')) {
       $('detail-express').addEventListener('click', function () {
         var btn = $('detail-express');
@@ -607,8 +770,19 @@
         '<div class="pay-note">المحل هيراجع التحويل ويأكد الاستلام. لو حوّلت بالفعل، استنى شوية ومفيش حاجة تانية تعملها.</div></div>';
     }
     if (st === 'paid') {
-      return '<div class="card detail-card pay-card"><div class="pay-head pay-ok">تم استلام الدفع</div></div>';
+      var paidAmount = Math.max(0, Number(o.net_total || 0) - Number(o.remaining || 0));
+      var way = o.pay_method === 'wallet' ? 'فودافون كاش' : (o.pay_method === 'instapay' ? 'إنستا باي' : '');
+      return '<div class="card detail-card pay-card">' +
+        '<div class="pay-head pay-ok">تم استلام الدفع</div>' +
+        '<div class="receipt">' +
+          '<div class="receipt-row"><span>الفاتورة</span><span dir="ltr">' + esc(o.invoice_number || '') + '</span></div>' +
+          '<div class="receipt-row"><span>المبلغ</span><span>' + fmtMoney(paidAmount) + '</span></div>' +
+          (way ? '<div class="receipt-row"><span>الطريقة</span><span>' + esc(way) + '</span></div>' : '') +
+          '<div class="receipt-row"><span>الحالة</span><span>مؤكد من المحل</span></div>' +
+        '</div></div>';
     }
+    // رقم محفظة ناقص رقم = تحويل في المكان الغلط؛ بنخفيه بدل ما نعرضه
+    if (wallet && !/^01\d{9}$/.test(String(wallet).replace(/\s/g, ''))) wallet = '';
     if (!ipa && !wallet) return '';
     var due = Number(o.remaining || 0);
     if (due <= 0) return '';
@@ -649,7 +823,7 @@
 
   // أرقام الفواتير لاتينية وسط كلام عربي: نخليها كتلة واحدة ما تتقسمش على سطرين
   function escNum(t) {
-    return esc(t).replace(/(INV-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
+    return esc(t).replace(/([A-Za-z]{2,4}-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
   }
 
   // ── إشعارات الموبايل (Web Push) ───────────────────────────────────────────
@@ -677,6 +851,8 @@
     var ua = navigator.userAgent || '';
     return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   }
+  function openShop() { setView('shop'); }
+
   function refreshInstallButton() {
     var b = $('install-btn'), hint = $('install-hint');
     if ($('profile-install')) $('profile-install').hidden = isStandalone();
@@ -719,13 +895,23 @@
   });
 
   function refreshPushButton() {
-    var b = $('push-btn');
+    var b = $('push-btn'), note = $('push-note');
     if (!b) return;
-    if (!pushSupported()) { b.hidden = true; return; }
-    b.hidden = false;
+    // على الآيفون من غير تثبيت مفيش PushManager خالص: الكارت بيشرح خطوة التثبيت
+    if (!pushSupported()) {
+      b.hidden = true;
+      if (note) note.textContent = isIOS() && !isStandalone()
+        ? 'عشان الإشعارات تشتغل على الآيفون، لازم تضيف التطبيق على الشاشة الرئيسية الأول.'
+        : 'الإشعارات مش مدعومة في المتصفح ده.';
+      return;
+    }
     var on = Notification.permission === 'granted';
-    b.textContent = on ? 'إشعارات الموبايل شغالة' : 'شغّل إشعارات الموبايل';
-    b.disabled = on;
+    b.hidden = on;
+    b.disabled = false;
+    b.textContent = 'شغّل إشعارات الموبايل';
+    if (note) note.textContent = on
+      ? 'الإشعارات شغالة على الجهاز ده. هنبلّغك أول ما طلبك يتحرك، حتى لو التطبيق مقفول.'
+      : 'دوس تحت واسمح بالإشعارات، وهنبلّغك أول ما طلبك يتحرك حتى لو التطبيق مقفول.';
   }
   function enablePush() {
     if (!pushSupported()) return;
@@ -752,7 +938,7 @@
       return '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
         '<div class="notif-head">' + (n.read ? '' : '<span class="notif-dot"></span>') +
         '<span class="notif-title">' + escNum(n.title) + '</span>' +
-        (n.created_at ? '<span class="notif-time">' + esc(fmtDate(n.created_at)) + '</span>' : '') +
+        (n.created_at ? '<span class="notif-time">' + esc(fmtWhen(n.created_at)) + '</span>' : '') +
         '</div><div class="notif-body">' + escNum(n.body) + '</div></div>';
     }).join('');
   }
@@ -934,7 +1120,7 @@
     var file = input && input.files && input.files[0];
     if (!file) return;
     var btn = $('chat-photo');
-    btn.disabled = true; btn.textContent = '⏳';
+    btn.disabled = true; btn.classList.add('busy');
     shrinkImage(file).then(function (img) {
       return chatMedia({ action: 'upload', kind: 'image', mime: img.mime, data: img.base64 });
     }).then(function (up) {
@@ -943,7 +1129,7 @@
     }).catch(function (e) {
       setOnline(false, e && e.message ? e.message : 'تعذر إرسال الصورة');
     }).then(function () {
-      btn.disabled = false; btn.textContent = '📷';
+      btn.disabled = false; btn.classList.remove('busy');
     });
   }
 
@@ -962,15 +1148,15 @@
       rec.ondataavailable = function (e) { if (e.data && e.data.size) recChunks.push(e.data); };
       rec.onstop = function () {
         clearInterval(recTimer);
-        btn.classList.remove('rec'); btn.textContent = '🎙'; btn.disabled = true;
+        btn.classList.remove('rec'); btn.classList.add('busy'); btn.disabled = true;
         var dur = Math.min(60, Math.round((Date.now() - recStart) / 1000));
         var type = rec.mimeType || 'audio/webm';
         var blob = new Blob(recChunks, { type: type });
         stream.getTracks().forEach(function (t) { t.stop(); });
         rec = null;
         $('chat-text').placeholder = 'اكتب رسالة للمحل';
-        if (!blob.size) { btn.disabled = false; return; }
-        btn.textContent = '⏳';
+        if (!blob.size) { btn.disabled = false; btn.classList.remove('busy'); return; }
+        btn.classList.add('busy');
         var fr = new FileReader();
         var done = new Promise(function (resolve, reject) { fr.onload = resolve; fr.onerror = reject; });
         fr.readAsDataURL(blob);
@@ -983,17 +1169,17 @@
         }).catch(function (e) {
           setOnline(false, e && e.message ? e.message : 'تعذر إرسال التسجيل');
         }).then(function () {
-          btn.disabled = false; btn.textContent = '🎙';
+          btn.disabled = false; btn.classList.remove('busy');
         });
       };
       rec.start();
-      btn.classList.add('rec'); btn.textContent = '⏹';
+      btn.classList.add('rec'); btn.setAttribute('aria-pressed', 'true');
       recTimer = setInterval(function () {
         var s2 = Math.round((Date.now() - recStart) / 1000);
-        $('chat-text').placeholder = 'بيسجل… ' + chatDur(s2) + ' — اضغط ⏹ للوقف';
+        $('chat-text').placeholder = 'بيسجل… ' + chatDur(s2) + ' — دوس المايك تاني للوقف';
         if (s2 >= 60 && rec) rec.stop();
       }, 500);
-      $('chat-text').placeholder = 'بيسجل… 0:00 — اضغط ⏹ للوقف';
+      $('chat-text').placeholder = 'بيسجل… 0:00 — دوس المايك تاني للوقف';
     }).catch(function () { setOnline(false, 'مش قادر أوصل للمايك'); });
   }
 
@@ -1052,10 +1238,29 @@
     } else {
       track.hidden = true;
     }
+    // المستوى اللي هو واقف فيه، من شرائح المحل نفسها: مفيش أسماء مخترعة،
+    // الرقم والخصم اللي المحل حاططهم بس.
+    var rungNow = 0;
+    for (var j = 0; j < tiers.length; j++) { if (tiers[j].points_required <= bal) rungNow = j + 1; }
+    var lvlBox = $('points-level');
+    if (lvlBox) {
+      if (!tiers.length) { lvlBox.hidden = true; }
+      else {
+        lvlBox.hidden = false;
+        var cur = rungNow ? tiers[rungNow - 1] : null;
+        lvlBox.innerHTML =
+          '<div class="level-title">مستواك</div>' +
+          '<div class="level-main">' + (cur ? 'المستوى ' + rungNow + ' من ' + tiers.length : 'لسه قبل أول مستوى') + '</div>' +
+          '<div class="level-note">' + (cur
+            ? 'خصم <span dir="ltr">' + esc(cur.discount_percent) + '%</span> على طلباتك'
+            : 'أول مستوى عند ' + tiers[0].points_required + ' نقطة') + '</div>';
+      }
+    }
     $('points-tiers').innerHTML = tiers.length ? tiers.map(function (t) {
       var on = bal >= t.points_required;
-      return '<div class="tier' + (on ? ' tier-on' : '') + '">' +
-        '<span class="tier-name">خصم ' + esc(t.discount_percent) + '%</span>' +
+      var now = (rungNow && tiers[rungNow - 1] === t);
+      return '<div class="tier' + (on ? ' tier-on' : '') + (now ? ' tier-now' : '') + '">' +
+        '<span class="tier-name">خصم <span dir="ltr">' + esc(t.discount_percent) + '%</span></span>' +
         '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + ((t.points_required - bal) * (Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10)).toLocaleString('en-US') + ' ج.م') + '</span>' +
         '</div>';
     }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';
@@ -1084,6 +1289,51 @@
     $('profile-discount').textContent = (ladder && Number(ladder.current_percent) > 0)
       ? ladder.current_percent + '%' : '—';
     if ($('profile-install')) $('profile-install').hidden = isStandalone();
+  }
+
+  // ── صفحة المحل: العنوان والمواعيد والواتساب واللوكيشن والتقييم ─────────────
+  // الحقول اللي المحل مسجّلهاش مابتظهرش خالص، والشاشة بتقول إن البيانات لسه
+  // ماوصلتش بدل ما تعرض عنوان فاضي أو تخترع واحد.
+  function mapsHref(sh) {
+    if (sh.lat && sh.lng) return 'https://www.google.com/maps/search/?api=1&query=' + sh.lat + ',' + sh.lng;
+    if (sh.address) return 'https://www.google.com/maps/search/?api=1&query=' + encodeURIComponent(sh.address);
+    return '';
+  }
+  function waHref(phone) {
+    var digits = String(phone || '').replace(/\D/g, '');
+    if (!digits) return '';
+    if (digits.indexOf('0') === 0) digits = '2' + digits;
+    return 'https://wa.me/' + digits;
+  }
+  function renderShop(sh) {
+    sh = sh || {};
+    var rows = [];
+    if (sh.address) {
+      var m = mapsHref(sh);
+      rows.push('<a class="shop-row" href="' + m + '" target="_blank" rel="noopener">' +
+        '<span class="shop-row-k">العنوان</span><span class="shop-row-v">' + esc(sh.address) + '</span></a>');
+    }
+    if (sh.hours) rows.push('<div class="shop-row"><span class="shop-row-k">المواعيد</span><span class="shop-row-v">' + esc(sh.hours) + '</span></div>');
+    if (sh.phone) {
+      var wa = waHref(sh.whatsapp || sh.phone);
+      rows.push('<a class="shop-row" href="tel:' + esc(sh.phone) + '"><span class="shop-row-k">التليفون</span><span class="shop-row-v" dir="ltr">' + esc(sh.phone) + '</span></a>');
+      if (wa) rows.push('<a class="shop-row shop-row-wa" href="' + wa + '" target="_blank" rel="noopener"><span class="shop-row-k">واتساب</span><span class="shop-row-v">كلّم المحل</span></a>');
+    }
+    var avg = sh.rating_avg ? Number(sh.rating_avg) : 0;
+    var count = Number(sh.rating_count || 0);
+    var rateBox = count
+      ? '<div class="shop-rate"><div class="shop-rate-num">' + avg.toFixed(1) + '</div>' +
+        '<div class="shop-rate-stars">' + starsRow(Math.round(avg), false) + '</div>' +
+        '<div class="shop-rate-count">' + count + (count === 1 ? ' تقييم' : ' تقييم') + '</div></div>'
+      : '';
+    if (!rows.length && !rateBox) {
+      $('shop-body').innerHTML =
+        '<div class="shop-empty">المحل لسه ماسجّلش العنوان والمواعيد. أول ما يسجّلهم هتلاقيهم هنا.</div>';
+      return;
+    }
+    $('shop-body').innerHTML =
+      (rateBox ? '<div class="card shop-head-card">' + rateBox + '</div>' : '') +
+      (rows.length ? '<div class="card shop-rows">' + rows.join('') + '</div>' : '');
   }
 
   function refresh() {
@@ -1115,12 +1365,18 @@
         if ($('orders-empty')) $('orders-empty').hidden = true;
       }));
       jobs.push(call('cust_orders', {}).then(function (rows) { state.data.orders = rows; store('orders', rows); renderOrders(rows); showSkel('orders', false); }));
+      // تقييم العميل لطلباته: بيتبني عليه كارت «قيّم الخدمة» في شاشة الطلب
+      jobs.push(call('cust_my_ratings', {}).then(function (rs) {
+        state.data.ratings = rs || []; store('ratings', state.data.ratings);
+      }).catch(function () {}));
     } else if (view === 'notifications') {
       jobs.push(call('cust_notifications', { p_mark_read: true }).then(function (rows) { state.data.notifications = rows; store('notifications', rows); renderNotifications(rows); showSkel('notifications', false); }));
     } else if (view === 'chat') {
       jobs.push(call('cust_chat_list', {}).then(function (rows) { state.data.chat = rows; store('chat', rows); renderChat(rows); showSkel('chat', false); }));
     } else if (view === 'points') {
       jobs.push(call('cust_points', {}).then(function (p) { state.data.points = p; store('points', p); renderPoints(p); showSkel('points', false); }));
+    } else if (view === 'shop') {
+      jobs.push(call('cust_shop', {}).then(function (sh) { state.data.shop = sh; renderShop(sh); }));
     } else if (view === 'profile') {
       renderProfile(state.data.me || load('me'));
       jobs.push(call('cust_me', {}).then(function (me) { state.data.me = me; store('me', me); renderProfile(me); }));
@@ -1168,6 +1424,8 @@
   if ($('push-btn')) $('push-btn').addEventListener('click', enablePush);
   if ($('install-btn')) $('install-btn').addEventListener('click', installApp);
   if ($('profile-logout')) $('profile-logout').addEventListener('click', signOut);
+  if ($('profile-shop')) $('profile-shop').addEventListener('click', function () { setView('shop'); });
+  if ($('shop-back')) $('shop-back').addEventListener('click', function () { setView('profile'); });
   if ($('profile-install')) $('profile-install').addEventListener('click', function () {
     // Android Chrome hands us a real install prompt; everywhere else (iPhone
     // has none) the install page says what to press, step by step.

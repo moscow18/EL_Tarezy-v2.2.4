@@ -94,11 +94,17 @@
 
       <div id="orders-hero" class="hero" hidden>
         <div class="hero-media"><span class="hero-mark"></span></div>
-        <div class="hero-eyebrow">طلبك الحالي</div>
+        <div class="hero-top">
+          <span class="hero-eyebrow" id="hero-eyebrow">طلبك الحالي</span>
+          <span class="hero-no" id="hero-no"></span>
+        </div>
         <div class="hero-status" id="hero-status">—</div>
+        <div class="hero-rail" id="hero-rail"></div>
         <div class="hero-meta" id="hero-meta"></div>
         <button class="hero-cta" id="hero-cta" type="button">شوف الطلب</button>
       </div>
+
+      <div id="maintenance-card" class="card maint-card" hidden></div>
 
       <div id="orders-tiles-wrap" class="tiles-wrap" hidden>
         <div id="orders-tiles" class="tiles"></div>
@@ -142,9 +148,13 @@
         <div class="skel-card"><i style="width:40%"></i><i style="width:100%"></i><i style="width:48%"></i></div>
         <div class="skel-card"><i style="width:58%"></i><i style="width:88%"></i></div>
       </div>
-      <button id="install-btn" class="push-btn install-btn" type="button" hidden>ثبّت التطبيق</button>
-      <div id="install-hint" class="install-hint" hidden></div>
-      <button id="push-btn" class="push-btn" type="button" hidden></button>
+      <div class="push-card">
+        <div class="push-card-title">إشعارات الموبايل</div>
+        <div class="push-card-note" id="push-note">هنبلّغك أول ما طلبك يتحرك، حتى لو التطبيق مقفول.</div>
+        <button id="install-btn" class="push-btn install-btn" type="button" hidden>ثبّت التطبيق</button>
+        <div id="install-hint" class="install-hint" hidden></div>
+        <button id="push-btn" class="push-btn" type="button" hidden></button>
+      </div>
       <div id="notif-list" class="list"></div>
       <div id="notif-empty" class="empty-state" hidden>
         <div class="empty-mark">مفيش إشعارات</div>
@@ -154,7 +164,7 @@
 
     <section id="view-chat" class="view" hidden>
       <div class="chat-head">
-        <img class="chat-head-mark" src="logo-mark.png" alt="">
+        <img class="chat-head-mark" src="logo-mark.svg" alt="">
         <div class="chat-head-txt"><b>الترزي</b><small>المحل بيرد عليك هنا</small></div>
       </div>
       <div id="chat-skeleton" class="skel" hidden>
@@ -194,12 +204,21 @@
         <div class="points-next" id="points-next"></div>
         <div class="points-track" id="points-track" hidden><span id="points-fill"></span></div>
       </div>
+      <div class="card level-card" id="points-level" hidden></div>
       <div class="sectionhead"><h2 class="section-title section-title-sm">الشرائح</h2></div>
       <div class="card"><div id="points-tiers" class="tiers"></div></div>
       <div class="sectionhead"><h2 class="section-title section-title-sm">آخر الحركة</h2></div>
       <div id="points-ledger" class="list"></div>
       <div id="points-empty" class="empty" hidden>لسه مفيش نقاط. أول فاتورة من المحل بتحسبلك نقاط.</div>
       </div>
+    </section>
+
+    <section id="view-shop" class="view" hidden>
+      <div class="sectionhead">
+        <h1 class="section-title">المحل</h1>
+        <button class="shop-back" id="shop-back" type="button">رجوع</button>
+      </div>
+      <div id="shop-body"></div>
     </section>
 
     <section id="view-profile" class="view" hidden>
@@ -219,6 +238,10 @@
       </div>
 
       <div class="card profile-rows">
+        <button class="prow" id="profile-shop" type="button">
+          <span>بيانات المحل والمواعيد</span>
+          <svg class="prow-chev" width="8" height="14" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
         <button class="prow" id="profile-install" type="button">
           <span>ثبّت التطبيق على الشاشة الرئيسية</span>
           <svg class="prow-chev" width="8" height="14" viewBox="0 0 9 15" aria-hidden="true"><path d="M1.5 1.5 7.5 7.5 1.5 13.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>

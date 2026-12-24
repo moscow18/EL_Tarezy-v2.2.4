@@ -1260,7 +1260,7 @@
       var on = bal >= t.points_required;
       var now = (rungNow && tiers[rungNow - 1] === t);
       return '<div class="tier' + (on ? ' tier-on' : '') + (now ? ' tier-now' : '') + '">' +
-        '<span class="tier-name">خصم ' + esc(t.discount_percent) + '%</span>' +
+        '<span class="tier-name">خصم <span dir="ltr">' + esc(t.discount_percent) + '%</span></span>' +
         '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + ((t.points_required - bal) * (Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10)).toLocaleString('en-US') + ' ج.م') + '</span>' +
         '</div>';
     }).join('') : '<div class="muted">المحل لسه مضبطش شرائح الخصم.</div>';

@@ -624,6 +624,8 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .level-main { margin-top: 4px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
 .level-note { margin-top: 4px; font-size: var(--text-subhead); color: var(--label-2); }
 .tier.tier-now { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
+.tier .tier-state { color: var(--label-3) !important; }
+.tiers .tier:first-child { border-top: 0; padding-top: 2px; }
 .receipt { margin-top: 12px; border-top: 1px solid var(--separator); }
 .receipt-row {
   display: flex; align-items: baseline; justify-content: space-between; gap: 12px;

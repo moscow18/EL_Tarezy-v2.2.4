@@ -681,7 +681,7 @@
 
   // أرقام الفواتير لاتينية وسط كلام عربي: نخليها كتلة واحدة ما تتقسمش على سطرين
   function escNum(t) {
-    return esc(t).replace(/(INV-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
+    return esc(t).replace(/([A-Za-z]{2,4}-\d{4}-\d{4})/g, '<span dir="ltr" class="num">$1</span>');
   }
 
   // ── إشعارات الموبايل (Web Push) ───────────────────────────────────────────
@@ -751,13 +751,23 @@
   });
 
   function refreshPushButton() {
-    var b = $('push-btn');
+    var b = $('push-btn'), note = $('push-note');
     if (!b) return;
-    if (!pushSupported()) { b.hidden = true; return; }
-    b.hidden = false;
+    // على الآيفون من غير تثبيت مفيش PushManager خالص: الكارت بيشرح خطوة التثبيت
+    if (!pushSupported()) {
+      b.hidden = true;
+      if (note) note.textContent = isIOS() && !isStandalone()
+        ? 'عشان الإشعارات تشتغل على الآيفون، لازم تضيف التطبيق على الشاشة الرئيسية الأول.'
+        : 'الإشعارات مش مدعومة في المتصفح ده.';
+      return;
+    }
     var on = Notification.permission === 'granted';
-    b.textContent = on ? 'إشعارات الموبايل شغالة' : 'شغّل إشعارات الموبايل';
-    b.disabled = on;
+    b.hidden = on;
+    b.disabled = false;
+    b.textContent = 'شغّل إشعارات الموبايل';
+    if (note) note.textContent = on
+      ? 'الإشعارات شغالة على الجهاز ده. هنبلّغك أول ما طلبك يتحرك، حتى لو التطبيق مقفول.'
+      : 'دوس تحت واسمح بالإشعارات، وهنبلّغك أول ما طلبك يتحرك حتى لو التطبيق مقفول.';
   }
   function enablePush() {
     if (!pushSupported()) return;
@@ -784,7 +794,7 @@
       return '<div class="notif-row' + (n.read ? '' : ' unread') + '">' +
         '<div class="notif-head">' + (n.read ? '' : '<span class="notif-dot"></span>') +
         '<span class="notif-title">' + escNum(n.title) + '</span>' +
-        (n.created_at ? '<span class="notif-time">' + esc(fmtDate(n.created_at)) + '</span>' : '') +
+        (n.created_at ? '<span class="notif-time">' + esc(fmtWhen(n.created_at)) + '</span>' : '') +
         '</div><div class="notif-body">' + escNum(n.body) + '</div></div>';
     }).join('');
   }

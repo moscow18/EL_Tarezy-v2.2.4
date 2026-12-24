@@ -617,6 +617,22 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .maint-title { font-size: var(--text-body); font-weight: 700; color: var(--label); }
 .maint-note { margin: 6px 0 14px; font-size: var(--text-subhead); color: var(--label-2); line-height: 1.65; }
 
+
+/* ── المستوى الحالي + إيصال الدفع ── */
+.level-card { padding: 18px 16px 16px; }
+.level-title { font-size: var(--text-caption); color: var(--label-3); }
+.level-main { margin-top: 4px; font-size: 1.5rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
+.level-note { margin-top: 4px; font-size: var(--text-subhead); color: var(--label-2); }
+.tier.tier-now { border-inline-start: 3px solid var(--accent); padding-inline-start: 12px; }
+.receipt { margin-top: 12px; border-top: 1px solid var(--separator); }
+.receipt-row {
+  display: flex; align-items: baseline; justify-content: space-between; gap: 12px;
+  padding: 10px 0; font-size: var(--text-subhead); color: var(--label);
+  border-bottom: 1px solid var(--separator);
+}
+.receipt-row:last-child { border-bottom: 0; }
+.receipt-row span:first-child { color: var(--label-3); }
+
 /* last word on the pinned action bar: it stays at the bottom of the screen */
 #view-detail .detail-actions {
   position: fixed; inset-inline: 0; bottom: 0; z-index: 20; margin: 0;

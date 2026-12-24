@@ -770,8 +770,19 @@
         '<div class="pay-note">المحل هيراجع التحويل ويأكد الاستلام. لو حوّلت بالفعل، استنى شوية ومفيش حاجة تانية تعملها.</div></div>';
     }
     if (st === 'paid') {
-      return '<div class="card detail-card pay-card"><div class="pay-head pay-ok">تم استلام الدفع</div></div>';
+      var paidAmount = Math.max(0, Number(o.net_total || 0) - Number(o.remaining || 0));
+      var way = o.pay_method === 'wallet' ? 'فودافون كاش' : (o.pay_method === 'instapay' ? 'إنستا باي' : '');
+      return '<div class="card detail-card pay-card">' +
+        '<div class="pay-head pay-ok">تم استلام الدفع</div>' +
+        '<div class="receipt">' +
+          '<div class="receipt-row"><span>الفاتورة</span><span dir="ltr">' + esc(o.invoice_number || '') + '</span></div>' +
+          '<div class="receipt-row"><span>المبلغ</span><span>' + fmtMoney(paidAmount) + '</span></div>' +
+          (way ? '<div class="receipt-row"><span>الطريقة</span><span>' + esc(way) + '</span></div>' : '') +
+          '<div class="receipt-row"><span>الحالة</span><span>مؤكد من المحل</span></div>' +
+        '</div></div>';
     }
+    // رقم محفظة ناقص رقم = تحويل في المكان الغلط؛ بنخفيه بدل ما نعرضه
+    if (wallet && !/^01\d{9}$/.test(String(wallet).replace(/\s/g, ''))) wallet = '';
     if (!ipa && !wallet) return '';
     var due = Number(o.remaining || 0);
     if (due <= 0) return '';
@@ -1227,9 +1238,28 @@
     } else {
       track.hidden = true;
     }
+    // المستوى اللي هو واقف فيه، من شرائح المحل نفسها: مفيش أسماء مخترعة،
+    // الرقم والخصم اللي المحل حاططهم بس.
+    var rungNow = 0;
+    for (var j = 0; j < tiers.length; j++) { if (tiers[j].points_required <= bal) rungNow = j + 1; }
+    var lvlBox = $('points-level');
+    if (lvlBox) {
+      if (!tiers.length) { lvlBox.hidden = true; }
+      else {
+        lvlBox.hidden = false;
+        var cur = rungNow ? tiers[rungNow - 1] : null;
+        lvlBox.innerHTML =
+          '<div class="level-title">مستواك</div>' +
+          '<div class="level-main">' + (cur ? 'المستوى ' + rungNow + ' من ' + tiers.length : 'لسه قبل أول مستوى') + '</div>' +
+          '<div class="level-note">' + (cur
+            ? 'خصم <span dir="ltr">' + esc(cur.discount_percent) + '%</span> على طلباتك'
+            : 'أول مستوى عند ' + tiers[0].points_required + ' نقطة') + '</div>';
+      }
+    }
     $('points-tiers').innerHTML = tiers.length ? tiers.map(function (t) {
       var on = bal >= t.points_required;
-      return '<div class="tier' + (on ? ' tier-on' : '') + '">' +
+      var now = (rungNow && tiers[rungNow - 1] === t);
+      return '<div class="tier' + (on ? ' tier-on' : '') + (now ? ' tier-now' : '') + '">' +
         '<span class="tier-name">خصم ' + esc(t.discount_percent) + '%</span>' +
         '<span class="tier-state">' + (on ? 'متاحة' : 'فاضل ' + ((t.points_required - bal) * (Number(settings.egp_per_point) > 0 ? Number(settings.egp_per_point) : 10)).toLocaleString('en-US') + ' ج.م') + '</span>' +
         '</div>';

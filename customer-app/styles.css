@@ -447,34 +447,68 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .detail-card .detail-meta span:first-child { color: var(--label-2); }
 
 
-/* ── الشاشة الأولى: هيرو غامق بنص كبير وزرار واحد، وشرايط قطع تحته ── */
+/* ── الشاشة الأولى: كارت الطلب الحالي — الحالة، شريط المراحل، والوقت ── */
 .hero {
   position: relative; overflow: hidden; isolation: isolate;
   background: #0E0E0E; color: #fff;
   border: 1px solid rgba(255,255,255,.07);
-  border-radius: 28px; padding: 26px 22px 22px; margin: 4px 0 18px;
-  min-height: 316px; display: flex; flex-direction: column; justify-content: flex-end;
+  border-radius: 28px; padding: 22px 20px 20px; margin: 4px 0 18px;
   animation: rise .55s cubic-bezier(.2,.7,.2,1) both;
 }
-.hero-media {
-  position: absolute; inset: -18% -12% 46% -12%; z-index: -1;
-  display: flex; align-items: center; justify-content: center; pointer-events: none;
-}
+.hero-media { display: none; }
 .hero-mark {
-  width: 62%; aspect-ratio: 229 / 217; background-color: #fff; opacity: .14;
+  width: 100%; aspect-ratio: 229 / 217; background-color: #fff; opacity: .09;
   -webkit-mask: url(logo-mark.svg) no-repeat center / contain;
   mask: url(logo-mark.svg) no-repeat center / contain;
-  
 }
-@keyframes drift { from { transform: scale(1) translate3d(0,0,0) } to { transform: scale(1.14) translate3d(-2%,-3%,0) } }
+.hero-top { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
 .hero-eyebrow { font-size: var(--text-caption); color: rgba(255,255,255,.6); letter-spacing: .01em; }
+.hero-no { font-size: var(--text-caption); color: rgba(255,255,255,.5); font-variant-numeric: tabular-nums; direction: ltr; }
 .hero-status {
-  font-size: 2.875rem; font-weight: 700; line-height: .98; letter-spacing: -0.03em;
-  margin: 10px 0 12px; animation: rise .55s .06s cubic-bezier(.2,.7,.2,1) both;
+  font-size: 2.375rem; font-weight: 700; line-height: 1; letter-spacing: -0.03em;
+  margin: 10px 0 0; animation: rise .55s .06s cubic-bezier(.2,.7,.2,1) both;
 }
-.hero-meta { font-size: var(--text-footnote); color: rgba(255,255,255,.68); line-height: 1.45; animation: rise .55s .1s cubic-bezier(.2,.7,.2,1) both; }
+/* شريط المراحل: نقط على خط واحد، الخط بيتعبأ لحد المرحلة اللي وصلها الطلب */
+.hero-rail { margin: 22px 0 2px; }
+.rail { position: relative; display: flex; align-items: flex-start; }
+.rail-track {
+  position: absolute; top: 5px; left: 12.5%; right: 12.5%; height: 2px;
+  background: rgba(255,255,255,.16); border-radius: 2px;
+}
+.rail-fill {
+  position: absolute; top: 5px; inset-inline-start: 12.5%; height: 2px; border-radius: 2px;
+  background: var(--accent);
+  width: calc(75% * var(--p, 0));
+  transition: width .8s cubic-bezier(.2,.7,.2,1);
+}
+.rstep { position: relative; flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; }
+.rdot {
+  width: 12px; height: 12px; border-radius: 50%; z-index: 1;
+  background: #0E0E0E; border: 2px solid rgba(255,255,255,.26); box-sizing: border-box;
+  transition: background .3s ease, border-color .3s ease, box-shadow .3s ease;
+}
+.rstep.done .rdot { background: var(--accent); border-color: var(--accent); }
+.rstep.current .rdot { border-color: var(--accent); box-shadow: 0 0 0 4px rgba(232,86,78,.20); }
+.rstep.current .rdot::after {
+  content: ''; display: block; width: 4px; height: 4px; border-radius: 50%;
+  background: var(--accent); margin: 2px auto 0;
+}
+.rstep.current .rdot { animation: dotpulse 2.4s ease-in-out infinite; }
+@keyframes dotpulse {
+  0%, 100% { box-shadow: 0 0 0 4px rgba(232,86,78,.18) }
+  50% { box-shadow: 0 0 0 8px rgba(232,86,78,.06) }
+}
+.rlabel { margin-top: 9px; font-size: 0.6875rem; line-height: 1.25; text-align: center; color: rgba(255,255,255,.46); white-space: nowrap; }
+.rstep.done .rlabel { color: rgba(255,255,255,.72); }
+.rstep.current .rlabel { color: #fff; font-weight: 600; }
+.hero-meta {
+  margin-top: 16px; font-size: var(--text-footnote); color: rgba(255,255,255,.62);
+  line-height: 1.6; animation: rise .55s .1s cubic-bezier(.2,.7,.2,1) both;
+}
+.hero-meta b { color: #fff; font-weight: 600; }
+.hero-meta span { display: block; }
 .hero-cta {
-  display: block; width: 100%; min-height: 52px; margin-top: 20px;
+  display: block; width: 100%; min-height: 50px; margin-top: 18px;
   border: 0; border-radius: 999px; background: #fff; color: #111;
   font: inherit; font-size: var(--text-subhead); font-weight: 600;
   transition: transform .16s ease, opacity .16s ease;
@@ -514,7 +548,8 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .view { animation: fadein .22s ease both; }
 @keyframes fadein { from { opacity: .4 } to { opacity: 1 } }
 @media (prefers-reduced-motion: reduce) {
-  .hero, .hero-status, .hero-meta, .hero-cta, .tile, .view, .hero-mark { animation: none !important }
+  .hero, .hero-status, .hero-meta, .hero-cta, .tile, .view, .hero-mark, .rstep.current .rdot { animation: none !important }
+  .rail-fill { transition: none !important }
 }
 
 /* last word on the pinned action bar: it stays at the bottom of the screen */
@@ -570,17 +605,20 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 #view-chat .empty-state { min-height: 34vh; padding: 20px 24px 8px; }
 #view-chat .chat-bar { margin-top: auto; }
 
-/* orders list: flat rows, status first, one hairline each */
-.orow { padding: 16px 0; border-bottom: 1px solid var(--separator); cursor: pointer; }
-.orow:first-child { border-top: 1px solid var(--separator); }
-.orow:active { opacity: .6; }
+/* orders list: cards, one per order, status first */
+.orow {
+  padding: 14px 16px 15px; cursor: pointer;
+  background: var(--card); border: 1px solid var(--line, rgba(0,0,0,.06));
+  border-radius: 18px; transition: transform .16s ease;
+}
+.orow:active { transform: scale(.985); }
 .orow-top { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; font-size: var(--text-caption); color: var(--label-3); }
 .orow-no { font-variant-numeric: tabular-nums; letter-spacing: .02em; }
 .orow-mid { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; margin-top: 6px; }
 .orow-status { font-size: 1.25rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
 .orow-due { font-size: var(--text-footnote); color: var(--accent); font-variant-numeric: tabular-nums; }
 .orow-meta { margin-top: 4px; font-size: var(--text-subhead); color: var(--label-2); }
-.orow-bar { margin-top: 11px; height: 2px; background: var(--separator); border-radius: 2px; overflow: hidden; }
+.orow-bar { margin-top: 12px; height: 2px; background: var(--separator); border-radius: 2px; overflow: hidden; }
 .orow-bar i { display: block; height: 100%; background: var(--accent); }
 .orow-bar i.done { background: var(--label-3); }
 

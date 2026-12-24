@@ -387,9 +387,10 @@
     });
   }
 
-  // The newest invoice is the one under «طلبك الحالي»: the customer asks about the
-  // receipt in his hand, not about whichever order happens to be express. Two
-  // invoices stack, the newer above the older, and the older ones follow below.
+  // الرئيسية بتعرض الطلب اللي بيتحرك دلوقتي: أول طلب لسه مااتسلّمش، الأحدث
+  // الأول. لو مفيش طلب شغال، بتعرض آخر طلب مع زرار «طلب جديد».
+  // الحالة اللي بتتحسب هي اللي شريط المراحل بيرسمها، فالكتابة والنقط
+  // مايقدروش يختلفوا.
   function renderHero(rows) {
     var hero = $('orders-hero');
     var sorted = (rows || []).slice().sort(function (a, b) {
@@ -397,18 +398,49 @@
       if (d) return d;
       return String(b.invoice_number || '').localeCompare(String(a.invoice_number || ''));
     });
-    var o = sorted[0];
+    var active = null;
+    for (var i = 0; i < sorted.length; i++) {
+      if (!isReturned(sorted[i]) && stageIndex(sorted[i]) < STAGES.length - 1) { active = sorted[i]; break; }
+    }
+    var o = active || sorted[0];
     if (!o) { hero.hidden = true; return null; }
     var stages = stagesFor(o);
     var at = stageIndex(o);
-    var now = stages[at];
+    var due = Number(o.remaining || 0);
+
+    $('hero-eyebrow').textContent = active ? 'طلبك الحالي' : 'آخر طلب';
+    $('hero-no').textContent = o.invoice_number || '';
     $('hero-status').innerHTML = esc(headlineFor(o)) + (isExpress(o) ? ' <span class="exp-badge exp-badge-hero">⚡ EXPRESS</span>' : '');
-    var line = o.invoice_number;
-    var nextDate = stages[at + 1] && stages[at + 1].when;
-    if (nextDate) line += ' · ' + stages[at + 1].label + ' ' + nextDate;
-    else if (now.when) line += ' · ' + now.when;
-    $('hero-meta').textContent = line;
-    $('hero-cta').onclick = function () { openDetail(o); };
+
+    // شريط المراحل: نسبة الامتلاء من أول مرحلة لآخر مرحلة، مش من عدد النقط
+    var pct = stages.length > 1 ? at / (stages.length - 1) : 0;
+    $('hero-rail').innerHTML = '<div class="rail" style="--p:' + pct.toFixed(3) + '">' +
+      '<span class="rail-track"></span><span class="rail-fill"></span>' +
+      stages.map(function (st) {
+        return '<div class="rstep ' + st.state + '"><span class="rdot"></span>' +
+          '<span class="rlabel">' + esc(st.short) + '</span></div>';
+      }).join('') + '</div>';
+
+    // آخر تحديث + الخطوة الجاية + المتبقي. مفيش «وقت متوقع» في بيانات المحل،
+    // فمابنخترعش موعد: بنقول اللي حصل واللي جاي.
+    var lastWhen = '';
+    for (var k = at; k >= 0; k--) { if (stages[k].when) { lastWhen = stages[k].when; break; } }
+    var bits = [];
+    if (lastWhen) bits.push('آخر تحديث ' + lastWhen);
+    var tail = [];
+    if (!isReturned(o) && stages[at + 1]) tail.push('الخطوة الجاية: ' + stages[at + 1].label);
+    if (due > 0) tail.push('المتبقي ' + fmtMoney(due));
+    if (tail.length) bits.push(tail.join(' · '));
+    $('hero-meta').innerHTML = bits.map(function (b) { return '<span>' + esc(b) + '</span>'; }).join('');
+
+    var cta = $('hero-cta');
+    if (active) {
+      cta.textContent = 'شوف الطلب';
+      cta.onclick = function () { openDetail(o); };
+    } else {
+      cta.textContent = 'طلب جديد';
+      cta.onclick = function () { setView('chat'); };
+    }
     hero.hidden = false;
     renderTiles(o);
     return o;

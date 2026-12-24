@@ -72,10 +72,10 @@ body {
    مسطحة على الفاتح والغامق من غير مربع ملوّن. */
 .brand-logo, .shophead-logo {
   display: block; background-color: currentColor;
-  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
-  mask: url(logo-mark.png) no-repeat center / contain;
+  -webkit-mask: url(logo-mark.svg) no-repeat center / contain;
+  mask: url(logo-mark.svg) no-repeat center / contain;
 }
-.brand-logo { width: 84px; height: 63px; margin: 0 auto 14px; color: var(--label); }
+.brand-logo { width: 68px; height: 64px; margin: 0 auto 14px; color: var(--label); }
 .brand-mark { font-size: var(--text-large-title); font-weight: 700; letter-spacing: -0.02em; }
 .brand-sub { color: var(--label-2); margin-top: 6px; font-size: var(--text-subhead); }
 
@@ -194,7 +194,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   display: flex; align-items: center; gap: 10px; padding: 2px 0 12px;
   border-bottom: 1px solid var(--separator); margin-bottom: 10px;
 }
-.chat-head-mark { width: 30px; height: 30px; object-fit: contain; flex: 0 0 auto; }
+.chat-head-mark { width: 32px; height: 30px; object-fit: contain; flex: 0 0 auto; }
 .chat-head-txt { display: flex; flex-direction: column; line-height: 1.25; }
 .chat-head-txt b { font-size: var(--text-body); font-weight: 700; color: var(--label); }
 .chat-head-txt small { font-size: var(--text-caption); color: var(--label-3); }
@@ -260,7 +260,7 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 }
 .shophead-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; }
 .shophead-brand { display: flex; align-items: center; gap: 10px; }
-.shophead-logo { width: 34px; height: 26px; color: var(--on-brand-surface); }
+.shophead-logo { width: 32px; height: 30px; flex: 0 0 auto; color: var(--on-brand-surface); }
 .shophead-mark { font-size: 1.75rem; font-weight: 700; letter-spacing: -0.02em; line-height: 1; }
 .shophead-mark::after {
   content: ""; display: block; width: 30px; height: 3px; margin-top: 8px;
@@ -461,9 +461,9 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   display: flex; align-items: center; justify-content: center; pointer-events: none;
 }
 .hero-mark {
-  width: 82%; aspect-ratio: 4 / 3; background-color: #fff; opacity: .14;
-  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
-  mask: url(logo-mark.png) no-repeat center / contain;
+  width: 62%; aspect-ratio: 229 / 217; background-color: #fff; opacity: .14;
+  -webkit-mask: url(logo-mark.svg) no-repeat center / contain;
+  mask: url(logo-mark.svg) no-repeat center / contain;
   
 }
 @keyframes drift { from { transform: scale(1) translate3d(0,0,0) } to { transform: scale(1.14) translate3d(-2%,-3%,0) } }
@@ -592,10 +592,10 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   animation: rise .5s cubic-bezier(.2,.7,.2,1) both;
 }
 .ahero-mark {
-  display: block; width: 58px; height: 58px; margin: 0 auto 14px;
+  display: block; width: 58px; height: 55px; margin: 0 auto 14px;
   background: currentColor; color: #fff; opacity: 1;
-  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
-  mask: url(logo-mark.png) no-repeat center / contain;
+  -webkit-mask: url(logo-mark.svg) no-repeat center / contain;
+  mask: url(logo-mark.svg) no-repeat center / contain;
 }
 .ahero-title { position: relative; font-size: 2.75rem; font-weight: 700; letter-spacing: -0.03em; line-height: 1; }
 .ahero-sub { position: relative; margin-top: 10px; color: rgba(255,255,255,.66); font-size: var(--text-subhead); }
@@ -619,10 +619,10 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
   text-align: center; padding: 32px 24px; min-height: calc(100vh - 280px);
 }
 .empty-state .empty-mark::before {
-  content: ''; display: block; width: 66px; height: 50px; margin: 0 auto 18px;
+  content: ''; display: block; width: 58px; height: 55px; margin: 0 auto 18px;
   background: var(--label-3); opacity: .45;
-  -webkit-mask: url(logo-mark.png) no-repeat center / contain;
-  mask: url(logo-mark.png) no-repeat center / contain;
+  -webkit-mask: url(logo-mark.svg) no-repeat center / contain;
+  mask: url(logo-mark.svg) no-repeat center / contain;
 }
 .empty-state .empty-mark { font-size: 1.375rem; font-weight: 700; letter-spacing: -0.02em; color: var(--label); }
 .empty-state .empty-hint { margin-top: 8px; font-size: var(--text-subhead); color: var(--label-3); line-height: 1.6; max-width: 24ch; }

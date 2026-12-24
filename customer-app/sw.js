@@ -1,11 +1,11 @@
 // Offline shell. The page itself is fetched from the network first, and every
 // asset URL carries the build version, so a cached asset can never be paired
 // with markup from a different build. Data calls are never cached.
-var VERSION = '53';
+var VERSION = '54';
 var CACHE = 'eltarzy-shell-v' + VERSION;
 var SHELL = ['./', './index.html',
   './styles.css?v=' + VERSION, './app.js?v=' + VERSION, './realtime.js?v=' + VERSION, './config.js?v=' + VERSION,
-  './manifest.webmanifest', './install.html', './logo-mark.png?v=' + VERSION, './fonts/fonts.css?v=' + VERSION,
+  './manifest.webmanifest', './install.html', './logo-mark.png?v=' + VERSION, './logo-mark.svg?v=' + VERSION, './fonts/fonts.css?v=' + VERSION,
   './icon-192.png', './icon-512.png', './apple-touch-icon.png'];
 
 self.addEventListener('install', function (e) {

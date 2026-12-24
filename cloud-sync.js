@@ -12,6 +12,15 @@ const TABLE_ORDER = ['customers', 'invoices', 'invoice_items', 'customer_notific
   'app_chat', 'loyalty_settings', 'loyalty_tiers'];
 const BATCH = 200;
 const BACKOFF_MS = [5000, 15000, 60000, 300000, 900000];
+// Usage guards. Every call below is one HTTP round trip to Supabase, and the
+// project's usage is billed on them, so a quiet shop must not cost the same as
+// a busy one.
+const IDLE_AFTER_TICKS = 3;      // quiet ticks before the slow poll kicks in
+const IDLE_MS = 45000;           // slow poll interval (was a flat 20 s)
+const AUX_MS = 60000;            // pending payments / express lists / settings
+const PAY_RESEND_MS = 600000;    // re-send unchanged payment details every 10 min
+// One connection reused instead of a fresh TLS handshake per call.
+const AGENT = new https.Agent({ keepAlive: true, maxSockets: 4, keepAliveMsecs: 30000 });
 
 function newId() {
   return crypto.randomUUID();
@@ -62,6 +71,15 @@ class CloudSync {
     this.backoffIndex = 0;
     this.nextAttemptAt = 0;
     this.lastStatus = null;
+    // Usage guards: what the last successful pass already sent, and how long the
+    // shop has been quiet.
+    this.idleTicks = 0;
+    this.nextIdleAt = 0;
+    this.lastAuxAt = 0;
+    this.forceAux = false;
+    this.lastPaySig = null;
+    this.lastPayAtMs = 0;
+    this.lastLadder = {};
     // Older copies of the database have nowhere to record when a push actually
     // landed, or why the payment details did not. The settings screen reads
     // these to show silence instead of a healthy-looking "connected".
@@ -144,6 +162,7 @@ class CloudSync {
         port: url.port || 443,
         path: url.pathname + url.search,
         method: 'POST',
+        agent: AGENT,
         headers: {
           'Content-Type': 'application/json',
           'Content-Length': Buffer.byteLength(payload),
@@ -560,6 +579,7 @@ class CloudSync {
 
   // A pull now instead of at the next tick, coalesced so a burst is one pull.
   kick(ms) {
+    this.forceAux = true;
     if (this.kickTimer) return;
     this.kickTimer = setTimeout(() => { this.kickTimer = null; this.tick(); }, ms || 400);
     if (this.kickTimer.unref) this.kickTimer.unref();
@@ -598,14 +618,33 @@ class CloudSync {
         pass += 1;
       }
       const pulled = await this.pull();
-      try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
-      try { await this.pushLadder(); } catch (e) { /* nor the discount ladder */ }
-      try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
-      try { await this.pullExpressRequests(); } catch (e) { /* nor the express requests */ }
+      // The four calls below are the same answer almost every time (the shop's
+      // payment handles, the ladder, two empty lists). Asking for them on every
+      // 20 s tick was most of the project's traffic, so they run on their own
+      // slower clock, and at once when the live socket says something happened.
+      const now = Date.now();
+      const auxDue = this.forceAux || !this.lastAuxAt || (now - this.lastAuxAt) >= AUX_MS;
+      if (auxDue) {
+        try { await this.pushPayDetails(); } catch (e) { /* the payment address must never break the sync */ }
+        try { await this.pushLadder(); } catch (e) { /* nor the discount ladder */ }
+        try { await this.pullPendingPayments(); } catch (e) { /* neither must the payment list */ }
+        try { await this.pullExpressRequests(); } catch (e) { /* nor the express requests */ }
+        this.lastAuxAt = Date.now();
+        this.forceAux = false;
+      }
       this.db.prepare("UPDATE sync_state SET last_sync_at = datetime('now'), last_error = NULL WHERE id = 1").run();
       this.backoffIndex = 0;
       this.nextAttemptAt = 0;
-      if (pushed > 0 || pulled.pulled > 0) { this.broadcast('change'); }
+      if (pushed > 0 || pulled.pulled > 0) {
+        this.broadcast('change');
+        this.idleTicks = 0;
+        this.nextIdleAt = 0;
+      } else {
+        // Nothing moved: the next pass may wait, so an idle shop costs a
+        // fraction of what a busy one does.
+        this.idleTicks += 1;
+        this.nextIdleAt = Date.now() + IDLE_MS;
+      }
       return { pushed, pulled: pulled.pulled };
     } catch (err) {
       const message = err && err.message ? err.message : String(err);
@@ -646,6 +685,13 @@ class CloudSync {
     catch (e) {
       try { row = this.db.prepare('SELECT instapay_ipa, wallet_number FROM company_settings WHERE id = 1').get() || {}; } catch (e2) { row = {}; }
     }
+    // The same two handles do not need a write every 20 seconds. Send them when
+    // they change, and once every ten minutes as a safety net for a cloud row
+    // that was restored from a backup.
+    const sig = [row.instapay_ipa || '', row.wallet_number || '', row.wallet_name || ''].join('|');
+    if (this.lastPaySig === sig && (Date.now() - this.lastPayAtMs) < PAY_RESEND_MS) {
+      return { success: true, skipped: true };
+    }
     try {
       let res;
       try {
@@ -664,6 +710,8 @@ class CloudSync {
         });
       }
       if (res && res.error) throw new Error(res.error);
+      this.lastPaySig = sig;
+      this.lastPayAtMs = Date.now();
       this.db.prepare("UPDATE sync_state SET last_pay_at = datetime('now'), last_pay_error = NULL WHERE id = 1").run();
       return { success: true };
     } catch (e) {
@@ -877,12 +925,17 @@ class CloudSync {
     } catch (e) { return { success: false, error: e.message }; }
     let pushed = 0;
     for (const r of rows) {
+      const uses = Number(r.loyalty_use_count) || 0;
+      // One call per customer per pass was the most expensive thing here. The
+      // rung only moves when the shop uses a discount, so send the change and
+      // stay quiet otherwise.
+      if (this.lastLadder[r.cloud_id] === uses) continue;
       try {
         const res = await this.call('shop_set_ladder', {
           p_shop: cfg.shop_id, p_token: cfg.sync_token,
-          p_customer: r.cloud_id, p_uses: Number(r.loyalty_use_count) || 0
+          p_customer: r.cloud_id, p_uses: uses
         });
-        if (res && res.ok) pushed += 1;
+        if (res && res.ok) { pushed += 1; this.lastLadder[r.cloud_id] = uses; }
       } catch (e) { /* one customer must not stop the sync */ }
     }
     return { success: true, pushed };
@@ -978,6 +1031,9 @@ class CloudSync {
     if (!this.isEnabled()) return;
     if (this.busy) return;
     if (Date.now() < this.nextAttemptAt) return;
+    // Quiet shop: poll on the slow clock instead of every 20 s. The live socket
+    // still kicks a full pass the moment a customer writes or claims.
+    if (this.idleTicks >= IDLE_AFTER_TICKS && Date.now() < (this.nextIdleAt || 0)) return;
     this.syncNow().catch((err) => {
       this.log.warn && this.log.warn('[sync] ' + (err && err.message ? err.message : err));
     });

@@ -153,6 +153,10 @@
     </section>
 
     <section id="view-chat" class="view" hidden>
+      <div class="chat-head">
+        <img class="chat-head-mark" src="logo-mark.png" alt="">
+        <div class="chat-head-txt"><b>الترزي</b><small>المحل بيرد عليك هنا</small></div>
+      </div>
       <div id="chat-skeleton" class="skel" hidden>
         <div class="skel-bubble them" style="width:64%"></div>
         <div class="skel-bubble me" style="width:46%"></div>
@@ -162,10 +166,6 @@
       <div id="chat-list" class="chat"></div>
       <div id="chat-typing" class="chat-typing" hidden>المحل بيكتب…</div>
       <div id="chat-emoji-pop" class="emoji-pop" hidden></div>
-      <div class="chat-head">
-        <img class="chat-head-mark" src="logo-mark.png" alt="">
-        <div class="chat-head-txt"><b>الترزي</b><small>المحل بيرد عليك هنا</small></div>
-      </div>
       <div id="chat-tray" class="chat-tray" hidden>
         <button id="chat-photo" class="chat-round" type="button" title="ابعت صورة" aria-label="ابعت صورة"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg></button>
         <button id="chat-mic" class="chat-round" type="button" title="سجّل صوت" aria-label="سجّل صوت"><svg width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-3-3z"/><path d="M19 10v1a7 7 0 0 1-14 0v-1"/><line x1="12" y1="18" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg></button>
@@ -173,9 +173,9 @@
         <button id="chat-sound" class="chat-round" type="button" title="صوت الرسايل" aria-label="صوت الرسايل"><svg class="ic-bell" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/></svg><svg class="ic-bell-off" width="19" height="19" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.7 21a2 2 0 0 1-3.4 0"/><line x1="2" y1="2" x2="22" y2="22"/></svg></button>
       </div>
       <div class="chat-bar">
-        <button id="chat-plus" class="chat-plus" type="button" title="المزيد" aria-label="المزيد"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
-        <input id="chat-text" type="text" placeholder="اكتب رسالة للمحل">
         <button id="chat-send" class="chat-send" type="button" title="إرسال" aria-label="إرسال"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 19V5"/><path d="M5 12l7-7 7 7"/></svg></button>
+        <input id="chat-text" type="text" placeholder="اكتب رسالة للمحل">
+        <button id="chat-plus" class="chat-plus" type="button" title="المزيد" aria-label="المزيد"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></svg></button>
         <input type="file" id="chat-photo-input" accept="image/*" hidden>
       </div>
     </section>

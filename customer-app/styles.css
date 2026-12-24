@@ -565,8 +565,9 @@ main { padding: 16px var(--gutter) calc(104px + env(safe-area-inset-bottom)); }
 .emoji-pop button:hover { background: rgba(127, 127, 127, .16); }
 
 /* chat: the thread fills the screen and the composer sits at the bottom */
-#view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 200px); }
+#view-chat { display: flex; flex-direction: column; min-height: calc(100vh - 230px); }
 #view-chat .chat { flex: 1 1 auto; min-height: 0; }
+#view-chat .empty-state { min-height: 34vh; padding: 20px 24px 8px; }
 #view-chat .chat-bar { margin-top: auto; }
 
 /* orders list: flat rows, status first, one hairline each */

@@ -1926,10 +1926,28 @@ function setupIpcHandlers(ipcMain, app) {
       requirePerm('craftsman.manage');
       const info = require('./redesign-v14').createTailorQrToken(db, employeeId);
       const tunnelUrl = global.__workerTunnelUrl ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
-      const lanUrl = appHostInfo().url;
-      const baseUrl = tunnelUrl || lanUrl;
-      const loginUrl = baseUrl + '/worker.html?auth=' + encodeURIComponent(info.token);
-      const qrDataUrl = await require('qrcode').toDataURL(loginUrl, { margin: 1, width: 240 });
+      const hostInfo = appHostInfo();
+      const lanUrl = hostInfo.url;
+      let hotspotActive = false;
+      try {
+        const nets = require('os').networkInterfaces();
+        for (const list of Object.values(nets)) {
+          if ((list || []).some(a => a && a.family === 'IPv4' && a.address === '192.168.137.1')) {
+            hotspotActive = true;
+            break;
+          }
+        }
+      } catch (e) {}
+      const localBase = hotspotActive ? `http://192.168.137.1:${hostInfo.port || 3737}` : lanUrl;
+      const baseUrl = tunnelUrl || localBase;
+      const qSuffix = '/worker.html?auth=' + encodeURIComponent(info.token);
+      const loginUrl = baseUrl + qSuffix;
+      const localLoginUrl = localBase + qSuffix;
+      const QR = require('qrcode');
+      const qrDataUrl = await QR.toDataURL(loginUrl, { margin: 1, width: 240 });
+      const localQrDataUrl = (localLoginUrl === loginUrl)
+        ? qrDataUrl
+        : await QR.toDataURL(localLoginUrl, { margin: 1, width: 240 });
       return {
         success: true,
         data: {
@@ -1937,8 +1955,10 @@ function setupIpcHandlers(ipcMain, app) {
           url: loginUrl,
           baseUrl,
           isCloudflare: !!tunnelUrl,
-          lanUrl: lanUrl + '/worker.html?auth=' + encodeURIComponent(info.token),
-          qrDataUrl
+          hotspotActive,
+          lanUrl: localLoginUrl,
+          qrDataUrl,
+          lanQrDataUrl: localQrDataUrl
         }
       };
     } catch (err) { return { success: false, error: err.message }; }

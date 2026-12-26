@@ -1415,6 +1415,86 @@ ipcMain.handle('workerTunnel:restart', async () => {
   } catch (err) { return { success: false, error: err.message }; }
 });
 
+function resolveHotspotScript(filename) {
+  const candidates = [];
+  if (app && app.isPackaged && process.resourcesPath) {
+    candidates.push(path.join(process.resourcesPath, 'scripts', filename));
+  }
+  candidates.push(path.join(__dirname, 'scripts', filename));
+  for (const p of candidates) {
+    if (fs.existsSync(p)) return p;
+  }
+  return null;
+}
+
+function detectHotspotAdapter() {
+  try {
+    const os = require('os');
+    const nets = os.networkInterfaces();
+    for (const [alias, addrs] of Object.entries(nets)) {
+      for (const a of (addrs || [])) {
+        if (a && a.family === 'IPv4' && a.address === '192.168.137.1') {
+          return { active: true, ip: '192.168.137.1', alias };
+        }
+      }
+    }
+  } catch (e) {}
+  return { active: false, ip: '192.168.137.1', alias: null };
+}
+
+function runElevatedHotspotScript(filename) {
+  return new Promise((resolve) => {
+    const scriptPath = resolveHotspotScript(filename);
+    if (!scriptPath) {
+      return resolve({ success: false, error: 'ملف الإعداد غير موجود داخل البرنامج: ' + filename });
+    }
+    const { execFile } = require('child_process');
+    const safePath = scriptPath.replace(/'/g, "''");
+    const cmd = "$p = Start-Process powershell.exe -Verb RunAs -Wait -PassThru -ArgumentList @('-NoProfile','-ExecutionPolicy','Bypass','-File','" + safePath + "'); exit $p.ExitCode";
+    execFile('powershell.exe', ['-NoProfile', '-Command', cmd], { windowsHide: true }, (err, stdout, stderr) => {
+      if (err) {
+        const code = err.code;
+        if (code === 1) {
+          return resolve({ success: false, error: 'شغّل Windows Mobile Hotspot (الهوت سبوت) من إعدادات ويندوز الأول وبعدين اضغط الزر تاني' });
+        }
+        return resolve({ success: false, error: 'تم إلغاء الإذن أو حدث خطأ أثناء تطبيق القفل' });
+      }
+      resolve({ success: true, scriptPath });
+    });
+  });
+}
+
+ipcMain.handle('workerTunnel:hotspotStatus', () => {
+  try {
+    const db = getAppDb();
+    const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get();
+    const port = parseInt((r && r.value) || '3737', 10) || 3737;
+    const hs = detectHotspotAdapter();
+    return {
+      success: true,
+      data: {
+        ...hs,
+        port,
+        workerUrl: `http://192.168.137.1:${port}/worker.html`
+      }
+    };
+  } catch (err) {
+    return { success: false, error: err.message };
+  }
+});
+
+ipcMain.handle('workerTunnel:lockHotspot', async () => {
+  const hs = detectHotspotAdapter();
+  if (!hs.active) {
+    return { success: false, error: 'الهوت سبوت (Mobile Hotspot) مش شغال حالياً — شغّله من إعدادات ويندوز الأول وبعدين اضغط هنا' };
+  }
+  return await runElevatedHotspotScript('lock-workers-hotspot.ps1');
+});
+
+ipcMain.handle('workerTunnel:unlockHotspot', async () => {
+  return await runElevatedHotspotScript('unlock-workers-hotspot.ps1');
+});
+
 ipcMain.handle('whatsapp:syncMetaWebhook', async (_, url) => {
   try {
     const targetUrl = url || getTunnelStatus()?.webhookUrl;

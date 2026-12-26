@@ -350,13 +350,16 @@ contextBridge.exposeInMainWorld('cloudSync', {
   },
 });
 
-// ─── Worker App Cloudflare Tunnel ─────────────────────────────────────────────
+// ─── Worker App Cloudflare Tunnel & USB Hotspot Lock ──────────────────────────
 contextBridge.exposeInMainWorld('workerTunnel', {
-  status:    ()      => ipcRenderer.invoke('workerTunnel:status'),
-  restart:   ()      => ipcRenderer.invoke('workerTunnel:restart'),
-  getConfig: ()      => ipcRenderer.invoke('workerTunnel:configGet'),
-  setConfig: (patch) => ipcRenderer.invoke('workerTunnel:configSet', patch),
-  onStatus:  (cb)    => {
+  status:        ()      => ipcRenderer.invoke('workerTunnel:status'),
+  restart:       ()      => ipcRenderer.invoke('workerTunnel:restart'),
+  getConfig:     ()      => ipcRenderer.invoke('workerTunnel:configGet'),
+  setConfig:     (patch) => ipcRenderer.invoke('workerTunnel:configSet', patch),
+  hotspotStatus: ()      => ipcRenderer.invoke('workerTunnel:hotspotStatus'),
+  lockHotspot:   ()      => ipcRenderer.invoke('workerTunnel:lockHotspot'),
+  unlockHotspot: ()      => ipcRenderer.invoke('workerTunnel:unlockHotspot'),
+  onStatus:      (cb)    => {
     const h = (_, data) => cb(data);
     ipcRenderer.on('workerTunnel:status', h);
     return () => ipcRenderer.removeListener('workerTunnel:status', h);

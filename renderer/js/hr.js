@@ -103,19 +103,24 @@ async function showTailorQr(id){
   const r=await window.db.tailorQrLogin(id);
   if(!r||!r.success){showToast((r&&r.error)||'تعذر إنشاء كود الدخول','error');return;}
   const d=r.data;
-  const badge=d.isCloudflare
-    ?'<div style="background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">🟢 متصل عبر Cloudflare Tunnel — يشتغل من باقة موبايل الصنايعي (بدون واي فاي المحل) وطول ما جهاز المحل مفتوح فقط</div>'
-    :'<div style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">⚠️ النفق السحابي لسه بيشتغل أو مفيش نت — الرابط الحالي على الشبكة المحلية</div>';
+  let activeMode = d.isCloudflare ? 'cloud' : 'local';
+  const localLabel = d.hotspotActive ? '📶 هوت سبوت الفلاشة (بدون نت)' : '📶 شبكة المحل المحلية';
   const devInfo=d.deviceLocked
     ?`<div style="font-size:12px;color:#555;margin:6px 0">🔒 مقفول على موبايل: <b>${d.deviceLabel||'موبايل الصنايعي'}</b></div>`
     :'<div style="font-size:12px;color:#555;margin:6px 0">🔓 أول موبايل هيمسح الـ QR ده هيتقفل الحساب عليه تلقائياً</div>';
+  const tabsHtml = d.isCloudflare ? `
+    <div style="display:flex;gap:6px;margin-bottom:10px">
+      <button type="button" class="btn btn-sm btn-primary" id="v14TabCloud" style="flex:1">🌐 بباقة الموبايل</button>
+      <button type="button" class="btn btn-sm btn-outline" id="v14TabLocal" style="flex:1">${localLabel}</button>
+    </div>` : '';
   const dlg=v14Dialog(`
     <h3 style="margin:0 0 10px">QR دخول ${e.name}</h3>
-    ${badge}
+    ${tabsHtml}
+    <div id="v14QrBadge"></div>
     <div style="text-align:center">
-      <img src="${d.qrDataUrl}" style="width:210px;height:210px;border:1px solid #e5e7eb;border-radius:12px;padding:8px;background:#fff;margin:4px auto;display:block">
+      <img id="v14QrImg" src="${d.qrDataUrl}" style="width:210px;height:210px;border:1px solid #e5e7eb;border-radius:12px;padding:8px;background:#fff;margin:4px auto;display:block">
       ${devInfo}
-      <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:8px;padding:6px 8px;font-family:monospace;font-size:11px;word-break:break-all;user-select:all;margin:8px 0">${d.url}</div>
+      <div id="v14QrUrl" dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:8px;padding:6px 8px;font-family:monospace;font-size:11px;word-break:break-all;user-select:all;margin:8px 0">${d.url}</div>
       <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
         <button class="btn btn-sm btn-primary" id="v14copy">نسخ الرابط</button>
         ${e.phone?'<button class="btn btn-sm btn-outline" id="v14wa">إرسال بالواتساب</button>':''}
@@ -123,11 +128,40 @@ async function showTailorQr(id){
       </div>
     </div>
   `);
+  const renderMode = () => {
+    const isCloud = activeMode === 'cloud' && d.isCloudflare;
+    const curUrl = isCloud ? d.url : (d.lanUrl || d.url);
+    const curImg = isCloud ? d.qrDataUrl : (d.lanQrDataUrl || d.qrDataUrl);
+    dlg.querySelector('#v14QrImg').src = curImg;
+    dlg.querySelector('#v14QrUrl').textContent = curUrl;
+    dlg.querySelector('#v14QrBadge').innerHTML = isCloud
+      ? '<div style="background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">🟢 متصل عبر Cloudflare Tunnel — يشتغل من باقة موبايل الصنايعي (بدون واي فاي المحل) وطول ما جهاز المحل مفتوح فقط</div>'
+      : (d.hotspotActive
+          ? '<div style="background:#eff6ff;color:#1e40af;border:1px solid #bfdbfe;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">📶 هوت سبوت الفلاشة (192.168.137.1) — يشتغل للصنايعي اللي معهوش نت على باقته (التطبيق فقط بدون إنترنت)</div>'
+          : '<div style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">📶 الرابط المحلي للشبكة / الهوت سبوت — شغّل هوت سبوت الفلاشة لو الصنايعي معهوش نت</div>');
+    const tc = dlg.querySelector('#v14TabCloud');
+    const tl = dlg.querySelector('#v14TabLocal');
+    if (tc && tl) {
+      tc.className = 'btn btn-sm ' + (isCloud ? 'btn-primary' : 'btn-outline');
+      tl.className = 'btn btn-sm ' + (!isCloud ? 'btn-primary' : 'btn-outline');
+    }
+    return curUrl;
+  };
+  renderMode();
+  const tc = dlg.querySelector('#v14TabCloud');
+  const tl = dlg.querySelector('#v14TabLocal');
+  if (tc) tc.onclick = () => { activeMode = 'cloud'; renderMode(); };
+  if (tl) tl.onclick = () => { activeMode = 'local'; renderMode(); };
   const cp=dlg.querySelector('#v14copy');
-  if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(d.url);showToast('تم نسخ رابط الدخول الخاص بالصنايعي','success');};
+  if(cp)cp.onclick=()=>{
+    const u = dlg.querySelector('#v14QrUrl').textContent;
+    navigator.clipboard&&navigator.clipboard.writeText(u);
+    showToast('تم نسخ رابط الدخول الخاص بالصنايعي','success');
+  };
   const wa=dlg.querySelector('#v14wa');
   if(wa)wa.onclick=async()=>{
-    const msg=`تطبيق الصنايعي — الترزي\nاضغط على الرابط ده من موبايلك للدخول مباشرة (مربوط بموبايلك فقط):\n${d.url}`;
+    const u = dlg.querySelector('#v14QrUrl').textContent;
+    const msg=`تطبيق الصنايعي — الترزي\nاضغط على الرابط ده من موبايلك للدخول مباشرة (مربوط بموبايلك فقط):\n${u}`;
     const x=await window.whatsapp.send(e.phone,msg);
     showToast(x&&x.success===false?'تعذر الإرسال':'تم الإرسال','info');
   };

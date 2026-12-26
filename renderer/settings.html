@@ -676,6 +676,22 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
     </div>
   </div>
 </div><div class="set-section">
+  <div class="set-section-title">هوت سبوت فلاشة الواي فاي للصنايعية (تطبيق فقط بدون إنترنت)</div>
+  <div style="margin-bottom:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;">
+    <div>
+      <div id="hsStatusLine" style="font-weight:700;font-size:14px;">جاري فحص هوت سبوت الويندوز...</div>
+      <div id="hsStatusUrl" dir="ltr" style="font-family:monospace;font-size:12px;color:var(--ink-3);margin-top:3px;"></div>
+    </div>
+    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+      <button type="button" class="btn btn-primary btn-sm" onclick="lockWorkersHotspotSettings()">🔒 قفل الإنترنت عن الهوت سبوت</button>
+      <button type="button" class="btn btn-outline btn-sm" onclick="unlockWorkersHotspotSettings()">🔓 إلغاء القفل</button>
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--ink-3);line-height:1.7;">
+    لو الصنايعي معهوش باقة نت: ركّب فلاشة الواي فاي وشغّل <b>Mobile Hotspot</b> من إعدادات ويندوز، واضغط <b>قفل الإنترنت عن الهوت سبوت</b>.
+    بكده موبايل الصنايعي يفتح تطبيق الترزي فقط (<span dir="ltr">192.168.137.1:3737</span>) ومفيش أي يوتيوب أو تيك توك أو نت يفتح عنده، بينما كمبيوتر المحل شغال عليه النت كامل من السلك.
+  </div>
+</div><div class="set-section">
   <div class="set-section-title">عنوان المحل على الشبكة</div>
   <div class="set-grid"><div class="form-group"><label class="form-label">عنوان جهاز المحل على الشبكة (IP)</label><input id="app_host" class="form-control" placeholder="مثال: 192.168.1.20"><div id="app_host_hint" style="font-size:12px;color:var(--text-muted);margin-top:4px;"></div></div> <div class="form-group"><label class="form-label">المنفذ</label><input id="app_port" type="number" class="form-control" value="3737"></div></div>
 </div></div>

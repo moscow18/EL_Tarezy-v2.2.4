@@ -48,6 +48,44 @@ async function loadAppConfig() {
     document.getElementById('url_' + w).textContent = base + '/' + w + '.html';
     const q = await window.db.appQr(w); if (q.success) document.getElementById('qr_' + w).src = q.data;
   }
+  refreshHotspotStatusSettings();
+}
+async function refreshHotspotStatusSettings() {
+  const line = document.getElementById('hsStatusLine');
+  const urlEl = document.getElementById('hsStatusUrl');
+  if (!line || !window.workerTunnel || !window.workerTunnel.hotspotStatus) return;
+  try {
+    const res = await window.workerTunnel.hotspotStatus();
+    if (res && res.success && res.data) {
+      const d = res.data;
+      line.textContent = d.active
+        ? '🟢 هوت سبوت الويندوز شغال (فلاشة الواي فاي جاهزة)'
+        : '⚪ هوت سبوت الويندوز مش شغال حالياً (شغّله من إعدادات ويندوز)';
+      if (urlEl) urlEl.textContent = d.workerUrl || 'http://192.168.137.1:3737/worker.html';
+    }
+  } catch (e) {}
+}
+async function lockWorkersHotspotSettings() {
+  if (!window.workerTunnel || !window.workerTunnel.lockHotspot) return;
+  showToast('جاري قفل الإنترنت عن هوت سبوت الصنايعية (وافق على نافذة المسؤول)...', 'info');
+  const r = await window.workerTunnel.lockHotspot();
+  if (r && r.success) {
+    showToast('🔒 تم قفل الإنترنت عن هوت سبوت الصنايعية — التطبيق فقط شغال بدون نت!', 'success');
+  } else {
+    showToast((r && r.error) || 'تعذر قفل الهوت سبوت', 'error');
+  }
+  refreshHotspotStatusSettings();
+}
+async function unlockWorkersHotspotSettings() {
+  if (!window.workerTunnel || !window.workerTunnel.unlockHotspot) return;
+  showToast('جاري إلغاء قفل الهوت سبوت...', 'info');
+  const r = await window.workerTunnel.unlockHotspot();
+  if (r && r.success) {
+    showToast('🔓 تم إلغاء قفل الهوت سبوت بنجاح', 'success');
+  } else {
+    showToast((r && r.error) || 'تعذر إلغاء القفل', 'error');
+  }
+  refreshHotspotStatusSettings();
 }
 function renderWorkerTunnelStatus(st) {
   const line = document.getElementById('wtStatusLine');

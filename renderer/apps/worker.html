@@ -193,8 +193,9 @@ function drawSvcs(){
   items.forEach(i=>{qtyByName[i.service_name]=(qtyByName[i.service_name]||0)+i.quantity;});
   el.innerHTML=list.map(s=>{
     const q=qtyByName[s.name]||0;
-    const price = Number(s.sell_price || 0);
-    return `<button class="${q?'picked':''}" onclick="addSvc(${Number(s.id)||0})">${q?`<span class="sv-qty">×${q}</span>`:''}<span class="sv-name">${esc(s.name)}</span>${price > 0 ? `<span class="sv-price">${price} ج.م</span>` : ''}</button>`;
+    // The craftsman picks from the shop's catalog and never sees what the shop
+    // charges: no price is sent and none is drawn.
+    return `<button class="${q?'picked':''}" onclick="addSvc(${Number(s.id)||0})">${q?`<span class="sv-qty">×${q}</span>`:''}<span class="sv-name">${esc(s.name)}</span></button>`;
   }).join('')||'<div class="mute" style="grid-column:1/-1;text-align:center;padding:12px">مفيش خدمات مطابقة.</div>';
 }
 function addSvc(id){

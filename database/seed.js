@@ -72,9 +72,21 @@ function seedData(db) {
     const applied = db.prepare("SELECT value FROM app_config WHERE key = 'catalog_301_v1_applied'").get();
     if (!applied || applied.value !== '1') {
       const { applyShopCatalog } = require('./catalog-data');
-      applyShopCatalog(db, { replaceExisting: true });
+      // An existing shop is never touched. The catalog is only for a shop whose
+      // catalog is completely empty (a fresh install, or a database whose
+      // services and categories are both empty). Anything else - services of the
+      // shop's own, a categories-only catalog, or a partially filled list - is
+      // left exactly as it is: no rows deleted, added, or relinked.
+      const svcCount = db.prepare('SELECT COUNT(*) AS n FROM services').get().n;
+      const catCount = db.prepare('SELECT COUNT(*) AS n FROM service_categories').get().n;
+      if (svcCount === 0 && catCount === 0) {
+        applyShopCatalog(db, { replaceExisting: true });
+        console.log('[Seed] Applied full 29-category / 301-service shop catalog');
+      } else {
+        console.log('[Seed] Shop has its own catalog (' + svcCount + ' service(s), ' + catCount +
+          ' category(ies)): left untouched');
+      }
       db.prepare("INSERT OR REPLACE INTO app_config (key, value) VALUES ('catalog_301_v1_applied', '1')").run();
-      console.log('[Seed] Applied full 29-category / 301-service shop catalog');
     }
   } catch (e) {
     console.error('[Seed] Failed to seed shop catalog:', e.message);

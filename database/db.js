@@ -2160,8 +2160,11 @@ function setupIpcHandlers(ipcMain, app) {
         for (const item of returnItems) {
           // Calculate item total using ratio
           const unitPrice = item.price_before_discount - (item.item_discount || 0);
-          const itemTotal = (unitPrice * item.quantity_returned) * ratio;
-          calculatedTotalReturned += itemTotal;
+          // Money is kept to the piaster: the discount ratio makes a raw float
+          // (60 x 250/270 = 55.5555...), and that float used to reach the returns
+          // table, the treasury and the reports as it was.
+          const itemTotal = Math.round((unitPrice * item.quantity_returned) * ratio * 100) / 100;
+          calculatedTotalReturned = Math.round((calculatedTotalReturned + itemTotal) * 100) / 100;
 
           itemStmt.run(
             returnId,

@@ -1914,6 +1914,35 @@ function setupIpcHandlers(ipcMain, app) {
       requirePerm('craftsman.manage'); require('./redesign-v14').revokeTailorAccess(db, employeeId); return { success: true }; }
     catch (err) { return { success: false, error: err.message }; }
   });
+  ipcMain.handle('v14:tailorUnlockDevice', (_, employeeId) => {
+    try {
+      requirePerm('craftsman.manage');
+      require('./redesign-v14').unlockTailorDevice(db, employeeId);
+      return { success: true };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:tailorQrLogin', async (_, employeeId) => {
+    try {
+      requirePerm('craftsman.manage');
+      const info = require('./redesign-v14').createTailorQrToken(db, employeeId);
+      const tunnelUrl = global.__workerTunnelUrl ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
+      const lanUrl = appHostInfo().url;
+      const baseUrl = tunnelUrl || lanUrl;
+      const loginUrl = baseUrl + '/worker.html?auth=' + encodeURIComponent(info.token);
+      const qrDataUrl = await require('qrcode').toDataURL(loginUrl, { margin: 1, width: 240 });
+      return {
+        success: true,
+        data: {
+          ...info,
+          url: loginUrl,
+          baseUrl,
+          isCloudflare: !!tunnelUrl,
+          lanUrl: lanUrl + '/worker.html?auth=' + encodeURIComponent(info.token),
+          qrDataUrl
+        }
+      };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:craftsmanList', () => {
     try {
       const rows = db.prepare(`SELECT i.id, i.invoice_number, i.invoice_date, i.created_at, i.pickup_at, i.notes,
@@ -2024,7 +2053,8 @@ function setupIpcHandlers(ipcMain, app) {
           out.on('data', (d) => { t += d; });
           out.on('end', () => resolve({ status: out.statusCode, text: t }));
         });
-        r.on('error', reject);
+        r.on('error', reject); 
+        
         r.setTimeout(60000, () => r.destroy(new Error('انتهت مهلة الرفع')));
         r.write(payload); r.end();
       });
@@ -2046,7 +2076,12 @@ function setupIpcHandlers(ipcMain, app) {
       return { success: true, data: Number(row && row.total) || 0 };
     } catch (err) { return { success: false, error: err.message, data: 0 }; }
   });
-  ipcMain.handle('v14:appUrl', () => { try { return { success: true, data: appHostInfo().url }; } catch (err) { return { success: false, error: err.message }; } });
+  ipcMain.handle('v14:appUrl', () => {
+    try {
+      const tunnelUrl = global.__workerTunnelUrl ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
+      return { success: true, data: tunnelUrl || appHostInfo().url, lanUrl: appHostInfo().url, tunnelUrl };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:appConfigGet', () => { try { return { success: true, data: appHostInfo() }; } catch (err) { return { success: false, error: err.message }; } });
   ipcMain.handle('v14:appConfigSet', (_, cfg) => {
     try {
@@ -2061,7 +2096,12 @@ function setupIpcHandlers(ipcMain, app) {
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:appQr', async (_, which) => {
-    try { const i = appHostInfo(); return { success: true, data: await require('qrcode').toDataURL(i.url + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) }; }
+    try {
+      const i = appHostInfo();
+      const tunnelUrl = (which !== 'customer' && global.__workerTunnelUrl) ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
+      const base = tunnelUrl || i.url;
+      return { success: true, data: await require('qrcode').toDataURL(base + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) };
+    }
     catch (err) { return { success: false, error: err.message }; }
   });
   // Read-only: whether the local server is up, and how many phones have talked

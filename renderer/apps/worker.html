@@ -2,7 +2,15 @@
 <div class="app" id="app"></div>
 <script>
 const $=s=>document.querySelector(s),app=$('#app');let T=localStorage.wtoken||'';
-const API=(localStorage.getItem('apiBase')||'').replace(/\/+$/,'');
+const DEV_ID=(()=>{try{let d=localStorage.getItem('wdevice');if(!d){d='dev_'+(crypto.randomUUID?crypto.randomUUID():(Date.now().toString(36)+Math.random().toString(36).slice(2,12)));localStorage.setItem('wdevice',d);}return d;}catch(e){return 'dev_fallback';}})();
+const DEV_LABEL=(()=>{try{const ua=navigator.userAgent||'';if(/Android/i.test(ua))return 'Android';if(/iPhone|iPad/i.test(ua))return 'iPhone';return 'موبايل';}catch(e){return 'موبايل';}})();
+let API=(localStorage.getItem('apiBase')||'').replace(/\/+$/,'');
+// When opened directly via a Cloudflare Tunnel URL (or any http/https origin other than localhost capacitor shell),
+// lock API base to that live origin automatically so zero typing is needed.
+if(!API && location.protocol.startsWith('http') && location.hostname !== 'localhost') {
+  API = location.origin;
+  try { localStorage.setItem('apiBase', API); } catch(e) {}
+}
 const isApp=!!(window.Capacitor&&(window.Capacitor.isNativePlatform?window.Capacitor.isNativePlatform():window.Capacitor.platform));
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const normAr=s=>String(s||'').toLowerCase().replace(/[أإآ]/g,'ا').replace(/ة/g,'ه').replace(/ى/g,'ي').replace(/[\u064B-\u0652]/g,'').trim();
@@ -24,17 +32,17 @@ function isUrgentPickup(v){
   return d.getTime()-Date.now()<6*3600*1000;
 }
 function netError(e){
-  const where=API||'العنوان اللي فوق';
+  const where=API||'رابط المحل';
   if(e&&/Failed to fetch|NetworkError|Load failed/i.test(String(e.message||'')))
-    return new Error('مش قادر أوصل للمحل على '+where+' — اتأكد إن الموبايل على نفس شبكة المحل، وإن العنوان مكتوب صح (تجيبه من شاشة المحل: زر تطبيق الصنايعي).');
+    return new Error('جهاز المحل غير مفتوح أو غير متصل بالإنترنت حالياً — تأكد إن برنامج الترزي مفتوح في المحل وإن موبايلك فيه نت.');
   return e;
 }
 async function api(p,body){
   let r;
-  try{ r=await fetch(API+'/api/tailor/'+p,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T},body:body?JSON.stringify(body):undefined}); }
+  try{ r=await fetch(API+'/api/tailor/'+p,{method:body?'POST':'GET',headers:{'Content-Type':'application/json',Authorization:'Bearer '+T,'X-Device-Id':DEV_ID},body:body?JSON.stringify(body):undefined}); }
   catch(e){ throw netError(e); }
   const j=await r.json().catch(()=>({}));
-  if(r.status===401&&j.revoked){T='';localStorage.removeItem('wtoken');login('تم إيقاف حسابك. تواصل مع صاحب المحل.');throw new Error('revoked');}
+  if(r.status===401&&j.revoked){T='';localStorage.removeItem('wtoken');login(j.error||'تم إيقاف حسابك أو ربطه بموبايل آخر. تواصل مع صاحب المحل.');throw new Error('revoked');}
   if(!r.ok)throw new Error(j.error||'خطأ');
   return j;
 }
@@ -62,7 +70,7 @@ function login(msg){
     const cleanPin=normDigits($('#p').value).trim();
     try{
       let r;
-      try{ r=await fetch(base+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({code:cleanCode,pin:cleanPin})}); }
+      try{ r=await fetch(base+'/api/tailor/login',{method:'POST',headers:{'Content-Type':'application/json','X-Device-Id':DEV_ID},body:JSON.stringify({code:cleanCode,pin:cleanPin,deviceId:DEV_ID,deviceLabel:DEV_LABEL})}); }
       catch(e){ throw netError(e); }
       const j=await r.json().catch(()=>({}));
       if(!r.ok)throw new Error(j.error||'الكود أو الرقم السري مش صح');
@@ -412,7 +420,7 @@ async function undoScan(invoiceNumber){
 let stream=null;
 function startStream(){
   if(!T||stream||!window.EventSource)return;
-  try{stream=new EventSource(API+'/api/tailor/stream?token='+encodeURIComponent(T))}catch(e){stream=null;return}
+  try{stream=new EventSource(API+'/api/tailor/stream?token='+encodeURIComponent(T)+'&device='+encodeURIComponent(DEV_ID))}catch(e){stream=null;return}
   const bump=()=>{ if(view==='tasks') tasks().catch(()=>{}); };
   stream.addEventListener('invoice',bump);
   stream.addEventListener('scan',bump);
@@ -426,17 +434,42 @@ function startStream(){
   addEventListener('focus',()=>{ if(T&&view==='tasks') tasks().catch(()=>{}); });
   stream.onerror=()=>{try{stream.close()}catch(e){}stream=null;setTimeout(startStream,4000)};
 }
+const authTokenFromUrl=new URLSearchParams(location.search).get('auth')||'';
 let pendingScan=new URLSearchParams(location.search).get('scan')||localStorage.getItem('pendingScan')||'';
 if(pendingScan){try{localStorage.setItem('pendingScan',pendingScan)}catch(e){}}
-if(pendingScan)history.replaceState(null,'','/worker.html');
+if(pendingScan||authTokenFromUrl)history.replaceState(null,'','/worker.html');
 const takePending=()=>{const q=pendingScan;pendingScan='';try{localStorage.removeItem('pendingScan')}catch(e){}return q};
+async function claimQrAuth(tok){
+  app.innerHTML='<h1>جاري ربط موبايلك...</h1><div class="card"><div class="mute">لحظة واحدة بيتم التحقق من التوكن وربط الجهاز...</div></div>';
+  const base=(location.protocol.startsWith('http')&&location.hostname!=='localhost')?location.origin:(API||location.origin);
+  API=base.replace(/\/+$/,'');
+  try{localStorage.setItem('apiBase',API);}catch(e){}
+  try{
+    const r=await fetch(API+'/api/tailor/claim-qr',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','X-Device-Id':DEV_ID},
+      body:JSON.stringify({token:tok,deviceId:DEV_ID,deviceLabel:DEV_LABEL})
+    });
+    const j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'تعذر تفعيل الرابط');
+    T=j.token;localStorage.wtoken=T;
+    startStream();
+    await tasks();
+  }catch(e){
+    T='';localStorage.removeItem('wtoken');
+    login(e.message||'تعذر الدخول عبر رابط الـ QR');
+  }
+}
 function setup(){
-  app.innerHTML=`<h1>عنوان المحل</h1><div class="card"><div class="mute">اكتب عنوان جهاز الكاشير على شبكة المحل، زي 192.168.1.9:3737</div><input id="b" inputmode="url" placeholder="192.168.1.9:3737"><div class="err" id="e"></div><button id="s">حفظ</button></div>`;
+  app.innerHTML=`<h1>عنوان المحل</h1><div class="card"><div class="mute">اكتب رابط المحل (رابط Cloudflare أو عنوان الشبكة)</div><input id="b" inputmode="url" placeholder="https://xxxx.trycloudflare.com"><div class="err" id="e"></div><button id="s">حفظ</button></div>`;
   $('#s').onclick=()=>{let v=($('#b').value||'').trim();if(!v)return;
     if(!/^https?:\/\//.test(v))v='http://'+v;
     localStorage.setItem('apiBase',v.replace(/\/+$/,''));location.reload();};
 }
-if(isApp&&!API){setup();}else if(T){startStream();const q=takePending();q?scanDone(q):tasks().catch(()=>login());}else login();
+if(authTokenFromUrl){claimQrAuth(authTokenFromUrl);}
+else if(isApp&&!API){setup();}
+else if(T){startStream();const q=takePending();q?scanDone(q):tasks().catch(()=>login());}
+else login();
 addEventListener('hashchange',()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()});setTimeout(()=>{const f={new:newInv,scan:scan}[location.hash.slice(1)];if(f&&T)f()},400);
 // Inside the installed app the screen is served by the shop, so the phone always
 // runs the current build. This is the way back to the app's own address screen

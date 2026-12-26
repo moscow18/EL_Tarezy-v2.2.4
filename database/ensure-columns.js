@@ -152,7 +152,9 @@ const COLUMNS = {
     ['app_code', "TEXT"],
     ['app_pin_hash', "TEXT"],
     ['app_access', "INTEGER DEFAULT 0"],
-    ['app_last_login', "TEXT"]
+    ['app_last_login', "TEXT"],
+    ['app_device_id', "TEXT"],
+    ['app_device_label', "TEXT"]
   ],
   "expenses": [
     ['type_id', "INTEGER"],

@@ -177,24 +177,32 @@ async function refreshAppChatBadge() {
 
 async function openWorkerAppQrDash() {
   try {
-    const [urlRes, qrRes] = await Promise.all([
+    const [urlRes, qrRes, tunRes] = await Promise.all([
       window.db.appUrl(),
-      window.db.appQr('worker')
+      window.db.appQr('worker'),
+      (window.workerTunnel && window.workerTunnel.status) ? window.workerTunnel.status().catch(() => null) : Promise.resolve(null)
     ]);
+    const tun = tunRes && tunRes.success ? tunRes.data : null;
+    const isCf = !!(tun && tun.status === 'connected' && tun.url);
     const workerUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737') + '/worker.html';
     const qrSrc = (qrRes && qrRes.success && qrRes.data) ? qrRes.data : '';
+    const statusBanner = isCf
+      ? `<div style="background:#ecfdf5;border:1px solid #bbf7d0;color:#166534;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;">🟢 نفق Cloudflare شغال — الصنايعي يقدر يفتح من باقة موبايله بدون واي فاي المحل، ويقف فوراً لما تقفل البرنامج</div>`
+      : `<div style="background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;border-radius:10px;padding:8px 10px;font-size:12px;font-weight:700;margin-bottom:10px;">⏳ نفق Cloudflare ${tun && tun.status === 'starting' ? 'جاري تشغيله...' : 'غير متصل حالياً'} — الرابط المعروض محلي مؤقتاً</div>`;
     Swal.fire({
       title: 'تطبيق الصنايعي للموبايل',
       html: `
         <div style="text-align:center;direction:rtl;">
+          ${statusBanner}
           ${qrSrc ? `<img src="${qrSrc}" style="width:190px;height:190px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:6px auto 10px;display:block;">` : ''}
-          <div style="font-size:12px;color:#555;margin-bottom:8px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
-          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:8px 12px;font-family:monospace;font-size:13px;font-weight:700;user-select:all;margin-bottom:12px;">${workerUrl}</div>
-          <div style="font-size:11.5px;color:#8a8a8a;margin-bottom:12px;">لتفعيل كود ورقم سري لكل خياط: افتح <b>شئون الموظفين</b> ← اضغط <b>تفعيل تطبيق الصنايعي</b></div>
+          <div style="font-size:12px;color:#555;margin-bottom:6px;">${isCf ? 'رابط تطبيق الصنايعي عبر الإنترنت (Cloudflare HTTPS):' : 'رابط الشبكة المحلية:'}</div>
+          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:8px 12px;font-family:monospace;font-size:12.5px;font-weight:700;user-select:all;word-break:break-all;margin-bottom:10px;">${workerUrl}</div>
+          <div style="font-size:11.5px;color:#8a8a8a;margin-bottom:12px;">لإصدار <b>QR دخول شخصي مقفول على موبايل كل صنايعي</b>: افتح <b>شئون الموظفين</b> ← اضغط <b>QR الدخول</b></div>
           <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${workerUrl}');showToast('تم نسخ الرابط','success');">نسخ الرابط</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية (شئون الموظفين)</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('settings.html');">إعدادات الشبكة</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="restartWorkerTunnelFromModal()">إعادة تشغيل النفق</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">QR وأكواد الصنايعية</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();sessionStorage.setItem('settings_target_section','apps');navigate('settings.html');">إعدادات النفق</button>
           </div>
         </div>
       `,
@@ -203,5 +211,18 @@ async function openWorkerAppQrDash() {
     });
   } catch (e) {
     if (typeof showToast === 'function') showToast('تعذر فتح رابط تطبيق الصنايعي', 'error');
+  }
+}
+
+async function restartWorkerTunnelFromModal() {
+  if (!window.workerTunnel || !window.workerTunnel.restart) return;
+  showToast('جاري تشغيل نفق Cloudflare لتطبيق الصنايعي...', 'info');
+  const r = await window.workerTunnel.restart();
+  if (r && r.success && r.data && r.data.status === 'connected') {
+    showToast('🟢 نفق Cloudflare جاهز الآن!', 'success');
+    Swal.close();
+    openWorkerAppQrDash();
+  } else {
+    showToast('تعذر تشغيل النفق: ' + ((r && (r.error || (r.data && r.data.error))) || 'تأكد من وجود إنترنت'), 'error');
   }
 }

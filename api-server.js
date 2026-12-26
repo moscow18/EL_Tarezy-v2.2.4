@@ -92,7 +92,7 @@ function createHandler(db, opts = {}) {
       // No cookies are used: the token rides in a header, so a wildcard origin
       // does not expose anything a browser session could leak.
       res.setHeader('Access-Control-Allow-Origin', '*');
-      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+      res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization, X-Device-Id');
       res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
       res.setHeader('Access-Control-Max-Age', '600');
       if (req.method === 'OPTIONS') { res.writeHead(204); return res.end(); }
@@ -138,14 +138,24 @@ function createHandler(db, opts = {}) {
       if (p === '/api/tailor/login' && req.method === 'POST') {
         const key = req.socket.remoteAddress + ':' + body.code;
         if (throttled(key)) return send(res, 429, { error: 'محاولات كثيرة، حاول لاحقا' });
-        const r = v14.tailorLogin(db, String(body.code || ''), body.pin);
+        const devId = body.deviceId || req.headers['x-device-id'] || '';
+        const devLabel = body.deviceLabel || (req.headers['user-agent'] || '').slice(0, 80);
+        const r = v14.tailorLogin(db, String(body.code || ''), body.pin, devId, devLabel);
         if (!r) { fail(key); return send(res, 401, { error: 'الكود أو الرقم السري غير صحيح' }); }
+        if (r.locked) return send(res, 403, { error: r.error, locked: true });
+        return send(res, 200, r);
+      }
+      if (p === '/api/tailor/claim-qr' && req.method === 'POST') {
+        const devId = body.deviceId || req.headers['x-device-id'] || '';
+        const devLabel = body.deviceLabel || (req.headers['user-agent'] || '').slice(0, 80);
+        const r = v14.claimTailorQr(db, body.token, devId, devLabel);
+        if (!r || r.error) return send(res, r && r.locked ? 403 : 401, { error: (r && r.error) || 'الرابط غير صالح', locked: !!(r && r.locked) });
         return send(res, 200, r);
       }
       if (p === '/api/tailor/stream') {
         // EventSource cannot set a header, so the token rides in the query. This
         // is checked before the bearer guard below for that reason.
-        const st = v14.tailorFromToken(db, url.searchParams.get('token') || '');
+        const st = v14.tailorFromToken(db, url.searchParams.get('token') || '', url.searchParams.get('device') || '');
         if (!st) return send(res, 401, { error: 'الوصول غير مسموح', revoked: true });
         res.writeHead(200, { 'Content-Type': 'text/event-stream; charset=utf-8', 'Cache-Control': 'no-cache, no-transform', Connection: 'keep-alive', 'X-Accel-Buffering': 'no' });
         res.write('retry: 4000\n\n');
@@ -157,10 +167,12 @@ function createHandler(db, opts = {}) {
         return;
       }
       if (p.startsWith('/api/tailor/')) {
-        const t = v14.tailorFromToken(db, bearer(req));
-        if (!t) return send(res, 401, { error: 'الوصول غير مسموح', revoked: true });
+        const devId = req.headers['x-device-id'] || '';
+        const t = v14.tailorFromToken(db, bearer(req), devId);
+        if (!t) return send(res, 401, { error: 'الوصول غير مسموح أو مربوط بموبايل آخر', revoked: true });
         if (p === '/api/tailor/me') return send(res, 200, t);
-        const origin = 'http://' + (req.headers.host || 'localhost:3737');
+        const proto = (req.headers['x-forwarded-proto'] || '').split(',')[0].trim() || 'http';
+        const origin = proto + '://' + (req.headers.host || 'localhost:3737');
         if (p === '/api/tailor/qrsvg') return qrSvg(res, db.prepare('SELECT qr_token FROM invoices WHERE id=? AND tailor_id=?').get(Number(url.searchParams.get('invoice')), t.id), origin);
         if (p === '/api/tailor/tasks') {
           // No prices are ever returned to the craftsman.

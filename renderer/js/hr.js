@@ -98,13 +98,62 @@ async function toggleAppAccess(id){
   const wa=d.querySelector('#v14wa');if(wa)wa.onclick=async()=>{const x=await window.whatsapp.send(e.phone,msg);showToast(x&&x.success===false?'تعذر الإرسال':'تم الإرسال','info');};
   loadEmployees();
 }
+async function showTailorQr(id){
+  const e=employees.find(x=>x.id===id);if(!e)return;
+  const r=await window.db.tailorQrLogin(id);
+  if(!r||!r.success){showToast((r&&r.error)||'تعذر إنشاء كود الدخول','error');return;}
+  const d=r.data;
+  const badge=d.isCloudflare
+    ?'<div style="background:#ecfdf5;color:#166534;border:1px solid #bbf7d0;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">🟢 متصل عبر Cloudflare Tunnel — يشتغل من باقة موبايل الصنايعي (بدون واي فاي المحل) وطول ما جهاز المحل مفتوح فقط</div>'
+    :'<div style="background:#fff7ed;color:#9a3412;border:1px solid #fed7aa;border-radius:8px;padding:6px 10px;font-size:12px;font-weight:700;margin-bottom:10px">⚠️ النفق السحابي لسه بيشتغل أو مفيش نت — الرابط الحالي على الشبكة المحلية</div>';
+  const devInfo=d.deviceLocked
+    ?`<div style="font-size:12px;color:#555;margin:6px 0">🔒 مقفول على موبايل: <b>${d.deviceLabel||'موبايل الصنايعي'}</b></div>`
+    :'<div style="font-size:12px;color:#555;margin:6px 0">🔓 أول موبايل هيمسح الـ QR ده هيتقفل الحساب عليه تلقائياً</div>';
+  const dlg=v14Dialog(`
+    <h3 style="margin:0 0 10px">QR دخول ${e.name}</h3>
+    ${badge}
+    <div style="text-align:center">
+      <img src="${d.qrDataUrl}" style="width:210px;height:210px;border:1px solid #e5e7eb;border-radius:12px;padding:8px;background:#fff;margin:4px auto;display:block">
+      ${devInfo}
+      <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:8px;padding:6px 8px;font-family:monospace;font-size:11px;word-break:break-all;user-select:all;margin:8px 0">${d.url}</div>
+      <div style="display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:8px">
+        <button class="btn btn-sm btn-primary" id="v14copy">نسخ الرابط</button>
+        ${e.phone?'<button class="btn btn-sm btn-outline" id="v14wa">إرسال بالواتساب</button>':''}
+        ${d.deviceLocked?'<button class="btn btn-sm btn-outline" id="v14unlock">فك ربط الموبايل</button>':''}
+      </div>
+    </div>
+  `);
+  const cp=dlg.querySelector('#v14copy');
+  if(cp)cp.onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(d.url);showToast('تم نسخ رابط الدخول الخاص بالصنايعي','success');};
+  const wa=dlg.querySelector('#v14wa');
+  if(wa)wa.onclick=async()=>{
+    const msg=`تطبيق الصنايعي — الترزي\nاضغط على الرابط ده من موبايلك للدخول مباشرة (مربوط بموبايلك فقط):\n${d.url}`;
+    const x=await window.whatsapp.send(e.phone,msg);
+    showToast(x&&x.success===false?'تعذر الإرسال':'تم الإرسال','info');
+  };
+  const ul=dlg.querySelector('#v14unlock');
+  if(ul)ul.onclick=async()=>{
+    if(!confirm('فك ربط موبايل '+e.name+' الحالي؟ هيحتاج يمسح QR جديد على موبايله الجديد.'))return;
+    const ur=await window.db.tailorUnlockDevice(id);
+    if(ur&&ur.success){showToast('تم فك ربط الموبايل بنجاح','success');dlg.remove();loadEmployees();}
+    else showToast((ur&&ur.error)||'خطأ','error');
+  };
+}
+async function unlockTailorPhone(id){
+  const e=employees.find(x=>x.id===id);if(!e)return;
+  if(!confirm('فك ربط موبايل '+e.name+' الحالي والسماح بدخوله من موبايل جديد؟'))return;
+  const r=await window.db.tailorUnlockDevice(id);
+  if(!r||!r.success){showToast((r&&r.error)||'خطأ','error');return;}
+  showToast('تم فك ربط الموبايل — تقدر تطلعله QR جديد دلوقتي','success');
+  loadEmployees();
+}
 async function renderTailors(){
   const body=document.getElementById('tailorsBody'); if(!body) return;
   const today=getLocalISODate();
   const list=employees.filter(e=>e.app_access||/خياط|ترزي/.test(e.job_title||''));
   const cnt={}; const r=await window.db.query("SELECT tailor_id, COUNT(*) c FROM invoices WHERE invoice_date=? AND tailor_id IS NOT NULL GROUP BY tailor_id",[today]);
   if(r.success) r.data.forEach(x=>cnt[x.tailor_id]=x.c);
-  body.innerHTML=list.map(e=>`<tr style="border-top:1px solid #f1f1f1"><td style="padding:10px 8px;font-weight:700">${e.name}</td><td style="padding:10px 8px">${e.job_title||'—'}</td><td style="padding:10px 8px">${e.app_code||'—'}</td><td style="padding:10px 8px">${e.app_access?'مفعّل':(e.app_code?'موقوف':'غير مفعل')}</td><td style="padding:10px 8px">${e.app_last_login?pdtFull(e.app_last_login):'—'}</td><td style="padding:10px 8px">${cnt[e.id]||0}</td><td style="padding:10px 8px;white-space:nowrap">${e.app_access?`<a href="#" onclick="resetTailorPin(${e.id});return false">إعادة الرقم السري</a> · <a href="#" onclick="toggleAppAccess(${e.id});return false">إيقاف</a>`:`<a href="#" onclick="toggleAppAccess(${e.id});return false">تفعيل</a>`} · <a href="#" style="color:var(--danger)" onclick="deleteEmployee(${e.id});return false">حذف</a></td></tr>`).join('')||'<tr><td colspan="7" style="color:#8a8a8a;padding:12px">لا يوجد خياطون بعد</td></tr>';
+  body.innerHTML=list.map(e=>`<tr style="border-top:1px solid #f1f1f1"><td style="padding:10px 8px;font-weight:700">${e.name}</td><td style="padding:10px 8px">${e.job_title||'—'}</td><td style="padding:10px 8px">${e.app_code||'—'}</td><td style="padding:10px 8px">${e.app_access?(e.app_device_id?'مفعّل · 🔒 مربوط بموبايل':'مفعّل · جاهز للربط'):(e.app_code?'موقوف':'غير مفعل')}</td><td style="padding:10px 8px">${e.app_last_login?pdtFull(e.app_last_login):'—'}</td><td style="padding:10px 8px">${cnt[e.id]||0}</td><td style="padding:10px 8px;white-space:nowrap">${e.app_access?`<a href="#" style="font-weight:700" onclick="showTailorQr(${e.id});return false">QR الدخول</a>${e.app_device_id?` · <a href="#" onclick="unlockTailorPhone(${e.id});return false">فك ربط الموبايل</a>`:''} · <a href="#" onclick="resetTailorPin(${e.id});return false">إعادة الرقم السري</a> · <a href="#" onclick="toggleAppAccess(${e.id});return false">إيقاف</a>`:`<a href="#" onclick="toggleAppAccess(${e.id});return false">تفعيل</a>`} · <a href="#" style="color:var(--danger)" onclick="deleteEmployee(${e.id});return false">حذف</a></td></tr>`).join('')||'<tr><td colspan="7" style="color:#8a8a8a;padding:12px">لا يوجد خياطون بعد</td></tr>';
 }
 async function resetTailorPin(id){
   const e=employees.find(x=>x.id===id);if(!e)return;
@@ -266,8 +315,18 @@ async function openEmpDetails(id) {
   const dedRes    = await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as total FROM deductions WHERE employee_id=? AND strftime('%Y-%m',date)=?`, [id, month]);
   const incRes    = await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as total FROM incentives WHERE employee_id=? AND strftime('%Y-%m',date)=?`, [id, month]);
   const paidRes   = await window.db.queryOne(`SELECT COALESCE(SUM(net_salary),0) as total_paid, COALESCE(SUM(total_advances),0) as paid_advances FROM salary_payments WHERE employee_id=? AND month=?`, [id, month]);
-  const commRes   = await window.db.queryOne(`SELECT COALESCE(SUM(net_total),0) as total_sales FROM invoices WHERE tailor_id=? AND strftime('%Y-%m',invoice_date)=?`, [id, month]);
-  const retRes    = await window.db.queryOne(`SELECT COALESCE(SUM(r.total_returned),0) as total_returned FROM returns r JOIN invoices i ON r.original_invoice_id=i.id WHERE i.tailor_id=? AND strftime('%Y-%m',i.invoice_date)=?`, [id, month]);
+  // Commission is strictly based on actual paid amounts kept after any returns
+  // (full paid -> full commission, partial paid -> commission on paid part, unpaid -> 0).
+  const commRes   = await window.db.queryOne(`
+    SELECT COALESCE(SUM(
+      MIN(
+        MAX(0, COALESCE(i.amount_paid, 0)),
+        MAX(0, COALESCE(i.net_total, 0) - COALESCE((SELECT SUM(r.total_returned) FROM returns r WHERE r.original_invoice_id = i.id), 0))
+      )
+    ), 0) as paid_sales
+    FROM invoices i
+    WHERE i.tailor_id=? AND strftime('%Y-%m',i.invoice_date)=? AND COALESCE(i.is_held,0)=0
+  `, [id, month]);
   const lvRes     = await window.db.queryOne(`SELECT COUNT(*) as count FROM leaves WHERE employee_id=? AND strftime('%Y-%m',leave_date)=?`, [id, month]);
   const attRes    = await window.db.queryOne(`SELECT COUNT(DISTINCT date) as days, SUM(late_minutes) as late FROM attendance WHERE employee_id=? AND strftime('%Y-%m',date)=?`, [id, month]);
 
@@ -283,8 +342,8 @@ async function openEmpDetails(id) {
   }
 
   const commPct        = emp.commission_percent || 0;
-  const netSales       = Math.max(0, (commRes.data?.total_sales || 0) - (retRes.data?.total_returned || 0));
-  const commission     = netSales * (commPct / 100);
+  const netSales       = Math.max(0, Number(commRes.data?.paid_sales || 0));
+  const commission     = Math.round(netSales * (commPct / 100) * 100) / 100;
   const allowance      = emp.monthly_leave_days != null ? emp.monthly_leave_days : 2;
   const dayValue       = (emp.monthly_salary || 0) / 30; // base value on nominal salary for deductions
   const takenLeaves    = lvRes.data?.count || 0;
@@ -327,9 +386,9 @@ async function openEmpDetails(id) {
 
     <table class="emp-sheet">
       <tbody>
-        <tr class="hl"><td>إجمالي فواتير الخياط (أساس الحساب)</td><td class="num">${fmt(netSales)} ج</td></tr>
+        <tr class="hl"><td>إجمالي المدفوع لفواتير الخياط (أساس العمولة)</td><td class="num">${fmt(netSales)} ج</td></tr>
         <tr><td>الراتب الأساسي</td><td class="num">${fmt(gross)} ج</td></tr>
-        <tr class="hl"><td>عمولة الخياط (${commPct}% من الفواتير)</td><td class="num">+${fmt(commission)} ج</td></tr>
+        <tr class="hl"><td>عمولة الخياط (${commPct}% من المدفوع)</td><td class="num">+${fmt(commission)} ج</td></tr>
         <tr><td>إجمالي السلف المخصومة</td><td class="num neg">-${fmt(manualAdv)} ج</td></tr>
         <tr class="hl"><td>خصومات يدوية</td><td class="num neg">-${fmt(manualDed)} ج</td></tr>
         <tr><td>خصم غياب زائد عن الرصيد (${excessLeaves} يوم)</td><td class="num neg">-${fmt(leaveDeduction)} ج</td></tr>
@@ -385,9 +444,9 @@ function buildEmpPrintHTML(mode) {
     </table>
     <table>
       <tr><th colspan="2">تفاصيل الراتب</th></tr>
-      <tr><td class="lbl">إجمالي فواتير الخياط (أساس الحساب)</td><td class="val-warn">${d.fmt(d.netSales)} جنيه</td></tr>
+      <tr><td class="lbl">إجمالي المدفوع لفواتير الخياط (أساس العمولة)</td><td class="val-warn">${d.fmt(d.netSales)} جنيه</td></tr>
       <tr><td class="lbl">الراتب الأساسي</td><td>${d.fmt(d.gross)} جنيه</td></tr>
-      <tr><td class="lbl">عمولة الخياط (${d.commPct}% من الفواتير)</td><td class="val-purple">+${d.fmt(d.commission)} جنيه</td></tr>
+      <tr><td class="lbl">عمولة الخياط (${d.commPct}% من المدفوع)</td><td class="val-purple">+${d.fmt(d.commission)} جنيه</td></tr>
       <tr><td class="lbl">إجمالي السلف المخصومة</td><td class="val-warn">-${d.fmt(d.manualAdv)} جنيه</td></tr>
       <tr><td class="lbl">الخصومات اليدوية</td><td class="val-neg">-${d.fmt(d.manualDed)} جنيه</td></tr>
       <tr><td class="lbl">خصم غياب زائد (${d.excessLeaves} يوم)</td><td class="val-neg">-${d.fmt(d.leaveDeduction)} جنيه</td></tr>
@@ -422,9 +481,9 @@ function buildEmpPrintHTML(mode) {
     <div class="row"><span>الموظف:</span><span class="bold">${emp.name}</span></div>
     <div class="row"><span>الشهر:</span><span>${d.month}</span></div>
     <div class="line"></div>
-    <div class="row"><span>فواتير الخياط:</span><span>${d.fmt(d.netSales)} ج</span></div>
+    <div class="row"><span>المدفوع من فواتير الخياط:</span><span>${d.fmt(d.netSales)} ج</span></div>
     <div class="row"><span>الراتب الأساسي:</span><span class="bold">${d.fmt(d.gross)} ج</span></div>
-    <div class="row"><span>عمولة (${d.commPct}%):</span><span>+${d.fmt(d.commission)} ج</span></div>
+    <div class="row"><span>عمولة (${d.commPct}% من المدفوع):</span><span>+${d.fmt(d.commission)} ج</span></div>
     <div class="line"></div>
     <div class="row"><span>السلف:</span><span>-${d.fmt(d.manualAdv)} ج</span></div>
     <div class="row"><span>الخصومات:</span><span>-${d.fmt(d.manualDed)} ج</span></div>
@@ -998,12 +1057,22 @@ async function loadSalaryReport(){
     const incRes=await window.db.queryOne(`SELECT COALESCE(SUM(amount),0) as total FROM incentives WHERE employee_id=? AND strftime('%Y-%m',date)=?`,[emp.id,month]);
     const paidRes=await window.db.queryOne(`SELECT COALESCE(SUM(net_salary),0) as total_paid, COALESCE(SUM(total_advances),0) as paid_advances FROM salary_payments WHERE employee_id=? AND month=?`,[emp.id,month]);
     
-    const commRes = await window.db.queryOne(`SELECT COALESCE(SUM(net_total), 0) as total_sales FROM invoices WHERE tailor_id=? AND strftime('%Y-%m', invoice_date)=?`, [emp.id, month]);
-    const returnsRes = await window.db.queryOne(`SELECT COALESCE(SUM(r.total_returned), 0) as total_returned FROM returns r JOIN invoices i ON r.original_invoice_id = i.id WHERE i.tailor_id=? AND strftime('%Y-%m', i.invoice_date)=?`, [emp.id, month]);
+    // Commission is strictly based on actual paid amounts kept after any returns
+    // (full paid -> full commission, partial paid -> commission on paid part, unpaid -> 0).
+    const commRes = await window.db.queryOne(`
+      SELECT COALESCE(SUM(
+        MIN(
+          MAX(0, COALESCE(i.amount_paid, 0)),
+          MAX(0, COALESCE(i.net_total, 0) - COALESCE((SELECT SUM(r.total_returned) FROM returns r WHERE r.original_invoice_id = i.id), 0))
+        )
+      ), 0) as paid_sales
+      FROM invoices i
+      WHERE i.tailor_id=? AND strftime('%Y-%m', i.invoice_date)=? AND COALESCE(i.is_held,0)=0
+    `, [emp.id, month]);
     
-    const netSales = (commRes.data?.total_sales || 0) - (returnsRes.data?.total_returned || 0);
+    const netSales = Math.max(0, Number(commRes.data?.paid_sales || 0));
     const commissionPercent = emp.commission_percent || 0;
-    const commission = Math.max(0, netSales) * (commissionPercent / 100);
+    const commission = Math.round(netSales * (commissionPercent / 100) * 100) / 100;
 
     // ─── حساب الراتب: يومية أم شهري ───────────────────────────────
     let gross = 0;

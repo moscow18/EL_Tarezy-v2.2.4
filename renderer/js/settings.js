@@ -29,13 +29,64 @@ async function loadAppConfig() {
   document.getElementById('app_host').value = r.data.configured ? r.data.host : '';
   document.getElementById('app_port').value = r.data.port;
   document.getElementById('app_host_hint').textContent = 'العنوان المكتشف تلقائياً: ' + r.data.auto + (r.data.configured ? '' : ' (مستخدم حالياً)');
+  let workerBase = r.data.url;
+  if (window.workerTunnel && window.workerTunnel.getConfig) {
+    try {
+      const wt = await window.workerTunnel.getConfig();
+      if (wt && wt.success && wt.data) {
+        const d = wt.data;
+        const en = document.getElementById('wtEnabled'); if (en) en.checked = !!d.enabled;
+        const tk = document.getElementById('wtToken'); if (tk) tk.value = d.token || '';
+        const pu = document.getElementById('wtPublicUrl'); if (pu) pu.value = d.publicUrl || '';
+        renderWorkerTunnelStatus(d.status);
+        if (d.status && d.status.status === 'connected' && d.status.url) workerBase = d.status.url;
+      }
+    } catch (e) {}
+  }
   for (const w of ['worker', 'customer']) {
-    document.getElementById('url_' + w).textContent = r.data.url + '/' + w + '.html';
+    const base = w === 'worker' ? workerBase : r.data.url;
+    document.getElementById('url_' + w).textContent = base + '/' + w + '.html';
     const q = await window.db.appQr(w); if (q.success) document.getElementById('qr_' + w).src = q.data;
+  }
+}
+function renderWorkerTunnelStatus(st) {
+  const line = document.getElementById('wtStatusLine');
+  const urlEl = document.getElementById('wtStatusUrl');
+  if (!line) return;
+  if (!st || st.status === 'stopped') {
+    line.textContent = '⚪ النفق متوقف';
+    if (urlEl) urlEl.textContent = (st && st.error) || '';
+  } else if (st.status === 'starting') {
+    line.textContent = '⏳ جاري الاتصال بـ Cloudflare...';
+    if (urlEl) urlEl.textContent = '';
+  } else if (st.status === 'connected') {
+    line.textContent = '🟢 متصل عبر Cloudflare (' + (st.mode === 'named' ? 'رابط ثابت' : 'نفق سريع مجاني') + ')';
+    if (urlEl) urlEl.textContent = st.workerUrl || st.url || '';
+  } else {
+    line.textContent = '🔴 تعذر الاتصال بـ Cloudflare';
+    if (urlEl) urlEl.textContent = st.error || '';
+  }
+}
+async function restartWorkerTunnelSettings() {
+  if (!window.workerTunnel || !window.workerTunnel.restart) return;
+  showToast('جاري إعادة تشغيل نفق Cloudflare...', 'info');
+  const r = await window.workerTunnel.restart();
+  if (r && r.success) {
+    renderWorkerTunnelStatus(r.data);
+    if (r.data && r.data.status === 'connected') showToast('🟢 النفق شغال الآن', 'success');
+    else showToast('تعذر الاتصال: ' + ((r.data && r.data.error) || ''), 'error');
+    loadAppConfig();
   }
 }
 async function saveAppConfig() {
   const r = await window.db.appConfigSet({ host: document.getElementById('app_host').value, port: document.getElementById('app_port').value });
+  if (window.workerTunnel && window.workerTunnel.setConfig) {
+    await window.workerTunnel.setConfig({
+      enabled: !!document.getElementById('wtEnabled')?.checked,
+      token: document.getElementById('wtToken')?.value.trim() || '',
+      publicUrl: document.getElementById('wtPublicUrl')?.value.trim() || ''
+    }).catch(() => {});
+  }
   if (typeof showToast === 'function') showToast(r.success ? 'تم الحفظ. ' + (r.note || '') : (r.error || 'خطأ'), r.success ? 'success' : 'error');
   if (r.success) loadAppConfig();
 }

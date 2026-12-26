@@ -96,6 +96,12 @@ const {
   getTunnelStatus,
   restartTunnel,
 } = require('./whatsapp/webhook-tunnel');
+const {
+  startWorkerTunnel,
+  stopWorkerTunnel,
+  restartWorkerTunnel,
+  getWorkerTunnelStatus,
+} = require('./worker-tunnel');
 const { setupActivationIpc, getActivationStatus } = require('./activation');
 const { startPerformanceManager, stopPerformanceManager } = require('./performance-manager');
 
@@ -219,6 +225,7 @@ function createWindow() {
           } catch (e) { return null; }
         };
         global.__resolveCraftsmanApk = resolveCraftsmanApk;
+        const apiPort = (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })();
         global.__v14Api = require('./api-server').startApiServer(db, {
           onNotify: (r) => { sendReadyWhatsApp(db, r); },
           onChat: (msg) => {
@@ -229,9 +236,30 @@ function createWindow() {
             broadcastDataChanged('craftsman:invoice');
           },
           onDataChanged: (scope) => broadcastDataChanged(scope || 'craftsman:scan'),
-          port: (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })(),
+          port: apiPort,
           apkPath: resolveCraftsmanApk
         });
+        // Auto-start Cloudflare Tunnel for the craftsman app so tailors work on
+        // their own mobile data while the shop PC is running, and lose access the
+        // instant the shop closes the app.
+        if (!TEST_MODE) {
+          const readCfg = (k, def = '') => { try { const r = db.prepare('SELECT value FROM app_config WHERE key=?').get(k); return r ? String(r.value || '') : def; } catch (e) { return def; } };
+          const enabled = readCfg('worker_tunnel_enabled', '1') !== '0';
+          if (enabled) {
+            startWorkerTunnel(apiPort, {
+              token: readCfg('worker_tunnel_token', ''),
+              publicUrl: readCfg('worker_tunnel_url', ''),
+              onStatus: (st) => {
+                global.__workerTunnelUrl = st && st.status === 'connected' ? st.url : null;
+                for (const w of BrowserWindow.getAllWindows()) {
+                  if (!w.isDestroyed()) w.webContents.send('workerTunnel:status', st);
+                }
+              }
+            }).then((st) => {
+              global.__workerTunnelUrl = st && st.status === 'connected' ? st.url : null;
+            }).catch((e) => console.warn('[WorkerTunnel] start failed:', e.message));
+          }
+        }
       } catch (e) { console.error('[V14] api server failed', e.message); }
       if (TEST_MODE) { console.log('[TEST MODE] WhatsApp, webhook and tunnel are disabled'); return; }
       // Not started here on purpose: the web_js provider launches Chrome, and it
@@ -398,6 +426,7 @@ app.on('window-all-closed', () => {
   stopPerformanceManager();
   stopWebhookServer();
   stopTunnel();
+  stopWorkerTunnel();
   if (process.platform !== 'darwin') app.quit();
 });
 
@@ -1312,6 +1341,80 @@ ipcMain.handle('whatsapp:restartTunnel', async () => {
 });
 
 // Ù…Ø²Ø§Ù…Ù†Ø© ÙŠØ¯ÙˆÙŠØ© Ø£Ùˆ ÙÙˆØ±ÙŠØ© Ù…Ø¹ Meta Graph API
+// ─── Worker App Cloudflare Tunnel IPC ─────────────────────────────────────────
+ipcMain.handle('workerTunnel:status', () => {
+  try { return { success: true, data: getWorkerTunnelStatus() }; }
+  catch (err) { return { success: false, error: err.message }; }
+});
+
+ipcMain.handle('workerTunnel:configGet', () => {
+  try {
+    const db = getAppDb();
+    const readCfg = (k, def = '') => { try { const r = db.prepare('SELECT value FROM app_config WHERE key=?').get(k); return r ? String(r.value || '') : def; } catch (e) { return def; } };
+    return {
+      success: true,
+      data: {
+        enabled: readCfg('worker_tunnel_enabled', '1') !== '0',
+        token: readCfg('worker_tunnel_token', ''),
+        publicUrl: readCfg('worker_tunnel_url', ''),
+        status: getWorkerTunnelStatus()
+      }
+    };
+  } catch (err) { return { success: false, error: err.message }; }
+});
+
+ipcMain.handle('workerTunnel:configSet', async (_, patch) => {
+  try {
+    const db = getAppDb();
+    const p = patch || {};
+    const up = db.prepare('INSERT INTO app_config (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value');
+    const enabled = p.enabled !== false;
+    const token = String(p.token || '').trim();
+    const publicUrl = String(p.publicUrl || '').trim().replace(/\/+$/, '');
+    up.run('worker_tunnel_enabled', enabled ? '1' : '0');
+    up.run('worker_tunnel_token', token);
+    up.run('worker_tunnel_url', publicUrl);
+
+    if (!enabled) {
+      global.__workerTunnelUrl = null;
+      return { success: true, data: stopWorkerTunnel() };
+    }
+    const apiPort = (() => { try { const r = db.prepare("SELECT value FROM app_config WHERE key='app_port'").get(); return parseInt(r && r.value) || 3737; } catch (e) { return 3737; } })();
+    const st = await restartWorkerTunnel(apiPort, {
+      token,
+      publicUrl,
+      onStatus: (s) => {
+        global.__workerTunnelUrl = s && s.status === 'connected' ? s.url : null;
+        for (const w of BrowserWindow.getAllWindows()) {
+          if (!w.isDestroyed()) w.webContents.send('workerTunnel:status', s);
+        }
+      }
+    });
+    global.__workerTunnelUrl = st && st.status === 'connected' ? st.url : null;
+    return { success: true, data: st };
+  } catch (err) { return { success: false, error: err.message }; }
+});
+
+ipcMain.handle('workerTunnel:restart', async () => {
+  try {
+    const db = getAppDb();
+    const readCfg = (k, def = '') => { try { const r = db.prepare('SELECT value FROM app_config WHERE key=?').get(k); return r ? String(r.value || '') : def; } catch (e) { return def; } };
+    const apiPort = parseInt(readCfg('app_port', '3737'), 10) || 3737;
+    const st = await restartWorkerTunnel(apiPort, {
+      token: readCfg('worker_tunnel_token', ''),
+      publicUrl: readCfg('worker_tunnel_url', ''),
+      onStatus: (s) => {
+        global.__workerTunnelUrl = s && s.status === 'connected' ? s.url : null;
+        for (const w of BrowserWindow.getAllWindows()) {
+          if (!w.isDestroyed()) w.webContents.send('workerTunnel:status', s);
+        }
+      }
+    });
+    global.__workerTunnelUrl = st && st.status === 'connected' ? st.url : null;
+    return { success: true, data: st };
+  } catch (err) { return { success: false, error: err.message }; }
+});
+
 ipcMain.handle('whatsapp:syncMetaWebhook', async (_, url) => {
   try {
     const targetUrl = url || getTunnelStatus()?.webhookUrl;

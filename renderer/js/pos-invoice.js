@@ -614,11 +614,14 @@ function paintCustIdx() {
 
 async function openWorkerAppQrModal() {
   try {
-    const [urlRes, qrRes, apkRes] = await Promise.all([
+    const [urlRes, qrRes, apkRes, tunRes] = await Promise.all([
       window.db.appUrl(),
       window.db.appQr('worker'),
-      (window.electron && window.electron.apkInfo) ? window.electron.apkInfo().catch(() => ({ available: false })) : Promise.resolve({ available: false })
+      (window.electron && window.electron.apkInfo) ? window.electron.apkInfo().catch(() => ({ available: false })) : Promise.resolve({ available: false }),
+      (window.workerTunnel && window.workerTunnel.status) ? window.workerTunnel.status().catch(() => null) : Promise.resolve(null)
     ]);
+    const tun = tunRes && tunRes.success ? tunRes.data : null;
+    const isCf = !!(tun && tun.status === 'connected' && tun.url);
     const baseUrl = (urlRes && urlRes.success ? urlRes.data : 'http://localhost:3737');
     const workerUrl = baseUrl + '/worker.html';
     const apkUrl = baseUrl + '/app.apk';
@@ -628,20 +631,25 @@ async function openWorkerAppQrModal() {
       title: 'تطبيق الصنايعي للموبايل',
       html: `
         <div style="text-align:center;direction:rtl;">
+          <div style="background:${isCf ? '#ecfdf5' : '#fff7ed'};border:1px solid ${isCf ? '#bbf7d0' : '#fed7aa'};border-radius:10px;padding:7px 10px;font-size:11.5px;font-weight:700;color:${isCf ? '#166534' : '#9a3412'};margin-bottom:8px;">
+            ${isCf
+              ? '🟢 نفق Cloudflare شغال — يعمل على باقة موبايل الصنايعي بدون واي فاي المحل ويقف عند إغلاق البرنامج'
+              : '⏳ نفق Cloudflare غير متصل حالياً — يعمل محلياً على واي فاي المحل'}
+          </div>
           ${qrSrc ? `<img src="${qrSrc}" style="width:180px;height:180px;border:1px solid #ececec;border-radius:14px;padding:8px;background:#fff;margin:4px auto 8px;display:block;">` : ''}
-          <div style="font-size:12px;color:#555;margin-bottom:6px;">افتح الرابط من موبايل الصنايعي على نفس شبكة الواي فاي:</div>
-          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:7px 10px;font-family:monospace;font-size:12.5px;font-weight:700;user-select:all;margin-bottom:8px;">${workerUrl}</div>
+          <div style="font-size:12px;color:#555;margin-bottom:6px;">${isCf ? 'رابط Cloudflare (HTTPS):' : 'افتح الرابط من موبايل الصنايعي:'}</div>
+          <div dir="ltr" style="background:#f6f6f6;border:1px solid #ececec;border-radius:10px;padding:7px 10px;font-family:monospace;font-size:12px;font-weight:700;user-select:all;word-break:break-all;margin-bottom:8px;">${workerUrl}</div>
           <div style="background:${hasApk ? '#f0fdf4' : '#fff7ed'};border:1px solid ${hasApk ? '#bbf7d0' : '#fed7aa'};border-radius:10px;padding:8px 10px;font-size:11.5px;color:${hasApk ? '#166534' : '#9a3412'};margin-bottom:10px;">
             ${hasApk
-              ? `✅ ملف APK جاهز للتحميل المباشر من جوه اللينك:<br><b dir="ltr">${apkUrl}</b>`
-              : `📱 التطبيق يعمل مباشرة من المتصفح (ويمكن تثبيته على الشاشة الرئيسية + السكان شغال بالكاميرا). ولو عندك ملف <b>El-Tarzy-Craftsman.apk</b> ارفعه هنا عشان ينزل مباشرة من جوه اللينك.`
+              ? `✅ ملف APK جاهز للتحميل المباشر من جوه اللينك:<br><b dir="ltr" style="word-break:break-all;">${apkUrl}</b>`
+              : `📱 التطبيق يعمل مباشرة من المتصفح (ويمكن تثبيته على الشاشة الرئيسية + السكان شغال بالكاميرا).`
             }
           </div>
           <div style="display:flex;gap:6px;justify-content:center;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm btn-primary" onclick="navigator.clipboard&&navigator.clipboard.writeText('${workerUrl}');showToast('تم نسخ الرابط','success');">نسخ الرابط</button>
             <button type="button" class="btn btn-sm btn-outline" onclick="handleImportCraftsmanApk()">${hasApk ? 'تحديث ملف APK' : 'رفع ملف APK'}</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">أكواد الصنايعية</button>
-            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('settings.html');">إعدادات الشبكة</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();navigate('hr.html');">QR وأكواد الصنايعية</button>
+            <button type="button" class="btn btn-sm btn-outline" onclick="Swal.close();sessionStorage.setItem('settings_target_section','apps');navigate('settings.html');">إعدادات النفق</button>
           </div>
         </div>
       `,

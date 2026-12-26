@@ -108,6 +108,8 @@ contextBridge.exposeInMainWorld('db', {
   tailorAccessList: () => ipcRenderer.invoke('v14:tailorAccessList'),
   tailorGrant: (id) => ipcRenderer.invoke('v14:tailorGrant', id),
   tailorRevoke: (id) => ipcRenderer.invoke('v14:tailorRevoke', id),
+  tailorUnlockDevice: (id) => ipcRenderer.invoke('v14:tailorUnlockDevice', id),
+  tailorQrLogin: (id) => ipcRenderer.invoke('v14:tailorQrLogin', id),
   craftsmanList: () => ipcRenderer.invoke('v14:craftsmanList'),
   craftsmanPrice: (id, prices, customerId) => ipcRenderer.invoke('v14:craftsmanPrice', id, prices, customerId),
   craftsmanDelete: (id) => ipcRenderer.invoke('v14:craftsmanDelete', id),
@@ -345,5 +347,18 @@ contextBridge.exposeInMainWorld('cloudSync', {
     const fn = () => { try { h(); } catch (e) {} };
     ipcRenderer.on('sync:changed', fn);
     return () => ipcRenderer.removeListener('sync:changed', fn);
+  },
+});
+
+// ─── Worker App Cloudflare Tunnel ─────────────────────────────────────────────
+contextBridge.exposeInMainWorld('workerTunnel', {
+  status:    ()      => ipcRenderer.invoke('workerTunnel:status'),
+  restart:   ()      => ipcRenderer.invoke('workerTunnel:restart'),
+  getConfig: ()      => ipcRenderer.invoke('workerTunnel:configGet'),
+  setConfig: (patch) => ipcRenderer.invoke('workerTunnel:configSet', patch),
+  onStatus:  (cb)    => {
+    const h = (_, data) => cb(data);
+    ipcRenderer.on('workerTunnel:status', h);
+    return () => ipcRenderer.removeListener('workerTunnel:status', h);
   },
 });

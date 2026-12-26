@@ -9,7 +9,10 @@ function migrate(db, runSafe) {
   runSafe("ALTER TABLE employees ADD COLUMN app_pin_hash TEXT");
   runSafe("ALTER TABLE employees ADD COLUMN app_access INTEGER DEFAULT 0");
   runSafe("ALTER TABLE employees ADD COLUMN app_last_login TEXT");
+  runSafe("ALTER TABLE employees ADD COLUMN app_device_id TEXT");
+  runSafe("ALTER TABLE employees ADD COLUMN app_device_label TEXT");
   runSafe("CREATE UNIQUE INDEX IF NOT EXISTS idx_emp_app_code ON employees(app_code)");
+  runSafe("ALTER TABLE app_sessions ADD COLUMN device_id TEXT");
 
   // Invoice QR + workflow timestamps + loyalty.
   runSafe("ALTER TABLE invoices ADD COLUMN qr_token TEXT");
@@ -289,30 +292,92 @@ function revokeTailorAccess(db, employeeId) {
   db.prepare("DELETE FROM app_sessions WHERE kind='tailor' AND employee_id=?").run(employeeId);
 }
 
-function tailorLogin(db, code, pin) {
+// Unlock bound phone so the craftsman can link a new device with owner approval.
+function unlockTailorDevice(db, employeeId) {
+  db.prepare('UPDATE employees SET app_device_id=NULL, app_device_label=NULL WHERE id=?').run(employeeId);
+  db.prepare("DELETE FROM app_sessions WHERE kind='tailor' AND employee_id=?").run(employeeId);
+}
+
+// Generate a personal QR login session token for an enabled craftsman.
+function createTailorQrToken(db, employeeId) {
+  const emp = db.prepare('SELECT id, name, app_code, app_access, is_active, app_device_id, app_device_label FROM employees WHERE id = ?').get(employeeId);
+  if (!emp) throw new Error('الخياط غير موجود');
+  if (!emp.app_access || emp.is_active === 0) throw new Error('فعّل وصول التطبيق لهذا الصنايعي أولاً');
+  const token = crypto.randomBytes(24).toString('hex');
+  db.prepare("INSERT INTO app_sessions (token, kind, employee_id, device_id, last_seen) VALUES (?, 'tailor', ?, ?, datetime('now'))")
+    .run(token, emp.id, emp.app_device_id || null);
+  return {
+    token,
+    employeeId: emp.id,
+    name: emp.name,
+    code: emp.app_code || '',
+    deviceLocked: !!emp.app_device_id,
+    deviceLabel: emp.app_device_label || ''
+  };
+}
+
+// Claim a personal QR login token from a phone and bind the phone's device_id.
+function claimTailorQr(db, token, deviceId, deviceLabel) {
+  const cleanTok = String(token || '').trim();
+  const cleanDev = String(deviceId || '').trim().slice(0, 120);
+  const cleanLbl = String(deviceLabel || '').trim().slice(0, 120);
+  if (!cleanTok) return { error: 'رابط الدخول غير صالح' };
+  const row = db.prepare(`SELECT e.id, e.name, e.app_device_id, e.app_access, e.is_active
+    FROM app_sessions s JOIN employees e ON e.id = s.employee_id
+    WHERE s.token = ? AND s.kind = 'tailor'`).get(cleanTok);
+  if (!row || !row.app_access || row.is_active === 0) {
+    return { error: 'الرابط غير صالح أو تم إيقاف حسابك — تواصل مع صاحب المحل' };
+  }
+  if (row.app_device_id && cleanDev && row.app_device_id !== cleanDev) {
+    return { locked: true, error: 'هذا الحساب مربوط بموبايل آخر — اطلب من صاحب المحل فك ربط الموبايل أولاً' };
+  }
+  if (!row.app_device_id && cleanDev) {
+    db.prepare('UPDATE employees SET app_device_id = ?, app_device_label = ? WHERE id = ?')
+      .run(cleanDev, cleanLbl || 'موبايل الصنايعي', row.id);
+    db.prepare('UPDATE app_sessions SET device_id = ? WHERE token = ?').run(cleanDev, cleanTok);
+  }
+  db.prepare("UPDATE employees SET app_last_login = datetime('now') WHERE id = ?").run(row.id);
+  db.prepare("UPDATE app_sessions SET last_seen = datetime('now') WHERE token = ?").run(cleanTok);
+  return { token: cleanTok, employee: { id: row.id, name: row.name }, deviceLocked: !!(row.app_device_id || cleanDev) };
+}
+
+function tailorLogin(db, code, pin, deviceId, deviceLabel) {
   const normDigits = s => String(s || '')
     .replace(/[٠-٩]/g, d => '0123456789'['٠١٢٣٤٥٦٧٨٩'.indexOf(d)])
     .replace(/[۰-۹]/g, d => '0123456789'['۰۱۲۳۴۵۶۷۸۹'.indexOf(d)]);
   const cleanCode = normDigits(code).trim().toUpperCase();
   const cleanPin = normDigits(pin).trim();
+  const cleanDev = String(deviceId || '').trim().slice(0, 120);
+  const cleanLbl = String(deviceLabel || '').trim().slice(0, 120);
   if (!cleanCode || !cleanPin) return null;
-  let e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active FROM employees WHERE UPPER(app_code) = ?').get(cleanCode);
+  let e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active, app_device_id FROM employees WHERE UPPER(app_code) = ?').get(cleanCode);
   if (!e && /^\d+$/.test(cleanCode)) {
-    e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active FROM employees WHERE UPPER(app_code) = ?').get('T' + cleanCode);
+    e = db.prepare('SELECT id, name, app_pin_hash, app_access, is_active, app_device_id FROM employees WHERE UPPER(app_code) = ?').get('T' + cleanCode);
   }
   if (!e || !e.app_access || e.is_active === 0 || !e.app_pin_hash || !bcrypt.compareSync(cleanPin, e.app_pin_hash)) return null;
+  if (e.app_device_id && cleanDev && e.app_device_id !== cleanDev) {
+    return { locked: true, error: 'هذا الحساب مربوط بموبايل آخر — اطلب من صاحب المحل فك ربط الموبايل أولاً' };
+  }
+  if (!e.app_device_id && cleanDev) {
+    db.prepare('UPDATE employees SET app_device_id = ?, app_device_label = ? WHERE id = ?')
+      .run(cleanDev, cleanLbl || 'موبايل الصنايعي', e.id);
+  }
   const token = crypto.randomBytes(24).toString('hex');
-  db.prepare("INSERT INTO app_sessions (token, kind, employee_id, last_seen) VALUES (?, 'tailor', ?, datetime('now'))").run(token, e.id);
+  db.prepare("INSERT INTO app_sessions (token, kind, employee_id, device_id, last_seen) VALUES (?, 'tailor', ?, ?, datetime('now'))")
+    .run(token, e.id, cleanDev || e.app_device_id || null);
   db.prepare("UPDATE employees SET app_last_login = datetime('now') WHERE id = ?").run(e.id);
   return { token, employee: { id: e.id, name: e.name } };
 }
 
-// Checked on EVERY request, so deleting/disabling a tailor locks them out at once.
-function tailorFromToken(db, token) {
-  const e = db.prepare(`SELECT e.id, e.name FROM app_sessions s JOIN employees e ON e.id = s.employee_id
+// Checked on EVERY request, so deleting/disabling a tailor or switching phones locks them out at once.
+function tailorFromToken(db, token, deviceId) {
+  const e = db.prepare(`SELECT e.id, e.name, e.app_device_id FROM app_sessions s JOIN employees e ON e.id = s.employee_id
     WHERE s.token = ? AND s.kind='tailor' AND e.app_access = 1 AND e.is_active != 0`).get(token || '');
-  if (e) db.prepare("UPDATE app_sessions SET last_seen = datetime('now') WHERE token = ?").run(token);
-  return e || null;
+  if (!e) return null;
+  const cleanDev = String(deviceId || '').trim();
+  if (e.app_device_id && cleanDev && e.app_device_id !== cleanDev) return null;
+  db.prepare("UPDATE app_sessions SET last_seen = datetime('now') WHERE token = ?").run(token);
+  return { id: e.id, name: e.name };
 }
 
 // ─── QR order flow ─────────────────────────────────────────────────────────
@@ -540,6 +605,7 @@ module.exports = {
   createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger, ladderFor,
   allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,
-  grantTailorAccess, revokeTailorAccess, tailorLogin, tailorFromToken, backfillQrTokens,
+  grantTailorAccess, revokeTailorAccess, unlockTailorDevice, createTailorQrToken, claimTailorQr,
+  tailorLogin, tailorFromToken, backfillQrTokens,
   ensureQrToken, scanInvoice, undoScan, notifyStarted, READY_STATUS, IN_PROGRESS_STATUS, RECEIVED_STATUS
 };

@@ -189,16 +189,11 @@ function migrateSchema() {
   try {
     require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
   } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
-  // Ensure the shop's updated Vodafone Cash number & holder name are populated
-  // when upgrading from an empty or old default value.
-  try {
-    db.prepare(`UPDATE company_settings
-      SET wallet_number = '01065765552'
-      WHERE id = 1 AND (wallet_number IS NULL OR TRIM(wallet_number) = '' OR TRIM(wallet_number) = '01016860665')`).run();
-    db.prepare(`UPDATE company_settings
-      SET wallet_name = 'محمود محمد خليل'
-      WHERE id = 1 AND (wallet_name IS NULL OR TRIM(wallet_name) = '')`).run();
-  } catch (e) {}
+  // The Vodafone Cash destination is the shop's own setting and nothing else.
+  // It used to be auto-filled here with a fixed number and holder name whenever
+  // it was empty, which meant a shop that never set one still sent customers to
+  // a number it does not own. Left empty, the customer app shows no wallet step
+  // at all (see customer-app/app.js) instead of a destination nobody chose.
 
   const migrations = [
     {
@@ -467,16 +462,11 @@ function migrateSchema() {
   try {
     require('./ensure-columns').ensureColumns(db, (m) => console.log('[DB] ' + m));
   } catch (e) { console.error('[DB] ensureColumns failed:', e.message); }
-  // Ensure the shop's updated Vodafone Cash number & holder name are populated
-  // when upgrading from an empty or old default value.
-  try {
-    db.prepare(`UPDATE company_settings
-      SET wallet_number = '01065765552'
-      WHERE id = 1 AND (wallet_number IS NULL OR TRIM(wallet_number) = '' OR TRIM(wallet_number) = '01016860665')`).run();
-    db.prepare(`UPDATE company_settings
-      SET wallet_name = 'محمود محمد خليل'
-      WHERE id = 1 AND (wallet_name IS NULL OR TRIM(wallet_name) = '')`).run();
-  } catch (e) {}
+  // The Vodafone Cash destination is the shop's own setting and nothing else.
+  // It used to be auto-filled here with a fixed number and holder name whenever
+  // it was empty, which meant a shop that never set one still sent customers to
+  // a number it does not own. Left empty, the customer app shows no wallet step
+  // at all (see customer-app/app.js) instead of a destination nobody chose.
   // Both are idempotent and own their indexes, triggers and extra tables.
   try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
@@ -2556,7 +2546,7 @@ function setupIpcHandlers(ipcMain, app) {
         Math.min(720, Math.max(1, parseInt(data.default_turnaround_hours, 10) || 48)),
         String(data.instapay_ipa || '').trim(),
         String(data.wallet_number || '').trim(),
-        String(data.wallet_name || 'محمود محمد خليل').trim(),
+        String(data.wallet_name || '').trim(),
         ([58, 80, 82].indexOf(parseInt(data.paper_width_mm, 10)) >= 0 ? parseInt(data.paper_width_mm, 10) : 80),
         Math.min(78, Math.max(0, parseInt(data.print_width_mm, 10) || 0)),
         String(data.receipt_printer || '').trim(),

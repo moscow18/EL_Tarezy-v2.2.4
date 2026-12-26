@@ -245,14 +245,14 @@ async function shopPayDetails() {
     const d = (st && st.success && st.data) || {};
     return {
       ipa: d.instapay_ipa || '',
-      wallet: d.wallet_number || '01065765552',
-      walletName: d.wallet_name || 'محمود محمد خليل'
+      wallet: d.wallet_number || '',
+      walletName: d.wallet_name || ''
     };
-  } catch (e) { return { ipa: '', wallet: '01065765552', walletName: 'محمود محمد خليل' }; }
+  } catch (e) { return { ipa: '', wallet: '', walletName: '' }; }
 }
 
 async function threadActions(phone, name) {
-  let claims = [], express = [], pay = { ipa: '', wallet: '01065765552', walletName: 'محمود محمد خليل' };
+  let claims = [], express = [], pay = { ipa: '', wallet: '', walletName: '' };
   try { claims = (await window.db.payPending()) || []; } catch (e) { claims = []; }
   try { express = (await window.db.expressPending()) || []; } catch (e) { express = []; }
   if (!claims.length && !express.length) return '';

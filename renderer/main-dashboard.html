@@ -629,8 +629,8 @@
     const res = await window.db.getSettings();
     const s = (res && res.success && res.data) || {};
     const ipa = String(s.instapay_ipa || '').trim();
-    const wal = String(s.wallet_number || '01065765552').trim();
-    const wName = String(s.wallet_name || 'محمود محمد خليل').trim();
+    const wal = String(s.wallet_number || '').trim();
+    const wName = String(s.wallet_name || '').trim();
     const a = document.getElementById('homeInstapay');
     const b = document.getElementById('homeWallet');
     const bn = document.getElementById('homeWalletName');

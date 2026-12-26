@@ -98,7 +98,7 @@ const COLUMNS = {
     ['receipt_printer', "TEXT DEFAULT ''"],
     ['instapay_ipa', "TEXT DEFAULT ''"],
     ['wallet_number', "TEXT DEFAULT ''"],
-    ['wallet_name', "TEXT DEFAULT 'محمود محمد خليل'"]
+    ['wallet_name', 'TEXT']
   ],
   "custody": [
     ['employee_id', "INTEGER"],

@@ -761,8 +761,8 @@
   function payCard(o) {
     var shop = (state.data.me && state.data.me.shop) || {};
     var ipa = shop.instapay_ipa || '';
-    var wallet = shop.wallet_number || '01065765552';
-    var walletName = shop.wallet_name || 'محمود محمد خليل';
+    var wallet = shop.wallet_number || '';
+    var walletName = shop.wallet_name || '';
     var st = String(o.pay_state || 'none');
     if (st === 'waiting') {
       var mLbl = o.pay_method === 'wallet' ? 'فودافون كاش' : 'إنستا باي';

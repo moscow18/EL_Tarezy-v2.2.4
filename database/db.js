@@ -3255,6 +3255,10 @@ function registerCrmHandlers(ipcMainRef) {
     try { return { success: true, data: crm.ledger(db, Number(customerId), from || null, to || null) }; }
     catch (e) { return { success: false, error: e.message }; }
   });
+  ipcMain.handle('crm:customers', (_, opts) => {
+    try { return { success: true, data: crm.searchCustomers(db, opts || {}) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
   ipcMain.handle('crm:refresh', (_, customerId) => {
     try { return { success: true, data: crm.refreshCache(db, Number(customerId)) }; }
     catch (e) { return { success: false, error: e.message }; }

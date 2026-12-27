@@ -68,6 +68,13 @@ function migrate(db, runSafe) {
   safe('CREATE INDEX IF NOT EXISTS idx_returns_invoice ON returns(original_invoice_id)');
   safe('CREATE INDEX IF NOT EXISTS idx_treasury_description ON treasury(description)');
   safe('CREATE INDEX IF NOT EXISTS idx_customers_phone ON customers(phone)');
+
+  // أعمدة مطبَّعة (virtual generated) + فهارس: البحث بيقارن على شكل موحّد
+  safe(`ALTER TABLE customers ADD COLUMN name_norm TEXT GENERATED ALWAYS AS (replace(replace(replace(replace(replace(lower(trim(COALESCE(name,''))),'أ','ا'),'إ','ا'),'آ','ا'),'ى','ي'),'ة','ه')) VIRTUAL`);
+  safe(`ALTER TABLE customers ADD COLUMN phone_norm TEXT GENERATED ALWAYS AS (replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(COALESCE(phone,'')),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),' ',''),'-',''),'+',''),'(',''),')','')) VIRTUAL`);
+  safe('CREATE INDEX IF NOT EXISTS idx_customers_name_norm ON customers(name_norm)');
+  safe('CREATE INDEX IF NOT EXISTS idx_customers_phone_norm ON customers(phone_norm)');
+
   // View قديم بترتيب مختلف بيتشال ويتعمل من جديد
   safe('DROP VIEW IF EXISTS v_customer_ledger');
   safe(LEDGER_VIEW);
@@ -169,4 +176,55 @@ function refreshCache(db, customerId) {
   return { id: Number(customerId), balance: real };
 }
 
-module.exports = { refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };
+
+// تطبيع الاسم بنفس منطق العمود المولَّد (للعميل اللي بيكتب في البحث)
+function normName(v) {
+  return String(v == null ? '' : v).trim().toLowerCase()
+    .replace(/\u0623|\u0625|\u0622/g, '\u0627')
+    .replace(/\u0649/g, '\u064a')
+    .replace(/\u0629/g, '\u0647');
+}
+function normPhone(v) {
+  return String(v == null ? '' : v)
+    .replace(/[\u0660-\u0669]/g, (c) => String(c.charCodeAt(0) - 0x0660))
+    .replace(/\D/g, '');
+}
+
+// بحث/تصفّح العملاء من السيرفر: أول 100 بس عند الفتح، والبحث على الأعمدة المفهرسة.
+// بيرجع أعمدة الشاشة المحتاجة بس (مش كل صفوف العملاء ولا كل أعمدتهم).
+function searchCustomers(db, opts = {}) {
+  const limit = Math.min(Math.max(Number(opts.limit) || 100, 1), 500);
+  const offset = Math.max(Number(opts.offset) || 0, 0);
+  const q = normName(opts.q);
+  const phone = normPhone(opts.q);
+  // قاعدة قديمة مالهاش الأعمدة المطبَّعة؟ بنرجع للبحث المباشر بدل ما الشاشة تبوظ
+  let hasNorm = true;
+  try { db.prepare('SELECT name_norm, phone_norm FROM customers LIMIT 1').get(); } catch (e) { hasNorm = false; }
+  const params = [];
+  const conds = [];
+  if (hasNorm) {
+    if (q) { conds.push('name_norm LIKE ?'); params.push('%' + q + '%'); }
+    if (phone.length >= 3) { conds.push('phone_norm LIKE ?'); params.push('%' + phone + '%'); }
+  } else {
+    if (q) { conds.push('name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
+    if (phone.length >= 3) { conds.push('phone LIKE ?'); params.push('%' + phone + '%'); }
+  }
+  const where = conds.length ? 'WHERE (' + conds.join(' OR ') + ')' : '';
+  const rows = db.prepare(
+    `SELECT id, name, phone, address, opening_balance, current_balance
+       FROM customers ${where}
+      ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
+      LIMIT ? OFFSET ?`
+  ).all(...params, limit, offset);
+  const total = Number(db.prepare(`SELECT COUNT(*) AS c FROM customers ${where}`).get(...params).c) || 0;
+  const st = db.prepare(`SELECT COUNT(*) AS n,
+      COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) > 0 THEN current_balance ELSE 0 END),0) AS debts,
+      COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) < 0 THEN -current_balance ELSE 0 END),0) AS credits
+      FROM customers`).get();
+  return {
+    rows, total, limit, offset, q: String(opts.q || '').trim(),
+    stats: { customers: Number(st.n) || 0, debts: Math.round((Number(st.debts) || 0) * 100) / 100, credits: Math.round((Number(st.credits) || 0) * 100) / 100 }
+  };
+}
+
+module.exports = { searchCustomers, normName, normPhone, refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };

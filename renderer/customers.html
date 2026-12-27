@@ -222,65 +222,103 @@ if (window.onCloudChange) window.onCloudChange(function () { try { loadCustomers
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
 const RENDER_CAP = 200;
+const PAGE_SIZE = 100;
+const ROW_H = 44;
+const WIN_ROWS = 26;
 let _custRows = [];
-async function loadCustomers() {
-  // بنقرا الأعمدة اللي الشاشة بتعرضها بس، وبنبني فهرس بحث جاهز مرة واحدة.
-  const res = await window.db.query('SELECT id,name,phone,address,opening_balance,current_balance FROM customers ORDER BY id DESC',[]);
-  if(res.success){
-    allCustomers = res.data;
-    _custRows = allCustomers.map(c => ({ c, name: String(c.name || '').toLowerCase(), phone: String(c.phone || '').toLowerCase() }));
-    
-    // Update stats
-    let totalDebts = 0;
-    let totalCredits = 0;
-    allCustomers.forEach(c => {
-      const bal = Number(c.current_balance || 0);
-      if (bal > 0) totalDebts += bal;
-      else if (bal < 0) totalCredits += Math.abs(bal);
-    });
-    
-    document.getElementById('statTotalCustomers').textContent = allCustomers.length;
-    document.getElementById('statTotalDebts').textContent = fmt(totalDebts);
-    document.getElementById('statTotalCredits').textContent = fmt(totalCredits);
+let _cust = { q: '', rows: [], total: 0, loading: false, reqId: 0, ms: 0 };
 
-    renderCustomersTable();
-  } else {
-    showToast('حدث خطأ أثناء تحميل العملاء', 'error');
+// بنجيب أول صفحة بس من السيرفر (100 عميل) بدل ما نحمّل كل العملاء.
+async function loadCustomers() {
+  await fetchCustomers('');
+}
+
+async function fetchCustomers(q) {
+  const reqId = ++_cust.reqId;
+  _cust.loading = true;
+  const t0 = performance.now();
+  const res = await window.db.crmCustomers({ q: q || '', limit: PAGE_SIZE, offset: 0 });
+  if (reqId !== _cust.reqId) return; // رد قديم اتأخر — نتجاهله
+  _cust.loading = false;
+  if (!res || !res.success) {
+    showToast('حدث خطأ أثناء تحميل العملاء: ' + ((res && res.error) || ''), 'error');
+    return;
   }
-  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
+  const d = res.data;
+  _cust.q = d.q || '';
+  _cust.rows = d.rows || [];
+  _cust.total = Number(d.total) || 0;
+  _cust.ms = Math.round(performance.now() - t0);
+  allCustomers = _cust.rows;
+  _custRows = allCustomers.map(c => ({ c, name: String(c.name || '').toLowerCase(), phone: String(c.phone || '').toLowerCase() }));
+  const st = d.stats || {};
+  document.getElementById('statTotalCustomers').textContent = st.customers || 0;
+  document.getElementById('statTotalDebts').textContent = fmt(st.debts || 0);
+  document.getElementById('statTotalCredits').textContent = fmt(st.credits || 0);
+  const wrap = document.querySelector('.table-wrapper');
+  if (wrap) wrap.scrollTop = 0;
+  renderCustomersTable();
+}
+
+// لما ينزل لآخر اللي متحمّل، بنجيب الصفحة اللي بعدها (بحد أقصى RENDER_CAP)
+async function fetchMoreCustomers() {
+  if (_cust.loading || _cust.q) return;
+  if (_cust.rows.length >= RENDER_CAP || _cust.rows.length >= _cust.total) return;
+  _cust.loading = true;
+  const res = await window.db.crmCustomers({ q: '', limit: PAGE_SIZE, offset: _cust.rows.length });
+  _cust.loading = false;
+  if (!res || !res.success) return;
+  const more = (res.data && res.data.rows) || [];
+  if (!more.length) return;
+  _cust.rows = _cust.rows.concat(more).slice(0, RENDER_CAP);
+  allCustomers = _cust.rows;
+  _custRows = allCustomers.map(c => ({ c, name: String(c.name || '').toLowerCase(), phone: String(c.phone || '').toLowerCase() }));
+  renderCustomersTable();
 }
 
 let _custRenderTimer = null;
+// 500 مللي زي Odoo: البحث مش بيتنادى مع كل حرف
 function scheduleCustomersRender() {
   if (_custRenderTimer) clearTimeout(_custRenderTimer);
-  _custRenderTimer = setTimeout(() => { _custRenderTimer = null; renderCustomersTable(); }, 140);
+  _custRenderTimer = setTimeout(() => {
+    _custRenderTimer = null;
+    fetchCustomers(document.getElementById('customerSearch').value.trim());
+  }, 500);
 }
 
 function renderCustomersTable() {
   const tbody = document.getElementById('customersBody');
-  const query = document.getElementById('customerSearch').value.trim().toLowerCase();
-  
-  let filtered;
-  if(query){
-    filtered = _custRows.filter(r => r.name.includes(query) || (r.phone && r.phone.includes(query))).map(r => r.c);
-  } else {
-    filtered = allCustomers;
-  }
-  
-  const total = filtered.length;
-  const shown = filtered.slice(0, RENDER_CAP);
-  document.getElementById('customersCount').textContent = total > shown.length
-    ? `${shown.length} من ${total} عميل — استخدم البحث للوصول لباقي العملاء`
-    : `${total} عميل`;
-  
-  if(!filtered.length){
-    tbody.innerHTML = '<tr><td colspan="7" class="table-empty">لا يوجد عملاء مطابقين للبحث</td></tr>';
+  const rows = _custRows;
+  const total = _cust.total;
+  document.getElementById('customersCount').textContent = _cust.q
+    ? `${total} نتيجة للبحث · بيّن ${Math.min(rows.length, RENDER_CAP)} — كمّل كتابة لو مش موجود (${_cust.ms} ms)`
+    : `${total} عميل · بيّن ${Math.min(rows.length, RENDER_CAP)} — استخدم البحث للوصول لباقي العملاء (${_cust.ms} ms)`;
+
+  if (!rows.length) {
+    tbody.innerHTML = _cust.loading
+      ? '<tr><td colspan="7" class="table-empty">بيدوّر...</td></tr>'
+      : '<tr><td colspan="7" class="table-empty">لا يوجد عملاء مطابقين للبحث</td></tr>';
     return;
   }
-  
-  tbody.innerHTML = shown.map((c,i) => `
+
+  const visible = rows.slice(0, RENDER_CAP);
+  // virtual scrolling: بنرسم اللي في الشاشة بس، والباقي مسافة فاضية بنفس ارتفاعه
+  const wrap = document.querySelector('.table-wrapper');
+  const scrollTop = wrap ? wrap.scrollTop : 0;
+  let start = 0, end = visible.length;
+  if (visible.length > WIN_ROWS * 2) {
+    start = Math.max(0, Math.floor(scrollTop / ROW_H) - 4);
+    end = Math.min(visible.length, start + WIN_ROWS + 8);
+    if (start === 0) end = Math.min(visible.length, WIN_ROWS + 8);
+  }
+  const padTop = start * ROW_H;
+  const padBottom = Math.max(0, (visible.length - end) * ROW_H);
+  const rowsHtml = visible.slice(start, end).map((r, k) => {
+    const c = r.c;
+    const i = start + k;
+    return `
     <tr>
-      <td style="color:var(--text-muted);">${i+1}</td>
+      <td style="color:var(--text-muted);">${i + 1}</td>
       <td style="font-weight:700; cursor:pointer;" onclick="openProfile(${c.id})" title="ملف العميل">${c.name}</td>
       <td><span style="font-family:monospace;">${c.phone||'—'}</span></td>
       <td>${c.address||'—'}</td>
@@ -292,20 +330,37 @@ function renderCustomersTable() {
           <button class="btn btn-sm btn-outline" onclick="viewCustomerInvoicesModal(${c.id}, '${(c.name || '').replace(/'/g, "\\'")}')">الفواتير</button>
           <button class="btn btn-sm btn-outline" onclick="openStatement(${c.id})">كشف حساب</button>
           <button class="btn btn-sm btn-outline" onclick="editCustomer(${c.id})">تعديل</button>
-          <button class="btn btn-sm" style="background:#111111;color:#fff;border:none;display:flex;align-items:center;justify-content:center;padding:0 8px;" onclick="openWhatsApp('${c.phone||''}')" title="واتساب">
-            <svg width="14" height="14" viewBox="0 0 24 24" fill="currentColor"><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 0 1-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 0 1-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 0 1 2.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0 0 12.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 0 0 5.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 0 0-3.48-8.413Z"/></svg>
-          </button>
           <button class="btn btn-sm btn-outline" onclick="releasePhone(${c.id})" title="تحرير رقم مسجّل غلط في التطبيق">تحرير الرقم</button>
           <button class="btn btn-sm btn-danger" onclick="deleteCustomer(${c.id})">حذف</button>
         </div>
       </td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
+  tbody.innerHTML =
+    (padTop ? `<tr><td colspan="7" style="height:${padTop}px; padding:0; border:0;"></td></tr>` : '') +
+    rowsHtml +
+    (padBottom ? `<tr><td colspan="7" style="height:${padBottom}px; padding:0; border:0;"></td></tr>` : '');
 }
 
-// A customer's number was registered in the app by the wrong person: this frees
-// the number so the right person can register, and leaves the customer's
-// invoices and history here untouched.
+// بنعيد الرسم بس مع الـ scroll
+(function () {
+  let raf = null;
+  document.addEventListener('DOMContentLoaded', () => {
+    const wrap = document.querySelector('.table-wrapper');
+    if (!wrap) return;
+    wrap.addEventListener('scroll', () => {
+      if (raf) return;
+      raf = requestAnimationFrame(() => {
+        raf = null;
+        const visible = Math.min(_custRows.length, RENDER_CAP);
+        const nearBottom = wrap.scrollTop + wrap.clientHeight >= visible * ROW_H - 320;
+        if (nearBottom) fetchMoreCustomers();
+        if (_custRows.length > WIN_ROWS * 2) renderCustomersTable();
+      });
+    }, { passive: true });
+  });
+})();
+
 async function releasePhone(customerId) {
   const ok = await Swal.fire({
     title: 'تحرير الرقم؟',
@@ -534,7 +589,7 @@ async function init() {
   const handed = new URLSearchParams(location.search).get('q');
   if (handed) {
     const box = document.getElementById('customerSearch');
-    if (box) { box.value = handed; renderCustomersTable(); }
+    if (box) { box.value = handed; await fetchCustomers(handed.trim()); }
   }
 
   // فحص إذا تم فتح الصفحة لعرض فواتير أو كشف حساب عميل محدد (من شات الواتساب)
@@ -545,8 +600,8 @@ async function init() {
     const searchInput = document.getElementById('customerSearch');
     if (searchInput) {
       searchInput.value = cleanDigits;
-      renderCustomersTable();
-      const matched = allCustomers.find(c => c.phone && c.phone.replace(/\D/g, '').includes(cleanDigits));
+      await fetchCustomers(cleanDigits);
+      const matched = (allCustomers || []).find(c => c.phone && c.phone.replace(/\D/g, '').includes(cleanDigits));
       if (matched) {
         showToast(`تم تحديد العميل: ${matched.name}`, 'info');
         viewCustomerInvoicesModal(matched.id, matched.name);

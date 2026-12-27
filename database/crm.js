@@ -73,16 +73,18 @@ function migrate(db, runSafe) {
   safe(LEDGER_VIEW);
 }
 
-// كشف حساب لعميل بين تاريخين (التواريخ نص YYYY-MM-DD أو null)
+// كشف حساب لعميل بين تاريخين (التواريخ نص YYYY-MM-DD أو null).
+// الرصيد الافتتاحي بيظهر دايماً كأول سطر، مهما كانت الفترة، عشان الرصيد يبقى صح.
 function ledger(db, customerId, from, to) {
   const rows = db.prepare(`
     SELECT kind, ref_id, ref_no, entry_date, debit, credit, label
     FROM v_customer_ledger
     WHERE customer_id = ?
-      AND (? IS NULL OR entry_date >= ?)
-      AND (? IS NULL OR entry_date <= ?)
-    ORDER BY entry_date ASC,
-             CASE kind WHEN 'opening' THEN 0 WHEN 'invoice' THEN 1 WHEN 'payment' THEN 2 WHEN 'collection' THEN 3 ELSE 4 END,
+      AND (kind = 'opening'
+           OR ((? IS NULL OR entry_date >= ?) AND (? IS NULL OR entry_date <= ?)))
+    ORDER BY CASE WHEN kind = 'opening' THEN 0 ELSE 1 END,
+             entry_date ASC,
+             CASE kind WHEN 'invoice' THEN 1 WHEN 'payment' THEN 2 WHEN 'collection' THEN 3 ELSE 4 END,
              ref_id ASC
   `).all(customerId, from || null, from || null, to || null, to || null);
 
@@ -159,4 +161,12 @@ function rebuildBalances(db, opts = {}) {
   return { checked: customers.length, changed, diffs: diffs.slice(0, 50), dryRun };
 }
 
-module.exports = { migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };
+
+// تحديث الكاش لعميل واحد بعد أي تغيير في رصيده الافتتاحي
+function refreshCache(db, customerId) {
+  const real = balanceOf(db, customerId);
+  db.prepare('UPDATE customers SET current_balance = ? WHERE id = ?').run(real, customerId);
+  return { id: Number(customerId), balance: real };
+}
+
+module.exports = { refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };

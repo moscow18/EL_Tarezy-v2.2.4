@@ -281,14 +281,15 @@ function renderCustomersTable() {
   tbody.innerHTML = shown.map((c,i) => `
     <tr>
       <td style="color:var(--text-muted);">${i+1}</td>
-      <td style="font-weight:700;">${c.name}</td>
+      <td style="font-weight:700; cursor:pointer;" onclick="openProfile(${c.id})" title="ملف العميل">${c.name}</td>
       <td><span style="font-family:monospace;">${c.phone||'—'}</span></td>
       <td>${c.address||'—'}</td>
       <td style="color:var(--text-muted);">${fmt(c.opening_balance)}</td>
       <td style="font-weight:700; color:${c.current_balance < 0 ? 'var(--success)' : c.current_balance > 0 ? 'var(--danger)' : 'var(--primary)'};">${fmt(c.current_balance)}</td>
       <td style="text-align:center;">
         <div class="flex gap-2 justify-center">
-          <button class="btn btn-sm btn-primary" onclick="viewCustomerInvoicesModal(${c.id}, '${(c.name || '').replace(/'/g, "\\'")}')">الفواتير</button>
+          <button class="btn btn-sm btn-primary" onclick="openProfile(${c.id})">ملف العميل</button>
+          <button class="btn btn-sm btn-outline" onclick="viewCustomerInvoicesModal(${c.id}, '${(c.name || '').replace(/'/g, "\\'")}')">الفواتير</button>
           <button class="btn btn-sm btn-outline" onclick="openStatement(${c.id})">كشف حساب</button>
           <button class="btn btn-sm btn-outline" onclick="editCustomer(${c.id})">تعديل</button>
           <button class="btn btn-sm" style="background:#111111;color:#fff;border:none;display:flex;align-items:center;justify-content:center;padding:0 8px;" onclick="openWhatsApp('${c.phone||''}')" title="واتساب">
@@ -316,6 +317,10 @@ async function releasePhone(customerId) {
   const r = await window.db.releasePhone(customerId);
   if (r && r.success) showToast(r.released ? 'الرقم اتحرر، صاحبه يقدر يسجل من جديد' : 'مفيش تسجيل مربوط بالرقم ده', 'success');
   else showToast('تعذر التحرير: ' + ((r && r.error) || 'خطأ'), 'error');
+}
+
+function openProfile(customerId) {
+  window.electron.navigate('customer-profile.html?customer=' + customerId);
 }
 
 function openStatement(customerId) {

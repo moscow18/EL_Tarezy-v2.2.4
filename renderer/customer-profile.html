@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>EL-TARZY — ملف العميل</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
+  <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+  <script src="js/skeleton-v14.js"></script>
+  <style>
+    .cp-layout { display: flex; height: 100vh; flex-direction: column; }
+    .cp-body { flex: 1; overflow-y: auto; background: var(--bg); padding: 18px 28px 40px; }
+    .cp-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .cp-hero { display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap; }
+    .cp-hero h2 { margin: 0 0 4px; font-size: 20px; }
+    .cp-hero .meta { font-size: 12.5px; color: var(--text-muted); display: flex; gap: 14px; flex-wrap: wrap; }
+    .cp-hero .meta b { color: var(--text); font-weight: 700; }
+    .cp-balance { text-align: left; }
+    .cp-balance span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .cp-balance b { font-size: 22px; }
+    .cp-kpis { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 14px; }
+    .cp-kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .cp-kpi span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .cp-kpi b { font-size: 17px; }
+    .cp-tabs { display: flex; gap: 6px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cp-tab { border: 1px solid var(--line); background: #fff; border-radius: 10px; padding: 8px 14px; font: inherit; font-size: 13px; cursor: pointer; color: var(--text); }
+    .cp-tab.on { background: #111; color: #fff; border-color: #111; }
+    .cp-panel { display: none; }
+    .cp-panel.on { display: block; }
+    .cp-table { width: 100%; border-collapse: collapse; background: #fff; }
+    .cp-table th, .cp-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; text-align: right; }
+    .cp-table th { background: #f7f7f8; font-size: 11.5px; color: var(--text-muted); }
+    .cp-table tfoot td { font-weight: 800; background: #fafafa; }
+    .cp-table tr.clk { cursor: pointer; }
+    .cp-table tr.clk:hover { background: #fafafa; }
+    .cp-items td { background: #fcfcfc; font-size: 12px; color: var(--text-muted); }
+    .cp-debit { color: #b91c1c; font-weight: 700; }
+    .cp-credit { color: #15803d; font-weight: 700; }
+    .cp-empty { text-align: center; color: var(--text-muted); padding: 24px; }
+    .cp-info { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 10px 18px; }
+    .cp-info div span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .cp-info div b { font-size: 13.5px; font-weight: 600; }
+    .cp-modal { position: fixed; inset: 0; background: rgba(0,0,0,.35); display: none; align-items: center; justify-content: center; z-index: 50; }
+    .cp-modal.open { display: flex; }
+    .cp-modal .box { background: #fff; border-radius: 16px; padding: 20px 22px; width: 440px; max-width: 92vw; }
+    .cp-modal h3 { margin: 0 0 14px; font-size: 16px; }
+    .cp-modal label { display: block; font-size: 12px; color: var(--text-muted); font-weight: 700; margin: 10px 0 4px; }
+    .cp-modal input { width: 100%; height: 38px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; font: inherit; box-sizing: border-box; }
+    .cp-modal .row { display: flex; gap: 8px; justify-content: flex-start; margin-top: 18px; }
+    .cp-pick { position: relative; min-width: 300px; }
+    .cp-pick input { width: 100%; height: 40px; border: 1px solid var(--line); border-radius: 10px; padding: 0 12px; font: inherit; box-sizing: border-box; }
+    @media print {
+      .cp-tabs, .app-header .btn, .no-print { display: none !important; }
+      .cp-body { padding: 0; }
+      .cp-panel { display: block !important; }
+    }
+  </style>
+</head>
+<body>
+<div class="cp-layout">
+  <header class="app-header" style="flex-shrink:0;">
+    <div>
+      <div class="header-title">ملف العميل</div>
+      <div class="header-subtitle">بياناته وفواتيره ومدفوعاته، والرصيد محسوب من الحركات</div>
+    </div>
+    <div style="display:flex; gap:8px;" class="no-print">
+      <button class="btn btn-outline" onclick="window.electron.navigate('customers.html')">رجوع للعملاء</button>
+      <button class="btn btn-outline" id="cpBtnStatement" onclick="openStatement()" disabled>كشف حساب</button>
+      <button class="btn btn-primary" id="cpBtnEdit" onclick="openEdit()" disabled>تعديل البيانات</button>
+    </div>
+  </header>
+
+  <div class="cp-body">
+    <div class="cp-card" id="cpHero">
+      <div class="cp-pick">
+        <label style="font-size:12px; color:var(--text-muted); font-weight:700;">العميل</label>
+        <input id="cpSearch" placeholder="اكتب اسم العميل أو رقمه..." autocomplete="off" />
+        <div id="cpResults" class="pos2-cust-results" hidden style="position:absolute; top:66px; right:0; left:0; z-index:30;"></div>
+      </div>
+    </div>
+
+    <div class="cp-card cp-hero" id="cpIdentity" hidden>
+      <div>
+        <h2 id="cpName">—</h2>
+        <div class="meta">
+          <span>تليفون: <b id="cpPhone" dir="ltr">—</b></span>
+          <span>العنوان: <b id="cpAddress">—</b></span>
+          <span>رصيد افتتاحي: <b id="cpOpening">0.00</b></span>
+        </div>
+      </div>
+      <div class="cp-balance">
+        <span>الرصيد الحالي</span>
+        <b id="cpBalance">0.00</b>
+      </div>
+    </div>
+
+    <div class="cp-kpis" id="cpKpis"></div>
+
+    <div class="cp-tabs" id="cpTabs" hidden>
+      <button class="cp-tab on" data-tab="overview">نظرة عامة</button>
+      <button class="cp-tab" data-tab="invoices">الفواتير</button>
+      <button class="cp-tab" data-tab="payments">المدفوعات</button>
+      <button class="cp-tab" data-tab="moves">كل الحركات</button>
+    </div>
+
+    <div class="cp-panel on" id="panel-overview">
+      <div class="cp-card"><div class="cp-info" id="cpInfo"></div></div>
+      <div class="cp-card" style="padding:0; overflow:hidden;">
+        <table class="cp-table">
+          <thead><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead>
+          <tbody id="cpLastMoves"><tr><td colspan="6" class="cp-empty">اختر عميل</td></tr></tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="cp-panel" id="panel-invoices">
+      <div class="cp-card" style="padding:0; overflow:hidden;">
+        <table class="cp-table">
+          <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الصافي</th><th>المدفوع</th><th>الباقي</th><th>الحالة</th><th>الدفع</th></tr></thead>
+          <tbody id="cpInvoices"><tr><td colspan="7" class="cp-empty">—</td></tr></tbody>
+          <tfoot id="cpInvFoot"></tfoot>
+        </table>
+      </div>
+      <div style="font-size:11.5px; color:var(--text-muted);">اضغط على أي فاتورة تشوف خدماتها.</div>
+    </div>
+
+    <div class="cp-panel" id="panel-payments">
+      <div class="cp-card" style="padding:0; overflow:hidden;">
+        <table class="cp-table">
+          <thead><tr><th>التاريخ</th><th>النوع</th><th>الفاتورة</th><th>المبلغ</th></tr></thead>
+          <tbody id="cpPayments"><tr><td colspan="4" class="cp-empty">—</td></tr></tbody>
+          <tfoot id="cpPayFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+
+    <div class="cp-panel" id="panel-moves">
+      <div class="cp-card" style="padding:0; overflow:hidden;">
+        <table class="cp-table">
+          <thead><tr><th>التاريخ</th><th>البيان</th><th>المرجع</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr></thead>
+          <tbody id="cpMoves"><tr><td colspan="6" class="cp-empty">—</td></tr></tbody>
+          <tfoot id="cpMovesFoot"></tfoot>
+        </table>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="cp-modal" id="cpEditModal">
+  <div class="box">
+    <h3>تعديل بيانات العميل</h3>
+    <label>الاسم</label><input id="edName" />
+    <label>التليفون</label><input id="edPhone" dir="ltr" />
+    <label>العنوان</label><input id="edAddress" />
+    <label>الرصيد الافتتاحي (اللي عليه قبل ما يبدأ يتعامل)</label><input id="edOpening" dir="ltr" type="number" step="0.01" />
+    <div class="row">
+      <button class="btn btn-primary" onclick="saveEdit()">حفظ</button>
+      <button class="btn btn-outline" onclick="closeEdit()">إلغاء</button>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell-v14.js"></script>
+<script src="js/customer-profile.js"></script>
+</body>
+</html>

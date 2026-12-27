@@ -54,12 +54,12 @@ ok('كشف الحساب: الحركات مرتبة بالتاريخ والرصي
   assert.strictEqual(led.totalCredit, 380);
 });
 
-ok('كشف الحساب بمدى تاريخ: الرصيد جوه الفترة بس', () => {
+ok('كشف الحساب بمدى تاريخ: حركات الفترة + الرصيد الافتتاحي كأول سطر', () => {
   const led = crm.ledger(db, cust, '2026-12-05', '2026-12-10');
-  assert.deepStrictEqual(led.lines.map((l) => l.kind), ['invoice', 'payment', 'collection']);
-  assert.strictEqual(led.totalDebit, 200);
+  assert.deepStrictEqual(led.lines.map((l) => l.kind), ['opening', 'invoice', 'payment', 'collection']);
+  assert.strictEqual(led.totalDebit, 300);
   assert.strictEqual(led.totalCredit, 300);
-  assert.strictEqual(led.balance, -100);
+  assert.strictEqual(led.balance, 0);
 });
 
 ok('التحصيل مش بيتحسب مرتين (المدفوع ناقص التحصيلات)', () => {

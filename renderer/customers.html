@@ -87,6 +87,7 @@
             <thead>
               <tr>
                 <th style="width:40px;">#</th>
+                <th style="width:96px;">الكود</th>
                 <th>الاسم</th>
                 <th>التليفون</th>
                 <th>العنوان</th>
@@ -96,7 +97,7 @@
               </tr>
             </thead>
             <tbody id="customersBody">
-              <tr><td colspan="7" class="table-empty">جاري التحميل...</td></tr>
+              <tr><td colspan="8" class="table-empty">جاري التحميل...</td></tr>
             </tbody>
           </table>
         </div>
@@ -296,8 +297,8 @@ function renderCustomersTable() {
 
   if (!rows.length) {
     tbody.innerHTML = _cust.loading
-      ? '<tr><td colspan="7" class="table-empty">بيدوّر...</td></tr>'
-      : '<tr><td colspan="7" class="table-empty">لا يوجد عملاء مطابقين للبحث</td></tr>';
+      ? '<tr><td colspan="8" class="table-empty">بيدوّر...</td></tr>'
+      : '<tr><td colspan="8" class="table-empty">لا يوجد عملاء مطابقين للبحث</td></tr>';
     return;
   }
 
@@ -319,6 +320,7 @@ function renderCustomersTable() {
     return `
     <tr>
       <td style="color:var(--text-muted);">${i + 1}</td>
+      <td style="font-family:monospace; color:var(--text-muted);">${c.code || ''}</td>
       <td style="font-weight:700; cursor:pointer;" onclick="openProfile(${c.id})" title="ملف العميل">${c.name}</td>
       <td><span style="font-family:monospace;">${c.phone||'—'}</span></td>
       <td>${c.address||'—'}</td>
@@ -337,9 +339,9 @@ function renderCustomersTable() {
     </tr>`;
   }).join('');
   tbody.innerHTML =
-    (padTop ? `<tr><td colspan="7" style="height:${padTop}px; padding:0; border:0;"></td></tr>` : '') +
+    (padTop ? `<tr><td colspan="8" style="height:${padTop}px; padding:0; border:0;"></td></tr>` : '') +
     rowsHtml +
-    (padBottom ? `<tr><td colspan="7" style="height:${padBottom}px; padding:0; border:0;"></td></tr>` : '');
+    (padBottom ? `<tr><td colspan="8" style="height:${padBottom}px; padding:0; border:0;"></td></tr>` : '');
 }
 
 // بنعيد الرسم بس مع الـ scroll

@@ -72,6 +72,16 @@ function migrate(db, runSafe) {
   // أعمدة مطبَّعة (virtual generated) + فهارس: البحث بيقارن على شكل موحّد
   safe(`ALTER TABLE customers ADD COLUMN name_norm TEXT GENERATED ALWAYS AS (replace(replace(replace(replace(replace(lower(trim(COALESCE(name,''))),'أ','ا'),'إ','ا'),'آ','ا'),'ى','ي'),'ة','ه')) VIRTUAL`);
   safe(`ALTER TABLE customers ADD COLUMN phone_norm TEXT GENERATED ALWAYS AS (replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(COALESCE(phone,'')),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),' ',''),'-',''),'+',''),'(',''),')','')) VIRTUAL`);
+  // كود العميل: أرقام بس متسلسلة من 1001 (1001، 1002، …) — ثابت ومميز، مش بيتغير
+  safe('ALTER TABLE customers ADD COLUMN code TEXT');
+  safe(`UPDATE customers SET code = CAST(id + 1000 AS TEXT)
+         WHERE code IS NULL OR code = '' OR code LIKE 'C-%'`);
+  safe('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_code ON customers(code)');
+  safe(`CREATE TRIGGER IF NOT EXISTS trg_customers_code AFTER INSERT ON customers
+        WHEN NEW.code IS NULL OR NEW.code = ''
+        BEGIN
+          UPDATE customers SET code = CAST(NEW.id + 1000 AS TEXT) WHERE id = NEW.id;
+        END`);
   safe('CREATE INDEX IF NOT EXISTS idx_customers_name_norm ON customers(name_norm)');
   safe('CREATE INDEX IF NOT EXISTS idx_customers_phone_norm ON customers(phone_norm)');
 
@@ -205,13 +215,15 @@ function searchCustomers(db, opts = {}) {
   if (hasNorm) {
     if (q) { conds.push('name_norm LIKE ?'); params.push('%' + q + '%'); }
     if (phone.length >= 3) { conds.push('phone_norm LIKE ?'); params.push('%' + phone + '%'); }
+    const codeQ = String(opts.q || '').trim().toUpperCase().replace(/\s/g, '');
+    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(code) LIKE ?'); params.push('%' + codeQ + '%'); }
   } else {
     if (q) { conds.push('name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
     if (phone.length >= 3) { conds.push('phone LIKE ?'); params.push('%' + phone + '%'); }
   }
   const where = conds.length ? 'WHERE (' + conds.join(' OR ') + ')' : '';
   const rows = db.prepare(
-    `SELECT id, name, phone, address, opening_balance, current_balance
+    `SELECT id, code, name, phone, address, opening_balance, current_balance
        FROM customers ${where}
       ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
       LIMIT ? OFFSET ?`

@@ -503,7 +503,8 @@ function buildCustomerIndex() {
   _custIndex = (window.allCustomers || []).map(c => ({
     c,
     name: String(c.name || '').trim().toLowerCase(),
-    pnorm: normEgPhone(c.phone)
+    pnorm: normEgPhone(c.phone),
+    code: String(c.code || '').trim().toUpperCase()
   }));
 }
 async function refreshCustomerCache(force) {
@@ -511,7 +512,7 @@ async function refreshCustomerCache(force) {
   if (!force && fresh && (window.allCustomers || []).length) return;
   try {
     const r = await window.db.query(
-      'SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance, COALESCE(current_balance,0) AS current_balance FROM customers ORDER BY name', []);
+      'SELECT id,code,name,phone,COALESCE(points_balance,0) AS points_balance, COALESCE(current_balance,0) AS current_balance FROM customers ORDER BY name', []);
     if (r && r.success && Array.isArray(r.data)) {
       window.allCustomers = r.data;
       buildCustomerIndex();
@@ -527,9 +528,12 @@ function customerMatches(q) {
   if (!raw) return out;
   if (!_custIndex.length && (window.allCustomers || []).length) buildCustomerIndex();
   for (const row of _custIndex) {
-    const name = row.name, pnorm = row.pnorm;
+    const name = row.name, pnorm = row.pnorm, code = row.code || '';
+    const qUp = String(q || '').trim().toUpperCase().replace(/\s/g, '');
     let score = -1;
-    if (norm && norm.length >= 6 && pnorm && pnorm === norm) score = 0;
+    if (code && qUp && code === qUp) score = 0;
+    else if (code && qUp && /[0-9]/.test(qUp) && code.includes(qUp)) score = 1;
+    else if (norm && norm.length >= 6 && pnorm && pnorm === norm) score = 0;
     else if (name && name === raw) score = 0;
     else if (name && name.startsWith(raw)) score = 1;
     else if (name && name.includes(raw)) score = 2;
@@ -553,7 +557,7 @@ function renderCustomerResults(list) {
   box.innerHTML = list.map((c, i) =>
     '<div class="pos2-cust-row" data-i="' + i + '" onmousedown="pickCustomer(' + c.id + ');return false;">' +
       '<b>' + esc(c.name || 'بدون اسم') + '</b>' +
-      '<span>' + esc(c.phone || '') + '</span>' +
+      '<span>' + esc(c.code || '') + (c.phone ? ' · ' + esc(c.phone) : '') + '</span>' +
     '</div>').join('');
   box.hidden = false;
 }
@@ -814,7 +818,7 @@ async function updatePointsStrip() {
     }
   } catch (e) {}
   if (!el.isConnected) return;
-  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn > 0 ? `<div class="pts-sub" style="color:#f26b3a;font-weight:700;">هذه الفاتورة تكسب +${earn} نقطة</div>` : '') + balTxt + lastTxt;
+  el.innerHTML = (c.code ? `<div class="pts-sub" dir="rtl">كود العميل <b dir="ltr" style="font-family:monospace;">${esc(c.code)}</b></div>` : '') + `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn > 0 ? `<div class="pts-sub" style="color:#f26b3a;font-weight:700;">هذه الفاتورة تكسب +${earn} نقطة</div>` : '') + balTxt + lastTxt;
 }
 function updateCheckoutEarnPreview(balOverride) {
   const pill = document.getElementById('checkoutEarnPreview');

@@ -122,14 +122,13 @@ function renderKpis() {
 function renderInfo(ms) {
   const c = cpCustomer;
   document.getElementById('cpInfo').innerHTML = `
-    <div><span>كود العميل</span><b dir="ltr">#${c.id}</b></div>
+    <div><span>كود العميل</span><b dir="ltr">${esc(c.code || '')}</b></div>
     <div><span>الاسم</span><b>${esc(c.name || '—')}</b></div>
     <div><span>التليفون</span><b dir="ltr">${esc(c.phone || '—')}</b></div>
     <div><span>العنوان</span><b>${esc(c.address || '—')}</b></div>
     <div><span>الرصيد الافتتاحي</span><b>${money(c.opening_balance)}</b></div>
     <div><span>الرصيد من الحركات</span><b>${money(cpSummary.balance)}</b></div>
-    <div><span>الرصيد المخزّن (كاش)</span><b>${money(c.current_balance)}</b></div>
-    <div><span>عدد الحركات</span><b>${cpLines.length} · تحميل ${ms} ms</b></div>`;
+    <div><span>الرصيد المخزّن (كاش)</span><b>${money(c.current_balance)}</b></div>`;
 }
 
 function moveRows(lines) {

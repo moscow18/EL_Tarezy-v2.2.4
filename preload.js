@@ -89,6 +89,9 @@ contextBridge.exposeInMainWorld('db', {
   // CRM: كشف الحساب والرصيد المحسوب من الليدجر
   crmLedger: (customerId, from, to) => ipcRenderer.invoke('crm:ledger', customerId, from, to),
   crmCustomers: (opts) => ipcRenderer.invoke('crm:customers', opts),
+  // صيانة: العملاء الوهميين (فحص + مسح بنسخة احتياطية)
+  maintFakeScan: () => ipcRenderer.invoke('maint:fakeScan'),
+  maintFakeDelete: (ids) => ipcRenderer.invoke('maint:fakeDelete', ids),
   crmRefresh: (customerId) => ipcRenderer.invoke('crm:refresh', customerId),
   crmSummary: (customerId) => ipcRenderer.invoke('crm:summary', customerId),
   crmBalances: () => ipcRenderer.invoke('crm:balances'),

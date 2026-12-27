@@ -3255,6 +3255,19 @@ function registerCrmHandlers(ipcMainRef) {
     try { return { success: true, data: crm.ledger(db, Number(customerId), from || null, to || null) }; }
     catch (e) { return { success: false, error: e.message }; }
   });
+  // صيانة: فحص/مسح العملاء الوهميين + نسخة احتياطية قبل المسح
+  ipcMain.handle('maint:fakeScan', () => {
+    try { return { success: true, data: require('./maintenance').scanFakeCustomers(db) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('maint:fakeDelete', (_, ids) => {
+    try {
+      const maint = require('./maintenance');
+      const backup = maint.backupDatabase(db, getDbPath());
+      const res = maint.deleteFakeCustomers(db, ids);
+      return { success: true, data: { ...res, backup } };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
   ipcMain.handle('crm:customers', (_, opts) => {
     try { return { success: true, data: crm.searchCustomers(db, opts || {}) }; }
     catch (e) { return { success: false, error: e.message }; }

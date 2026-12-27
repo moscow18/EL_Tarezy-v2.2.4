@@ -1377,7 +1377,242 @@ function hAppChat(db, ctx) {
 //
 // المقارنة بتسامح خطأ حرف في الكلمات الطويلة (distance ≤1 من 4 حروف، ≤2 من 7)
 // عشان «اوورد» و«اوردر» و«مبعات» و«مبيعات» يوصلوا لنفس الحاجة.
+
+// ─── العملاء: كل الأرقام من الليدجر (نفس دوال الـCRM) ─────────────────────────
+// الشات بيقرا بس: مفيش أي INSERT/UPDATE/DELETE هنا. الأرقام جاية من database/crm.js
+// اللي بيحسب الرصيد من الحركات (فواتير + مدفوعات + مرتجعات + رصيد افتتاحي).
+
+function crmLib() { return require('./crm'); }
+
+function digitsOf(s) { return String(s || '').replace(/[\u0660-\u0669]/g, c => String(c.charCodeAt(0) - 0x0660)).replace(/\D/g, ''); }
+
+// العميل المقصود: كود (1001) أو تليفون أو اسم موجود في الداتابيز
+function resolveCustomer(db, fq, tokens) {
+  const lib = crmLib();
+  // كود العميل: رقم من ٤ لـ ٦ أرقام لوحده
+  const codeM = fq.match(/(?:^|\s)(\d{4,6})(?:\s|$)/);
+  if (codeM) {
+    try {
+      const row = db.prepare('SELECT id, code, name, phone FROM customers WHERE code = ?').get(codeM[1]);
+      if (row) return row;
+    } catch (e) {}
+  }
+  // تليفون: ٩ أرقام أو أكتر
+  const d = digitsOf(fq);
+  if (d.length >= 9) {
+    try {
+      const row = db.prepare('SELECT id, code, name, phone FROM customers WHERE phone_norm LIKE ? ORDER BY id LIMIT 1').get('%' + d.slice(-9) + '%');
+      if (row) return row;
+    } catch (e) {
+      try {
+        const row = db.prepare("SELECT id, code, name, phone FROM customers WHERE REPLACE(REPLACE(phone,' ',''),'-','') LIKE ? ORDER BY id LIMIT 1").get('%' + d.slice(-9) + '%');
+        if (row) return row;
+      } catch (e2) {}
+    }
+  }
+  return null;
+}
+
+function customerRow(db, id) {
+  try { return db.prepare('SELECT id, code, name, phone FROM customers WHERE id = ?').get(id) || null; } catch (e) { return null; }
+}
+
+function tierText(db, id) {
+  const lib = crmLib();
+  try {
+    const r = db.prepare(`SELECT
+        (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id) AS invoices_count,
+        (SELECT COALESCE(SUM(i.net_total),0) FROM invoices i WHERE i.customer_id = c.id) AS spend,
+        (SELECT COALESCE(SUM(l.points),0) FROM loyalty_ledger l WHERE l.customer_id = c.id) AS points
+      FROM customers c WHERE c.id = ?`).get(id) || {};
+    const key = lib.tierOf(r.points, r.invoices_count);
+    return { key, label: lib.tierLabel(key), invoices: Number(r.invoices_count) || 0, spend: Number(r.spend) || 0, points: Number(r.points) || 0 };
+  } catch (e) { return { key: 'new', label: 'جديد', invoices: 0, spend: 0, points: 0 }; }
+}
+
+function hCustomerBalance(db, ctx) {
+  const c = ctx.customer || (ctx.entity && ctx.entity.type === 'customer' ? customerRow(db, ctx.entity.row.id) : null);
+  if (!c) return hDebtors(db, ctx);
+  const lib = crmLib();
+  const sum = lib.summary(db, c.id);
+  const t = tierText(db, c.id);
+  const bal = Number(sum.balance) || 0;
+  const rows = [
+    ['عدد الفواتير', sum.invoices + ' فاتورة'],
+    ['إجمالي الفواتير', money(sum.totalInvoiced) + ' ج'],
+    ['باقي على الفواتير', money(sum.openRemaining) + ' ج'],
+    ['آخر فاتورة', sum.lastInvoiceDate ? arDate(sum.lastInvoiceDate) : 'مفيش'],
+    ['التصنيف', t.label + ' · ' + t.invoices + ' فاتورة · إنفاق ' + money(t.spend) + ' ج']
+  ];
+  return pack({
+    kind: 'num',
+    understood: 'رصيد العميل ' + c.name + (c.code ? ' (' + c.code + ')' : ''),
+    title: (bal > 0 ? 'عليه ' : bal < 0 ? 'ليه ' : 'حسابه مظبوط ') + money(Math.abs(bal)) + ' ج',
+    value: money(Math.abs(bal)), unit: 'ج',
+    caption: (c.code ? 'كود ' + c.code + ' · ' : '') + (c.phone || 'من غير رقم') + (bal > 0 ? ' — عليه فلوس' : bal < 0 ? ' — ليه فلوس' : ' — مفيش عليه حاجة'),
+    rows,
+    sql: showSql('-- من الليدجر: فواتير (مدين) + مدفوعات وتحصيل ومرتجعات (دائن) + رصيد افتتاحي\nSELECT COALESCE(SUM(debit) - SUM(credit), 0) AS balance FROM v_customer_ledger WHERE customer_id = ?', [c.id]),
+    followups: ['كشف حساب ' + (c.code || c.name) + ' من أول الشهر', 'مين عليه فلوس؟', 'عملاء بطلوا يجوا']
+  });
+}
+
+function hCustomerStatement(db, ctx) {
+  const c = ctx.customer || (ctx.entity && ctx.entity.type === 'customer' ? customerRow(db, ctx.entity.row.id) : null);
+  if (!c) return hDebtors(db, ctx);
+  const lib = crmLib();
+  const [lo, hi] = ctx.range || [null, null];
+  const led = lib.ledger(db, c.id, lo, hi);
+  const lines = led.lines.slice(-8).reverse();
+  return pack({
+    kind: 'num',
+    understood: 'كشف حساب ' + c.name + ' من ' + arDate(lo) + ' لـ ' + arDate(hi),
+    title: 'كشف حساب ' + c.name,
+    value: money(led.balance), unit: 'ج',
+    caption: (c.code ? 'كود ' + c.code + ' · ' : '') + lines.length + ' حركة في الفترة · إجمالي مدين ' + money(led.totalDebit) + ' ج · إجمالي دائن ' + money(led.totalCredit) + ' ج',
+    rows: lines.map(l => [arDate(l.entry_date), (Number(l.debit) ? 'عليه ' + money(l.debit) : 'دفع ' + money(l.credit)) + ' ج', (l.ref_no || '') + ' — رصيد ' + money(l.balance)]),
+    sql: showSql('SELECT kind, entry_date, debit, credit FROM v_customer_ledger WHERE customer_id = ? AND entry_date BETWEEN ? AND ? ORDER BY entry_date', [c.id, lo, hi]),
+    followups: ['رصيد ' + (c.code || c.name), 'مين عليه فلوس؟', 'أعمار الديون']
+  });
+}
+
+function hDebtors(db, ctx) {
+  const lib = crmLib();
+  const res = lib.searchCustomers(db, { balance: 'debt', limit: Math.max(ctx.limit || 5, 8) });
+  const total = res.stats.debts;
+  return pack({
+    kind: 'num',
+    understood: 'مين عليه فلوس',
+    title: 'عليهم ' + money(total) + ' ج',
+    value: money(total), unit: 'ج',
+    caption: res.total + ' عميل عليهم فلوس — دول أول ' + res.rows.length,
+    rows: res.rows.map(r => [r.name, money(r.current_balance) + ' ج', (r.code || '') + (r.phone ? ' · ' + r.phone : '')]),
+    sql: showSql('SELECT name, current_balance FROM customers WHERE current_balance > 0 ORDER BY current_balance DESC', []),
+    followups: ['مين ليه فلوس؟', 'أعمار الديون', 'عملاء بطلوا يجوا']
+  });
+}
+
+function hCreditors(db, ctx) {
+  const lib = crmLib();
+  const res = lib.searchCustomers(db, { balance: 'credit', limit: Math.max(ctx.limit || 5, 8) });
+  return pack({
+    kind: 'num',
+    understood: 'مين ليه فلوس',
+    title: 'لهم ' + money(res.stats.credits) + ' ج',
+    value: money(res.stats.credits), unit: 'ج',
+    caption: res.total + ' عميل ليهم فلوس عندنا',
+    rows: res.rows.map(r => [r.name, money(Math.abs(r.current_balance)) + ' ج', (r.code || '') + (r.phone ? ' · ' + r.phone : '')]),
+    sql: showSql('SELECT name, current_balance FROM customers WHERE current_balance < 0 ORDER BY current_balance ASC', []),
+    followups: ['مين عليه فلوس؟', 'أعمار الديون']
+  });
+}
+
+function hAging(db, ctx) {
+  const lib = crmLib();
+  const rep = lib.agingReport(db);
+  return pack({
+    kind: 'num',
+    understood: 'أعمار الديون',
+    title: 'إجمالي المديونية ' + money(rep.totals.total) + ' ج',
+    value: money(rep.totals.total), unit: 'ج',
+    caption: rep.customers + ' عميل عليهم فلوس — التوزيع بالأيام',
+    rows: [
+      ['٠–٣٠ يوم', money(rep.totals.d30) + ' ج'],
+      ['٣١–٦٠ يوم', money(rep.totals.d60) + ' ج'],
+      ['٦١–٩٠ يوم', money(rep.totals.d90) + ' ج'],
+      ['أكتر من ٩٠ يوم', money(rep.totals.d90p) + ' ج'],
+      ...rep.rows.slice(0, 5).map(r => [r.name, money(r.total) + ' ج', 'أقدم من ٩٠ يوم: ' + money(r.d90p) + ' ج'])
+    ],
+    sql: showSql('SELECT c.name, SUM(i.remaining) AS total FROM invoices i JOIN customers c ON c.id = i.customer_id WHERE i.remaining > 0 GROUP BY c.id ORDER BY total DESC', []),
+    followups: ['قائمة التحصيل', 'مين عليه فلوس؟', 'عملاء بطلوا يجوا']
+  });
+}
+
+function hLapsed(db, ctx) {
+  const lib = crmLib();
+  let months = 3;
+  if (/١٢|12|سنه|سنة/.test(ctx.nq)) months = 12;
+  else if (/٦|6|نص سنه|نص سنة/.test(ctx.nq)) months = 6;
+  const r = lib.lapsedCustomers(db, { months });
+  return pack({
+    kind: 'num',
+    understood: 'عملاء بطلوا يجوا (' + months + ' شهور)',
+    title: r.count + ' عميل بقالهم ' + months + ' شهور مجابوش',
+    value: String(r.count), unit: 'عميل',
+    caption: r.rows.length ? 'آخر زيارة ليهم وأرقامهم' : 'مفيش عميل بقاله الفترة دي',
+    rows: r.rows.slice(0, 8).map(x => [x.name, (x.last_invoice_date ? arDate(x.last_invoice_date) : '') + ' · ' + x.days_since + ' يوم', (x.code || '') + (x.phone ? ' · ' + x.phone : '') + ' · ' + x.invoices_count + ' فاتورة']),
+    sql: showSql('SELECT c.name, MAX(i.invoice_date) AS last_visit FROM customers c JOIN invoices i ON i.customer_id = c.id GROUP BY c.id HAVING julianday(\'now\') - julianday(MAX(i.invoice_date)) >= ?', [months * 30]),
+    followups: ['مين عليه فلوس؟', 'أعمار الديون']
+  });
+}
+
+function hCustomerTier(db, ctx) {
+  const c = ctx.customer || (ctx.entity && ctx.entity.type === 'customer' ? customerRow(db, ctx.entity.row.id) : null);
+  if (!c) {
+    const lib = crmLib();
+    const res = lib.searchCustomers(db, { tier: 'gold', limit: 8 });
+    return pack({
+      kind: 'num', understood: 'العملاء الذهبيين', title: res.total + ' عميل ذهبي', value: String(res.total), unit: 'عميل',
+      caption: 'اللي إنفاقهم ونقاطهم في أعلى شريحة',
+      rows: res.rows.map(r => [r.name, money(r.lifetime_spend) + ' ج', (r.code || '') + ' · ' + r.invoices_count + ' فاتورة']),
+      sql: showSql('-- التصنيف من النقاط وعدد الفواتير', []),
+      followups: ['مين عليه فلوس؟', 'رصيد ' + (res.rows[0] ? res.rows[0].code : '1001')]
+    });
+  }
+  const t = tierText(db, c.id);
+  return pack({
+    kind: 'name',
+    understood: 'تصنيف ' + c.name,
+    title: c.name + ' — ' + t.label,
+    value: t.label, unit: '',
+    caption: (c.code ? 'كود ' + c.code + ' · ' : '') + t.invoices + ' فاتورة · إنفاق ' + money(t.spend) + ' ج · ' + t.points + ' نقطة',
+    rows: [
+      ['التصنيف', t.label],
+      ['عدد الفواتير', t.invoices + ' فاتورة'],
+      ['إجمالي الإنفاق', money(t.spend) + ' ج'],
+      ['النقاط', t.points + ' نقطة']
+    ],
+    sql: showSql('SELECT COUNT(*) AS invoices, COALESCE(SUM(net_total),0) AS spend FROM invoices WHERE customer_id = ?', [c.id]),
+    followups: ['رصيد ' + (c.code || c.name), 'كشف حساب ' + (c.code || c.name)]
+  });
+}
+
 const INTENTS = [
+  // ─── العملاء (الليدجر) ────────────────────────────────────────────────────
+  {
+    id: 'customer_balance', group: 'العملاء والحسابات', weight: 36, cap: 'customers.view', run: hCustomerBalance,
+    keys: ['رصيد العميل', 'رصيده', 'عليه كام', 'ليه كام', 'عليه فلوس كام', 'حساب العميل', 'رصيد ١٠٠١'],
+    examples: ['رصيد 1001', 'عليه كام أحمد فتحي؟', 'رصيد العميل 1003']
+  },
+  {
+    id: 'customer_statement', group: 'العملاء والحسابات', weight: 38, cap: 'customers.view', run: hCustomerStatement,
+    keys: ['كشف حساب', 'كشف حساب العميل', 'حركات العميل'],
+    examples: ['كشف حساب 1003 من أول الشهر', 'كشف حساب أحمد فتحي الشهر ده']
+  },
+  {
+    id: 'debtors', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hDebtors,
+    keys: ['مين عليه فلوس', 'عليه فلوس', 'مديونين', 'ديون العملاء', 'مين مديون', 'فلوس عند العملاء'],
+    examples: ['مين عليه فلوس؟', 'ديون العملاء كام؟']
+  },
+  {
+    id: 'creditors', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hCreditors,
+    keys: ['مين ليه فلوس', 'ليه فلوس', 'مستحقات للعملاء', 'فلوس للعملاء'],
+    examples: ['مين ليه فلوس عندنا؟']
+  },
+  {
+    id: 'aging', group: 'العملاء والحسابات', weight: 36, cap: 'customers.view', run: hAging,
+    keys: ['اعمار الديون', 'اعمار الدين', 'قائمة التحصيل', 'تحصيل', 'ديون قديمه', 'مديونيه قديمه'],
+    examples: ['أعمار الديون', 'قائمة التحصيل']
+  },
+  {
+    id: 'lapsed', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hLapsed,
+    keys: ['بطلوا يجوا', 'مش بيجوا', 'مارجعوش', 'عملاء قدام', 'عملاء بقالهم'],
+    examples: ['عملاء بطلوا يجوا', 'مين بقاله ٦ شهور مجاش؟']
+  },
+  {
+    id: 'customer_tier', group: 'العملاء والحسابات', weight: 30, cap: 'customers.view', run: hCustomerTier,
+    keys: ['تصنيف العميل', 'درجة العميل', 'عميل ذهبي', 'عميل مميز', 'التصنيف'],
+    examples: ['تصنيف 1001', 'مين العملاء الذهبيين؟']
+  },
   // ─── الفلوس والحسابات ─────────────────────────────────────────────────────
   {
     id: 'invoice_lookup', group: 'الأوردرات والفواتير', weight: 40, cap: 'reports.view', run: hInvoiceLookup,
@@ -1741,6 +1976,18 @@ const SUGGEST = [
   'كام أوردر جاهز للاستلام؟'
 ];
 
+
+// سؤال عن عميل محدد (كود/تليفون/اسم): بيتوجّه لليدجر قبل أي نوع تاني
+function routeCustomer(db, ctx, fq, can) {
+  if (!ctx.customer) return null;
+  if (!can('customers.view')) return hDenied({ id: 'customer_balance', cap: 'customers.view' }, fq, can);
+  const tag = (ans, id) => { if (ans && !ans.intent) ans.intent = id; return ans; };
+  if (/كشف|حركات|سجل/.test(fq)) return tag(hCustomerStatement(db, ctx), 'customer_statement');
+  if (/تصنيف|درجه|درجة/.test(fq)) return tag(hCustomerTier(db, ctx), 'customer_tier');
+  if (/رصيد|عليه|ليه|حساب|فاتور|عميل|بقاله/.test(fq)) return tag(hCustomerBalance(db, ctx), 'customer_balance');
+  return null;
+}
+
 // ─── المدخل ──────────────────────────────────────────────────────────────────
 
 function hHelp(nq, db, today, can) {
@@ -1822,6 +2069,13 @@ function ask(db, question, opts) {
     invoiceNumber: null
   };
 
+  // عميل محدد بالكود أو التليفون؟ (1001 / 01000000001)
+  try { ctx.customer = resolveCustomer(db, fq, tokens); } catch (e) { ctx.customer = null; }
+  if (ctx.customer) {
+    const direct = routeCustomer(db, ctx, fq, can);
+    if (direct) return direct;
+  }
+
   // ─── 1) المطابقة من غير داتابيز، والصلاحية قبل أي استعلام ────────────────
   // نوع السؤال بيتعرف من الكلمات بس. لو اللي بيسأل مش من حقه النوع ده، بنقفل
   // هنا ومفيش أي SELECT بيتبني أصلاً.
@@ -1842,6 +2096,12 @@ function ask(db, question, opts) {
   try {
     ctx.entity = findEntity(db, tokens);
   } catch (e) { ctx.entity = null; }
+
+  if (ctx.entity && ctx.entity.type === 'customer') {
+    try { ctx.customer = customerRow(db, ctx.entity.row.id); } catch (e) {}
+    const viaName = routeCustomer(db, ctx, fq, can);
+    if (viaName) return viaName;
+  }
 
   if (ctx.entity) {
     if (ctx.entity.type === 'service' && /سعر|بكام|تمن/.test(fq)) {

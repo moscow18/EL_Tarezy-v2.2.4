@@ -74,13 +74,24 @@ function migrate(db, runSafe) {
   safe(`ALTER TABLE customers ADD COLUMN phone_norm TEXT GENERATED ALWAYS AS (replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(replace(trim(COALESCE(phone,'')),'٠','0'),'١','1'),'٢','2'),'٣','3'),'٤','4'),'٥','5'),'٦','6'),'٧','7'),'٨','8'),'٩','9'),' ',''),'-',''),'+',''),'(',''),')','')) VIRTUAL`);
   // كود العميل: أرقام بس متسلسلة من 1001 (1001، 1002، …) — ثابت ومميز، مش بيتغير
   safe('ALTER TABLE customers ADD COLUMN code TEXT');
-  safe(`UPDATE customers SET code = CAST(id + 1000 AS TEXT)
-         WHERE code IS NULL OR code = '' OR code LIKE 'C-%'`);
+  // ترقيم متسلسل حقيقي: 1001، 1002، … — بيتحسب مرة واحدة للعملاء اللي لسه مالهمش كود
+  // (لو العملاء اتمسحوا قبل كده، الأكواد القديمة بتفضل زي ما هي والجديد بيكمّل بعد آخر رقم).
+  try {
+    const pending = db.prepare("SELECT id FROM customers WHERE code IS NULL OR code = '' OR code LIKE 'C-%' ORDER BY id").all();
+    if (pending.length) {
+      const maxRow = db.prepare("SELECT COALESCE(MAX(CAST(code AS INTEGER)), 1000) AS m FROM customers WHERE code GLOB '[0-9]*'").get();
+      let next = Number(maxRow && maxRow.m) || 1000;
+      const upd = db.prepare('UPDATE customers SET code = ? WHERE id = ?');
+      const tx = db.transaction(() => { for (const r of pending) { next += 1; upd.run(String(next), r.id); } });
+      tx();
+    }
+  } catch (e) {}
   safe('CREATE UNIQUE INDEX IF NOT EXISTS idx_customers_code ON customers(code)');
   safe(`CREATE TRIGGER IF NOT EXISTS trg_customers_code AFTER INSERT ON customers
         WHEN NEW.code IS NULL OR NEW.code = ''
         BEGIN
-          UPDATE customers SET code = CAST(NEW.id + 1000 AS TEXT) WHERE id = NEW.id;
+          UPDATE customers SET code = CAST((SELECT COALESCE(MAX(CAST(code AS INTEGER)), 1000) + 1 FROM customers) AS TEXT)
+           WHERE id = NEW.id;
         END`);
   safe('CREATE INDEX IF NOT EXISTS idx_customers_name_norm ON customers(name_norm)');
   safe('CREATE INDEX IF NOT EXISTS idx_customers_phone_norm ON customers(phone_norm)');

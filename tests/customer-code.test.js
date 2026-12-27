@@ -37,8 +37,14 @@ ok('الكود مبيتغيرش لو الاسم أو التليفون اتغير
   assert.strictEqual(db.prepare('SELECT code FROM customers WHERE id = 1').get().code, '1001');
 });
 
+ok('لو اتشال عميل، الجديد بيكمّل بعد آخر رقم (مفيش فجوة ولا تكرار)', () => {
+  db.prepare('DELETE FROM customers WHERE id = 2').run();       // الكود 1002 بيتشال
+  const id = db.prepare('INSERT INTO customers (name, phone) VALUES (?,?)').run('هدى سالم', '01000000009').lastInsertRowid;
+  assert.strictEqual(db.prepare('SELECT code FROM customers WHERE id = ?').get(id).code, '1005');
+});
+
 ok('مفيش كودين متكررين (unique index بيرفض)', () => {
-  assert.throws(() => db.prepare('UPDATE customers SET code = ? WHERE id = 2').run('1001'), /UNIQUE|unique/);
+  assert.throws(() => db.prepare('UPDATE customers SET code = ? WHERE id = 3').run('1001'), /UNIQUE|unique/);
 });
 
 ok('migrate تاني مرة مبيغيّرش الأكواد', () => {
@@ -57,10 +63,10 @@ ok('البحث بجزء من الكود بيرجع العميل', () => {
 });
 
 ok('البحث بالكود بيرجع الكود نفسه في الصفوف', () => {
-  const row = crm.searchCustomers(db, { q: '1002' }).rows[0];
-  assert.strictEqual(row.code, '1002');
+  const row = crm.searchCustomers(db, { q: '1003' }).rows[0];
+  assert.strictEqual(row.code, '1003');
   assert.ok(Object.keys(row).includes('code'));
 });
 
-console.log('\n' + pass + ' / 8 passed');
-process.exit(pass === 8 ? 0 : 1);
+console.log('\n' + pass + ' / 9 passed');
+process.exit(pass === 9 ? 0 : 1);

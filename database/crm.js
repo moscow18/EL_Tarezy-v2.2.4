@@ -224,22 +224,30 @@ function searchCustomers(db, opts = {}) {
   const params = [];
   const conds = [];
   if (hasNorm) {
-    if (q) { conds.push('name_norm LIKE ?'); params.push('%' + q + '%'); }
-    if (phone.length >= 3) { conds.push('phone_norm LIKE ?'); params.push('%' + phone + '%'); }
+    if (q) { conds.push('c.name_norm LIKE ?'); params.push('%' + q + '%'); }
+    if (phone.length >= 3) { conds.push('c.phone_norm LIKE ?'); params.push('%' + phone + '%'); }
     const codeQ = String(opts.q || '').trim().toUpperCase().replace(/\s/g, '');
-    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(code) LIKE ?'); params.push('%' + codeQ + '%'); }
+    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(c.code) LIKE ?'); params.push('%' + codeQ + '%'); }
   } else {
-    if (q) { conds.push('name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
-    if (phone.length >= 3) { conds.push('phone LIKE ?'); params.push('%' + phone + '%'); }
+    if (q) { conds.push('c.name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
+    if (phone.length >= 3) { conds.push('c.phone LIKE ?'); params.push('%' + phone + '%'); }
   }
-  const where = conds.length ? 'WHERE (' + conds.join(' OR ') + ')' : '';
+  // فلتر الرصيد: عليه فلوس / ليه فلوس
+  const filters = [];
+  if (opts.balance === 'debt') filters.push('COALESCE(c.current_balance, 0) > 0');
+  else if (opts.balance === 'credit') filters.push('COALESCE(c.current_balance, 0) < 0');
+  const where = (conds.length || filters.length)
+    ? 'WHERE ' + (conds.length ? '(' + conds.join(' OR ') + ')' : '1=1') + (filters.length ? ' AND ' + filters.join(' AND ') : '')
+    : '';
   const rows = db.prepare(
-    `SELECT id, code, name, phone, address, opening_balance, current_balance
-       FROM customers ${where}
-      ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
+    `SELECT c.id, c.code, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
+            (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date,
+            (SELECT COUNT(*) FROM invoices i2 WHERE i2.customer_id = c.id) AS invoices_count
+       FROM customers c ${where}
+      ORDER BY ${hasNorm ? 'c.name_norm' : 'c.name'} ASC, c.id ASC
       LIMIT ? OFFSET ?`
   ).all(...params, limit, offset);
-  const total = Number(db.prepare(`SELECT COUNT(*) AS c FROM customers ${where}`).get(...params).c) || 0;
+  const total = Number(db.prepare(`SELECT COUNT(*) AS n FROM customers c ${where}`).get(...params).n) || 0;
   const st = db.prepare(`SELECT COUNT(*) AS n,
       COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) > 0 THEN current_balance ELSE 0 END),0) AS debts,
       COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) < 0 THEN -current_balance ELSE 0 END),0) AS credits

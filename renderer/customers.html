@@ -60,6 +60,70 @@
     .cx-rowmenu { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .cx-rowmenu:hover { background: #f4f2ef; color: var(--text); }
 
+    /* شرائح الفلترة */
+    .cx-filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
+    .cx-chip { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
+    .cx-chip.on { background: #111; border-color: #111; color: #fff; }
+
+    /* أفاتار الحروف + نقطة الحالة */
+    .cx-av { width: 30px; height: 30px; border-radius: 50%; background: #f1efec; color: #6b6560; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; flex: 0 0 auto; }
+    .cx-who { display: flex; align-items: center; gap: 10px; }
+    .cx-who .t { display: flex; flex-direction: column; line-height: 1.25; }
+    .cx-who .t b { font-size: 13px; font-weight: 650; }
+    .cx-who .t span { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+    .cx-dot { width: 7px; height: 7px; border-radius: 50%; display: inline-block; margin-left: 6px; }
+    .cx-dot.debt { background: #c0392b; }
+    .cx-dot.credit { background: #2f7d4f; }
+    .cx-dot.zero { background: #d5d0c8; }
+
+    /* ── اتجاه ١: كثيف ونظيف ── */
+    .cx-dense tbody td { padding: 9px 14px; }
+    .cx-dense thead th { padding: 10px 14px; }
+    .cx-dense tbody tr { height: 48px; }
+    .cx-dense .cx-code { display: none; }
+
+    /* ── اتجاه ٢: لوحة مزدوجة ── */
+    .cx-split { display: grid; grid-template-columns: 380px 1fr; gap: 14px; align-items: start; }
+    .cx-split-list { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; max-height: calc(100vh - 280px); overflow-y: auto; }
+    .cx-split-row { display: flex; align-items: center; gap: 10px; padding: 11px 14px; border-bottom: 1px solid #f1efec; cursor: pointer; }
+    .cx-split-row:hover { background: #fbfaf8; }
+    .cx-split-row.on { background: #f6f4f1; box-shadow: inset 3px 0 0 #111; }
+    .cx-split-row .grow { flex: 1; min-width: 0; }
+    .cx-split-row .grow b { display: block; font-size: 13px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .cx-split-row .grow span { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+    .cx-panel { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px 20px; min-height: 260px; }
+    .cx-panel-head { display: flex; align-items: center; gap: 12px; padding-bottom: 14px; border-bottom: 1px solid #f1efec; }
+    .cx-panel-head .cx-av { width: 42px; height: 42px; font-size: 14px; }
+    .cx-panel-head h3 { margin: 0; font-size: 16px; font-weight: 700; }
+    .cx-panel-head .sub { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+    .cx-panel-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; margin: 14px 0; }
+    .cx-panel-stats div { background: #fbfaf8; border-radius: 12px; padding: 10px 12px; }
+    .cx-panel-stats span { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .cx-panel-stats b { font-size: 16px; font-variant-numeric: tabular-nums; }
+    .cx-panel-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 14px; }
+    .cx-panel-actions button { height: 34px; padding: 0 12px; border-radius: 10px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 12.5px; cursor: pointer; display: inline-flex; align-items: center; gap: 6px; }
+    .cx-panel-actions button.primary { background: #111; border-color: #111; color: #fff; }
+    .cx-mini { width: 100%; border-collapse: collapse; }
+    .cx-mini th, .cx-mini td { font-size: 12px; padding: 7px 6px; text-align: right; border-bottom: 1px solid #f4f2ef; }
+    .cx-mini th { color: var(--text-muted); font-weight: 600; font-size: 11px; }
+    .cx-panel-empty { color: var(--text-muted); font-size: 12.5px; padding: 30px 6px; text-align: center; }
+
+    /* ── اتجاه ٣: كروت ── */
+    .cx-cards { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 12px; }
+    .cx-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; position: relative; }
+    .cx-card:hover { border-color: #ded8d0; }
+    .cx-card .top { display: flex; align-items: center; gap: 10px; margin-bottom: 12px; }
+    .cx-card .top .t b { font-size: 13.5px; font-weight: 650; display: block; }
+    .cx-card .top .t span { font-size: 11px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+    .cx-card .bal { font-size: 20px; font-weight: 700; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .cx-card .meta { display: flex; justify-content: space-between; font-size: 11.5px; color: var(--text-muted); margin-top: 8px; }
+    .cx-card .kebab { position: absolute; top: 10px; left: 10px; }
+
+    @media (max-width: 980px) {
+      .cx-split { grid-template-columns: 1fr; }
+      .cx-split-list { max-height: 300px; }
+    }
+
     .cx-menu { position: fixed; z-index: 2000; background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 6px; min-width: 190px; box-shadow: 0 12px 32px rgba(0,0,0,.10); }
     .cx-menu button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 9px 10px; border: 0; background: transparent; border-radius: 9px; font: inherit; font-size: 13px; color: var(--text); text-align: right; cursor: pointer; }
     .cx-menu button:hover { background: #f6f4f1; }
@@ -139,26 +203,13 @@
         </div>
       </div>
 
-      <div class="cx-tablecard">
-        <div class="table-wrapper cx-scroll" id="cxScroll">
-          <table class="cx-table">
-            <thead>
-              <tr>
-                <th class="cx-col-code">الكود</th>
-                <th>العميل</th>
-                <th class="cx-col-phone">التليفون</th>
-                <th class="cx-col-addr">العنوان</th>
-                <th class="cx-col-num">الرصيد الافتتاحي</th>
-                <th class="cx-col-num">الرصيد الحالي</th>
-                <th class="cx-col-actions"></th>
-              </tr>
-            </thead>
-            <tbody id="customersBody">
-              <tr><td colspan="7" class="cx-skel-row"><div class="cx-skel"></div></td></tr>
-            </tbody>
-          </table>
-        </div>
+      <div class="cx-filters" id="cxFilters">
+        <button class="cx-chip on" data-filter="" onclick="setBalanceFilter('')">الكل</button>
+        <button class="cx-chip" data-filter="debt" onclick="setBalanceFilter('debt')">عليه فلوس</button>
+        <button class="cx-chip" data-filter="credit" onclick="setBalanceFilter('credit')">ليه فلوس</button>
       </div>
+
+      <div id="cxView"></div>
 
       <!-- قائمة إجراءات الصفحة -->
       <div class="cx-menu" id="cxMoreMenu" hidden>
@@ -286,6 +337,7 @@ function showToast(msg,type='success'){
 function openModal(id){ document.getElementById(id).classList.add('open'); }
 function closeModal(id){ document.getElementById(id).classList.remove('open'); }
 function fmt(n){ return Number(n||0).toFixed(2); }
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
 // ─── Customers ─────────────────────────────────────────────────────────────────
 if (window.onCloudChange) window.onCloudChange(function () { try { loadCustomers(); } catch (e) {} });
@@ -297,6 +349,10 @@ let ROW_H = 57; // ارتفاع الصف الفعلي — بيتقاس بعد أ
 const WIN_ROWS = 26;
 let _custRows = [];
 let _cust = { q: '', rows: [], total: 0, loading: false, reqId: 0, ms: 0 };
+let CX_VARIANT = (new URLSearchParams(location.search).get('design') || 'dense');
+let _cxBalance = '';
+let _cxSelectedId = 0;
+let _cxScrollBound = false;
 
 // بنجيب أول صفحة بس من السيرفر (100 عميل) بدل ما نحمّل كل العملاء.
 async function loadCustomers() {
@@ -307,7 +363,7 @@ async function fetchCustomers(q) {
   const reqId = ++_cust.reqId;
   _cust.loading = true;
   const t0 = performance.now();
-  const res = await window.db.crmCustomers({ q: q || '', limit: PAGE_SIZE, offset: 0 });
+  const res = await window.db.crmCustomers({ q: q || '', limit: PAGE_SIZE, offset: 0, balance: _cxBalance || '' });
   if (reqId !== _cust.reqId) return; // رد قديم اتأخر — نتجاهله
   _cust.loading = false;
   if (!res || !res.success) {
@@ -337,7 +393,7 @@ async function fetchMoreCustomers() {
   if (_cust.loading || _cust.q) return;
   if (_cust.rows.length >= RENDER_CAP || _cust.rows.length >= _cust.total) return;
   _cust.loading = true;
-  const res = await window.db.crmCustomers({ q: '', limit: PAGE_SIZE, offset: _cust.rows.length });
+  const res = await window.db.crmCustomers({ q: '', limit: PAGE_SIZE, offset: _cust.rows.length, balance: _cxBalance || '' });
   _cust.loading = false;
   if (!res || !res.success) return;
   const more = (res.data && res.data.rows) || [];
@@ -358,62 +414,192 @@ function scheduleCustomersRender() {
   }, 500);
 }
 
+function initials(name) {
+  const parts = String(name || '').trim().split(/\s+/).filter(Boolean);
+  if (!parts.length) return '؟';
+  return (parts[0][0] || '') + (parts[1] ? parts[1][0] : '');
+}
+function balDot(bal) {
+  return bal > 0.005 ? 'debt' : bal < -0.005 ? 'credit' : 'zero';
+}
+function balCls(bal) { return bal > 0.005 ? 'cx-num-debt' : bal < -0.005 ? 'cx-num-credit' : 'cx-muted'; }
+function kebab(id) {
+  return `<button class="cx-rowmenu" onclick="openRowMenu(event, ${id}, this)" title="إجراءات">
+      <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
+    </button>`;
+}
+
+function setBalanceFilter(f) {
+  _cxBalance = f || '';
+  document.querySelectorAll('.cx-chip').forEach(b => b.classList.toggle('on', (b.dataset.filter || '') === _cxBalance));
+  fetchCustomers(document.getElementById('customerSearch').value.trim());
+}
+
+function emptyBlock() {
+  return `<div class="cx-tablecard"><div class="cx-empty">
+      <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 19c.3-2 1.4-3.4 3.2-3.6"/></svg>
+      <b>${_cust.q || _cxBalance ? 'مفيش عميل مطابق' : 'لسه مفيش عملاء'}</b>
+      <span style="font-size:12.5px;">${_cust.q || _cxBalance ? 'جرّب اسم أو رقم تليفون أو كود تاني' : 'ابدأ بإضافة أول عميل للمحل'}</span>
+      ${(_cust.q || _cxBalance) ? '' : '<div style="margin-top:14px;"><button class="cx-primary" onclick="openCustomerModal()">عميل جديد</button></div>'}
+    </div></div>`;
+}
+function skeletonBlock() {
+  return `<div class="cx-tablecard">${Array.from({ length: 6 }).map(() => '<div style="padding:16px;"><div class="cx-skel"></div></div>').join('')}</div>`;
+}
+
 function renderCustomersTable() {
-  const tbody = document.getElementById('customersBody');
+  const view = document.getElementById('cxView');
+  if (!view) return;
   const rows = _custRows;
   const total = _cust.total;
-  document.getElementById('customersCount').textContent = _cust.q
+  document.getElementById('customersCount').textContent = _cust.q || _cxBalance
     ? `${total} نتيجة · ${Math.min(rows.length, RENDER_CAP)} معروض (${_cust.ms} ms)`
     : `${total} عميل · ${Math.min(rows.length, RENDER_CAP)} معروض (${_cust.ms} ms)`;
+  if (!rows.length) { view.innerHTML = _cust.loading ? skeletonBlock() : emptyBlock(); return; }
+  // على الموبايل بنستخدم الكروت دايماً (الجدول مش بيتقرا على شاشة صغيرة)
+  if (window.innerWidth <= 820) { renderCards(view); return; }
+  if (CX_VARIANT === 'split') renderSplit(view);
+  else if (CX_VARIANT === 'cards') renderCards(view);
+  else renderDense(view);
+}
 
-  if (!rows.length) {
-    tbody.innerHTML = _cust.loading
-      ? Array.from({ length: 6 }).map(() => '<tr><td colspan="7" class="cx-skel-row"><div class="cx-skel"></div></td></tr>').join('')
-      : `<tr><td colspan="7"><div class="cx-empty">
-           <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="9" cy="8" r="3.2"/><path d="M3.5 19c.6-3.2 2.9-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="17" cy="9.5" r="2.4"/><path d="M15.5 19c.3-2 1.4-3.4 3.2-3.6"/></svg>
-           <b>${_cust.q ? 'مفيش عميل بالاسم أو الرقم ده' : 'لسه مفيش عملاء'}</b>
-           <span style="font-size:12.5px;">${_cust.q ? 'جرّب جزء من الاسم أو رقم التليفون أو الكود' : 'ابدأ بإضافة أول عميل للمحل'}</span>
-           ${_cust.q ? '' : '<div style="margin-top:14px;"><button class="cx-primary" onclick="openCustomerModal()">عميل جديد</button></div>'}
-         </div></td></tr>`;
-    return;
-  }
-
-  const visible = rows.slice(0, RENDER_CAP);
-  const wrap = document.getElementById('cxScroll');
-  const scrollTop = wrap ? wrap.scrollTop : 0;
-  let start = 0, end = visible.length;
-  if (visible.length > WIN_ROWS * 2) {
+// ── اتجاه ١: كثيف ونظيف (Attio) ──────────────────────────────────────────────
+function renderDense(view) {
+  const rows = _custRows.slice(0, RENDER_CAP);
+  const wrapEl = document.getElementById('cxScroll');
+  const scrollTop = wrapEl ? wrapEl.scrollTop : 0;
+  let start = 0, end = rows.length;
+  if (rows.length > WIN_ROWS * 2) {
     start = Math.max(0, Math.floor(scrollTop / ROW_H) - 4);
-    end = Math.min(visible.length, start + WIN_ROWS + 8);
-    if (start === 0) end = Math.min(visible.length, WIN_ROWS + 8);
+    end = Math.min(rows.length, start + WIN_ROWS + 8);
+    if (start === 0) end = Math.min(rows.length, WIN_ROWS + 8);
   }
   const padTop = start * ROW_H;
-  const padBottom = Math.max(0, (visible.length - end) * ROW_H);
-  const rowsHtml = visible.slice(start, end).map((r) => {
-    const c = r.c;
-    const bal = Number(c.current_balance) || 0;
-    const balCls = bal > 0 ? 'cx-num-debt' : bal < 0 ? 'cx-num-credit' : 'cx-muted';
-    return `
-    <tr data-id="${c.id}">
-      <td class="cx-code" data-label="الكود">${c.code || ''}</td>
-      <td data-label="العميل"><span class="cx-name" onclick="openProfile(${c.id})" title="ملف العميل">${c.name}</span></td>
-      <td class="cx-phone" data-label="التليفون">${c.phone || '—'}</td>
-      <td class="cx-muted" data-label="العنوان">${c.address || '—'}</td>
-      <td class="cx-num cx-muted" data-label="الافتتاحي">${fmt(c.opening_balance)}</td>
-      <td class="cx-num ${balCls}" data-label="الرصيد">${fmt(bal)}</td>
-      <td class="cx-col-actions">
-        <button class="cx-rowmenu" onclick="openRowMenu(event, ${c.id}, this)" title="إجراءات">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
-        </button>
-      </td>
+  const padBottom = Math.max(0, (rows.length - end) * ROW_H);
+  const body = rows.slice(start, end).map((r) => {
+    const c = r.c, bal = Number(c.current_balance) || 0;
+    return `<tr data-id="${c.id}">
+      <td><div class="cx-who">
+        <span class="cx-av">${esc(initials(c.name))}</span>
+        <span class="t"><b><span class="cx-dot ${balDot(bal)}"></span>${c.name}</b><span>${c.code || ''}</span></span>
+      </div></td>
+      <td class="cx-phone">${c.phone || '—'}</td>
+      <td class="cx-muted">${c.address || '—'}</td>
+      <td class="cx-muted">${c.last_invoice_date || '—'}</td>
+      <td class="cx-num ${balCls(bal)}">${fmt(bal)}</td>
+      <td class="cx-col-actions">${kebab(c.id)}</td>
     </tr>`;
   }).join('');
-  tbody.innerHTML =
-    (padTop ? `<tr><td colspan="7" style="height:${padTop}px; padding:0; border:0;"></td></tr>` : '') +
-    rowsHtml +
-    (padBottom ? `<tr><td colspan="7" style="height:${padBottom}px; padding:0; border:0;"></td></tr>` : '');
-  const firstData = tbody.querySelector('tr[data-id]');
-  if (firstData) { const h = firstData.getBoundingClientRect().height; if (h > 20) ROW_H = Math.round(h); }
+  view.innerHTML = `<div class="cx-tablecard">
+    <div class="table-wrapper cx-scroll" id="cxScroll">
+      <table class="cx-table cx-dense">
+        <thead><tr><th>العميل</th><th class="cx-col-phone">التليفون</th><th class="cx-col-addr">العنوان</th><th class="cx-col-num">آخر زيارة</th><th class="cx-col-num">الرصيد</th><th class="cx-col-actions"></th></tr></thead>
+        <tbody>
+          ${padTop ? `<tr><td colspan="6" style="height:${padTop}px;padding:0;border:0"></td></tr>` : ''}
+          ${body}
+          ${padBottom ? `<tr><td colspan="6" style="height:${padBottom}px;padding:0;border:0"></td></tr>` : ''}
+        </tbody>
+      </table>
+    </div>
+  </div>`;
+  const first = view.querySelector('tbody tr[data-id]');
+  if (first) { const h = first.getBoundingClientRect().height; if (h > 20) ROW_H = Math.round(h); }
+  if (!_cxScrollBound) {
+    const sc = document.getElementById('cxScroll');
+    if (sc) {
+      _cxScrollBound = true;
+      sc.addEventListener('scroll', () => {
+        if (_cxRaf) return;
+        _cxRaf = requestAnimationFrame(() => {
+          _cxRaf = null;
+          const el = document.getElementById('cxScroll');
+          if (!el) return;
+          const visible = Math.min(_custRows.length, RENDER_CAP);
+          if (el.scrollTop + el.clientHeight >= visible * ROW_H - 320) fetchMoreCustomers();
+          renderCustomersTable();
+        });
+      }, { passive: true });
+    }
+  }
+}
+let _cxRaf = null;
+
+// ── اتجاه ٢: لوحة مزدوجة (HubSpot) ──────────────────────────────────────────
+function renderSplit(view) {
+  const rows = _custRows.slice(0, RENDER_CAP);
+  if (!_cxSelectedId && rows.length) _cxSelectedId = rows[0].c.id;
+  const list = rows.map((r) => {
+    const c = r.c, bal = Number(c.current_balance) || 0;
+    return `<div class="cx-split-row ${c.id === _cxSelectedId ? 'on' : ''}" data-id="${c.id}" onclick="selectCustomer(${c.id})">
+      <span class="cx-av">${esc(initials(c.name))}</span>
+      <span class="grow"><b>${c.name}</b><span>${c.code || ''}${c.phone ? ' · ' + c.phone : ''}</span></span>
+      <span class="cx-num ${balCls(bal)}">${fmt(bal)}</span>
+    </div>`;
+  }).join('');
+  view.innerHTML = `<div class="cx-split">
+    <div class="cx-split-list" id="cxSplitList">${list}</div>
+    <div class="cx-panel" id="cxPanel"><div class="cx-panel-empty">اختر عميل من القائمة</div></div>
+  </div>`;
+  loadSplitPanel(_cxSelectedId);
+}
+function selectCustomer(id) {
+  _cxSelectedId = id;
+  document.querySelectorAll('.cx-split-row').forEach(el => el.classList.toggle('on', Number(el.dataset.id) === id));
+  loadSplitPanel(id);
+}
+async function loadSplitPanel(id) {
+  const panel = document.getElementById('cxPanel');
+  if (!panel || !id) return;
+  const row = (_custRows.find(r => r.c.id === id) || {}).c;
+  if (!row) return;
+  const [sum, inv] = await Promise.all([
+    window.db.crmSummary(id),
+    window.db.query('SELECT invoice_number, invoice_date, net_total, remaining FROM invoices WHERE customer_id = ? ORDER BY id DESC LIMIT 5', [id])
+  ]);
+  const s = sum && sum.success ? sum.data : { balance: 0, invoices: 0, totalInvoiced: 0, lastInvoiceDate: null };
+  const bal = Number(s.balance) || 0;
+  const invoices = inv && inv.success && Array.isArray(inv.data) ? inv.data : [];
+  panel.innerHTML = `
+    <div class="cx-panel-head">
+      <span class="cx-av">${esc(initials(row.name))}</span>
+      <div style="flex:1;">
+        <h3>${row.name}</h3>
+        <div class="sub">${row.code || ''}${row.phone ? ' · ' + row.phone : ''}</div>
+      </div>
+      ${kebab(row.id)}
+    </div>
+    <div class="cx-panel-stats">
+      <div><span>الرصيد الحالي</span><b class="${balCls(bal)}">${fmt(bal)}</b></div>
+      <div><span>إجمالي الفواتير</span><b>${fmt(s.totalInvoiced)}</b></div>
+      <div><span>آخر فاتورة</span><b style="font-size:13px;">${s.lastInvoiceDate || '—'}</b></div>
+    </div>
+    <div class="cx-panel-actions">
+      <button class="primary" onclick="openProfile(${row.id})">ملف العميل</button>
+      <button onclick="openStatement(${row.id})">كشف حساب</button>
+      <button onclick="viewCustomerInvoicesModal(${row.id}, '${(row.name || '').replace(/'/g, "\\'")}')">كل الفواتير</button>
+      ${row.phone ? `<button onclick="openWhatsApp('${row.phone}')">واتساب</button>` : ''}
+    </div>
+    ${invoices.length ? `<table class="cx-mini">
+        <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الصافي</th><th>الباقي</th></tr></thead>
+        <tbody>${invoices.map(v => `<tr><td style="font-family:ui-monospace,Menlo,monospace;">${v.invoice_number || ''}</td><td>${v.invoice_date || ''}</td><td>${fmt(v.net_total)}</td><td class="${Number(v.remaining) > 0 ? 'cx-num-debt' : 'cx-muted'}">${fmt(v.remaining)}</td></tr>`).join('')}</tbody>
+      </table>` : '<div class="cx-panel-empty">مفيش فواتير للعميل ده</div>'}`;
+}
+
+// ── اتجاه ٣: كروت ───────────────────────────────────────────────────────────
+function renderCards(view) {
+  const rows = _custRows.slice(0, RENDER_CAP);
+  view.innerHTML = `<div class="cx-cards">${rows.map((r) => {
+    const c = r.c, bal = Number(c.current_balance) || 0;
+    return `<div class="cx-card" data-id="${c.id}">
+      <div class="kebab">${kebab(c.id)}</div>
+      <div class="top">
+        <span class="cx-av">${esc(initials(c.name))}</span>
+        <span class="t"><b>${c.name}</b><span>${c.code || ''}</span></span>
+      </div>
+      <div class="bal ${balCls(bal)}">${fmt(bal)}</div>
+      <div class="meta"><span>${c.phone || '—'}</span><span>${c.last_invoice_date || 'مفيش فواتير'}</span></div>
+    </div>`;
+  }).join('')}</div>`;
 }
 
 // ─── قوائم الإجراءات (صف + صفحة) ─────────────────────────────────────────────
@@ -492,25 +678,11 @@ document.addEventListener('click', (e) => {
   closeCxMenu();
 });
 document.addEventListener('keydown', (e) => { if (e.key === 'Escape') closeCxMenu(); });
-
-// بنعيد الرسم بس مع الـ scroll
-(function () {
-  let raf = null;
-  document.addEventListener('DOMContentLoaded', () => {
-    const wrap = document.getElementById('cxScroll');
-    if (!wrap) return;
-    wrap.addEventListener('scroll', () => {
-      if (raf) return;
-      raf = requestAnimationFrame(() => {
-        raf = null;
-        const visible = Math.min(_custRows.length, RENDER_CAP);
-        const nearBottom = wrap.scrollTop + wrap.clientHeight >= visible * ROW_H - 320;
-        if (nearBottom) fetchMoreCustomers();
-        if (_custRows.length > WIN_ROWS * 2) renderCustomersTable();
-      });
-    }, { passive: true });
-  });
-})();
+let _cxWasMobile = window.innerWidth <= 820;
+window.addEventListener('resize', () => {
+  const now = window.innerWidth <= 820;
+  if (now !== _cxWasMobile) { _cxWasMobile = now; if (typeof renderCustomersTable === 'function') renderCustomersTable(); }
+});
 
 async function releasePhone(customerId) {
   const ok = await Swal.fire({

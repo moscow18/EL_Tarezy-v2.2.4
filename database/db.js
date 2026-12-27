@@ -3256,6 +3256,14 @@ function registerCrmHandlers(ipcMainRef) {
     catch (e) { return { success: false, error: e.message }; }
   });
   // صيانة: فحص/مسح العملاء الوهميين + نسخة احتياطية قبل المسح
+  ipcMain.handle('crm:lapsed', (_, opts) => {
+    try { return { success: true, data: crm.lapsedCustomers(db, opts || {}) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('crm:aging', () => {
+    try { return { success: true, data: crm.agingReport(db) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
   ipcMain.handle('maint:fakeScan', () => {
     try { return { success: true, data: require('./maintenance').scanFakeCustomers(db) }; }
     catch (e) { return { success: false, error: e.message }; }

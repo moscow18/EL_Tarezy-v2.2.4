@@ -60,10 +60,27 @@
     .cx-rowmenu { width: 32px; height: 32px; border-radius: 10px; border: 0; background: transparent; color: var(--text-muted); cursor: pointer; display: inline-flex; align-items: center; justify-content: center; }
     .cx-rowmenu:hover { background: #f4f2ef; color: var(--text); }
 
+    /* Quick view drawer */
+    .cx-drawer { position: fixed; top: 0; left: 0; height: 100vh; width: 420px; max-width: 92vw; background: #fff; border-left: 1px solid var(--line); z-index: 3000; transform: translateX(-102%); transition: transform .18s ease; display: flex; flex-direction: column; }
+    .cx-drawer.on { transform: translateX(0); }
+    .cx-drawer-head { display: flex; align-items: center; gap: 12px; padding: 16px 18px; border-bottom: 1px solid var(--line); }
+    .cx-drawer-head .sub { font-size: 12px; color: var(--text-muted); font-family: ui-monospace, Menlo, monospace; }
+    .cx-drawer-x { border: 0; background: transparent; font-size: 15px; color: var(--text-muted); cursor: pointer; padding: 6px; }
+    .cx-drawer-body { padding: 16px 18px; overflow-y: auto; }
+    .cx-drawer-kpis { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin-bottom: 14px; }
+    .cx-drawer-kpis div { background: #fbfaf8; border-radius: 12px; padding: 10px 12px; }
+    .cx-drawer-kpis span { display: block; font-size: 11px; color: var(--text-muted); margin-bottom: 4px; }
+    .cx-drawer-kpis b { font-size: 15px; font-variant-numeric: tabular-nums; }
+    .cx-overlay { position: fixed; inset: 0; background: rgba(0,0,0,.22); z-index: 2999; opacity: 0; transition: opacity .18s ease; }
+    .cx-overlay.on { opacity: 1; }
+    .cx-mini-btn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 11.5px; cursor: pointer; }
+    .cx-mini-btn.on { background: #111; border-color: #111; color: #fff; }
+
     /* شرائح الفلترة */
     .cx-filters { display: flex; gap: 8px; margin-bottom: 12px; flex-wrap: wrap; }
     .cx-chip { height: 32px; padding: 0 14px; border-radius: 999px; border: 1px solid var(--line); background: #fff; color: var(--text-muted); font: inherit; font-size: 12.5px; cursor: pointer; }
     .cx-chip.on { background: #111; border-color: #111; color: #fff; }
+    .cx-sep { width: 1px; align-self: stretch; background: var(--line); margin: 0 4px; }
 
     /* أفاتار الحروف + نقطة الحالة */
     .cx-av { width: 30px; height: 30px; border-radius: 50%; background: #f1efec; color: #6b6560; display: inline-flex; align-items: center; justify-content: center; font-size: 11.5px; font-weight: 700; flex: 0 0 auto; }
@@ -209,6 +226,12 @@
         <button class="cx-chip on" data-filter="" onclick="setBalanceFilter('')">الكل</button>
         <button class="cx-chip" data-filter="debt" onclick="setBalanceFilter('debt')">عليه فلوس</button>
         <button class="cx-chip" data-filter="credit" onclick="setBalanceFilter('credit')">ليه فلوس</button>
+        <span class="cx-sep"></span>
+        <button class="cx-chip" data-tier="" onclick="setTierFilter('')">كل التصنيفات</button>
+        <button class="cx-chip" data-tier="new" onclick="setTierFilter('new')">جديد</button>
+        <button class="cx-chip" data-tier="regular" onclick="setTierFilter('regular')">دائم</button>
+        <button class="cx-chip" data-tier="vip" onclick="setTierFilter('vip')">مميز</button>
+        <button class="cx-chip" data-tier="gold" onclick="setTierFilter('gold')">ذهبي</button>
       </div>
 
       <div id="cxView"></div>
@@ -218,6 +241,14 @@
         <button onclick="closeCxMenu(); rebuildBalances()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M21 12a9 9 0 1 1-3-6.7"/><polyline points="21 3 21 9 15 9"/></svg>
           إصلاح الأرصدة
+        </button>
+        <button onclick="closeCxMenu(); openLapsed()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 16 14"/></svg>
+          عملاء بطلوا يجوا
+        </button>
+        <button onclick="closeCxMenu(); openAging()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18"/><rect x="5" y="11" width="3" height="6"/><rect x="10.5" y="7" width="3" height="10"/><rect x="16" y="4" width="3" height="13"/></svg>
+          أعمار الديون
         </button>
         <button onclick="closeCxMenu(); scanFakeCustomers()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
@@ -365,7 +396,7 @@ async function fetchCustomers(q) {
   const reqId = ++_cust.reqId;
   _cust.loading = true;
   const t0 = performance.now();
-  const res = await window.db.crmCustomers({ q: q || '', limit: PAGE_SIZE, offset: 0, balance: _cxBalance || '' });
+  const res = await window.db.crmCustomers({ q: q || '', limit: PAGE_SIZE, offset: 0, balance: _cxBalance || '', tier: _cxTier || '' });
   if (reqId !== _cust.reqId) return; // رد قديم اتأخر — نتجاهله
   _cust.loading = false;
   if (!res || !res.success) {
@@ -395,7 +426,7 @@ async function fetchMoreCustomers() {
   if (_cust.loading || _cust.q) return;
   if (_cust.rows.length >= RENDER_CAP || _cust.rows.length >= _cust.total) return;
   _cust.loading = true;
-  const res = await window.db.crmCustomers({ q: '', limit: PAGE_SIZE, offset: _cust.rows.length, balance: _cxBalance || '' });
+  const res = await window.db.crmCustomers({ q: '', limit: PAGE_SIZE, offset: _cust.rows.length, balance: _cxBalance || '', tier: _cxTier || '' });
   _cust.loading = false;
   if (!res || !res.success) return;
   const more = (res.data && res.data.rows) || [];
@@ -430,6 +461,102 @@ function kebab(id) {
       <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.6"/><circle cx="12" cy="12" r="1.6"/><circle cx="12" cy="19" r="1.6"/></svg>
     </button>`;
 }
+
+const TIER_LABELS = { new: 'جديد', regular: 'دائم', vip: 'مميز', gold: 'ذهبي' };
+function tierLabel(k) { return TIER_LABELS[k] || ''; }
+let _cxTier = '';
+
+function setTierFilter(t) {
+  _cxTier = t || '';
+  document.querySelectorAll('.cx-chip[data-tier]').forEach(b => b.classList.toggle('on', (b.dataset.tier || '') === _cxTier));
+  fetchCustomers(document.getElementById('customerSearch').value.trim());
+}
+
+// ─── Quick view: ملخص العميل جانب الشاشة من غير ما تسيب الصفحة ───────────────
+async function openQuickView(id) {
+  const row = (_custRows.find(r => r.c.id === id) || {}).c;
+  if (!row) return;
+  closeQuickView();
+  const bal = Number(row.current_balance) || 0;
+  const drawer = document.createElement('div');
+  drawer.className = 'cx-drawer';
+  drawer.id = 'cxDrawer';
+  drawer.innerHTML = `
+    <div class="cx-drawer-head">
+      <span class="cx-av" style="width:42px;height:42px;font-size:14px;">${esc(initials(row.name))}</span>
+      <div style="flex:1;min-width:0;">
+        <b style="font-size:16px;">${row.name}</b>
+        <div class="sub">${row.code || ''}${row.phone ? ' · ' + row.phone : ''}${row.tier ? ' · ' + tierLabel(row.tier) : ''}</div>
+      </div>
+      <button class="cx-drawer-x" onclick="closeQuickView()" title="إغلاق">✕</button>
+    </div>
+    <div class="cx-drawer-body">
+      <div class="cx-drawer-kpis">
+        <div><span>الرصيد الحالي</span><b class="${balCls(bal)}">${fmt(bal)}</b></div>
+        <div><span>عدد الفواتير</span><b>${Number(row.invoices_count) || 0}</b></div>
+        <div><span>إجمالي الإنفاق</span><b>${fmt(row.lifetime_spend)}</b></div>
+      </div>
+      <div class="cx-panel-actions">
+        <button class="primary" onclick="openProfile(${row.id})">ملف العميل</button>
+        <button onclick="openStatement(${row.id})">كشف حساب</button>
+        <button onclick="viewCustomerInvoicesModal(${row.id}, '${(row.name || '').replace(/'/g, "\\'")}')">كل الفواتير</button>
+        ${row.phone ? `<button onclick="openWhatsApp('${row.phone}')">واتساب</button>` : ''}
+      </div>
+      <div id="cxDrawerInvoices"><div class="cx-panel-empty">بنجيب آخر الفواتير…</div></div>
+    </div>`;
+  document.body.appendChild(drawer);
+  const overlay = document.createElement('div');
+  overlay.className = 'cx-overlay';
+  overlay.onclick = closeQuickView;
+  document.body.appendChild(overlay);
+  requestAnimationFrame(() => { drawer.classList.add('on'); overlay.classList.add('on'); });
+  const r = await window.db.query('SELECT invoice_number, invoice_date, net_total, remaining FROM invoices WHERE customer_id = ? ORDER BY id DESC LIMIT 5', [id]);
+  const box = document.getElementById('cxDrawerInvoices');
+  if (!box) return;
+  const invoices = r && r.success && Array.isArray(r.data) ? r.data : [];
+  box.innerHTML = invoices.length ? `<table class="cx-mini">
+      <thead><tr><th>الفاتورة</th><th>التاريخ</th><th>الصافي</th><th>الباقي</th></tr></thead>
+      <tbody>${invoices.map(v => `<tr><td style="font-family:ui-monospace,Menlo,monospace;">${v.invoice_number || ''}</td><td>${v.invoice_date || ''}</td><td>${fmt(v.net_total)}</td><td class="${Number(v.remaining) > 0 ? 'cx-num-debt' : 'cx-muted'}">${fmt(v.remaining)}</td></tr>`).join('')}</tbody>
+    </table>` : '<div class="cx-panel-empty">مفيش فواتير للعميل ده</div>';
+}
+function closeQuickView() {
+  const d = document.getElementById('cxDrawer');
+  const o = document.querySelector('.cx-overlay');
+  if (d) { d.classList.remove('on'); setTimeout(() => d.remove(), 180); }
+  if (o) { o.classList.remove('on'); setTimeout(() => o.remove(), 180); }
+}
+
+// ─── تقرير: عملاء بطلوا يجوا ─────────────────────────────────────────────────
+async function openLapsed(months) {
+  const m = Number(months) || 3;
+  const r = await window.db.crmLapsed({ months: m });
+  if (!r || !r.success) { showToast('تعذر تحميل التقرير', 'error'); return; }
+  const d = r.data;
+  const rows = d.rows.slice(0, 60).map(x => `<tr>
+      <td style="font-family:ui-monospace,Menlo,monospace;">${x.code || ''}</td>
+      <td>${x.name}</td>
+      <td>${x.invoices_count}</td>
+      <td>${fmt(x.lifetime_spend)}</td>
+      <td>${x.last_invoice_date || ''}</td>
+      <td class="${Number(x.balance) > 0 ? 'cx-num-debt' : 'cx-muted'}">${fmt(x.balance)}</td>
+      <td>${x.phone ? `<button class="cx-mini-btn" onclick="openWhatsApp('${x.phone}')">واتساب</button>` : '—'}</td>
+    </tr>`).join('');
+  Swal.fire({
+    title: `عملاء بطلوا يجوا (${d.count})`,
+    width: 820,
+    html: `<div style="text-align:right;">
+      <div style="display:flex;gap:8px;margin-bottom:10px;">
+        ${[3, 6, 12].map(mm => `<button class="cx-mini-btn ${mm === m ? 'on' : ''}" onclick="Swal.close(); openLapsed(${mm})">${mm} شهور</button>`).join('')}
+      </div>
+      ${d.count ? `<div style="max-height:420px;overflow:auto;border:1px solid #eee;border-radius:10px;">
+        <table class="cx-mini"><thead><tr><th>الكود</th><th>العميل</th><th>فواتير</th><th>إنفاق</th><th>آخر زيارة</th><th>الرصيد</th><th></th></tr></thead>
+        <tbody>${rows}</tbody></table></div>` : '<div style="padding:24px;text-align:center;color:#777;">مفيش عميل بقاله الفترة دي</div>'}
+    </div>`,
+    showConfirmButton: false, showCloseButton: true
+  });
+}
+
+function openAging() { window.electron.navigate('collections.html'); }
 
 function setBalanceFilter(f) {
   _cxBalance = f || '';
@@ -479,11 +606,11 @@ function renderCards(view) {
   const rows = _custRows.slice(0, RENDER_CAP);
   view.innerHTML = `<div class="cx-cards">${rows.map((r) => {
     const c = r.c, bal = Number(c.current_balance) || 0;
-    return `<div class="cx-card" data-id="${c.id}">
-      <div class="kebab">${kebab(c.id)}</div>
+    return `<div class="cx-card" data-id="${c.id}" onclick="openQuickView(${c.id})">
+      <div class="kebab" onclick="event.stopPropagation()">${kebab(c.id)}</div>
       <div class="top">
         <span class="cx-av">${esc(initials(c.name))}</span>
-        <span class="t"><b>${c.name}</b><span>${c.code || ''}</span></span>
+        <span class="t"><b>${c.name}</b><span>${c.code || ''}${c.tier && c.tier !== 'new' ? ' · ' + tierLabel(c.tier) : ''}</span></span>
       </div>
       <div class="bal ${balCls(bal)}">${fmt(bal)}</div>
       <div class="meta"><span>${c.phone || '—'}</span><span>${c.last_invoice_date || 'مفيش فواتير'}</span></div>

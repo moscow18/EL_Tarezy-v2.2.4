@@ -1,0 +1,106 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>EL-TARZY — أعمار الديون والتحصيل</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
+  <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+  <script src="js/skeleton-v14.js"></script>
+  <style>
+    .ag-layout { display: flex; height: 100vh; flex-direction: column; }
+    .ag-body { flex: 1; overflow-y: auto; background: var(--bg); padding: 18px 28px 40px; }
+    .ag-buckets { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 12px; margin-bottom: 16px; }
+    .ag-bucket { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 14px 16px; }
+    .ag-bucket span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 600; margin-bottom: 6px; }
+    .ag-bucket b { font-size: 21px; font-variant-numeric: tabular-nums; letter-spacing: -.01em; }
+    .ag-bucket.warn b { color: var(--danger); }
+    .ag-card { background: #fff; border: 1px solid var(--line); border-radius: 16px; overflow: hidden; }
+    .ag-table { width: 100%; border-collapse: collapse; }
+    .ag-table th, .ag-table td { padding: 12px 14px; font-size: 12.5px; text-align: right; border-bottom: 1px solid #f1efec; }
+    .ag-table th { position: sticky; top: 0; background: #fff; color: var(--text-muted); font-size: 11.5px; font-weight: 700; }
+    .ag-table td.num { font-variant-numeric: tabular-nums; }
+    .ag-debt { color: var(--danger); font-weight: 650; }
+    .ag-empty { padding: 40px; text-align: center; color: var(--text-muted); }
+    .ag-btn { height: 28px; padding: 0 10px; border-radius: 8px; border: 1px solid var(--line); background: #fff; font: inherit; font-size: 11.5px; cursor: pointer; }
+    @media (max-width: 820px) {
+      .ag-buckets { grid-template-columns: repeat(2, 1fr); }
+      .ag-body { padding: 14px; }
+      .ag-table th:nth-child(3), .ag-table td:nth-child(3),
+      .ag-table th:nth-child(6), .ag-table td:nth-child(6) { display: none; }
+    }
+  </style>
+</head>
+<body>
+<div class="ag-layout">
+  <header class="app-header" style="flex-shrink:0;">
+    <div>
+      <div class="header-title">أعمار الديون</div>
+      <div class="header-subtitle">الباقي على العملاء موزّع على ٣٠ / ٦٠ / ٩٠ يوم وأكتر — وقائمة تحصيل</div>
+    </div>
+    <div style="display:flex; gap:8px;">
+      <button class="btn btn-outline" onclick="window.electron.navigate('customers.html')">رجوع للعملاء</button>
+      <button class="btn btn-outline" onclick="window.print()">طباعة</button>
+    </div>
+  </header>
+  <div class="ag-body">
+    <div class="ag-buckets" id="agBuckets"></div>
+    <div class="ag-card">
+      <table class="ag-table">
+        <thead><tr><th>الكود</th><th>العميل</th><th>التليفون</th><th>٠–٣٠ يوم</th><th>٣١–٦٠</th><th>٦١–٩٠</th><th>+٩٠</th><th>الإجمالي</th><th></th></tr></thead>
+        <tbody id="agBody"><tr><td colspan="9" class="ag-empty">جاري التحميل…</td></tr></tbody>
+      </table>
+    </div>
+  </div>
+</div>
+<script src="js/shell-v14.js"></script>
+<script>
+'use strict';
+const money = (n) => (Number(n) || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function load() {
+  const t0 = performance.now();
+  const r = await window.db.crmAging();
+  const ms = Math.round(performance.now() - t0);
+  if (!r || !r.success) {
+    document.getElementById('agBody').innerHTML = '<tr><td colspan="9" class="ag-empty">تعذر تحميل التقرير</td></tr>';
+    return;
+  }
+  const d = r.data;
+  document.getElementById('agBuckets').innerHTML = `
+    <div class="ag-bucket"><span>إجمالي المديونية</span><b class="ag-debt">${money(d.totals.total)}</b></div>
+    <div class="ag-bucket"><span>٠–٣٠ يوم</span><b>${money(d.totals.d30)}</b></div>
+    <div class="ag-bucket"><span>٣١–٦٠ يوم</span><b>${money(d.totals.d60)}</b></div>
+    <div class="ag-bucket warn"><span>٦١–٩٠ يوم</span><b>${money(d.totals.d90)}</b></div>
+    <div class="ag-bucket warn"><span>أكتر من ٩٠ يوم</span><b>${money(d.totals.d90p)}</b></div>
+    <div class="ag-bucket"><span>عملاء عليهم فلوس</span><b>${d.customers} · ${ms} ms</b></div>`;
+  const body = document.getElementById('agBody');
+  if (!d.rows.length) { body.innerHTML = '<tr><td colspan="9" class="ag-empty">مفيش مديونيات — كل الحسابات مظبوطة</td></tr>'; return; }
+  body.innerHTML = d.rows.map((x) => `<tr>
+      <td style="font-family:ui-monospace,Menlo,monospace;color:var(--text-muted);">${esc(x.code || '')}</td>
+      <td style="font-weight:650;">${esc(x.name)}</td>
+      <td style="font-family:ui-monospace,Menlo,monospace;">${esc(x.phone || '—')}</td>
+      <td class="num">${x.d30 ? money(x.d30) : '—'}</td>
+      <td class="num">${x.d60 ? money(x.d60) : '—'}</td>
+      <td class="num ${x.d90 ? 'ag-debt' : ''}">${x.d90 ? money(x.d90) : '—'}</td>
+      <td class="num ${x.d90p ? 'ag-debt' : ''}">${x.d90p ? money(x.d90p) : '—'}</td>
+      <td class="num ag-debt">${money(x.total)}</td>
+      <td style="display:flex;gap:6px;justify-content:flex-start;">
+        <button class="ag-btn" onclick="window.electron.navigate('customer-statement.html?customer=${x.id}')">كشف حساب</button>
+        ${x.phone ? `<button class="ag-btn" onclick="wa('${esc(x.phone)}','${esc(x.name)}',${Number(x.total) || 0})">واتساب</button>` : ''}
+      </td>
+    </tr>`).join('');
+  try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
+}
+
+function wa(phone, name, total) {
+  const text = `أهلاً ${name}، فاضل ${total.toFixed(2)} جنيه من حسابك عندنا. لو تحب نبعتلك كشف الحساب قولنا.`;
+  const p = String(phone).replace(/\D/g, '').replace(/^0/, '20');
+  window.open('https://wa.me/' + p + '?text=' + encodeURIComponent(text), '_blank');
+}
+
+document.addEventListener('DOMContentLoaded', load);
+</script>
+</body>
+</html>

@@ -12,6 +12,7 @@ const ok = (label, fn) => { fn(); pass += 1; console.log('PASS  ' + label); };
 const db = new Database(':memory:');
 db.exec(fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8'));
 const runSafe = (s) => { try { db.exec(s); } catch (e) {} };
+db.exec("CREATE TABLE IF NOT EXISTS loyalty_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, invoice_id INTEGER, kind TEXT NOT NULL, points INTEGER NOT NULL, note TEXT, created_at TEXT DEFAULT (datetime('now')))");
 crm.migrate(db, runSafe);
 crm.migrate(db, runSafe); // لازم تبقى آمنة لو اتنفذت مرتين
 
@@ -68,7 +69,7 @@ ok('الإحصائيات: عدد العملاء والمديونيات والأ�
 
 ok('الاستعلام بيرجع أعمدة الشاشة بس (مفيش created_at ولا notes)', () => {
   const row = crm.searchCustomers(db, { limit: 1 }).rows[0];
-  assert.deepStrictEqual(Object.keys(row).sort(), ['address', 'code', 'current_balance', 'id', 'invoices_count', 'last_invoice_date', 'name', 'opening_balance', 'phone']);
+  assert.deepStrictEqual(Object.keys(row).sort(), ['address', 'code', 'current_balance', 'id', 'invoices_count', 'last_invoice_date', 'lifetime_spend', 'name', 'opening_balance', 'phone', 'points', 'tier']);
 });
 
 ok('بحث مفيش نتيجته: صفر ورسالة واضحة', () => {

@@ -211,51 +211,146 @@ function normPhone(v) {
     .replace(/\D/g, '');
 }
 
+// تصنيف العميل: جديد / دائم / مميز / ذهبي — من إنفاقه وعدد فواتيره ونقاطه،
+// ومرتبط بنقاط الخصم اللي في البرنامج (loyalty_tiers).
+const TIERS = [
+  { key: 'new',     label: 'جديد',  minPoints: 0 },
+  { key: 'regular', label: 'دائم',  minPoints: 100 },
+  { key: 'vip',     label: 'مميز',  minPoints: 500 },
+  { key: 'gold',    label: 'ذهبي',  minPoints: 1000 }
+];
+function tierOf(points, invoices) {
+  const p = Number(points) || 0;
+  const n = Number(invoices) || 0;
+  if (n < 2 || p < 100) return 'new';
+  if (p >= 1000) return 'gold';
+  if (p >= 500) return 'vip';
+  return 'regular';
+}
+function tierLabel(key) {
+  const t = TIERS.find((x) => x.key === key);
+  return t ? t.label : '';
+}
+
+function hasTable(db, name) {
+  try { return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?").get(name); }
+  catch (e) { return false; }
+}
+
+// أساس البحث: عمود واحد فيه كل اللي الشاشة محتاجاه + التصنيف محسوب في SQL
+const BASE = (hasNorm, hasPoints) => `
+  SELECT c.id, c.code, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
+         ${hasNorm ? 'c.name_norm' : 'c.name AS name_norm'}, ${hasNorm ? 'c.phone_norm' : 'c.phone AS phone_norm'},
+         (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id) AS invoices_count,
+         (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = c.id) AS lifetime_spend,
+         ${hasPoints ? '(SELECT COALESCE(SUM(l.points), 0) FROM loyalty_ledger l WHERE l.customer_id = c.id)' : '0'} AS points,
+         (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date
+    FROM customers c`;
+
+const TIER_CASE = `CASE
+      WHEN invoices_count < 2 OR points < 100 THEN 'new'
+      WHEN points >= 1000 THEN 'gold'
+      WHEN points >= 500 THEN 'vip'
+      ELSE 'regular' END`;
+
 // بحث/تصفّح العملاء من السيرفر: أول 100 بس عند الفتح، والبحث على الأعمدة المفهرسة.
-// بيرجع أعمدة الشاشة المحتاجة بس (مش كل صفوف العملاء ولا كل أعمدتهم).
 function searchCustomers(db, opts = {}) {
   const limit = Math.min(Math.max(Number(opts.limit) || 100, 1), 500);
   const offset = Math.max(Number(opts.offset) || 0, 0);
   const q = normName(opts.q);
   const phone = normPhone(opts.q);
-  // قاعدة قديمة مالهاش الأعمدة المطبَّعة؟ بنرجع للبحث المباشر بدل ما الشاشة تبوظ
   let hasNorm = true;
   try { db.prepare('SELECT name_norm, phone_norm FROM customers LIMIT 1').get(); } catch (e) { hasNorm = false; }
+
   const params = [];
   const conds = [];
   if (hasNorm) {
-    if (q) { conds.push('c.name_norm LIKE ?'); params.push('%' + q + '%'); }
-    if (phone.length >= 3) { conds.push('c.phone_norm LIKE ?'); params.push('%' + phone + '%'); }
+    if (q) { conds.push('name_norm LIKE ?'); params.push('%' + q + '%'); }
+    if (phone.length >= 3) { conds.push('phone_norm LIKE ?'); params.push('%' + phone + '%'); }
     const codeQ = String(opts.q || '').trim().toUpperCase().replace(/\s/g, '');
-    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(c.code) LIKE ?'); params.push('%' + codeQ + '%'); }
+    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(code) LIKE ?'); params.push('%' + codeQ + '%'); }
   } else {
-    if (q) { conds.push('c.name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
-    if (phone.length >= 3) { conds.push('c.phone LIKE ?'); params.push('%' + phone + '%'); }
+    if (q) { conds.push('name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
+    if (phone.length >= 3) { conds.push('phone LIKE ?'); params.push('%' + phone + '%'); }
   }
-  // فلتر الرصيد: عليه فلوس / ليه فلوس
-  const filters = [];
-  if (opts.balance === 'debt') filters.push('COALESCE(c.current_balance, 0) > 0');
-  else if (opts.balance === 'credit') filters.push('COALESCE(c.current_balance, 0) < 0');
-  const where = (conds.length || filters.length)
-    ? 'WHERE ' + (conds.length ? '(' + conds.join(' OR ') + ')' : '1=1') + (filters.length ? ' AND ' + filters.join(' AND ') : '')
-    : '';
-  const rows = db.prepare(
-    `SELECT c.id, c.code, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
-            (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date,
-            (SELECT COUNT(*) FROM invoices i2 WHERE i2.customer_id = c.id) AS invoices_count
-       FROM customers c ${where}
-      ORDER BY ${hasNorm ? 'c.name_norm' : 'c.name'} ASC, c.id ASC
-      LIMIT ? OFFSET ?`
-  ).all(...params, limit, offset);
-  const total = Number(db.prepare(`SELECT COUNT(*) AS n FROM customers c ${where}`).get(...params).n) || 0;
+  const where = conds.length ? 'WHERE (' + conds.join(' OR ') + ')' : '';
+
+  const outer = [];
+  if (opts.balance === 'debt') outer.push('COALESCE(current_balance, 0) > 0');
+  else if (opts.balance === 'credit') outer.push('COALESCE(current_balance, 0) < 0');
+  if (opts.tier) outer.push('tier = ?');
+  const outerParams = opts.tier ? [String(opts.tier)] : [];
+  const outerWhere = outer.length ? 'WHERE ' + outer.join(' AND ') : '';
+
+  const hasPoints = hasTable(db, 'loyalty_ledger');
+  const cte = `WITH base AS (${BASE(hasNorm, hasPoints)} ${where}), tagged AS (SELECT *, ${TIER_CASE} AS tier FROM base)`;
+  const rows = db.prepare(`${cte}
+    SELECT id, code, name, phone, address, opening_balance, current_balance,
+           invoices_count, lifetime_spend, points, last_invoice_date, tier
+      FROM tagged ${outerWhere}
+     ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
+     LIMIT ? OFFSET ?`).all(...params, ...outerParams, limit, offset);
+  const total = Number(db.prepare(`${cte} SELECT COUNT(*) AS n FROM tagged ${outerWhere}`).get(...params, ...outerParams).n) || 0;
   const st = db.prepare(`SELECT COUNT(*) AS n,
       COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) > 0 THEN current_balance ELSE 0 END),0) AS debts,
       COALESCE(SUM(CASE WHEN COALESCE(current_balance,0) < 0 THEN -current_balance ELSE 0 END),0) AS credits
       FROM customers`).get();
+  const byTier = db.prepare(`${cte} SELECT tier, COUNT(*) AS n FROM tagged GROUP BY tier`).all(...params);
+  const tierCounts = {};
+  byTier.forEach((r) => { tierCounts[r.tier] = Number(r.n) || 0; });
   return {
     rows, total, limit, offset, q: String(opts.q || '').trim(),
+    tierCounts,
     stats: { customers: Number(st.n) || 0, debts: Math.round((Number(st.debts) || 0) * 100) / 100, credits: Math.round((Number(st.credits) || 0) * 100) / 100 }
   };
 }
 
-module.exports = { searchCustomers, normName, normPhone, refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };
+// عملاء بطلوا يجوا: آخر فاتورة أقدم من عدد شهور معين
+function lapsedCustomers(db, opts = {}) {
+  const months = Math.min(Math.max(Number(opts.months) || 3, 1), 60);
+  const rows = db.prepare(`
+    SELECT c.id, c.code, c.name, c.phone,
+           COUNT(i.id) AS invoices_count,
+           COALESCE(SUM(i.net_total), 0) AS lifetime_spend,
+           COALESCE(c.current_balance, 0) AS balance,
+           MAX(i.invoice_date) AS last_invoice_date,
+           CAST(julianday('now') - julianday(MAX(i.invoice_date)) AS INTEGER) AS days_since
+      FROM customers c
+      JOIN invoices i ON i.customer_id = c.id
+     GROUP BY c.id
+    HAVING MAX(i.invoice_date) IS NOT NULL
+       AND julianday('now') - julianday(MAX(i.invoice_date)) >= ? * 30
+     ORDER BY days_since DESC`).all(months);
+  return { months, count: rows.length, rows };
+}
+
+// أعمار الديون: توزيع الباقي على الفواتير حسب عمرها (30/60/90 وأكتر) + إجمالي لكل عميل
+function agingReport(db) {
+  const rows = db.prepare(`
+    SELECT c.id, c.code, c.name, c.phone,
+           SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) <= 30 THEN i.remaining ELSE 0 END) AS d30,
+           SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) > 30 AND julianday('now') - julianday(i.invoice_date) <= 60 THEN i.remaining ELSE 0 END) AS d60,
+           SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) > 60 AND julianday('now') - julianday(i.invoice_date) <= 90 THEN i.remaining ELSE 0 END) AS d90,
+           SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) > 90 THEN i.remaining ELSE 0 END) AS d90p,
+           SUM(i.remaining) AS total,
+           MAX(i.invoice_date) AS last_invoice_date,
+           COUNT(CASE WHEN i.remaining > 0 THEN 1 END) AS open_invoices
+      FROM invoices i
+      JOIN customers c ON c.id = i.customer_id
+     WHERE COALESCE(i.remaining, 0) > 0
+     GROUP BY c.id
+     ORDER BY total DESC`).all();
+  const round = (n) => Math.round((Number(n) || 0) * 100) / 100;
+  const totals = rows.reduce((a, r) => ({
+    d30: a.d30 + (Number(r.d30) || 0), d60: a.d60 + (Number(r.d60) || 0),
+    d90: a.d90 + (Number(r.d90) || 0), d90p: a.d90p + (Number(r.d90p) || 0),
+    total: a.total + (Number(r.total) || 0)
+  }), { d30: 0, d60: 0, d90: 0, d90p: 0, total: 0 });
+  return {
+    rows: rows.map((r) => ({ ...r, d30: round(r.d30), d60: round(r.d60), d90: round(r.d90), d90p: round(r.d90p), total: round(r.total) })),
+    totals: { d30: round(totals.d30), d60: round(totals.d60), d90: round(totals.d90), d90p: round(totals.d90p), total: round(totals.total) },
+    customers: rows.length
+  };
+}
+
+module.exports = { TIERS, tierOf, tierLabel, lapsedCustomers, agingReport, searchCustomers, normName, normPhone, refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };

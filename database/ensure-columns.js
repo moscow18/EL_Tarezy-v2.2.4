@@ -222,6 +222,9 @@ const COLUMNS = {
     ['pickup_at', "TEXT"],
     ['express_percent', "REAL DEFAULT 0"],
     ['express_amount', "REAL DEFAULT 0"],
+    ['is_imported', "INTEGER DEFAULT 0"],
+    ['import_batch', "TEXT"],
+    ['imported_at', "TEXT"],
     ['cloud_id', "TEXT"]
   ],
   "leaves": [

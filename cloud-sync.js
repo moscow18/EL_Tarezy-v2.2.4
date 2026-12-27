@@ -489,6 +489,14 @@ class CloudSync {
       this.db.prepare('UPDATE sync_guard SET suppress = 1 WHERE id = 1').run();
       try {
         for (const row of res.customers || []) this.applyCustomer(row);
+        // فواتير المحل النازلة من جهاز تاني (v15-028): إضافة بس، ومفيش كتابة فوق
+        // فاتورة موجودة. مقفولة بمفتاح sync_pull_invoices = '0'، وبتشتغل لما
+        // السحابة ترجّع res.invoices.
+        if (res.invoices && res.invoices.length) {
+          try {
+            require('./invoice-pull').applyPulledInvoices(this.db, res.invoices, { items: res.invoice_items || [] });
+          } catch (e) {}
+        }
         for (const row of res.app_chat || []) {
           const hit = this.applyChat(row);
           if (hit) newChats.push(hit);

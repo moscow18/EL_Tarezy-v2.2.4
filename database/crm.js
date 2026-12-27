@@ -232,14 +232,18 @@ function tierLabel(key) {
   return t ? t.label : '';
 }
 
+function hasCol(db, table, col) {
+  try { return db.prepare('PRAGMA table_info(' + table + ')').all().some((c) => c.name === col); } catch (e) { return false; }
+}
+
 function hasTable(db, name) {
   try { return !!db.prepare("SELECT 1 FROM sqlite_master WHERE type='table' AND name = ?").get(name); }
   catch (e) { return false; }
 }
 
 // أساس البحث: عمود واحد فيه كل اللي الشاشة محتاجاه + التصنيف محسوب في SQL
-const BASE = (hasNorm, hasPoints) => `
-  SELECT c.id, c.code, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
+const BASE = (hasNorm, hasPoints, hasCode) => `
+  SELECT c.id, ${hasCode ? 'c.code' : 'NULL AS code'}, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
          ${hasNorm ? 'c.name_norm' : 'c.name AS name_norm'}, ${hasNorm ? 'c.phone_norm' : 'c.phone AS phone_norm'},
          (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id) AS invoices_count,
          (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = c.id) AS lifetime_spend,
@@ -261,6 +265,8 @@ function searchCustomers(db, opts = {}) {
   const phone = normPhone(opts.q);
   let hasNorm = true;
   try { db.prepare('SELECT name_norm, phone_norm FROM customers LIMIT 1').get(); } catch (e) { hasNorm = false; }
+  let hasCode = true;
+  try { db.prepare('SELECT code FROM customers LIMIT 1').get(); } catch (e) { hasCode = false; }
 
   const params = [];
   const conds = [];
@@ -268,7 +274,7 @@ function searchCustomers(db, opts = {}) {
     if (q) { conds.push('name_norm LIKE ?'); params.push('%' + q + '%'); }
     if (phone.length >= 3) { conds.push('phone_norm LIKE ?'); params.push('%' + phone + '%'); }
     const codeQ = String(opts.q || '').trim().toUpperCase().replace(/\s/g, '');
-    if (codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(code) LIKE ?'); params.push('%' + codeQ + '%'); }
+    if (hasCode && codeQ && /[0-9]/.test(codeQ)) { conds.push('UPPER(code) LIKE ?'); params.push('%' + codeQ + '%'); }
   } else {
     if (q) { conds.push('name LIKE ?'); params.push('%' + String(opts.q || '').trim() + '%'); }
     if (phone.length >= 3) { conds.push('phone LIKE ?'); params.push('%' + phone + '%'); }
@@ -283,7 +289,7 @@ function searchCustomers(db, opts = {}) {
   const outerWhere = outer.length ? 'WHERE ' + outer.join(' AND ') : '';
 
   const hasPoints = hasTable(db, 'loyalty_ledger');
-  const cte = `WITH base AS (${BASE(hasNorm, hasPoints)} ${where}), tagged AS (SELECT *, ${TIER_CASE} AS tier FROM base)`;
+  const cte = `WITH base AS (${BASE(hasNorm, hasPoints, hasCode)} ${where}), tagged AS (SELECT *, ${TIER_CASE} AS tier FROM base)`;
   const rows = db.prepare(`${cte}
     SELECT id, code, name, phone, address, opening_balance, current_balance,
            invoices_count, lifetime_spend, points, last_invoice_date, tier
@@ -308,8 +314,9 @@ function searchCustomers(db, opts = {}) {
 // عملاء بطلوا يجوا: آخر فاتورة أقدم من عدد شهور معين
 function lapsedCustomers(db, opts = {}) {
   const months = Math.min(Math.max(Number(opts.months) || 3, 1), 60);
+  const codeCol = hasCol(db, 'customers', 'code') ? 'c.code' : 'NULL AS code';
   const rows = db.prepare(`
-    SELECT c.id, c.code, c.name, c.phone,
+    SELECT c.id, ${codeCol}, c.name, c.phone,
            COUNT(i.id) AS invoices_count,
            COALESCE(SUM(i.net_total), 0) AS lifetime_spend,
            COALESCE(c.current_balance, 0) AS balance,
@@ -326,8 +333,9 @@ function lapsedCustomers(db, opts = {}) {
 
 // أعمار الديون: توزيع الباقي على الفواتير حسب عمرها (30/60/90 وأكتر) + إجمالي لكل عميل
 function agingReport(db) {
+  const codeCol = hasCol(db, 'customers', 'code') ? 'c.code' : 'NULL AS code';
   const rows = db.prepare(`
-    SELECT c.id, c.code, c.name, c.phone,
+    SELECT c.id, ${codeCol}, c.name, c.phone,
            SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) <= 30 THEN i.remaining ELSE 0 END) AS d30,
            SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) > 30 AND julianday('now') - julianday(i.invoice_date) <= 60 THEN i.remaining ELSE 0 END) AS d60,
            SUM(CASE WHEN julianday('now') - julianday(i.invoice_date) > 60 AND julianday('now') - julianday(i.invoice_date) <= 90 THEN i.remaining ELSE 0 END) AS d90,

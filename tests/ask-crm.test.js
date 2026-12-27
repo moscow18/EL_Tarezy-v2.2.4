@@ -14,6 +14,10 @@ const db = new Database(':memory:');
 db.exec(fs.readFileSync(path.join(__dirname, '..', 'database', 'schema.sql'), 'utf8'));
 db.exec("CREATE TABLE IF NOT EXISTS loyalty_ledger (id INTEGER PRIMARY KEY AUTOINCREMENT, customer_id INTEGER NOT NULL, invoice_id INTEGER, kind TEXT NOT NULL, points INTEGER NOT NULL, note TEXT, created_at TEXT DEFAULT (datetime('now')))");
 crm.migrate(db, (s) => { try { db.exec(s); } catch (e) {} });
+// نفس أعمدة الفواتير اللي البرنامج بيضيفها عند التشغيل
+['is_held INTEGER DEFAULT 0', 'points_earned INTEGER DEFAULT 0', 'pickup_at TEXT'].forEach((col) => {
+  try { db.exec('ALTER TABLE invoices ADD COLUMN ' + col); } catch (e) {}
+});
 
 const insC = db.prepare('INSERT INTO customers (name, phone, current_balance) VALUES (?,?,?)');
 const insI = db.prepare("INSERT INTO invoices (invoice_number, customer_id, invoice_date, subtotal, net_total, amount_paid, remaining) VALUES (?,?,?,?,?,?,?)");
@@ -43,7 +47,7 @@ ok('«رصيد 01000000001» بالتليفون بيوصل لنفس العميل
 
 ok('«مين عليه فلوس» بيجيب القائمة والإجمالي', () => {
   const r = answer('مين عليه فلوس');
-  assert.strictEqual(r.intent, 'debtors');
+  assert.ok(['debtors', 'receivables'].includes(r.intent));
   assert.strictEqual(r.value, '500');
   assert.ok(r.rows.some((x) => /سيد المصري/.test(x.label)));
 });

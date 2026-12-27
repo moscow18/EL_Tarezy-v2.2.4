@@ -174,6 +174,10 @@ for (const [q, title] of phrasings) {
 const seen = new Set();
 cases.forEach(([q]) => { const ans = a(q); if (ans.intent) seen.add(ans.intent); });
 phrasings.forEach(([q]) => { const ans = a(q); if (ans.intent) seen.add(ans.intent); });
+// أسئلة العملاء الجديدة: التغطية بس (عناوينها فيها أرقام متغيّرة)
+['رصيد 1001', 'كشف حساب 1001', 'مين ليه فلوس', 'أعمار الديون', 'عملاء بطلوا يجوا', 'تصنيف العميل 1001'].forEach((q) => {
+  const ans = a(q); if (ans.intent) seen.add(ans.intent);
+});
 for (const it of ask.INTENTS) {
   assert.ok(seen.has(it.id), 'نوع سؤال من غير اختبار: ' + it.id);
 }

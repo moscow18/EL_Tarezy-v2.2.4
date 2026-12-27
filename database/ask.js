@@ -596,16 +596,22 @@ function hSalaries(db, ctx) {
   });
 }
 
+function hasColumn(db, table, col) {
+  try { return db.prepare('PRAGMA table_info(' + table + ')').all().some(c => c.name === col); } catch (e) { return false; }
+}
+
 function hReceivables(db, ctx) {
   const byCust = ctx.entity && ctx.entity.type === 'customer';
-  const sql = `SELECT c.name AS name, SUM(i.remaining) AS bal, COUNT(*) AS n
+  const withCode = hasColumn(db, 'customers', 'code');
+  const sql = `SELECT c.name AS name, ${withCode ? 'c.code' : 'NULL'} AS code, SUM(i.remaining) AS bal, COUNT(*) AS n
   FROM invoices i LEFT JOIN customers c ON c.id = i.customer_id
  WHERE i.remaining > 0 AND COALESCE(i.is_returned,0) = 0 AND COALESCE(i.is_held,0) = 0${byCust ? ' AND i.customer_id = ?' : ''}
  GROUP BY c.id ORDER BY bal DESC`;
   const params = byCust ? [ctx.entity.row.id] : [];
   const all = q(db, sql, params);
   const total = all.reduce((a, r) => a + Number(r.bal || 0), 0);
-  const out = all.slice(0, ctx.limit).map(r => [r.name || 'عميل نقدي', money(r.bal) + ' ج', invWord(r.n)]);
+  const out = all.slice(0, ctx.limit).map(r => [r.name || 'عميل نقدي', money(r.bal) + ' ج',
+    (r.code ? 'كود ' + r.code + ' · ' : '') + invWord(r.n)]);
   if (all.length > ctx.limit) {
     const rest = all.slice(ctx.limit).reduce((a, r) => a + Number(r.bal || 0), 0);
     out.push(['و' + (all.length - ctx.limit) + ' عميل غيرهم', money(rest) + ' ج']);
@@ -1430,9 +1436,20 @@ function tierText(db, id) {
   } catch (e) { return { key: 'new', label: 'جديد', invoices: 0, spend: 0, points: 0 }; }
 }
 
+function noCustomerAnswer(ctx, intentId) {
+  const m = String(ctx.nq || '').match(/(?:^|\s)(\d{4,6})(?:\s|$)/);
+  return emptyAnswer({
+    intent: intentId || '',
+    understood: 'عميل بالكود',
+    title: m ? 'مفيش عميل بالكود ' + m[1] : 'مفيش عميل بالاسم ده',
+    caption: 'اتأكد من الكود أو اكتب اسم العميل أو رقم تليفونه',
+    sql: showSql('SELECT id, code, name, phone FROM customers WHERE code = ? OR phone LIKE ?', [m ? m[1] : '', '%' + (m ? m[1] : '') + '%'])
+  });
+}
+
 function hCustomerBalance(db, ctx) {
   const c = ctx.customer || (ctx.entity && ctx.entity.type === 'customer' ? customerRow(db, ctx.entity.row.id) : null);
-  if (!c) return hDebtors(db, ctx);
+  if (!c) return noCustomerAnswer(ctx, 'customer_balance');
   const lib = crmLib();
   const sum = lib.summary(db, c.id);
   const t = tierText(db, c.id);
@@ -1445,6 +1462,7 @@ function hCustomerBalance(db, ctx) {
     ['التصنيف', t.label + ' · ' + t.invoices + ' فاتورة · إنفاق ' + money(t.spend) + ' ج']
   ];
   return pack({
+    intent: 'customer_balance',
     kind: 'num',
     understood: 'رصيد العميل ' + c.name + (c.code ? ' (' + c.code + ')' : ''),
     title: (bal > 0 ? 'عليه ' : bal < 0 ? 'ليه ' : 'حسابه مظبوط ') + money(Math.abs(bal)) + ' ج',
@@ -1458,12 +1476,13 @@ function hCustomerBalance(db, ctx) {
 
 function hCustomerStatement(db, ctx) {
   const c = ctx.customer || (ctx.entity && ctx.entity.type === 'customer' ? customerRow(db, ctx.entity.row.id) : null);
-  if (!c) return hDebtors(db, ctx);
+  if (!c) return noCustomerAnswer(ctx, 'customer_statement');
   const lib = crmLib();
   const [lo, hi] = ctx.range || [null, null];
   const led = lib.ledger(db, c.id, lo, hi);
   const lines = led.lines.slice(-8).reverse();
   return pack({
+    intent: 'customer_statement',
     kind: 'num',
     understood: 'كشف حساب ' + c.name + ' من ' + arDate(lo) + ' لـ ' + arDate(hi),
     title: 'كشف حساب ' + c.name,
@@ -1472,22 +1491,6 @@ function hCustomerStatement(db, ctx) {
     rows: lines.map(l => [arDate(l.entry_date), (Number(l.debit) ? 'عليه ' + money(l.debit) : 'دفع ' + money(l.credit)) + ' ج', (l.ref_no || '') + ' — رصيد ' + money(l.balance)]),
     sql: showSql('SELECT kind, entry_date, debit, credit FROM v_customer_ledger WHERE customer_id = ? AND entry_date BETWEEN ? AND ? ORDER BY entry_date', [c.id, lo, hi]),
     followups: ['رصيد ' + (c.code || c.name), 'مين عليه فلوس؟', 'أعمار الديون']
-  });
-}
-
-function hDebtors(db, ctx) {
-  const lib = crmLib();
-  const res = lib.searchCustomers(db, { balance: 'debt', limit: Math.max(ctx.limit || 5, 8) });
-  const total = res.stats.debts;
-  return pack({
-    kind: 'num',
-    understood: 'مين عليه فلوس',
-    title: 'عليهم ' + money(total) + ' ج',
-    value: money(total), unit: 'ج',
-    caption: res.total + ' عميل عليهم فلوس — دول أول ' + res.rows.length,
-    rows: res.rows.map(r => [r.name, money(r.current_balance) + ' ج', (r.code || '') + (r.phone ? ' · ' + r.phone : '')]),
-    sql: showSql('SELECT name, current_balance FROM customers WHERE current_balance > 0 ORDER BY current_balance DESC', []),
-    followups: ['مين ليه فلوس؟', 'أعمار الديون', 'عملاء بطلوا يجوا']
   });
 }
 
@@ -1589,11 +1592,6 @@ const INTENTS = [
     examples: ['كشف حساب 1003 من أول الشهر', 'كشف حساب أحمد فتحي الشهر ده']
   },
   {
-    id: 'debtors', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hDebtors,
-    keys: ['مين عليه فلوس', 'عليه فلوس', 'مديونين', 'ديون العملاء', 'مين مديون', 'فلوس عند العملاء'],
-    examples: ['مين عليه فلوس؟', 'ديون العملاء كام؟']
-  },
-  {
     id: 'creditors', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hCreditors,
     keys: ['مين ليه فلوس', 'ليه فلوس', 'مستحقات للعملاء', 'فلوس للعملاء'],
     examples: ['مين ليه فلوس عندنا؟']
@@ -1605,8 +1603,8 @@ const INTENTS = [
   },
   {
     id: 'lapsed', group: 'العملاء والحسابات', weight: 34, cap: 'customers.view', run: hLapsed,
-    keys: ['بطلوا يجوا', 'مش بيجوا', 'مارجعوش', 'عملاء قدام', 'عملاء بقالهم'],
-    examples: ['عملاء بطلوا يجوا', 'مين بقاله ٦ شهور مجاش؟']
+    keys: ['بطلوا يجوا', 'مش بيجوا', 'مارجعوش', 'عملاء قدام', 'عملاء بقالهم', 'بقالهم'],
+    examples: ['عملاء بطلوا يجوا', 'مين بقالهم ٦ شهور مجابوش؟']
   },
   {
     id: 'customer_tier', group: 'العملاء والحسابات', weight: 30, cap: 'customers.view', run: hCustomerTier,

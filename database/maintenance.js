@@ -8,12 +8,15 @@
 const fs = require('fs');
 const path = require('path');
 
-// أنماط أسماء التجربة: «عميل رقم 1599» / «عميل 1599» / «test 12» / «customer 5»
+// أنماط أسماء التجربة: «عميل رقم 1599» / «مستخدم 12» / «مستخدم اختبار 5» / «اختبار ...» / «تجربة ...» / «TEST-UI»
 const TEST_PATTERNS = [
   /^\s*عميل\s*(رقم)?\s*\d+\s*$/,
   /^\s*عميلة\s*(رقم)?\s*\d+\s*$/,
-  /^\s*(test|testing)\s*[-_ ]?\d+\s*$/i,
-  /^\s*(customer|client)\s*[-_ ]?\d+\s*$/i
+  /^\s*مستخدم\s*(اختبار|تجربة|رقم)?\s*\d+\s*$/,
+  /^\s*عميل\s+(الشات|المحل|تجريبي|تجربة|اختبار)\s*$/,
+  /^\s*(اختبار|تجربة|تجربه)(\s+.+)?\s*$/,
+  /^\s*(test|testing|demo|dummy|fake)(\s*[-_ ]?[a-z0-9]+)?\s*$/i,
+  /^\s*(customer|client|user)\s*[-_ ]?\d+\s*$/i
 ];
 
 function looksLikeTestName(name) {

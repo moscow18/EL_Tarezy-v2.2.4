@@ -28,11 +28,20 @@ const fakeWithPoints = Number(ins.run('عميل رقم 1602', '01000000006').las
 db.prepare("INSERT INTO invoices (invoice_number, customer_id, invoice_date, subtotal, net_total, amount_paid, remaining) VALUES ('INV-1', ?, '2026-12-01', 100, 100, 0, 100)").run(fakeWithInvoice);
 db.prepare("INSERT INTO loyalty_ledger (customer_id, kind, points) VALUES (?, 'earn', 5)").run(fakeWithPoints);
 
-ok('الأنماط: بيمسك «عميل رقم 1599» و«test 7» ومسيب «أحمد فتحي»', () => {
+ok('الأنماط: بيمسك «عميل رقم 1599» و«مستخدم 12» و«TEST-UI» و«اختبار الدفع» ومسيب «أحمد فتحي»', () => {
   assert.ok(maint.looksLikeTestName('عميل رقم 1599'));
   assert.ok(maint.looksLikeTestName('عميل 12'));
+  assert.ok(maint.looksLikeTestName('مستخدم 23'));
+  assert.ok(maint.looksLikeTestName('مستخدم اختبار 5'));
+  assert.ok(maint.looksLikeTestName('TEST-UI'));
+  assert.ok(maint.looksLikeTestName('TEST-RL'));
+  assert.ok(maint.looksLikeTestName('اختبار الدفع'));
+  assert.ok(maint.looksLikeTestName('تجربة تصميم'));
+  assert.ok(maint.looksLikeTestName('عميل الشات'));
+  assert.ok(maint.looksLikeTestName('عميل المحل'));
   assert.ok(maint.looksLikeTestName('test 7'));
   assert.ok(!maint.looksLikeTestName('أحمد فتحي'));
+  assert.ok(!maint.looksLikeTestName('محمد منصور'));
   assert.ok(!maint.looksLikeTestName('عميل رقم'));
   assert.ok(!maint.looksLikeTestName(''));
 });

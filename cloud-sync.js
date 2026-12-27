@@ -422,6 +422,8 @@ class CloudSync {
   applyCustomer(row) {
     const phone = normEg(row.phone_norm || row.phone);
     if (!phone) return;
+    const cleanName = String(row.name == null ? '' : row.name).trim();
+    const safeName = cleanName || String(row.phone || phone || 'عميل').trim();
     // SQLite cannot fold phone formats, so compare in JS over the local rows:
     // a shop holds hundreds of customers, not millions, and this runs per pull.
     let existing = null;
@@ -429,14 +431,17 @@ class CloudSync {
       if (normEg(c.phone) === phone) { existing = c; break; }
     }
     if (existing) {
+      const curName = String(existing.name || '').trim();
+      const isPlaceholder = !curName || curName === phone || curName === String(existing.phone || '').trim();
+      const nextName = (isPlaceholder && cleanName) ? cleanName : (curName || safeName);
       this.db.prepare(
-        "UPDATE customers SET cloud_id = ?, points_balance = ?, name = CASE WHEN ifnull(name,'') = '' THEN ? ELSE name END WHERE id = ?"
-      ).run(row.id, row.points_balance || 0, row.name || null, existing.id);
+        'UPDATE customers SET cloud_id = ?, points_balance = ?, name = ? WHERE id = ?'
+      ).run(row.id, row.points_balance || 0, nextName, existing.id);
       return;
     }
     this.db.prepare(
       'INSERT INTO customers (name, phone, phone_norm, points_balance, cloud_id) VALUES (?, ?, ?, ?, ?)'
-    ).run(row.name || null, row.phone || null, phone, row.points_balance || 0, row.id);
+    ).run(safeName, row.phone || phone, phone, row.points_balance || 0, row.id);
   }
 
   applyChat(row) {

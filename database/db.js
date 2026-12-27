@@ -3289,7 +3289,7 @@ function registerCrmHandlers(ipcMainRef) {
       if (!dry.willMark && !dry.customersWithPoints && !dry.ledgerRows) {
         return { success: false, error: 'مفيش حاجة تتصفّر: كل الفواتير معلّمة مستوردة والنقاط صفر بالفعل' };
       }
-      const backup = require('./maintenance').backupDatabase(db, getDbPath(), 'before-loyalty-reset');
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), '', 'backup-before-loyalty-reset');
       const res = reset.apply(db, o);
       const check = reset.verify(db, { cutoff: res.cutoff, balancesBefore: dry.balancesTotal, invoicesBefore: dry.invoicesTotal });
       // النقاط صفر لازم تطلع للسحابة، وإلا الـpull اللي بعده يرجّع القديم

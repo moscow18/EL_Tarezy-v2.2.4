@@ -64,10 +64,10 @@ function scanFakeCustomers(db) {
 }
 
 // نسخة احتياطية كاملة من الداتابيز قبل أي مسح (ملف مستقل جنب الداتابيز)
-function backupDatabase(db, dbPath, suffix) {
+function backupDatabase(db, dbPath, suffix, prefix) {
   const dir = dbPath ? path.dirname(dbPath) : process.cwd();
   const stamp = new Date().toISOString().replace(/[:.]/g, '-').slice(0, 19);
-  const dest = path.join(dir, `backup-before-cleanup-${suffix || stamp}.db`);
+  const dest = path.join(dir, `${prefix || 'backup-before-cleanup'}-${suffix || stamp}.db`);
   try {
     if (fs.existsSync(dest)) fs.unlinkSync(dest);
     db.prepare('VACUUM INTO ?').run(dest);

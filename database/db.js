@@ -1471,7 +1471,7 @@ function getDailyReport(date) {
 // ─── IPC Handler Map ──────────────────────────────────────────────────────────
 function setupIpcHandlers(ipcMain, app) {
   getDb(app);
-  try { registerCrmHandlers(); } catch (e) { console.error('[CRM] handlers failed:', e.message); }
+  try { registerCrmHandlers(ipcMain); } catch (e) { console.error('[CRM] handlers failed:', e.message); }
 
   // ─── Auth ─────────────────────────────────────────────────────────────────
   ipcMain.handle('auth:login', (_, username, password) => {
@@ -3248,7 +3248,8 @@ function deleteWhatsAppMessage(id) {
 }
 
 // ─── CRM: كشف الحساب والأرصدة المحسوبة من الليدجر (قراءة فقط) ────────────────
-function registerCrmHandlers() {
+function registerCrmHandlers(ipcMainRef) {
+  const ipcMain = ipcMainRef;
   const crm = require('./crm');
   ipcMain.handle('crm:ledger', (_, customerId, from, to) => {
     try { return { success: true, data: crm.ledger(db, Number(customerId), from || null, to || null) }; }

@@ -86,6 +86,11 @@ contextBridge.exposeInMainWorld('backup', {
 contextBridge.exposeInMainWorld('db', {
   // Generic SQL operations
   query: (sql, params) => ipcRenderer.invoke('db:query', sql, params),
+  // CRM: كشف الحساب والرصيد المحسوب من الليدجر
+  crmLedger: (customerId, from, to) => ipcRenderer.invoke('crm:ledger', customerId, from, to),
+  crmSummary: (customerId) => ipcRenderer.invoke('crm:summary', customerId),
+  crmBalances: () => ipcRenderer.invoke('crm:balances'),
+  crmRebuild: (dryRun) => ipcRenderer.invoke('crm:rebuild', dryRun),
   queryOne: (sql, params) => ipcRenderer.invoke('db:queryOne', sql, params),
   run: (sql, params) => ipcRenderer.invoke('db:run', sql, params),
   getDailyReport: (date) => ipcRenderer.invoke('db:getDailyReport', date),
@@ -242,11 +247,6 @@ contextBridge.exposeInMainWorld('electron', {
   selectFolder: () => ipcRenderer.invoke('app:selectFolder'),
   apkInfo: () => ipcRenderer.invoke('app:apkInfo'),
 
-  // CRM: كشف الحساب والرصيد المحسوب من الليدجر
-  crmLedger: (customerId, from, to) => ipcRenderer.invoke('crm:ledger', customerId, from, to),
-  crmSummary: (customerId) => ipcRenderer.invoke('crm:summary', customerId),
-  crmBalances: () => ipcRenderer.invoke('crm:balances'),
-  crmRebuild: (dryRun) => ipcRenderer.invoke('crm:rebuild', dryRun),
   importApk: () => ipcRenderer.invoke('app:importApk'),
   generateAndSendReport: (opts) => ipcRenderer.invoke('app:generateAndSendReport', opts),
 

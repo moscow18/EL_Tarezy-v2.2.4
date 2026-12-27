@@ -73,7 +73,7 @@
         </div>
         <div class="flex gap-3 items-center">
           <div class="search-bar" style="width:280px;">
-            <input type="text" id="customerSearch" placeholder="بحث باسم العميل أو التليفون..." oninput="renderCustomersTable()" />
+            <input type="text" id="customerSearch" placeholder="بحث باسم العميل أو التليفون..." oninput="scheduleCustomersRender()" />
             <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
           </div>
           <button class="btn btn-success" onclick="openCustomerModal()">+ عميل جديد</button>
@@ -220,10 +220,14 @@ function fmt(n){ return Number(n||0).toFixed(2); }
 if (window.onCloudChange) window.onCloudChange(function () { try { loadCustomers(); } catch (e) {} });
 
 try { window.__sk14Hold && window.__sk14Hold(); } catch (e) {}
+const RENDER_CAP = 200;
+let _custRows = [];
 async function loadCustomers() {
-  const res = await window.db.query('SELECT * FROM customers ORDER BY id DESC',[]);
+  // بنقرا الأعمدة اللي الشاشة بتعرضها بس، وبنبني فهرس بحث جاهز مرة واحدة.
+  const res = await window.db.query('SELECT id,name,phone,address,opening_balance,current_balance FROM customers ORDER BY id DESC',[]);
   if(res.success){
     allCustomers = res.data;
+    _custRows = allCustomers.map(c => ({ c, name: String(c.name || '').toLowerCase(), phone: String(c.phone || '').toLowerCase() }));
     
     // Update stats
     let totalDebts = 0;
@@ -245,27 +249,35 @@ async function loadCustomers() {
   try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 }
 
+let _custRenderTimer = null;
+function scheduleCustomersRender() {
+  if (_custRenderTimer) clearTimeout(_custRenderTimer);
+  _custRenderTimer = setTimeout(() => { _custRenderTimer = null; renderCustomersTable(); }, 140);
+}
+
 function renderCustomersTable() {
   const tbody = document.getElementById('customersBody');
   const query = document.getElementById('customerSearch').value.trim().toLowerCase();
   
-  let filtered = allCustomers;
-  
+  let filtered;
   if(query){
-    filtered = filtered.filter(c => 
-      c.name.toLowerCase().includes(query) || 
-      (c.phone && c.phone.toLowerCase().includes(query))
-    );
+    filtered = _custRows.filter(r => r.name.includes(query) || (r.phone && r.phone.includes(query))).map(r => r.c);
+  } else {
+    filtered = allCustomers;
   }
   
-  document.getElementById('customersCount').textContent = `${filtered.length} عميل`;
+  const total = filtered.length;
+  const shown = filtered.slice(0, RENDER_CAP);
+  document.getElementById('customersCount').textContent = total > shown.length
+    ? `${shown.length} من ${total} عميل — استخدم البحث للوصول لباقي العملاء`
+    : `${total} عميل`;
   
   if(!filtered.length){
     tbody.innerHTML = '<tr><td colspan="7" class="table-empty">لا يوجد عملاء مطابقين للبحث</td></tr>';
     return;
   }
   
-  tbody.innerHTML = filtered.map((c,i) => `
+  tbody.innerHTML = shown.map((c,i) => `
     <tr>
       <td style="color:var(--text-muted);">${i+1}</td>
       <td style="font-weight:700;">${c.name}</td>

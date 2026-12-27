@@ -78,6 +78,7 @@ function migrate(db, runSafe) {
       kind TEXT NOT NULL,                 -- 'tailor' | 'customer'
       employee_id INTEGER REFERENCES employees(id) ON DELETE CASCADE,
       customer_id INTEGER REFERENCES customers(id) ON DELETE CASCADE,
+      device_id TEXT,                     -- the phone a tailor session is bound to
       created_at TEXT DEFAULT (datetime('now')),
       last_seen TEXT
     );

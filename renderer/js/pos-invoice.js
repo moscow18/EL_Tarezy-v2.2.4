@@ -495,10 +495,28 @@ let _custPickedId = null;
 
 function custDisplay(c) { return (c.name || '') + (c.phone ? ' - ' + c.phone : ''); }
 
-async function refreshCustomerCache() {
+// العميل بيتحمّل مرة واحدة في الصفحة، وبنبني فهرس جاهز (اسم صغير + رقم منظّم)
+// عشان كل حرف يتكتب يبقى بحث في مصفوفة جاهزة بدل ما نعيد تنظيم آلاف الأرقام كل مرة.
+let _custLoadedAt = 0;
+let _custIndex = [];
+function buildCustomerIndex() {
+  _custIndex = (window.allCustomers || []).map(c => ({
+    c,
+    name: String(c.name || '').trim().toLowerCase(),
+    pnorm: normEgPhone(c.phone)
+  }));
+}
+async function refreshCustomerCache(force) {
+  const fresh = _custLoadedAt && (Date.now() - _custLoadedAt) < 60000;
+  if (!force && fresh && (window.allCustomers || []).length) return;
   try {
-    const r = await window.db.query('SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance FROM customers ORDER BY name', []);
-    if (r && r.success && Array.isArray(r.data)) window.allCustomers = r.data;
+    const r = await window.db.query(
+      'SELECT id,name,phone,COALESCE(points_balance,0) AS points_balance, COALESCE(current_balance,0) AS current_balance FROM customers ORDER BY name', []);
+    if (r && r.success && Array.isArray(r.data)) {
+      window.allCustomers = r.data;
+      buildCustomerIndex();
+      _custLoadedAt = Date.now();
+    }
   } catch (e) {}
 }
 
@@ -507,17 +525,17 @@ function customerMatches(q) {
   const norm = normEgPhone(q);
   const out = [];
   if (!raw) return out;
-  (window.allCustomers || []).forEach(c => {
-    const name = String(c.name || '').trim().toLowerCase();
-    const pnorm = normEgPhone(c.phone);
+  if (!_custIndex.length && (window.allCustomers || []).length) buildCustomerIndex();
+  for (const row of _custIndex) {
+    const name = row.name, pnorm = row.pnorm;
     let score = -1;
     if (norm && norm.length >= 6 && pnorm && pnorm === norm) score = 0;
     else if (name && name === raw) score = 0;
     else if (name && name.startsWith(raw)) score = 1;
     else if (name && name.includes(raw)) score = 2;
     else if (norm && norm.length >= 3 && pnorm && pnorm.includes(norm)) score = 3;
-    if (score >= 0) out.push({ c, score });
-  });
+    if (score >= 0) out.push({ c: row.c, score });
+  }
   out.sort((a, b) => a.score - b.score || String(a.c.name || '').localeCompare(String(b.c.name || '')));
   return out.slice(0, 8).map(x => x.c);
 }
@@ -545,6 +563,13 @@ function hideCustomerResults() {
   if (box) { box.hidden = true; box.innerHTML = ''; }
   _custResults = [];
   _custIdx = -1;
+}
+
+// الكتابة بتبقى سريعة: بنستنى ١٢٠ مللي ثانية بعد آخر حرف بدل ما نبحث مع كل ضغطة.
+let _custTypeTimer = null;
+function onCustomerSearchTyping() {
+  if (_custTypeTimer) clearTimeout(_custTypeTimer);
+  _custTypeTimer = setTimeout(() => { _custTypeTimer = null; onCustomerSearchInput(); }, 120);
 }
 
 function onCustomerSearchInput(forceRefresh) {
@@ -762,7 +787,28 @@ async function updatePointsStrip() {
   const nxt = tiers.find(t => bal < t.points_required);
   const tierTxt = got ? `يستحق خصم ${got.discount_percent}%` : (nxt ? `باقي ${nxt.points_required - bal} نقطة لخصم ${nxt.discount_percent}%` : '');
   const lvl = bal >= 1000 ? ' · عميل ذهبي' : (bal >= 500 ? ' · عميل مميز' : '');
-  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn > 0 ? `<div class="pts-sub" style="color:#f26b3a;font-weight:700;">هذه الفاتورة تكسب +${earn} نقطة</div>` : '');
+  // رصيد العميل من الفواتير السابقة: يبان لوحده أول ما تختار العميل، من غير بحث.
+  const owed = Number(c.current_balance) || 0;
+  const balTxt = owed > 0
+    ? `<div class="pts-bal" style="color:#b91c1c;"><span>عليه من فواتير سابقة</span><b style="color:#b91c1c;">${owed.toFixed(2)} جنيه</b></div>`
+    : owed < 0
+      ? `<div class="pts-bal" style="color:#15803d;"><span>ليه عندنا</span><b style="color:#15803d;">${Math.abs(owed).toFixed(2)} جنيه</b></div>`
+      : `<div class="pts-bal" style="color:#4b5563;"><span>حسابه مظبوط</span><b style="color:#4b5563;">0.00</b></div>`;
+  // آخر فاتورة للعميل — استعلام واحد صغير عند الاختيار فقط، وبيتحط مرة واحدة
+  let lastTxt = '';
+  try {
+    const r = await window.db.query(
+      'SELECT invoice_number, invoice_date, net_total, remaining FROM invoices WHERE customer_id = ? ORDER BY id DESC LIMIT 1', [c.id]);
+    const last = (r && r.success && r.data && r.data[0]) || null;
+    const cur = currentCustomer();
+    if (last && cur && cur.id === c.id) {
+      const rem = Number(last.remaining) || 0;
+      lastTxt = `<div class="pts-sub">آخر فاتورة ${esc(last.invoice_number || '')} · ${esc(last.invoice_date || '')} · صافي ${(Number(last.net_total) || 0).toFixed(2)}` +
+        (rem > 0 ? ` · باقي ${rem.toFixed(2)}` : ' · مدفوعة') + '</div>';
+    }
+  } catch (e) {}
+  if (!el.isConnected) return;
+  el.innerHTML = `<div class="pts-bal"><span>نقاط العميل${lvl}</span><b>${bal}</b></div>` + (tierTxt ? `<div class="pts-sub">${tierTxt}</div>` : '') + (earn > 0 ? `<div class="pts-sub" style="color:#f26b3a;font-weight:700;">هذه الفاتورة تكسب +${earn} نقطة</div>` : '') + balTxt + lastTxt;
 }
 function updateCheckoutEarnPreview(balOverride) {
   const pill = document.getElementById('checkoutEarnPreview');

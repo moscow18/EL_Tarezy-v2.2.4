@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <title>EL-TARZY — كشف حساب عميل</title>
+  <link rel="stylesheet" href="../styles/global.css" />
+  <link rel="stylesheet" href="../styles/v14.css" />
+  <script src="../node_modules/sweetalert2/dist/sweetalert2.all.min.js"></script>
+  <script src="js/skeleton-v14.js"></script>
+  <style>
+    .st-layout { display: flex; height: 100vh; flex-direction: column; }
+    .st-body { flex: 1; overflow-y: auto; background: var(--bg); padding: 18px 28px 40px; }
+    .st-card { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+    .st-controls { display: flex; gap: 10px; flex-wrap: wrap; align-items: end; }
+    .st-controls .f { display: flex; flex-direction: column; gap: 4px; }
+    .st-controls label { font-size: 12px; color: var(--text-muted); font-weight: 700; }
+    .st-controls input { height: 36px; border: 1px solid var(--line); border-radius: 9px; padding: 0 10px; font: inherit; }
+    .st-sum { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; }
+    .st-kpi { background: #fff; border: 1px solid var(--line); border-radius: 12px; padding: 10px 12px; }
+    .st-kpi span { display: block; font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .st-kpi b { font-size: 17px; }
+    .st-table { width: 100%; border-collapse: collapse; background: #fff; }
+    .st-table th, .st-table td { padding: 9px 10px; border-bottom: 1px solid var(--line); font-size: 12.5px; text-align: right; }
+    .st-table th { background: #f7f7f8; font-size: 11.5px; color: var(--text-muted); }
+    .st-table tfoot td { font-weight: 800; background: #fafafa; }
+    .st-debit { color: #b91c1c; font-weight: 700; }
+    .st-credit { color: #15803d; font-weight: 700; }
+    .st-balance-pos { color: #b91c1c; }
+    .st-balance-neg { color: #15803d; }
+    @media print {
+      .st-controls, .app-header .btn, .no-print { display: none !important; }
+      .st-body { padding: 0; }
+      .st-card, .st-table { border: none; }
+      .st-kpi { border: 1px solid #ddd; }
+    }
+  </style>
+</head>
+<body>
+<div class="st-layout">
+  <header class="app-header" style="flex-shrink:0;">
+    <div>
+      <div class="header-title">كشف حساب عميل</div>
+      <div class="header-subtitle">كل حركة بتاريخها، والرصيد بيتحسب من الحركات نفسها</div>
+    </div>
+    <div style="display:flex; gap:8px;" class="no-print">
+      <button class="btn btn-outline" onclick="window.electron.navigate('customers.html')">رجوع للعملاء</button>
+      <button class="btn btn-primary" onclick="window.print()">طباعة / PDF</button>
+    </div>
+  </header>
+
+  <div class="st-body">
+    <div class="st-card">
+      <div class="st-controls">
+        <div class="f" style="min-width:260px; position:relative;">
+          <label>العميل</label>
+          <input id="stCustomer" placeholder="اكتب اسم العميل أو رقمه..." autocomplete="off" />
+          <div id="stResults" class="pos2-cust-results" hidden style="position:absolute; top:56px; right:0; left:0; z-index:30;"></div>
+        </div>
+        <div class="f"><label>من تاريخ</label><input id="stFrom" type="date" /></div>
+        <div class="f"><label>إلى تاريخ</label><input id="stTo" type="date" /></div>
+        <div class="f"><label>&nbsp;</label><button class="btn btn-primary" onclick="loadStatement()">عرض</button></div>
+        <div class="f"><label>&nbsp;</label><button class="btn btn-outline" onclick="showAll()">كل الفترة</button></div>
+      </div>
+    </div>
+
+    <div class="st-sum" id="stSummary" style="margin-bottom:14px;"></div>
+
+    <div class="st-card" style="padding:0; overflow:hidden;">
+      <table class="st-table" id="stTable">
+        <thead>
+          <tr><th>التاريخ</th><th>النوع</th><th>المرجع</th><th>البيان</th><th>مدين</th><th>دائن</th><th>الرصيد</th></tr>
+        </thead>
+        <tbody id="stBody"><tr><td colspan="7" style="text-align:center; color:var(--text-muted); padding:24px;">اختر عميل لعرض كشف الحساب</td></tr></tbody>
+        <tfoot id="stFoot"></tfoot>
+      </table>
+    </div>
+  </div>
+</div>
+
+<script src="js/shell-v14.js"></script>
+<script src="js/customer-statement.js"></script>
+</body>
+</html>

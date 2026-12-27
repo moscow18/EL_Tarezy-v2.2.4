@@ -787,8 +787,14 @@ async function updatePointsStrip() {
   const nxt = tiers.find(t => bal < t.points_required);
   const tierTxt = got ? `يستحق خصم ${got.discount_percent}%` : (nxt ? `باقي ${nxt.points_required - bal} نقطة لخصم ${nxt.discount_percent}%` : '');
   const lvl = bal >= 1000 ? ' · عميل ذهبي' : (bal >= 500 ? ' · عميل مميز' : '');
-  // رصيد العميل من الفواتير السابقة: يبان لوحده أول ما تختار العميل، من غير بحث.
-  const owed = Number(c.current_balance) || 0;
+  // رصيد العميل من الفواتير السابقة: يتحسب من الليدجر (فواتير + مدفوعات + مرتجعات)
+  // ولو الحساب مش متاح لأي سبب بنرجع للرقم المخزّن.
+  let computed = null;
+  try {
+    const cs = await window.db.crmSummary(c.id);
+    if (cs && cs.success) computed = cs.data;
+  } catch (e) {}
+  const owed = computed ? Number(computed.balance) || 0 : (Number(c.current_balance) || 0);
   const balTxt = owed > 0
     ? `<div class="pts-bal" style="color:#b91c1c;"><span>عليه من فواتير سابقة</span><b style="color:#b91c1c;">${owed.toFixed(2)} جنيه</b></div>`
     : owed < 0

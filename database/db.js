@@ -469,6 +469,8 @@ function migrateSchema() {
   // at all (see customer-app/app.js) instead of a destination nobody chose.
   // Both are idempotent and own their indexes, triggers and extra tables.
   try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
+  // CRM: ledger view + indexes (read-only; nothing here writes invoices or money)
+  try { require('./crm').migrate(db, runSafe); } catch (e) { console.error('[DB] crm migrate failed:', e.message); }
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
   // The audit log is append-only, enforced by the database itself.
   try { require('./roles').migrate(db, runSafe); } catch (e) { console.error('[DB] roles migrate failed:', e.message); }
@@ -1469,6 +1471,7 @@ function getDailyReport(date) {
 // ─── IPC Handler Map ──────────────────────────────────────────────────────────
 function setupIpcHandlers(ipcMain, app) {
   getDb(app);
+  try { registerCrmHandlers(); } catch (e) { console.error('[CRM] handlers failed:', e.message); }
 
   // ─── Auth ─────────────────────────────────────────────────────────────────
   ipcMain.handle('auth:login', (_, username, password) => {
@@ -3242,6 +3245,27 @@ function deleteWhatsAppMessage(id) {
   } catch (err) {
     return { success: false, error: err.message };
   }
+}
+
+// ─── CRM: كشف الحساب والأرصدة المحسوبة من الليدجر (قراءة فقط) ────────────────
+function registerCrmHandlers() {
+  const crm = require('./crm');
+  ipcMain.handle('crm:ledger', (_, customerId, from, to) => {
+    try { return { success: true, data: crm.ledger(db, Number(customerId), from || null, to || null) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('crm:summary', (_, customerId) => {
+    try { return { success: true, data: crm.summary(db, Number(customerId)) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('crm:balances', () => {
+    try { return { success: true, data: Array.from(crm.balancesAll(db).entries()).map(([id, balance]) => ({ id, balance })) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('crm:rebuild', (_, dryRun) => {
+    try { return { success: true, data: crm.rebuildBalances(db, { dryRun: !!dryRun }) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
 }
 
 module.exports = { 

@@ -241,6 +241,12 @@ contextBridge.exposeInMainWorld('electron', {
   printToPDF: (path) => ipcRenderer.invoke('app:printToPDF', path),
   selectFolder: () => ipcRenderer.invoke('app:selectFolder'),
   apkInfo: () => ipcRenderer.invoke('app:apkInfo'),
+
+  // CRM: كشف الحساب والرصيد المحسوب من الليدجر
+  crmLedger: (customerId, from, to) => ipcRenderer.invoke('crm:ledger', customerId, from, to),
+  crmSummary: (customerId) => ipcRenderer.invoke('crm:summary', customerId),
+  crmBalances: () => ipcRenderer.invoke('crm:balances'),
+  crmRebuild: (dryRun) => ipcRenderer.invoke('crm:rebuild', dryRun),
   importApk: () => ipcRenderer.invoke('app:importApk'),
   generateAndSendReport: (opts) => ipcRenderer.invoke('app:generateAndSendReport', opts),
 

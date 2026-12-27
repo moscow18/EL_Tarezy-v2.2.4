@@ -92,6 +92,8 @@ contextBridge.exposeInMainWorld('db', {
   crmLapsed: (opts) => ipcRenderer.invoke('crm:lapsed', opts),
   crmAging: () => ipcRenderer.invoke('crm:aging'),
   // صيانة: العملاء الوهميين (فحص + مسح بنسخة احتياطية)
+  loyaltyResetScan: () => ipcRenderer.invoke('loyalty:resetScan'),
+  loyaltyResetApply: (opts) => ipcRenderer.invoke('loyalty:resetApply', opts),
   maintFakeScan: () => ipcRenderer.invoke('maint:fakeScan'),
   maintFakeDelete: (ids) => ipcRenderer.invoke('maint:fakeDelete', ids),
   crmRefresh: (customerId) => ipcRenderer.invoke('crm:refresh', customerId),

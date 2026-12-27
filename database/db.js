@@ -3276,6 +3276,27 @@ function registerCrmHandlers(ipcMainRef) {
       return { success: true, data: { ...res, backup } };
     } catch (e) { return { success: false, error: e.message }; }
   });
+  // تصفير نقاط الترحيل (مرة واحدة بعد أول تنزيل): dry-run → نسخة احتياطية → تنفيذ → فحص
+  ipcMain.handle('loyalty:resetScan', () => {
+    try { return { success: true, data: require('./loyalty-reset').scan(db) }; }
+    catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('loyalty:resetApply', (_, opts) => {
+    try {
+      const reset = require('./loyalty-reset');
+      const o = opts || {};
+      const dry = reset.scan(db, o);
+      if (!dry.willMark && !dry.customersWithPoints && !dry.ledgerRows) {
+        return { success: false, error: 'مفيش حاجة تتصفّر: كل الفواتير معلّمة مستوردة والنقاط صفر بالفعل' };
+      }
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), 'before-loyalty-reset');
+      const res = reset.apply(db, o);
+      const check = reset.verify(db, { cutoff: res.cutoff, balancesBefore: dry.balancesTotal, invoicesBefore: dry.invoicesTotal });
+      // النقاط صفر لازم تطلع للسحابة، وإلا الـpull اللي بعده يرجّع القديم
+      try { if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') global.__cloudSync.syncNow().catch(() => {}); } catch (e) {}
+      return { success: true, data: Object.assign({}, res, { backup, check }) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
   ipcMain.handle('crm:customers', (_, opts) => {
     try { return { success: true, data: crm.searchCustomers(db, opts || {}) }; }
     catch (e) { return { success: false, error: e.message }; }

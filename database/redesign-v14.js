@@ -32,6 +32,12 @@ function migrate(db, runSafe) {
   // Every invoice carries its own QR, including the ones written before this build.
   try { backfillQrTokens(db); } catch (e) {}
 
+  // الترحيل من نظام قديم: الفواتير المستوردة مسجّلة بعلامة، ومحرك النقاط بيتجاهلها
+  // ومعاها أي فاتورة قبل تاريخ القطع (يوم النقل). القديم سجل تاريخي بس.
+  runSafe("ALTER TABLE invoices ADD COLUMN is_imported INTEGER DEFAULT 0");
+  runSafe("ALTER TABLE invoices ADD COLUMN import_batch TEXT");
+  runSafe("ALTER TABLE invoices ADD COLUMN imported_at TEXT");
+  runSafe("CREATE INDEX IF NOT EXISTS idx_invoices_imported ON invoices(is_imported, invoice_date)");
   runSafe("ALTER TABLE invoices ADD COLUMN source TEXT");            // 'craftsman' for phone-created invoices
   runSafe("ALTER TABLE invoices ADD COLUMN needs_pricing INTEGER DEFAULT 0");
   runSafe("ALTER TABLE customers ADD COLUMN points_balance INTEGER DEFAULT 0");
@@ -249,8 +255,34 @@ function ladderFor(db, customerId) {
 
 // Called inside the saveInvoice transaction after the invoice row exists.
 // Using the ladder advances it and never touches the balance.
+// تاريخ القطع: يوم الترحيل من النظام القديم (YYYY-MM-DD) — أي فاتورة قبله مبتديش نقاط
+function loyaltyCutoff(db) {
+  try {
+    const r = db.prepare("SELECT value FROM app_config WHERE key = 'loyalty_cutoff_date'").get();
+    const v = r && String(r.value || '').slice(0, 10);
+    return /^\d{4}-\d{2}-\d{2}$/.test(v || '') ? v : null;
+  } catch (e) { return null; }
+}
+
+// فاتورة مستوردة أو قبل القطع؟ مفيش نقاط ومفيش سلّم خصم عليها
+function isLoyaltyExcluded(db, invoiceId) {
+  try {
+    const r = db.prepare('SELECT is_imported, invoice_date FROM invoices WHERE id = ?').get(invoiceId) || {};
+    if (Number(r.is_imported) === 1) return true;
+    const cut = loyaltyCutoff(db);
+    const d = r.invoice_date ? String(r.invoice_date).slice(0, 10) : null;
+    if (cut && d && d < cut) return true;
+  } catch (e) {}
+  return false;
+}
+
 function applyInvoiceLoyalty(db, invoiceId, customerId, netTotal, redeemTier) {
   if (!customerId) return { earned: 0, redeemed: 0, ladderPercent: 0 };
+  // بوابة الترحيل: الفواتير القديمة/المستوردة مبتديش نقاط ولا بتفتح سلّم خصم
+  if (isLoyaltyExcluded(db, invoiceId)) {
+    try { db.prepare('UPDATE invoices SET points_earned = 0, points_redeemed = 0 WHERE id = ?').run(invoiceId); } catch (e) {}
+    return { earned: 0, redeemed: 0, ladderPercent: 0, excluded: true };
+  }
   let ladderPercent = 0;
   if (redeemTier) {
     const lad = ladderFor(db, customerId);
@@ -602,7 +634,7 @@ function notifyReady(db, invoiceId) {
   return { customer_id: inv.customer_id, body };
 }
 
-module.exports = {
+module.exports = { loyaltyCutoff, isLoyaltyExcluded,
   createCraftsmanInvoice, priceCraftsmanInvoice, customerSignup, customerLogin, customerFromToken, notifyReady,
   migrate, getLoyaltySettings, pointsForAmount, applyInvoiceLoyalty, addLedger, ladderFor,
   allowedDiscount, levelFor, expirePoints, LOYALTY_LEVELS,

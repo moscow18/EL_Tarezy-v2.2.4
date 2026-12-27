@@ -211,22 +211,48 @@ function normPhone(v) {
     .replace(/\D/g, '');
 }
 
-// تصنيف العميل: جديد / دائم / مميز / ذهبي — من إنفاقه وعدد فواتيره ونقاطه،
-// ومرتبط بنقاط الخصم اللي في البرنامج (loyalty_tiers).
+// تصنيف العميل: جديد / دائم / مميز / ذهبي.
+// من يوم الترحيل كل العميل «جديد»: الأساس نقاط العميل (أو إنفاقه بعد القطع لو
+// tier_basis = 'spend_after_cutoff')، والفواتير المستوردة/اللي قبل القطع مش بتدخل.
 const TIERS = [
   { key: 'new',     label: 'جديد',  minPoints: 0 },
   { key: 'regular', label: 'دائم',  minPoints: 100 },
   { key: 'vip',     label: 'مميز',  minPoints: 500 },
   { key: 'gold',    label: 'ذهبي',  minPoints: 1000 }
 ];
-function tierOf(points, invoices) {
+
+// إعدادات التصنيف: تاريخ القطع وأساس الحساب
+function loyaltyConfig(db) {
+  let cutoff = null, basis = 'points';
+  try {
+    const rows = db.prepare("SELECT key, value FROM app_config WHERE key IN ('loyalty_cutoff_date', 'tier_basis')").all();
+    rows.forEach((r) => {
+      if (r.key === 'loyalty_cutoff_date') {
+        const v = String(r.value || '').slice(0, 10);
+        if (/^\d{4}-\d{2}-\d{2}$/.test(v)) cutoff = v;
+      }
+      if (r.key === 'tier_basis' && r.value) basis = String(r.value);
+    });
+  } catch (e) {}
+  return { cutoff, basis: basis === 'spend_after_cutoff' ? 'spend_after_cutoff' : 'points' };
+}
+
+function tierOf(points, invoices, spendAfterCutoff, basis) {
   const p = Number(points) || 0;
   const n = Number(invoices) || 0;
+  const s = Number(spendAfterCutoff) || 0;
+  if (basis === 'spend_after_cutoff') {
+    if (n < 2 || s < 1000) return 'new';
+    if (s >= 15000) return 'gold';
+    if (s >= 5000) return 'vip';
+    return 'regular';
+  }
   if (n < 2 || p < 100) return 'new';
   if (p >= 1000) return 'gold';
   if (p >= 500) return 'vip';
   return 'regular';
 }
+
 function tierLabel(key) {
   const t = TIERS.find((x) => x.key === key);
   return t ? t.label : '';
@@ -242,20 +268,30 @@ function hasTable(db, name) {
 }
 
 // أساس البحث: عمود واحد فيه كل اللي الشاشة محتاجاه + التصنيف محسوب في SQL
-const BASE = (hasNorm, hasPoints, hasCode) => `
+// قاعدة قديمة مالهاش عمود is_imported؟ بنعتبر كل الفواتير عادية
+const countedInvoice = (cutoff, hasImported = true) =>
+  `(${hasImported ? 'COALESCE(i.is_imported, 0) = 0' : '1 = 1'}${cutoff ? ` AND date(i.invoice_date) >= '${cutoff}'` : ''})`;
+
+const BASE = (hasNorm, hasPoints, hasCode, cutoff, hasImported) => `
   SELECT c.id, ${hasCode ? 'c.code' : 'NULL AS code'}, c.name, c.phone, c.address, c.opening_balance, c.current_balance,
          ${hasNorm ? 'c.name_norm' : 'c.name AS name_norm'}, ${hasNorm ? 'c.phone_norm' : 'c.phone AS phone_norm'},
          (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id) AS invoices_count,
          (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = c.id) AS lifetime_spend,
+         (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id AND ${countedInvoice(cutoff, hasImported)}) AS invoices_after_cutoff,
+         (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = c.id AND ${countedInvoice(cutoff, hasImported)}) AS spend_after_cutoff,
          ${hasPoints ? '(SELECT COALESCE(SUM(l.points), 0) FROM loyalty_ledger l WHERE l.customer_id = c.id)' : '0'} AS points,
          (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date
     FROM customers c`;
 
-const TIER_CASE = `CASE
-      WHEN invoices_count < 2 OR points < 100 THEN 'new'
-      WHEN points >= 1000 THEN 'gold'
-      WHEN points >= 500 THEN 'vip'
-      ELSE 'regular' END`;
+const tierCase = (basis) => basis === 'spend_after_cutoff'
+  ? `CASE WHEN invoices_after_cutoff < 2 OR spend_after_cutoff < 1000 THEN 'new'
+          WHEN spend_after_cutoff >= 15000 THEN 'gold'
+          WHEN spend_after_cutoff >= 5000 THEN 'vip'
+          ELSE 'regular' END`
+  : `CASE WHEN invoices_after_cutoff < 2 OR points < 100 THEN 'new'
+          WHEN points >= 1000 THEN 'gold'
+          WHEN points >= 500 THEN 'vip'
+          ELSE 'regular' END`;
 
 // بحث/تصفّح العملاء من السيرفر: أول 100 بس عند الفتح، والبحث على الأعمدة المفهرسة.
 function searchCustomers(db, opts = {}) {
@@ -289,10 +325,12 @@ function searchCustomers(db, opts = {}) {
   const outerWhere = outer.length ? 'WHERE ' + outer.join(' AND ') : '';
 
   const hasPoints = hasTable(db, 'loyalty_ledger');
-  const cte = `WITH base AS (${BASE(hasNorm, hasPoints, hasCode)} ${where}), tagged AS (SELECT *, ${TIER_CASE} AS tier FROM base)`;
+  const cfg = loyaltyConfig(db);
+  const hasImported = hasCol(db, 'invoices', 'is_imported');
+  const cte = `WITH base AS (${BASE(hasNorm, hasPoints, hasCode, cfg.cutoff, hasImported)} ${where}), tagged AS (SELECT *, ${tierCase(cfg.basis)} AS tier FROM base)`;
   const rows = db.prepare(`${cte}
     SELECT id, code, name, phone, address, opening_balance, current_balance,
-           invoices_count, lifetime_spend, points, last_invoice_date, tier
+           invoices_count, lifetime_spend, invoices_after_cutoff, spend_after_cutoff, points, last_invoice_date, tier
       FROM tagged ${outerWhere}
      ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
      LIMIT ? OFFSET ?`).all(...params, ...outerParams, limit, offset);
@@ -306,9 +344,44 @@ function searchCustomers(db, opts = {}) {
   byTier.forEach((r) => { tierCounts[r.tier] = Number(r.n) || 0; });
   return {
     rows, total, limit, offset, q: String(opts.q || '').trim(),
-    tierCounts,
+    tierCounts, tierBasis: cfg.basis, cutoff: cfg.cutoff,
     stats: { customers: Number(st.n) || 0, debts: Math.round((Number(st.debts) || 0) * 100) / 100, credits: Math.round((Number(st.credits) || 0) * 100) / 100 }
   };
+}
+
+// عدّاد التصنيفات كله في استعلام واحد (للتقارير وشاشة التصفير)
+function tierCounts(db, opts = {}) {
+  const cfg = loyaltyConfig(db);
+  const cutoff = opts.cutoff || cfg.cutoff;
+  const basis = opts.basis || cfg.basis;
+  const hasNorm = hasCol(db, 'customers', 'name_norm');
+  const hasPoints = hasTable(db, 'loyalty_ledger');
+  const hasCode = hasCol(db, 'customers', 'code');
+  const hasImported = hasCol(db, 'invoices', 'is_imported');
+  const out = { new: 0, regular: 0, vip: 0, gold: 0 };
+  try {
+    const cte = `WITH base AS (${BASE(hasNorm, hasPoints, hasCode, cutoff, hasImported)})`;
+    const rows = db.prepare(`${cte} SELECT ${tierCase(basis)} AS tier, COUNT(*) AS n FROM base GROUP BY tier`).all();
+    rows.forEach((r) => { if (r.tier in out) out[r.tier] = Number(r.n) || 0; else out[r.tier] = Number(r.n) || 0; });
+  } catch (e) {}
+  return out;
+}
+
+// تصنيف عميل واحد — بنفس قواعد البحث (نقاط أو إنفاق بعد القطع)
+function tierForCustomer(db, customerId) {
+  const cfg = loyaltyConfig(db);
+  const inv = countedInvoice(cfg.cutoff, hasCol(db, 'invoices', 'is_imported'));
+  let r = {};
+  try {
+    r = db.prepare(`SELECT
+        (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = ? AND ${inv}) AS invoices_after_cutoff,
+        (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = ? AND ${inv}) AS spend_after_cutoff,
+        (SELECT COALESCE(SUM(l.points), 0) FROM loyalty_ledger l WHERE l.customer_id = ?) AS points
+      `).get(customerId, customerId, customerId) || {};
+  } catch (e) {}
+  const key = tierOf(r.points, r.invoices_after_cutoff, r.spend_after_cutoff, cfg.basis);
+  return { key, label: tierLabel(key), basis: cfg.basis, cutoff: cfg.cutoff,
+    invoices: Number(r.invoices_after_cutoff) || 0, spend: Number(r.spend_after_cutoff) || 0, points: Number(r.points) || 0 };
 }
 
 // عملاء بطلوا يجوا: آخر فاتورة أقدم من عدد شهور معين
@@ -361,4 +434,4 @@ function agingReport(db) {
   };
 }
 
-module.exports = { TIERS, tierOf, tierLabel, lapsedCustomers, agingReport, searchCustomers, normName, normPhone, refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };
+module.exports = { TIERS, tierOf, tierLabel, loyaltyConfig, tierForCustomer, tierCounts, lapsedCustomers, agingReport, searchCustomers, normName, normPhone, refreshCache, migrate, ledger, balanceOf, balancesAll, summary, rebuildBalances };

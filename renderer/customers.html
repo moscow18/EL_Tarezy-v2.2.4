@@ -250,6 +250,10 @@
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 20h18"/><rect x="5" y="11" width="3" height="6"/><rect x="10.5" y="7" width="3" height="10"/><rect x="16" y="4" width="3" height="13"/></svg>
           أعمار الديون
         </button>
+        <button onclick="closeCxMenu(); resetLegacyLoyalty()">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 3v6"/><path d="M4.5 8.5h15"/><path d="M6 8.5V20h12V8.5"/><path d="M10 12v4M14 12v4"/></svg>
+          تصفير نقاط الترحيل
+        </button>
         <button onclick="closeCxMenu(); scanFakeCustomers()">
           <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 6h18"/><path d="M8 6V4h8v2"/><path d="M6 6l1 14h10l1-14"/></svg>
           عملاء وهميين
@@ -755,6 +759,54 @@ async function scanFakeCustomers() {
     title: 'تم',
     html: `<div style="text-align:right;font-size:13px;line-height:1.7;">اتشال ${res.data.deleted} عميل${res.data.skipped.length ? `، واتساب ${res.data.skipped.length} ليهم حركة` : ''}.<br>النسخة الاحتياطية:<br><span dir="ltr" style="font-size:11px;word-break:break-all;color:#555;">${(res.data.backup && res.data.backup.path) || ''}</span></div>`,
     icon: 'success', confirmButtonColor: '#111111'
+  });
+  loadCustomers();
+}
+
+// تصفير نقاط الترحيل: مرة واحدة بعد ما البيانات تنزل — الفواتير القديمة تاريخ بس،
+// النقاط والسلّم والتصنيف يبدأوا من الفواتير اللي بعد يوم التشغيل.
+async function resetLegacyLoyalty() {
+  const r = await window.db.loyaltyResetScan();
+  if (!r || !r.success) { showToast('تعذر الفحص: ' + ((r && r.error) || ''), 'error'); return; }
+  const d = r.data;
+  const money = (n) => Number(n || 0).toLocaleString('en-EG', { maximumFractionDigits: 2 });
+  if (!d.willMark && !d.customersWithPoints && !d.ledgerRows) {
+    Swal.fire({
+      title: 'مفيش حاجة تتصفّر',
+      html: `<div style="text-align:right;font-size:13px;line-height:1.7;">كل الفواتير (${d.invoicesTotal}) معلّمة مستوردة بالفعل، وكل العملاء (${d.customersTotal}) نقاطهم صفر.<br>${d.done ? 'التصفير اتعمل قبل كده بتاريخ ' + (d.done || '') : ''}</div>`,
+      icon: 'info', confirmButtonColor: '#111111'
+    });
+    return;
+  }
+  const ok = await Swal.fire({
+    title: 'تصفير نقاط الترحيل؟',
+    html: `<div style="text-align:right;font-size:13px;line-height:1.9;">
+      يوم التشغيل: <b dir="ltr">${d.cutoff}</b><br>
+      هيتعلّم ${d.willMark} فاتورة إنها قديمة (تاريخ بس).<br>
+      هيتصفّر ${d.customersWithPoints} عميل بإجمالي <b>${money(d.pointsTotal)}</b> نقطة.<br>
+      هيتشال ${d.ledgerOld} سطر نقاط قديم، ويتصفّر استخدام السلّم (${d.ladderUses} استخدام).<br>
+      التصنيف يبدأ «جديد» للكل.
+      <div style="margin-top:8px;background:#f7f7f8;border-radius:8px;padding:8px;font-size:12px;">
+        الفلوس مش هتتغير: إجمالي الأرصدة ${money(d.balancesTotal)} ج، المدفوع ${money(d.paidTotal)} ج، والباقي ${money(d.remainingTotal)} ج — زي ما هم.
+      </div>
+      <div style="margin-top:8px;font-size:11.5px;color:#777;">هياخد نسخة احتياطية من الداتابيز الأول ويحتفظ بمسارها.</div>
+    </div>`,
+    icon: 'warning', showCancelButton: true, confirmButtonText: 'صفّر', cancelButtonText: 'إلغاء', confirmButtonColor: '#111111'
+  });
+  if (!ok.isConfirmed) return;
+  const res = await window.db.loyaltyResetApply({ cutoff: d.cutoff });
+  if (!res || !res.success) { showToast('تعذر التصفير: ' + ((res && res.error) || ''), 'error'); return; }
+  const x = res.data;
+  const bad = (x.check && x.check.checks || []).filter(c => !c.ok);
+  await Swal.fire({
+    title: bad.length ? 'اتعمل، وفيه ملاحظات' : 'تم',
+    html: `<div style="text-align:right;font-size:13px;line-height:1.9;">
+      اتعلم ${x.marked} فاتورة، واتصفّر ${x.customersZeroed} عميل، واتشال ${x.ledgerDeleted} سطر نقاط.<br>
+      الأرصدة قبل ${money(x.balances.before)} ج وبعد ${money(x.balances.after)} ج ${x.unchanged.balances ? '(زي ما هي)' : '(⚠️ اتغيرت)'}.<br>
+      ${bad.length ? '<div style="margin-top:6px;color:#b3261e;">' + bad.map(c => '• ' + c.name + (c.detail ? ': ' + c.detail : '')).join('<br>') + '</div>' : 'كل الفحوص خضراء.'}
+      <div style="margin-top:8px;font-size:11px;color:#555;word-break:break-all;" dir="ltr">${(x.backup && x.backup.path) || ''}</div>
+    </div>`,
+    icon: bad.length ? 'warning' : 'success', confirmButtonColor: '#111111'
   });
   loadCustomers();
 }

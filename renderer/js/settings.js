@@ -30,17 +30,9 @@ async function loadOwnerApp() {
   const line = document.getElementById('ownerPairedLine');
   const meta = document.getElementById('ownerPairedMeta');
   if (!img) return;
+  const when = (v) => (typeof seen === 'function' ? seen(v) : String(v || ''));
+  // الكود الأول: لو قراءة الحالة فشلت لأي سبب، الكود لازم يظهر برضه.
   try {
-    if (window.db && window.db.ownerStatus) {
-      const st = await window.db.ownerStatus();
-      const d = (st && st.success && st.data) || {};
-      if (line) line.textContent = d.paired ? 'مربوط: ' + (d.deviceLabel || 'موبايل صاحب المحل') : 'لسه مفيش موبايل مربوط';
-      if (meta) {
-        meta.innerHTML = d.paired
-          ? 'اتربط ' + seen(d.pairedAt) + '<br>آخر فتح للتطبيق: ' + seen(d.lastSeen)
-          : 'افتح الكاميرا على الكود، أو افتح الرابط من الموبايل.';
-      }
-    }
     const q = await window.db.ownerQr();
     if (q && q.success && q.data) {
       img.src = q.data.qrDataUrl;
@@ -48,6 +40,18 @@ async function loadOwnerApp() {
       if (stateEl) stateEl.textContent = q.data.viaTunnel ? 'رابط سحابي (يفتح من بره المحل)' : 'رابط شبكة المحل';
     } else if (line) {
       line.textContent = (q && q.error) || 'تعذّر توليد الكود';
+    }
+  } catch (e) {
+    if (line) line.textContent = 'تعذّر توليد الكود';
+  }
+  try {
+    const st = await window.db.ownerStatus();
+    const d = (st && st.success && st.data) || {};
+    if (line) line.textContent = d.paired ? 'مربوط: ' + (d.deviceLabel || 'موبايل صاحب المحل') : 'لسه مفيش موبايل مربوط';
+    if (meta) {
+      meta.innerHTML = d.paired
+        ? 'اتربط ' + when(d.pairedAt) + '<br>آخر فتح للتطبيق: ' + when(d.lastSeen)
+        : 'افتح الكاميرا على الكود، أو افتح الرابط من الموبايل.';
     }
   } catch (e) {}
 }

@@ -190,6 +190,8 @@ async function saveLoyalty() {
 
 function showSection(name) {
   if (name === 'points') loadLoyalty();
+  // قسم «تطبيقات وشبكة» فيه تطبيق صاحب المحل: الكود وحالة الربط بيتحملوا مع فتح القسم
+  if (name === 'apps') loadOwnerApp();
   const role = sessionStorage.getItem('elTarzy_role');
   const canManageUsers = (typeof hasPerm === 'function' && hasPerm('users.manage')) ||
     role === 'owner' || role === 'admin';

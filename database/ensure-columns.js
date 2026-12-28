@@ -72,6 +72,8 @@ const COLUMNS = {
     ['receipt_footer', "TEXT DEFAULT '\u0634\u0643\u0631\u0627\u064b \u0644\u0632\u064a\u0627\u0631\u062a\u0643\u0645'"],
     ['receipt_notes', "TEXT"],
     ['show_tailor_name', "INTEGER DEFAULT 1"],
+    ['commission_percent_detail', "REAL DEFAULT 50"],
+    ['commission_percent_repair', "REAL DEFAULT 33.334"],
     ['show_customer_phone', "INTEGER DEFAULT 1"],
     ['currency', "TEXT DEFAULT '\u062c\u0646\u064a\u0647'"],
     ['prevent_cashier_price_edit', "INTEGER DEFAULT 0"],
@@ -154,7 +156,9 @@ const COLUMNS = {
     ['app_access', "INTEGER DEFAULT 0"],
     ['app_last_login', "TEXT"],
     ['app_device_id', "TEXT"],
-    ['app_device_label', "TEXT"]
+    ['app_device_label', "TEXT"],
+    ['merged_into', "INTEGER"],
+    ['merged_at', "TEXT"]
   ],
   "expenses": [
     ['type_id', "INTEGER"],
@@ -223,6 +227,8 @@ const COLUMNS = {
     ['express_percent', "REAL DEFAULT 0"],
     ['express_amount', "REAL DEFAULT 0"],
     ['is_imported', "INTEGER DEFAULT 0"],
+    ['tailor_commission_percent', "REAL"],
+    ['commission_source', "TEXT"],
     ['import_batch', "TEXT"],
     ['imported_at', "TEXT"],
     ['cloud_id', "TEXT"]

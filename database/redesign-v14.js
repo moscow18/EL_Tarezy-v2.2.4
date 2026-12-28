@@ -562,7 +562,22 @@ function customerSignup(db, name, phone, password) {
   if (phone.length < 10 || String(password || '').length < 4) throw new Error('بيانات غير صالحة');
   return db.transaction(() => {
     if (db.prepare('SELECT 1 FROM customer_accounts WHERE phone=?').get(phone)) throw new Error('الرقم مسجل بالفعل');
+    // نفس الرقم مكتوب بأي طريقة هو نفس العميل: «+٢٠١٠…» في المحل و«٠١٠…» في
+    // التطبيق كانوا بيعملوا عميل تاني بدل ما يتربط بالصف الموجود.
+    const norm = (v) => {
+      let d = String(v == null ? '' : v).replace(/[^\d]/g, '');
+      if (!d) return '';
+      if (d.startsWith('0020')) d = '0' + d.slice(4);
+      else if (d.startsWith('20') && d.length >= 12) d = '0' + d.slice(2);
+      if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+      return d;
+    };
+    const want = norm(phone);
     let c = db.prepare('SELECT id FROM customers WHERE phone = ?').get(phone);
+    if (!c) {
+      const hit = db.prepare("SELECT id, phone FROM customers WHERE ifnull(phone,'') != ''").all().find((r) => norm(r.phone) === want);
+      if (hit) c = { id: hit.id };
+    }
     if (!c) c = { id: db.prepare('INSERT INTO customers (name, phone) VALUES (?,?)').run(name || phone, phone).lastInsertRowid };
     db.prepare('INSERT INTO customer_accounts (customer_id, phone, pass_hash) VALUES (?,?,?)').run(c.id, phone, bcrypt.hashSync(String(password), 10));
     return customerSession(db, c.id);

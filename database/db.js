@@ -471,6 +471,9 @@ function migrateSchema() {
   try { require('./redesign-v14').migrate(db, runSafe); } catch (e) { console.error('[DB] v14 migrate failed:', e.message); }
   // CRM: ledger view + indexes (read-only; nothing here writes invoices or money)
   try { require('./crm').migrate(db, runSafe); } catch (e) { console.error('[DB] crm migrate failed:', e.message); }
+  // نسبة العمولة على الفاتورة (نوع الشغل) + دمج حسابات الصنايعية
+  try { require('./tailor-commission').migrate(db, runSafe); } catch (e) { console.error('[DB] commission migrate failed:', e.message); }
+  try { require('./merge-employees').migrate(db, runSafe); } catch (e) { console.error('[DB] merge-employees migrate failed:', e.message); }
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
   // The audit log is append-only, enforced by the database itself.
   try { require('./roles').migrate(db, runSafe); } catch (e) { console.error('[DB] roles migrate failed:', e.message); }
@@ -1867,6 +1870,12 @@ function setupIpcHandlers(ipcMain, app) {
             item.total || 0
           );
         }
+
+        // نسبة عمولة الخياط على الفاتورة نفسها: من تصنيف بنودها (تفصيل/تصليح)،
+        // ولو مش قاطعة بترجع لنسبة الموظف وبتتسجل الحالة.
+        try {
+          require('./tailor-commission').stampInvoice(db, invoiceId, items, invoiceData.tailor_id || null);
+        } catch (e) { console.error('[Commission] stamp failed:', e.message); }
 
         // Update customer balance if remaining amount exists (دين على العميل)
         if (invoiceData.customer_id && (invoiceData.remaining > 0 || invoiceData.payment_method === 'أجل')) {
@@ -3295,6 +3304,65 @@ function registerCrmHandlers(ipcMainRef) {
       // النقاط صفر لازم تطلع للسحابة، وإلا الـpull اللي بعده يرجّع القديم
       try { if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') global.__cloudSync.syncNow().catch(() => {}); } catch (e) {}
       return { success: true, data: Object.assign({}, res, { backup, check }) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  // ─── نسبة عمولة الخياط (على الفاتورة) + دمج حسابات الصنايعية ─────────────
+  ipcMain.handle('hr:commission', (_, employeeId, month) => {
+    try {
+      return { success: true, data: require('./tailor-commission').commissionForMonth(db, Number(employeeId), month) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:percentSettings', (_, patch) => {
+    try {
+      const tc = require('./tailor-commission');
+      if (patch && typeof patch === 'object') {
+        if (!can('hr.edit')) return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بتعديل نسب العمولة' };
+        const next = tc.setShopPercents(db, patch);
+        logAudit('commission_percents', 'company_settings', 1, null, next, 'تعديل نسب عمولة الخياط');
+        return { success: true, data: next };
+      }
+      return { success: true, data: tc.shopPercents(db) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:commissionBackfill', (_, opts) => {
+    try {
+      requirePerm('hr.edit');
+      const tc = require('./tailor-commission');
+      const o = opts || {};
+      const dry = tc.backfill(db, { dryRun: true });
+      if (o.dryRun) return { success: true, data: dry };
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), '', 'backup-before-commission-backfill');
+      const res = tc.backfill(db, { dryRun: false });
+      logAudit('commission_backfill', 'invoices', null, dry, res, 'ترحيل نسبة العمولة على الفواتير القديمة');
+      return { success: true, data: Object.assign({}, res, { backup, plan: dry }) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:mergeDuplicates', () => {
+    try {
+      if (!can('hr.view')) return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بشئون الموظفين' };
+      return { success: true, data: require('./merge-employees').findDuplicates(db) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:mergePreview', (_, keepId, dropId, month) => {
+    try {
+      if (!can('hr.view')) return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بشئون الموظفين' };
+      return { success: true, data: require('./merge-employees').preview(db, Number(keepId), Number(dropId), month) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:merge', (_, opts) => {
+    try {
+      if (!can('hr.edit')) return { success: false, error: 'ACCESS_DENIED: دمج الحسابات متاح لمالك المحل والمدير' };
+      const o = opts || {};
+      const mergeMod = require('./merge-employees');
+      const check = mergeMod.preview(db, Number(o.keepId), Number(o.dropId), o.month);
+      if (!check.canMerge) return { success: false, error: check.blockers[0] };
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), '', 'backup-before-employee-merge');
+      const res = mergeMod.merge(db, Number(o.keepId), Number(o.dropId), o);
+      logAudit('merge_employees', 'employees', res.keep.id, res.before,
+        { keep: res.keep, merged: res.merged, moved: res.moved },
+        'دمج حسابين صنايعي: «' + res.before.drop.name + '» في «' + res.before.keep.name + '»');
+      try { if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') global.__cloudSync.syncNow().catch(() => {}); } catch (e) {}
+      return { success: true, data: Object.assign({}, res, { backup }) };
     } catch (e) { return { success: false, error: e.message }; }
   });
   ipcMain.handle('crm:customers', (_, opts) => {

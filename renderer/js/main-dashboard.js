@@ -472,13 +472,21 @@ async function saveNewCustomer() {
   const address = document.getElementById('newCustAddress').value.trim();
   const balance = parseFloat(document.getElementById('newCustBalance').value) || 0;
 
-  // التحقق من عدم تكرار رقم التليفون
+  // التحقق من عدم تكرار رقم التليفون — بالرقم المطبَّع: «+٢٠١٠…» و«٠١٠…» نفس
+  // العميل، مش عميلين.
   if (phone) {
-    const checkPhone = await window.db.queryOne(
-      `SELECT id, name FROM customers WHERE phone=? LIMIT 1`, [phone]
-    );
-    if (checkPhone.success && checkPhone.data) {
-      showToast(`رقم التليفون "${phone}" مسجل مسبقاً للعميل: ${checkPhone.data.name}`, 'error');
+    const normPhoneOf = (v) => {
+      let d = String(v == null ? '' : v).replace(/[\u0660-\u0669]/g, (ch) => String(ch.charCodeAt(0) - 0x0660)).replace(/[^\d]/g, '');
+      if (!d) return '';
+      if (d.startsWith('0020')) d = '0' + d.slice(4);
+      else if (d.startsWith('20') && d.length >= 12) d = '0' + d.slice(2);
+      if (d.length === 10 && d.charAt(0) === '1') d = '0' + d;
+      return d;
+    };
+    const rows = await window.db.query('SELECT id, name, phone FROM customers', []);
+    const dup = (rows && rows.success && Array.isArray(rows.data)) ? rows.data.find(c => normPhoneOf(c.phone) === normPhoneOf(phone)) : null;
+    if (dup) {
+      showToast(`رقم التليفون "${phone}" مسجل مسبقاً للعميل: ${dup.name}`, 'error');
       return;
     }
   }

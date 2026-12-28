@@ -91,6 +91,13 @@ contextBridge.exposeInMainWorld('db', {
   crmCustomers: (opts) => ipcRenderer.invoke('crm:customers', opts),
   crmLapsed: (opts) => ipcRenderer.invoke('crm:lapsed', opts),
   crmAging: () => ipcRenderer.invoke('crm:aging'),
+  // نسبة عمولة الخياط على الفاتورة + دمج حسابات الصنايعية
+  hrCommission: (employeeId, month) => ipcRenderer.invoke('hr:commission', employeeId, month),
+  hrPercentSettings: (patch) => ipcRenderer.invoke('hr:percentSettings', patch),
+  hrCommissionBackfill: (opts) => ipcRenderer.invoke('hr:commissionBackfill', opts),
+  hrMergeDuplicates: () => ipcRenderer.invoke('hr:mergeDuplicates'),
+  hrMergePreview: (keepId, dropId, month) => ipcRenderer.invoke('hr:mergePreview', keepId, dropId, month),
+  hrMerge: (opts) => ipcRenderer.invoke('hr:merge', opts),
   // صيانة: العملاء الوهميين (فحص + مسح بنسخة احتياطية)
   loyaltyResetScan: () => ipcRenderer.invoke('loyalty:resetScan'),
   loyaltyResetApply: (opts) => ipcRenderer.invoke('loyalty:resetApply', opts),

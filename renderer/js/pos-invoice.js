@@ -1505,12 +1505,23 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
         phonePart = parts.length > 1 ? parts.slice(1).join(' - ').trim() : '';
       }
       if (!custId && nameOnly) {
-        let byName = (window.allCustomers || []).find(c => c.name === nameOnly && ((c.phone || '') === phonePart));
-        if (!byName && phonePart) {
+        // الرقم بيفصل: نفس الرقم = نفس العميل. والاسم لوحده بندوّر بيه قبل ما
+        // نفتح عميل جديد، لأن ده اللي بيعمل صفين لنفس الشخص: واحد مكتوب فيه
+        // كلمة الشغل من غير رقم، وواحد بالاسم الحقيقي والرقم.
+        const rows = await window.db.query('SELECT id, name, phone FROM customers', []);
+        const all = (rows && rows.success && Array.isArray(rows.data)) ? rows.data : (window.allCustomers || []);
+        let byName = null;
+        if (phonePart) {
           const wantPhone = normEgPhone(phonePart);
-          const rows = await window.db.query('SELECT id, name, phone FROM customers', []);
-          if (rows && rows.success && Array.isArray(rows.data)) {
-            byName = rows.data.find(c => normEgPhone(c.phone) === wantPhone) || null;
+          byName = all.find(c => normEgPhone(c.phone) === wantPhone) || null;
+        }
+        if (!byName) {
+          const sameName = all.filter(c => String(c.name || '').trim() === nameOnly);
+          if (sameName.length === 1) byName = sameName[0];
+          else if (sameName.length > 1) {
+            // أكتر من عميل بنفس الاسم: مش هنختار بدل الكاشير ومش هنفتح واحد جديد
+            showToast('فيه ' + sameName.length + ' عملاء بالاسم «' + nameOnly + '» — اختار العميل من القائمة قبل الحفظ', 'error');
+            return false;
           }
         }
         if (byName) {
@@ -1921,13 +1932,15 @@ async function saveNewCustomer(){
   if(!name){ showToast('يرجى إدخال اسم العميل','error'); return; }
   const phoneVal = document.getElementById('nc_phone').value.trim();
 
-  // التحقق من عدم تكرار رقم التليفون
+  // التحقق من عدم تكرار رقم التليفون — على الرقم المطبَّع مش على النص زي ما
+  // اتكتب: «+٢٠١٠…» و«٠١٠…» كانوا بيعدّوا كعميلين مختلفين.
   if (phoneVal) {
-    const checkPhone = await window.db.queryOne(
-      `SELECT id, name FROM customers WHERE phone=? LIMIT 1`, [phoneVal]
-    );
-    if (checkPhone.success && checkPhone.data) {
-      showToast(`رقم التليفون "${phoneVal}" مسجل مسبقاً للعميل: ${checkPhone.data.name}`, 'error');
+    const wantPhone = normEgPhone(phoneVal);
+    const checkPhone = await window.db.query('SELECT id, name, phone FROM customers', []);
+    const dup = (checkPhone && checkPhone.success && Array.isArray(checkPhone.data))
+      ? checkPhone.data.find(c => normEgPhone(c.phone) === wantPhone) : null;
+    if (dup) {
+      showToast(`رقم التليفون "${phoneVal}" مسجل مسبقاً للعميل: ${dup.name}`, 'error');
       return;
     }
   }

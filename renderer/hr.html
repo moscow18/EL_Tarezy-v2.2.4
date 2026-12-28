@@ -103,6 +103,7 @@
         <div class="header-subtitle">إدارة شاملة لشئون الموظفين</div>
       </div>
       <div class="header-actions">
+        <button class="btn btn-outline btn-sm" onclick="openEmpMerge()" title="لو الصنايعي عنده حسابين">دمج حسابين</button>
         <div class="search-bar" style="width:220px;">
           <input type="text" placeholder="بحث..." id="globalSearch" oninput="onGlobalSearch()" />
           <svg class="search-icon" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
@@ -589,6 +590,36 @@
 
     </div><!-- /.hr-body -->
   </div><!-- /.hr-content -->
+</div>
+
+
+<!-- دمج حسابين صنايعي -->
+<div class="modal-overlay" id="empMergeModal">
+  <div class="modal" style="max-width:900px;max-height:92vh;display:flex;flex-direction:column;">
+    <div class="modal-header">
+      <div class="modal-title">دمج حسابين صنايعي في حساب واحد</div>
+      <button class="modal-close" onclick="closeEmpMerge()">✕</button>
+    </div>
+    <div class="modal-body" style="overflow-y:auto;flex:1;padding:18px;">
+      <div class="mg-hint" style="font-size:12.5px;background:#f7f7f8;border-radius:10px;padding:10px 12px;margin-bottom:12px;line-height:1.7;">
+        كل فواتير ومواعيد وسلف ومرتبات الحسابين بينتقلوا على الحساب اللي هيفضل، والتاني بيتعلّم «مدموج» ومش بيتمسح.
+        نسبة العمولة محفوظة على كل فاتورة، فالدمج مش بيغيّر فلوس الشهور القديمة. نسخة احتياطية بتتاخد لوحدها قبل الدمج.
+      </div>
+      <div id="empSug"></div>
+      <input id="empSearch" placeholder="ابحث باسم الصنايعي…" oninput="empSearchInput()" autocomplete="off"
+             style="width:100%;height:38px;border:1px solid #e6e6e9;border-radius:10px;padding:0 12px;font:inherit;" />
+      <div id="empResults" style="margin-top:8px;max-height:170px;overflow:auto;"></div>
+      <div style="display:flex;gap:10px;margin:14px 0;">
+        <div id="empSlotKeep" style="flex:1;border:1px dashed #e6e6e9;border-radius:12px;padding:10px;min-height:58px;"></div>
+        <div id="empSlotDrop" style="flex:1;border:1px dashed #e6e6e9;border-radius:12px;padding:10px;min-height:58px;"></div>
+      </div>
+      <div id="empPreview"></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-success" id="empMergeBtn" onclick="doEmpMerge()" disabled>ادمج الحسابين</button>
+      <button class="btn btn-outline" onclick="closeEmpMerge()">إلغاء</button>
+    </div>
+  </div>
 </div>
 
 <div class="toast-container" id="toastContainer"></div>

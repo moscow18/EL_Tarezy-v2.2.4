@@ -477,6 +477,8 @@ function migrateSchema() {
   try { require('./sync-cloud').migrate(db, runSafe); } catch (e) { console.error('[DB] cloud migrate failed:', e.message); }
   // The audit log is append-only, enforced by the database itself.
   try { require('./roles').migrate(db, runSafe); } catch (e) { console.error('[DB] roles migrate failed:', e.message); }
+  // تطبيق صاحب المحل: جدول ربط الموبايل (قراءة فقط على بيانات المحل).
+  try { require('./owner-app').migrate(db, runSafe); } catch (e) { console.error('[DB] owner-app migrate failed:', e.message); }
 }
 
 function initSchema() {
@@ -2134,6 +2136,33 @@ function setupIpcHandlers(ipcMain, app) {
       const base = tunnelUrl || i.url;
       return { success: true, data: await require('qrcode').toDataURL(base + (which === 'customer' ? '/customer.html' : '/worker.html'), { margin: 1, width: 200 }) };
     }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  // ─── تطبيق صاحب المحل ────────────────────────────────────────────────────
+  // كود الربط بيتولد هنا (على جهاز المحل) وبس، وصالح 15 دقيقة ولمرة واحدة.
+  ipcMain.handle('v14:ownerQr', async () => {
+    try {
+      requirePerm('settings.view');
+      const owner = require('./owner-app');
+      const info = owner.createPairToken(db);
+      const hostInfo = appHostInfo();
+      const tunnelUrl = global.__workerTunnelUrl ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
+      const base = tunnelUrl || hostInfo.url;
+      const path = '/owner.html?pair=' + encodeURIComponent(info.token);
+      const url = base + path;
+      const lanUrl = hostInfo.url + path;
+      const QR = require('qrcode');
+      const qrDataUrl = await QR.toDataURL(url, { margin: 1, width: 260 });
+      const lanQrDataUrl = lanUrl === url ? qrDataUrl : await QR.toDataURL(lanUrl, { margin: 1, width: 260 });
+      return { success: true, data: { ...info, url, lanUrl, qrDataUrl, lanQrDataUrl, base, viaTunnel: !!tunnelUrl, status: owner.ownerStatus(db) } };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:ownerStatus', () => {
+    try { requirePerm('settings.view'); return { success: true, data: require('./owner-app').ownerStatus(db) }; }
+    catch (err) { return { success: false, error: err.message }; }
+  });
+  ipcMain.handle('v14:ownerUnpair', () => {
+    try { requirePerm('settings.edit'); return { success: true, data: require('./owner-app').unpair(db) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
   // Read-only: whether the local server is up, and how many phones have talked

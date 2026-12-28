@@ -1,0 +1,179 @@
+/* ── EL-TARZY — تطبيق صاحب المحل ──────────────────────────────────────────
+   نفس هوية المحل: ورق فاتح، حبر أسود، وأحمر واحد. الأرقام في وش الأرقام
+   (IBM Plex Mono) والعناوين بـ Reem Kufi، زي السيستم بالظبط. */
+@import url('fonts/fonts.css');
+@import url('fonts/identity/fonts.css');
+
+:root{
+  --font:'IBM Plex Sans Arabic','Segoe UI',Tahoma,sans-serif;
+  --display:'Reem Kufi','IBM Plex Sans Arabic',sans-serif;
+  --fig:'IBM Plex Mono',ui-monospace,'Consolas',monospace;
+
+  --bg:#F4F0E8; --card:#FFFFFF; --surface-2:#FAF7F1; --surface-3:#F1ECE2;
+  --ink:#100F0D; --ink-2:#514B42; --ink-3:#8C8578;
+  --line:#E4DDD0; --line-2:#EFE9DE;
+  --red:#9E1B27; --red-live:#C8152D; --wash:#F7E9E9;
+  --ok:#2E6B4F; --warn:#9A5B12;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font-family:var(--font);direction:rtl;font-size:13.5px;line-height:1.5}
+.app{max-width:480px;margin:0 auto;min-height:100vh;padding:12px 12px calc(88px + env(safe-area-inset-bottom))}
+a{color:inherit}
+
+/* ── top bar ── */
+.topbar{display:flex;align-items:center;gap:10px;margin:2px 0 12px}
+.topbar img{width:78px;height:auto;display:block}
+.topbar .who{flex:1;min-width:0}
+.topbar .who b{display:block;font-size:14px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.topbar .who span{display:block;font-size:11px;color:var(--ink-3)}
+.icon-btn{width:34px;height:34px;border-radius:11px;border:1px solid var(--line);background:var(--card);display:flex;align-items:center;justify-content:center;padding:0;margin:0;cursor:pointer}
+.icon-btn svg{width:16px;height:16px;stroke:var(--ink);fill:none;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round}
+
+/* ── headings ── */
+h1{font-family:var(--display);font-size:21px;font-weight:500;margin:2px 0 12px;letter-spacing:0}
+h2{font-size:13px;font-weight:600;color:var(--ink-2);margin:18px 0 8px;display:flex;align-items:center;justify-content:space-between}
+h2 .more{font-size:11.5px;font-weight:600;color:var(--red);background:none;border:0;padding:0;width:auto;margin:0;cursor:pointer}
+.sub{font-size:11.5px;color:var(--ink-3);margin:-6px 0 10px}
+
+/* ── hero: the one black card on the screen ── */
+.hero{background:var(--ink);color:#F6F2EA;border-radius:20px;padding:16px 16px 14px;margin-bottom:10px}
+.hero .kicker{font-size:11.5px;color:rgba(246,242,234,.62);letter-spacing:.2px}
+.hero .big{font-family:var(--fig);font-size:34px;line-height:1.1;margin:6px 0 2px;font-weight:500;direction:ltr;text-align:right;unicode-bidi:isolate}
+.hero .big small{font-family:var(--font);font-size:13px;color:rgba(246,242,234,.62);margin-inline-start:4px}
+.hero .meta{display:flex;gap:14px;flex-wrap:wrap;font-size:11.5px;color:rgba(246,242,234,.72);margin-top:8px;border-top:1px solid rgba(246,242,234,.16);padding-top:8px}
+.hero .meta b{color:#F6F2EA;font-family:var(--fig);font-weight:500;direction:ltr;unicode-bidi:isolate}
+
+/* ── cards & grids ── */
+.card{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:8px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:4px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:11px 12px}
+.stat .lbl{font-size:11.5px;color:var(--ink-3);display:flex;align-items:center;gap:5px}
+.stat .val{font-family:var(--fig);font-size:19px;font-weight:500;margin-top:3px;direction:ltr;text-align:right;unicode-bidi:isolate}
+.stat .val small{font-family:var(--font);font-size:11px;color:var(--ink-3);margin-inline-start:2px}
+.stat .hint{font-size:10.5px;color:var(--ink-3);margin-top:1px}
+.stat.red .val{color:var(--red)}
+.stat.dark{background:var(--ink);border-color:var(--ink)}
+.stat.dark .lbl,.stat.dark .hint{color:rgba(246,242,234,.62)}
+.stat.dark .val{color:#F6F2EA}
+
+/* ── chips (status counts) ── */
+.chips{display:flex;flex-wrap:wrap;gap:6px;padding:2px 0 8px;margin:0 -2px}
+.chip{flex:0 0 auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:7px 10px;font-size:12px;font-weight:600;color:var(--ink-2);display:flex;align-items:center;gap:5px;cursor:pointer;margin:0;width:auto}
+.chip b{font-family:var(--fig);font-weight:500;font-size:13px;color:var(--ink)}
+.chip.on{background:var(--ink);border-color:var(--ink);color:#F6F2EA}
+.chip.on b{color:#F6F2EA}
+.chip.alert b{color:var(--red)}
+.chip.on.alert b{color:#FFB4AE}
+
+/* ── لوحة حالات الشغل: خمس خانات بأرقامها ── */
+.quick{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin-bottom:4px}
+.qcell{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:9px 3px 8px;text-align:center;cursor:pointer}
+.qcell b{display:block;font-family:var(--fig);font-size:18px;font-weight:500;line-height:1.2}
+.qcell span{display:block;font-size:10px;color:var(--ink-3);margin-top:2px;white-space:nowrap}
+.qcell.alert b{color:var(--red)}
+.qcell.ink{background:var(--ink);border-color:var(--ink)}
+.qcell.ink b{color:#F6F2EA}
+.qcell.ink span{color:rgba(246,242,234,.6)}
+
+/* ── lists ── */
+.list{background:var(--card);border:1px solid var(--line);border-radius:16px;overflow:hidden;margin-bottom:10px}
+.row{display:flex;align-items:center;gap:10px;padding:11px 13px;border-bottom:1px solid var(--line-2);background:none;border-inline:0;border-top:0;width:100%;text-align:right;font:inherit;color:inherit;cursor:pointer;margin:0}
+.row:last-child{border-bottom:0}
+.row .main{flex:1;min-width:0}
+.row .t1{font-size:13.5px;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .t2{font-size:11.5px;color:var(--ink-3);margin-top:2px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.row .side{text-align:left;flex:0 0 auto}
+.row .num{font-family:var(--fig);font-size:13.5px;font-weight:500;direction:ltr;unicode-bidi:isolate}
+.row .num.red{color:var(--red)}
+.row .tiny{font-size:10.5px;color:var(--ink-3);margin-top:2px}
+.row .chev{color:var(--ink-3);font-size:15px;line-height:1}
+
+/* ── badges ── */
+.badge{display:inline-flex;align-items:center;gap:4px;font-size:10.5px;font-weight:600;padding:2px 7px;border-radius:8px;background:var(--surface-3);color:var(--ink-2);white-space:nowrap}
+.badge.red{background:var(--wash);color:var(--red)}
+.badge.ok{background:#EAF2ED;color:var(--ok)}
+.badge.warn{background:#FBF0DC;color:var(--warn)}
+.badge.ink{background:var(--ink);color:#F6F2EA}
+
+/* ── order card ── */
+.order{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:8px;position:relative;cursor:pointer}
+.order.express{border-inline-start:3px solid var(--red)}
+.order .head{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.order .no{font-family:var(--fig);font-size:13px;font-weight:500;direction:ltr;unicode-bidi:isolate}
+.order .head .badge:last-child{margin-inline-start:auto}
+.order .who{margin-top:5px;font-size:13.5px;font-weight:600}
+.order .line{display:flex;justify-content:space-between;gap:8px;font-size:11.5px;color:var(--ink-2);margin-top:3px}
+.order .line b{font-weight:600}
+.order .items{margin-top:6px;font-size:11.5px;color:var(--ink-3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.order .foot{display:flex;align-items:center;justify-content:space-between;margin-top:8px;padding-top:8px;border-top:1px solid var(--line-2);font-size:11.5px;color:var(--ink-3)}
+.order .foot .num{font-family:var(--fig);font-size:13px;color:var(--ink);direction:ltr;unicode-bidi:isolate}
+.order .foot .num.red{color:var(--red)}
+
+/* ── tailor card ── */
+.tailor{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 13px;margin-bottom:8px;cursor:pointer}
+.tailor .head{display:flex;align-items:center;gap:8px}
+.tailor .name{font-size:14px;font-weight:600;flex:1;min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tailor .mini{display:flex;gap:14px;margin-top:9px;padding-top:9px;border-top:1px solid var(--line-2)}
+.tailor .mini div{font-size:10.5px;color:var(--ink-3)}
+.tailor .mini b{display:block;font-family:var(--fig);font-size:15px;font-weight:500;color:var(--ink);direction:ltr;text-align:right}
+.tailor .mini b.red{color:var(--red)}
+
+/* ── search ── */
+.search{display:flex;gap:8px;margin-bottom:10px}
+.search input{flex:1;width:100%;padding:10px 12px;border:1px solid var(--line);border-radius:13px;font:inherit;font-size:13px;background:var(--card);color:var(--ink)}
+.search input:focus{outline:none;border-color:var(--ink-3)}
+.seg{display:flex;gap:4px;background:var(--surface-3);border-radius:12px;padding:3px;margin-bottom:10px}
+.seg button{flex:1;border:0;background:none;border-radius:9px;padding:7px 4px;font:inherit;font-size:12px;font-weight:600;color:var(--ink-2);margin:0;cursor:pointer;width:auto}
+.seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(16,15,13,.06)}
+
+/* ── empty & error ── */
+.empty{background:var(--card);border:1px dashed var(--line);border-radius:16px;padding:26px 16px;text-align:center;color:var(--ink-3);font-size:12.5px;margin-bottom:10px}
+.err{color:var(--red);font-size:12px;font-weight:600;min-height:16px;margin:6px 0}
+.err-box{background:var(--wash);border:1px solid #EBCFD1;color:var(--red);border-radius:14px;padding:12px 13px;font-size:12.5px;font-weight:600;margin-bottom:10px;line-height:1.6}
+
+/* ── detail sheet ── */
+.detail-top{display:flex;align-items:center;gap:8px;margin-bottom:10px}
+.back{background:var(--card);border:1px solid var(--line);border-radius:11px;padding:7px 11px;font:inherit;font-size:12.5px;font-weight:600;width:auto;margin:0;cursor:pointer;color:var(--ink)}
+.kv{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-bottom:1px solid var(--line-2);font-size:12.5px}
+.kv:last-child{border-bottom:0}
+.kv span{color:var(--ink-3)}
+.kv b{font-weight:600}
+.kv b.num{font-family:var(--fig);font-weight:500;direction:ltr;unicode-bidi:isolate}
+.timeline{list-style:none;margin:0;padding:0}
+.timeline li{position:relative;padding:0 18px 14px 0;font-size:12.5px}
+.timeline li:last-child{padding-bottom:0}
+.timeline li:before{content:'';position:absolute;right:3px;top:5px;width:8px;height:8px;border-radius:50%;background:var(--line)}
+.timeline li.done:before{background:var(--ink)}
+.timeline li.now:before{background:var(--red-live)}
+.timeline li:after{content:'';position:absolute;right:6.5px;top:14px;bottom:0;width:1px;background:var(--line-2)}
+.timeline li:last-child:after{display:none}
+.timeline .when{font-family:var(--fig);font-size:11px;color:var(--ink-3);margin-inline-start:6px}
+
+/* ── bottom tabs ── */
+.tabs{position:fixed;bottom:0;left:0;right:0;background:rgba(255,255,255,.96);backdrop-filter:blur(8px);border-top:1px solid var(--line);display:flex;max-width:480px;margin:0 auto;z-index:40;padding-bottom:env(safe-area-inset-bottom)}
+.tabs button{flex:1;background:none;border:0;border-radius:0;margin:0;padding:8px 2px 9px;color:var(--ink-3);font:inherit;font-size:10.5px;font-weight:600;display:flex;flex-direction:column;align-items:center;gap:3px;cursor:pointer;border-top:2px solid transparent}
+.tabs button.on{color:var(--ink);border-top-color:var(--red)}
+.tabs svg{width:19px;height:19px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.tabs .dot{position:absolute;transform:translate(11px,-4px);width:6px;height:6px;border-radius:50%;background:var(--red)}
+
+/* ── login / pair ── */
+.pair{max-width:420px;margin:0 auto;padding-top:14px}
+.pair .brand{text-align:center;margin-bottom:16px}
+.pair .brand img{width:120px}
+.pair h1{text-align:center;font-size:23px;margin-bottom:4px}
+.pair .note{text-align:center;color:var(--ink-3);font-size:12px;margin-bottom:18px;line-height:1.7}
+.pair label{display:block;font-size:11.5px;color:var(--ink-3);margin:10px 0 4px}
+.pair input{width:100%;padding:12px;border:1px solid var(--line);border-radius:13px;font:inherit;font-size:14px;background:var(--card);color:var(--ink)}
+.pair .btn{width:100%;margin-top:12px;padding:13px;border:0;border-radius:14px;background:var(--ink);color:#F6F2EA;font:inherit;font-size:14px;font-weight:600;cursor:pointer}
+.pair .btn.ghost{background:var(--surface-3);color:var(--ink)}
+.pair .steps{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:13px;font-size:12px;color:var(--ink-2);line-height:1.9}
+.pair .steps b{display:block;font-size:12.5px;color:var(--ink);margin-bottom:4px}
+.pair .ok{text-align:center;padding:30px 10px}
+.pair .ok .tick{width:56px;height:56px;border-radius:50%;background:var(--ink);color:#F6F2EA;display:flex;align-items:center;justify-content:center;margin:0 auto 14px;font-size:26px}
+
+/* ── account ── */
+.acct .row{cursor:default}
+.ver{font-family:var(--fig);font-size:11px;color:var(--ink-3);direction:ltr}
+button.danger{background:var(--wash);color:var(--red);border:1px solid #EBCFD1;border-radius:13px;padding:11px;font:inherit;font-size:13px;font-weight:600;width:100%;margin-top:8px;cursor:pointer}
+.skel-note{font-size:11.5px;color:var(--ink-3);text-align:center;margin-top:10px}

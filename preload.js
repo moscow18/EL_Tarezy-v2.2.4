@@ -143,6 +143,7 @@ contextBridge.exposeInMainWorld('db', {
   appConfigGet: () => ipcRenderer.invoke('v14:appConfigGet'),
   appConfigSet: (c) => ipcRenderer.invoke('v14:appConfigSet', c),
   appQr: (w) => ipcRenderer.invoke('v14:appQr', w),
+  ownerCloudToken: () => ipcRenderer.invoke('v14:ownerCloudToken'),
   ownerQr: () => ipcRenderer.invoke('v14:ownerQr'),
   ownerStatus: () => ipcRenderer.invoke('v14:ownerStatus'),
   ownerUnpair: () => ipcRenderer.invoke('v14:ownerUnpair'),

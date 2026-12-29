@@ -1040,6 +1040,67 @@
   #savedModal .pop-ghost{flex:1 1 0!important;order:2}
 </style>
   <script src="js/skeleton-v14.js"></script>
+<style>
+/* ─── بوب أب الدفع (الشكل أ): المبلغ فوق، عمود واحد، زرار أحمر كبير ─── */
+.co-modal{max-width:560px;width:min(560px,96vw);max-height:94vh;display:flex;flex-direction:column;border-radius:22px;overflow:hidden;background:#FAFAF8;}
+.co-head{display:flex;align-items:center;justify-content:space-between;padding:16px 22px 12px;flex:0 0 auto;}
+.co-title{font-size:19px;font-weight:900;color:#141414;}
+.co-x{width:34px;height:34px;border-radius:50%;border:0;background:#EFEFEC;color:#666;font-size:14px;cursor:pointer;font-family:inherit;}
+.co-hero{margin:0 22px;background:#141414;border-radius:18px;padding:16px 20px;display:flex;align-items:center;justify-content:space-between;gap:14px;flex:0 0 auto;}
+.co-hero .co-lbl{font-size:12px;color:#fff;opacity:.62;margin-bottom:4px;}
+.co-hero .co-amt{font-size:34px;font-weight:900;color:#fff;line-height:1.05;letter-spacing:-.5px;white-space:nowrap;}
+.co-hero-side{text-align:left;color:#fff;font-size:12px;line-height:1.9;opacity:.8;max-width:44%;}
+.co-hero-side b{display:block;font-size:14.5px;font-weight:800;opacity:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
+.co-body{padding:16px 22px 4px;overflow-y:auto;flex:1 1 auto;min-height:0;}
+.co-row{display:flex;gap:12px;margin-bottom:14px;}
+.co-fld{flex:1;margin-bottom:14px;min-width:0;}
+.co-fld-sm{flex:0 0 42%;}
+.co-cap{font-size:12px;font-weight:800;color:#6b6b6b;margin-bottom:6px;}
+.co-input{width:100%;height:48px;border:1px solid #E3E3DE;border-radius:14px;background:#fff;font-family:inherit;font-size:14px;font-weight:700;color:#141414;padding:0 14px;box-sizing:border-box;}
+.co-input:focus{outline:none;border-color:#141414;}
+.co-select{appearance:none;background-image:none;}
+.co-static{display:flex;align-items:center;color:#4a4a46;font-weight:700;font-size:13px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;}
+.co-wt{display:flex;gap:10px;}
+.co-wt button{flex:1;height:64px;border-radius:15px;border:1px solid #E3E3DE;background:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:1px;transition:none;}
+.co-wt button .t{font-size:16px;font-weight:900;color:#141414;}
+.co-wt button .p{font-size:11.5px;font-weight:700;color:#8a8a84;}
+.co-wt button.on{background:#141414;border-color:#141414;}
+.co-wt button.on .t{color:#fff;}
+.co-wt button.on .p{color:#fff;opacity:.72;}
+.co-pay{display:flex;gap:10px;}
+.co-pay-card{flex:1;height:78px;border-radius:15px;border:1px solid #E3E3DE;background:#fff;font-family:inherit;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:5px;position:relative;padding:6px;}
+.co-pay-card img{height:24px;object-fit:contain;}
+.co-pay-card .n{font-size:11.5px;font-weight:800;color:#4a4a46;}
+.co-pay-card .co-check{display:none;position:absolute;top:6px;left:8px;width:17px;height:17px;border-radius:50%;background:#B42318;color:#fff;font-size:10px;align-items:center;justify-content:center;line-height:1;}
+.co-pay-card.active{border:2px solid #B42318;}
+.co-pay-card.active .co-check{display:flex;}
+.co-paid{display:flex;gap:10px;align-items:stretch;}
+.co-paid-input{flex:1.3;position:relative;}
+.co-paid-input .co-input{height:58px;font-size:24px;font-weight:900;padding-inline-end:52px;}
+.co-cur{position:absolute;inset-inline-end:14px;top:50%;transform:translateY(-50%);font-size:12px;font-weight:700;color:#8a8a84;pointer-events:none;}
+.co-quick{display:flex;gap:8px;flex:1;}
+.co-quick button{flex:1;border-radius:13px;border:1px solid #E3E3DE;background:#fff;font-family:inherit;font-size:12px;font-weight:800;color:#3a3a36;cursor:pointer;}
+.co-meta{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:8px;font-size:11.5px;color:#8a8a84;font-weight:700;flex-wrap:wrap;}
+.co-meta b{color:#B42318;font-weight:900;}
+.co-earn{color:#6b6b6b;}
+.co-foot{flex:0 0 auto;padding:14px 22px 16px;border-top:1px solid #EDEDE8;background:#FAFAF8;}
+.co-cta{width:100%;height:58px;border:0;border-radius:16px;background:#B42318;color:#fff;font-family:inherit;font-size:17px;font-weight:900;cursor:pointer;}
+.co-cancel{display:block;width:100%;margin-top:8px;padding:6px 0;border:0;background:none;font-family:inherit;font-size:12.5px;font-weight:700;color:#8a8a84;cursor:pointer;text-align:center;}
+@media (max-height:780px){
+  .co-hero{padding:12px 18px;}
+  .co-hero .co-amt{font-size:28px;}
+  .co-wt button{height:54px;}
+  .co-pay-card{height:66px;}
+  .co-paid-input .co-input{height:52px;font-size:20px;}
+  .co-cta{height:52px;font-size:16px;}
+  .co-fld{margin-bottom:10px;}
+}
+@media (max-width:520px){
+  .co-row{flex-wrap:wrap;}
+  .co-fld-sm{flex:1 1 100%;}
+  .co-pay-card img{height:20px;}
+}
+</style>
 </head>
 <body>
 <div class="pos2-shell">
@@ -1273,108 +1334,108 @@
 
 <!-- Payment & Checkout Modal -->
 <div class="modal-overlay" id="checkoutModal">
-  <div class="modal pop" style="max-width:520px;">
-    <div class="modal-header">
-      <div class="modal-title">
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" style="margin-left:6px;"><rect x="2" y="5" width="20" height="14" rx="2"/><line x1="2" y1="10" x2="22" y2="10"/></svg>
-        إتمام الدفع واختيار الصنايعي
-      </div>
-      <button class="modal-close" onclick="closeModal('checkoutModal')">✕</button>
+  <div class="modal pop co-modal">
+    <div class="co-head">
+      <div class="co-title">إتمام الدفع</div>
+      <button class="co-x" onclick="closeModal('checkoutModal')" aria-label="إغلاق">✕</button>
     </div>
-    <div class="modal-body" style="padding:20px 24px;">
-      <div class="checkout-summary-box">
-        <div>
-          <div style="font-size:12px;opacity:0.8;">صافي الفاتورة المطلوب</div>
-          <div style="font-size:22px;font-weight:900;" id="checkoutNetTotal">0.00 جنيه</div>
-        </div>
-        <div style="text-align:left;">
-          <div style="font-size:12px;opacity:0.8;">المتبقي على العميل</div>
-          <div style="font-size:19px;font-weight:800;color:#f26b3a;" id="checkoutRemaining">0.00 جنيه</div>
-        </div>
-      </div>
 
+    <div class="co-hero">
+      <div class="co-hero-main">
+        <div class="co-lbl">صافي الفاتورة</div>
+        <div class="co-amt" id="checkoutNetTotal">0.00 جنيه</div>
+      </div>
+      <div class="co-hero-side">
+        <b id="coCustomerName">—</b>
+        <span id="coInvoiceNum" dir="ltr">—</span>
+      </div>
+    </div>
+
+    <div class="co-body">
       <div class="checkout-err-box" id="checkoutErrorBox"></div>
 
-      <div class="checkout-earn-pill" id="checkoutEarnPreview">
-        <span id="checkoutEarnText">سيكسب العميل 0 نقطة</span>
-        <span id="checkoutBalText" style="font-weight:800;"></span>
+      <div class="co-row">
+        <div class="co-fld">
+          <div class="co-cap">الخياط المنفذ *</div>
+          <select id="checkoutTailorSelect" class="co-input co-select">
+            <option value="">-- اختر الصنايعي / الخياط --</option>
+          </select>
+        </div>
+        <div class="co-fld co-fld-sm">
+          <div class="co-cap">الاستلام</div>
+          <div class="co-input co-static" id="coPickup">—</div>
+        </div>
       </div>
 
-      <div class="form-group mb-3">
-        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
-          اختيار الخياط / الصنايعي المنفذ *
-        </label>
-        <select id="checkoutTailorSelect" class="form-control" style="height:42px;font-size:14px;font-weight:600;">
-          <option value="">-- اختر الصنايعي / الخياط --</option>
-        </select>
-      </div>
-
-      <div class="form-group mb-3">
-        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
-          نوع الشغل — نسبة عمولة الخياط *
-        </label>
-        <div style="display:flex;gap:8px;">
-          <button type="button" id="wtCardDetail" onclick="selectWorkType('detail')"
-                  style="flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;border:1px solid var(--border);background:#fff;cursor:pointer;font-family:inherit;">
-            تفصيل <span id="wtPctDetail" style="font-size:12px;font-weight:400;opacity:.7;">50%</span>
+      <div class="co-fld">
+        <div class="co-cap">نوع الشغل</div>
+        <div class="co-wt">
+          <button type="button" id="wtCardDetail" onclick="selectWorkType('detail')">
+            <span class="t">تفصيل</span>
+            <span class="p">عمولة الخياط <span id="wtPctDetail">50%</span></span>
           </button>
-          <button type="button" id="wtCardRepair" onclick="selectWorkType('repair')"
-                  style="flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;border:1px solid var(--border);background:#fff;cursor:pointer;font-family:inherit;">
-            تصليح <span id="wtPctRepair" style="font-size:12px;font-weight:400;opacity:.7;">33%</span>
+          <button type="button" id="wtCardRepair" onclick="selectWorkType('repair')">
+            <span class="t">تصليح</span>
+            <span class="p">عمولة الخياط <span id="wtPctRepair">33%</span></span>
           </button>
         </div>
         <input type="hidden" id="checkoutWorkType" value="" />
       </div>
 
-      <div class="form-group mb-3" id="checkoutPointsBox" style="display:none;">
-        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">نقاط الولاء <span id="checkoutPointsBal" style="font-weight:400;color:var(--text-muted);"></span></label>
-        <select id="checkoutRedeemSelect" class="form-control" style="height:42px;font-size:14px;" onchange="onRedeemChange()"></select>
+      <div class="co-fld" id="checkoutPointsBox" style="display:none;">
+        <div class="co-cap">نقاط الولاء <span id="checkoutPointsBal"></span></div>
+        <select id="checkoutRedeemSelect" class="co-input co-select" onchange="onRedeemChange()"></select>
       </div>
 
-      <div class="form-group mb-3">
-        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
-          طريقة الدفع *
-        </label>
-        <div class="pay-methods-grid">
-          <div class="pay-method-card active" id="methodCard-cash" onclick="selectPaymentMethodCard('نقدي')">
-            <div class="check-circle">✓</div>
+      <div class="co-fld">
+        <div class="co-cap">طريقة الدفع</div>
+        <div class="co-pay">
+          <button type="button" class="co-pay-card active" id="methodCard-cash" onclick="selectPaymentMethodCard('نقدي')">
+            <span class="co-check">✓</span>
             <img src="assets/pay_cash.png" alt="نقدي (كاش)" />
-            <div class="method-name">نقدي (كاش)</div>
-          </div>
-          <div class="pay-method-card" id="methodCard-vodafone" onclick="selectPaymentMethodCard('فودافون كاش')">
-            <div class="check-circle">✓</div>
-            <img src="assets/pay_vodafone.png" alt="فودافون كاش" />
-            <div class="method-name">فودافون كاش</div>
-          </div>
-          <div class="pay-method-card" id="methodCard-instapay" onclick="selectPaymentMethodCard('إنستا باي')">
-            <div class="check-circle">✓</div>
+            <span class="n">كاش</span>
+          </button>
+          <button type="button" class="co-pay-card" id="methodCard-instapay" onclick="selectPaymentMethodCard('إنستا باي')">
+            <span class="co-check">✓</span>
             <img src="assets/pay_instapay.png" alt="إنستا باي" />
-            <div class="method-name">إنستا باي</div>
-          </div>
+            <span class="n">إنستا باي</span>
+          </button>
+          <button type="button" class="co-pay-card" id="methodCard-vodafone" onclick="selectPaymentMethodCard('فودافون كاش')">
+            <span class="co-check">✓</span>
+            <img src="assets/pay_vodafone.png" alt="فودافون كاش" />
+            <span class="n">فودافون كاش</span>
+          </button>
         </div>
         <input type="hidden" id="selectedPaymentMethod" value="نقدي" />
       </div>
 
-      <div class="form-group mb-2">
-        <div class="flex justify-between items-center mb-1">
-          <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">المبلغ المدفوع الآن *</label>
-          <button type="button" class="btn btn-sm btn-success" style="padding:3px 12px;font-size:12px;font-weight:700;border-radius:20px;" onclick="setCheckoutPaidFull()">دفع كامل (مسدد)</button>
+      <div class="co-fld">
+        <div class="co-cap">المبلغ المدفوع</div>
+        <div class="co-paid">
+          <div class="co-paid-input">
+            <input type="number" id="checkoutAmountPaid" class="co-input" placeholder="0" step="0.5" min="0" value="0"
+              onfocus="if(this.value==='0'||this.value==='0.00'||this.value===0) this.value='';"
+              onblur="if(this.value.trim()==='') { this.value='0'; onCheckoutPaidChange(); }"
+              oninput="onCheckoutPaidChange()"
+              onkeydown="if(event.key==='Enter'){event.preventDefault();executeConfirmedCheckout();}" />
+            <span class="co-cur">جنيه</span>
+          </div>
+          <div class="co-quick">
+            <button type="button" onclick="setCheckoutPaidQuick('full')">دفع كامل</button>
+            <button type="button" onclick="setCheckoutPaidQuick('half')">نص</button>
+            <button type="button" onclick="setCheckoutPaidQuick('zero')">آجل</button>
+          </div>
         </div>
-        <div class="paid-input-wrapper">
-          <input type="number" id="checkoutAmountPaid" class="form-control" placeholder="0" step="0.5" min="0" value="0"
-            onfocus="if(this.value==='0'||this.value==='0.00'||this.value===0) this.value='';"
-            onblur="if(this.value.trim()==='') { this.value='0'; onCheckoutPaidChange(); }"
-            oninput="onCheckoutPaidChange()"
-            onkeydown="if(event.key==='Enter'){event.preventDefault();executeConfirmedCheckout();}" />
-          <span class="currency-badge">جنيه</span>
+        <div class="co-meta">
+          <span>الباقي على العميل: <b id="checkoutRemaining">0.00 جنيه</b></span>
+          <span id="checkoutEarnPreview" class="co-earn"><span id="checkoutEarnText">سيكسب العميل 0 نقطة</span><span id="checkoutBalText"></span></span>
         </div>
       </div>
     </div>
-    <div class="modal-footer" style="padding:14px 24px;background:#f8fafc;border-top:1px solid var(--border);display:flex;justify-content:space-between;">
-      <button class="btn btn-outline pop-ghost" onclick="closeModal('checkoutModal')">إلغاء</button>
-      <button class="btn btn-success pop-primary" id="btnConfirmCheckout" onclick="executeConfirmedCheckout()" style="padding:0 24px;font-size:14px;font-weight:700;">
-        تأكيد وحفظ الفاتورة ✓
-      </button>
+
+    <div class="co-foot">
+      <button class="co-cta" id="btnConfirmCheckout" onclick="executeConfirmedCheckout()">✓ تأكيد وحفظ الفاتورة</button>
+      <button class="co-cancel" onclick="closeModal('checkoutModal')">إلغاء والرجوع للفاتورة</button>
     </div>
   </div>
 </div>

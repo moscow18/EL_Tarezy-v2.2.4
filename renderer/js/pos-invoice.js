@@ -1321,6 +1321,18 @@ function setCheckoutPaid(amount) {
   onCheckoutPaidChange();
 }
 
+// أزرار المبلغ السريعة: دفع كامل / نص / آجل
+function setCheckoutPaidQuick(kind) {
+  const netTotal = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
+  const input = document.getElementById('checkoutAmountPaid');
+  if (!input) return;
+  if (kind === 'full') input.value = fmt(netTotal);
+  else if (kind === 'half') input.value = fmt(Math.round(netTotal * 50) / 100);
+  else input.value = '0';
+  onCheckoutPaidChange();
+  showCheckoutError('');
+}
+
 function setCheckoutPaidFull() {
   const netTotal = parseFloat(document.getElementById('netTotalDisplay').textContent) || 0;
   document.getElementById('checkoutAmountPaid').value = fmt(netTotal);
@@ -1351,13 +1363,10 @@ let _checkoutSaving = false;
 function paintWorkType() {
   const el = document.getElementById('checkoutWorkType');
   const v = el ? el.value : '';
-  const base = 'flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;cursor:pointer;font-family:inherit;border:1px solid var(--border);';
-  const on = 'background:#111;color:#fff;border-color:#111;';
-  const off = 'background:#fff;';
   const d = document.getElementById('wtCardDetail');
   const r = document.getElementById('wtCardRepair');
-  if (d) d.style.cssText = base + (v === 'detail' ? on : off);
-  if (r) r.style.cssText = base + (v === 'repair' ? on : off);
+  if (d) d.classList.toggle('on', v === 'detail');
+  if (r) r.classList.toggle('on', v === 'repair');
 }
 
 function selectWorkType(t) {
@@ -1406,6 +1415,23 @@ async function openCheckoutModal(action) {
   document.getElementById('checkoutNetTotal').textContent = fmt(netTotal) + ' جنيه';
   document.getElementById('checkoutAmountPaid').value = '0';
   document.getElementById('checkoutRemaining').textContent = fmt(netTotal) + ' جنيه';
+  // رأس البوب أب: اسم العميل ورقم الفاتورة وميعاد الاستلام
+  try {
+    const cust = (typeof currentCustomer === 'function') ? currentCustomer() : null;
+    const nameEl = document.getElementById('coCustomerName');
+    if (nameEl) nameEl.textContent = cust && cust.name ? cust.name : 'بدون عميل';
+    const numEl = document.getElementById('coInvoiceNum');
+    const numSrc = document.getElementById('invoiceNumberDisplay');
+    if (numEl) numEl.textContent = numSrc ? numSrc.textContent.trim() : '';
+    const pickEl = document.getElementById('coPickup');
+    const dEl = document.getElementById('pickupDate');
+    const tEl = document.getElementById('pickupTime');
+    if (pickEl) {
+      const d = dEl && dEl.value ? String(dEl.value) : '';
+      const t = tEl && tEl.value ? String(tEl.value) : '';
+      pickEl.textContent = d ? (d.split('-').reverse().join('/') + (t ? ' — ' + t : '')) : '—';
+    }
+  } catch (e) {}
 
   // Default tailor smartly: craftsman's tailor -> last used -> logged-in employee -> first tailor -> first employee
   const tailorSel = document.getElementById('checkoutTailorSelect');

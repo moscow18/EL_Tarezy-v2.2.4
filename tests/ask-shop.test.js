@@ -8,7 +8,8 @@ const path = require('path');
 const load = require('./harness.js');
 
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'elt-ask-shop-'));
-const h = load(path.join(__dirname, '..'), dir);
+// من غير دخول عن قصد: الاختبار ده بيتأكد إن السؤال محتاج جلسة
+const h = load(path.join(__dirname, '..'), dir, { login: false });
 const db = h.db;
 
 // ─── من غير تسجيل دخول مفيش أسئلة ───────────────────────────────────────────

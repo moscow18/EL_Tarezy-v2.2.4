@@ -1,6 +1,6 @@
 // Loads database/db.js with a fake ipcMain/app so real handlers run without Electron.
 const path = require('path');
-module.exports = function load(root, userData) {
+module.exports = function load(root, userData, opts) {
   const handlers = {};
   const ipcMain = { handle: (n, f) => { handlers[n] = f; }, on() {} };
   const app = { getPath: () => userData, getVersion: () => 'test' };
@@ -11,7 +11,8 @@ module.exports = function load(root, userData) {
   // كل اختبار بيشتغل كأن صاحب المحل فاتح البرنامج: من غير جلسة، أي handler
   // محمي بيرجع ACCESS_DENIED والاختبار بيفشل على حاجة مالهاش علاقة بالكود.
   let session = null;
-  try {
+  const wantLogin = !(opts && opts.login === false);
+  if (wantLogin) try {
     const bcrypt = require('bcryptjs');
     let emp = db.prepare("SELECT id FROM employees WHERE is_active = 1 LIMIT 1").get();
     if (!emp) emp = { id: Number(db.prepare("INSERT INTO employees (name, job_title, employee_type, is_active) VALUES ('صاحب المحل','مالك','مالك',1)").run().lastInsertRowid) };

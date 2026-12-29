@@ -602,7 +602,7 @@ async function tailors() {
         <div>متوسط الوقت<b>${t.avgHours == null ? '—' : (t.avgHours + ' س')}</b></div>
         <div>آخر حركة<b>${t.lastActivity ? rel(t.lastActivity) : '—'}</b></div>
       </div>
-    </div>`).join('') : empty('مفيش صنايعية مسجلين على النظام')}
+    </div>`).join('') : empty(state.mode === 'cloud' ? 'مفيش صنايعية متزامنين لسه — هيظهروا بعد أول مزامنة من المحل' : 'مفيش صنايعية مسجلين على النظام')}
     ${tabs('tailors')}`;
 }
 
@@ -795,7 +795,7 @@ async function account() {
     <div class="card acct">
       <div class="kv"><span>المحل</span><b>${esc(me.shop || '')}</b></div>
       <div class="kv"><span>الحساب</span><b dir="ltr">${esc((session && session.email) || me.deviceLabel || '')}</b></div>
-      <div class="kv"><span>نسخة البرنامج</span><b class="ver">${esc(me.build || '')}</b></div>
+      ${me.build && me.build !== 'cloud' ? `<div class="kv"><span>نسخة البرنامج</span><b class="ver">${esc(me.build)}</b></div>` : ''}
       <div class="kv"><span>السحابة</span><b>${state.mode === 'cloud' ? 'بتقرا منها دلوقتي' : esc(syncLine)}</b></div>
       ${state.lastSync ? `<div class="kv"><span>آخر تحديث من المحل</span><b>${esc(rel(state.lastSync))}</b></div>` : ''}
       ${cloud && cloud.queued ? `<div class="kv"><span>في انتظار الرفع</span><b class="num">${int(cloud.queued)}</b></div>` : ''}

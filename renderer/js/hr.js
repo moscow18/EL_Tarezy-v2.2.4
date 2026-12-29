@@ -208,14 +208,9 @@ async function addTailor(){
   const emp=employees.find(x=>x.id===id)||employees.find(x=>x.name===name&&!x.app_access);
   if(emp) await toggleAppAccess(emp.id);
 }
-// عمولة الشهر: كل فاتورة ليها نوع شغل مخزّن عليها (تفصيل/تصليح) اختاره صاحب
-// المحل وقت التسعير. الباك-إند بيرجع الإجمالي + تفصيله على النوعين.
+// عمولة الشهر: النسبة بقت على الفاتورة نفسها (تفصيل/تصليح)، فمفيش نسبة واحدة
+// للشهر كله. الباك-إند بيحسب كل فاتورة بنسبتها وبيرجع الإجمالي.
 async function tailorCommission(employeeId, month) {
-  try {
-    const r = await window.db.hrCommission(employeeId, month);
-    if (r && r.success && r.data) return r.data;
-  } catch (e) {}
-  // لو النداء فشل لأي سبب: نفس الحساب من قاعدة البيانات مباشرة
   const r = await window.db.queryOne(`
     SELECT COALESCE(SUM(ROUND(base * pct / 100.0, 2)), 0) AS commission,
            COALESCE(SUM(base), 0) AS paid_sales
@@ -230,31 +225,10 @@ async function tailorCommission(employeeId, month) {
          WHERE i.tailor_id = ? AND strftime('%Y-%m', i.invoice_date) = ? AND COALESCE(i.is_held, 0) = 0
       )`, [employeeId, month]);
   const d = (r && r.data) || {};
-  const zero = { invoices: 0, paid_sales: 0, commission: 0 };
   return {
     commission: Math.round((Number(d.commission) || 0) * 100) / 100,
-    paid_sales: Math.max(0, Number(d.paid_sales) || 0),
-    detail: zero, repair: zero, unset: zero, invoices: 0
+    paid_sales: Math.max(0, Number(d.paid_sales) || 0)
   };
-}
-
-// نسب المحل (تفصيل/تصليح) للعرض في العناوين
-async function shopPercents() {
-  if (window._shopPct) return window._shopPct;
-  try {
-    const r = await window.db.hrPercentSettings();
-    if (r && r.success && r.data) { window._shopPct = r.data; return r.data; }
-  } catch (e) {}
-  return { detail: 50, repair: 33.334 };
-}
-
-// سطر صغير تحت العمولة في جدول المرتبات
-function workTypeLines(comm) {
-  if (!comm || !comm.detail) return '';
-  const d = comm.detail, r = comm.repair, u = comm.unset || { invoices: 0 };
-  let out = `<small style="font-size:9px;display:block;color:#6b7280;">تفصيل ${d.invoices} · تصليح ${r.invoices}</small>`;
-  if (u.invoices) out += `<small style="font-size:9px;display:block;color:#9ca3af;">من غير نوع ${u.invoices}</small>`;
-  return out;
 }
 
 async function loadEmployees(){
@@ -424,13 +398,10 @@ async function openEmpDetails(id) {
     gross = emp.monthly_salary || 0;
   }
 
+  const commPct        = emp.commission_percent || 0; // نسبة الموظف الافتراضية (للفواتير غير القاطعة)
   const comm           = await tailorCommission(id, month);
-  const shopPct        = await shopPercents();
   const netSales       = comm.paid_sales;
   const commission     = comm.commission;
-  const wtDetail       = comm.detail || { invoices: 0, paid_sales: 0, commission: 0 };
-  const wtRepair       = comm.repair || { invoices: 0, paid_sales: 0, commission: 0 };
-  const wtUnset        = comm.unset || { invoices: 0, paid_sales: 0, commission: 0 };
   const allowance      = emp.monthly_leave_days != null ? emp.monthly_leave_days : 2;
   const dayValue       = (emp.monthly_salary || 0) / 30; // base value on nominal salary for deductions
   const takenLeaves    = lvRes.data?.count || 0;
@@ -454,8 +425,7 @@ async function openEmpDetails(id) {
 
   // Save for print
   currentEmpDetailsData = {
-    emp, month, gross, netSales, commission,
-    wtDetail, wtRepair, wtUnset, shopPct,
+    emp, month, gross, commPct, netSales, commission,
     allowance, takenLeaves, remainingLeaves, excessLeaves,
     leaveBonus, leaveDeduction, manualAdv, manualDed, manualInc,
     totalDed, totalInc, totalDue, totalPaid, netDue,
@@ -476,10 +446,7 @@ async function openEmpDetails(id) {
       <tbody>
         <tr class="hl"><td>إجمالي المدفوع لفواتير الخياط (أساس العمولة)</td><td class="num">${fmt(netSales)} ج</td></tr>
         <tr><td>الراتب الأساسي</td><td class="num">${fmt(gross)} ج</td></tr>
-        <tr><td>عمولة تفصيل (${fmt(shopPct.detail)}%) — ${wtDetail.invoices} فاتورة</td><td class="num">+${fmt(wtDetail.commission)} ج</td></tr>
-        <tr><td>عمولة تصليح (${fmt(shopPct.repair)}%) — ${wtRepair.invoices} فاتورة</td><td class="num">+${fmt(wtRepair.commission)} ج</td></tr>
-        ${wtUnset.invoices ? `<tr><td>فواتير قديمة من غير نوع — ${wtUnset.invoices} فاتورة</td><td class="num">+${fmt(wtUnset.commission)} ج</td></tr>` : ''}
-        <tr class="hl"><td>إجمالي عمولة الخياط (تفصيل + تصليح)</td><td class="num">+${fmt(commission)} ج</td></tr>
+        <tr class="hl"><td>عمولة الخياط (نسبة كل فاتورة حسب نوع الشغل)</td><td class="num">+${fmt(commission)} ج</td></tr>
         <tr><td>إجمالي السلف المخصومة</td><td class="num neg">-${fmt(manualAdv)} ج</td></tr>
         <tr class="hl"><td>خصومات يدوية</td><td class="num neg">-${fmt(manualDed)} ج</td></tr>
         <tr><td>خصم غياب زائد عن الرصيد (${excessLeaves} يوم)</td><td class="num neg">-${fmt(leaveDeduction)} ج</td></tr>
@@ -537,10 +504,7 @@ function buildEmpPrintHTML(mode) {
       <tr><th colspan="2">تفاصيل الراتب</th></tr>
       <tr><td class="lbl">إجمالي المدفوع لفواتير الخياط (أساس العمولة)</td><td class="val-warn">${d.fmt(d.netSales)} جنيه</td></tr>
       <tr><td class="lbl">الراتب الأساسي</td><td>${d.fmt(d.gross)} جنيه</td></tr>
-      <tr><td class="lbl">عمولة تفصيل (${d.fmt(d.shopPct.detail)}%) — ${d.wtDetail.invoices} فاتورة</td><td class="val-purple">+${d.fmt(d.wtDetail.commission)} جنيه</td></tr>
-      <tr><td class="lbl">عمولة تصليح (${d.fmt(d.shopPct.repair)}%) — ${d.wtRepair.invoices} فاتورة</td><td class="val-purple">+${d.fmt(d.wtRepair.commission)} جنيه</td></tr>
-      ${d.wtUnset.invoices ? `<tr><td class="lbl">فواتير قديمة من غير نوع — ${d.wtUnset.invoices} فاتورة</td><td class="val-purple">+${d.fmt(d.wtUnset.commission)} جنيه</td></tr>` : ''}
-      <tr><td class="lbl"><strong>إجمالي عمولة الخياط</strong></td><td class="val-purple"><strong>+${d.fmt(d.commission)} جنيه</strong></td></tr>
+      <tr><td class="lbl">عمولة الخياط (نسبة كل فاتورة)</td><td class="val-purple">+${d.fmt(d.commission)} جنيه</td></tr>
       <tr><td class="lbl">إجمالي السلف المخصومة</td><td class="val-warn">-${d.fmt(d.manualAdv)} جنيه</td></tr>
       <tr><td class="lbl">الخصومات اليدوية</td><td class="val-neg">-${d.fmt(d.manualDed)} جنيه</td></tr>
       <tr><td class="lbl">خصم غياب زائد (${d.excessLeaves} يوم)</td><td class="val-neg">-${d.fmt(d.leaveDeduction)} جنيه</td></tr>
@@ -577,10 +541,7 @@ function buildEmpPrintHTML(mode) {
     <div class="line"></div>
     <div class="row"><span>المدفوع من فواتير الخياط:</span><span>${d.fmt(d.netSales)} ج</span></div>
     <div class="row"><span>الراتب الأساسي:</span><span class="bold">${d.fmt(d.gross)} ج</span></div>
-    <div class="row"><span>عمولة تفصيل (${d.fmt(d.shopPct.detail)}%) ${d.wtDetail.invoices} فاتورة:</span><span>+${d.fmt(d.wtDetail.commission)} ج</span></div>
-    <div class="row"><span>عمولة تصليح (${d.fmt(d.shopPct.repair)}%) ${d.wtRepair.invoices} فاتورة:</span><span>+${d.fmt(d.wtRepair.commission)} ج</span></div>
-    ${d.wtUnset.invoices ? `<div class="row"><span>قديمة من غير نوع ${d.wtUnset.invoices}:</span><span>+${d.fmt(d.wtUnset.commission)} ج</span></div>` : ''}
-    <div class="row"><span>إجمالي العمولة:</span><span class="bold">+${d.fmt(d.commission)} ج</span></div>
+    <div class="row"><span>عمولة (حسب نوع شغل كل فاتورة):</span><span>+${d.fmt(d.commission)} ج</span></div>
     <div class="line"></div>
     <div class="row"><span>السلف:</span><span>-${d.fmt(d.manualAdv)} ج</span></div>
     <div class="row"><span>الخصومات:</span><span>-${d.fmt(d.manualDed)} ج</span></div>
@@ -1230,7 +1191,7 @@ async function loadSalaryReport(){
     rows+=`<tr class="${paid?'salary-row-highlight':''}">
       <td style="font-weight:600;">${emp.name} ${salaryType==='يومية'?'<span class="badge badge-warning" style="font-size:9px;">يومية</span>':''}</td>
       <td style="color:var(--accent);">${fmt(gross)}${grossLabel}${overtimeSuffix}</td>
-      <td style="color:#8b5cf6; font-weight:bold;">${fmt(commission)}${workTypeLines(comm)}</td>
+      <td style="color:#8b5cf6; font-weight:bold;">${fmt(commission)} ${commissionPercent > 0 ? `<small style="font-size:10px;color:gray;">(%${commissionPercent})</small>` : ''}</td>
       <td style="color:var(--warning);">${fmt(advances)}</td>
       <td style="color:var(--danger);">${fmt(ded)}</td>
       <td style="color:var(--success);">${fmt(inc)}</td>
@@ -1510,6 +1471,168 @@ function applyPayVisibility(){
   });
 }
 
+
+// ─── دمج حسابين صنايعي ──────────────────────────────────────────────────────
+let empMerge = { keep: null, drop: null, preview: null, name: '', percent: 0, salary: 0, groups: [] };
+let empTimer = null;
+
+function openEmpMerge() {
+  empMerge = { keep: null, drop: null, preview: null, name: '', percent: 0, salary: 0, groups: [] };
+  document.getElementById('empSearch').value = '';
+  document.getElementById('empResults').innerHTML = '';
+  document.getElementById('empPreview').innerHTML = '';
+  document.getElementById('empSug').innerHTML = '<div style="font-size:12px;color:#666;margin-bottom:6px;">بندوّر على تكرار…</div>';
+  document.getElementById('empMergeBtn').disabled = true;
+  renderEmpSlots();
+  document.getElementById('empMergeModal').classList.add('open');
+  window.db.hrMergeDuplicates().then((r) => {
+    const box = document.getElementById('empSug');
+    if (r && r.success && r.data && r.data.groups && r.data.groups.length) {
+      empMerge.groups = r.data.groups;
+      box.innerHTML = '<div style="font-size:12px;color:#666;margin-bottom:6px;">' + empMerge.groups.length + ' احتمال تكرار:</div>' +
+        empMerge.groups.map((g, i) => '<button onclick="empUseGroup(' + i + ')" style="display:block;width:100%;text-align:right;background:#fff;border:1px solid #e6e6e9;border-radius:9px;padding:6px 10px;margin-bottom:5px;cursor:pointer;font:inherit;font-size:12.5px;">' +
+          '<b>' + g.label + '</b> <span style="color:#666;">' + g.employees.map(e => e.name + (e.phone ? ' · ' + e.phone : '') + ' · ' + e.invoices + ' فاتورة').join(' ⟷ ') + '</span></button>').join('');
+    } else {
+      box.innerHTML = '<div style="font-size:12px;color:#666;margin-bottom:6px;">مفيش تكرار واضح — ابحث تحت واختار الحسابين.</div>';
+    }
+  });
+}
+
+function closeEmpMerge() { document.getElementById('empMergeModal').classList.remove('open'); }
+
+function renderEmpSlots() {
+  const one = (id, label, e) => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    el.style.borderStyle = e ? 'solid' : 'dashed';
+    el.style.borderColor = e ? '#111' : '#e6e6e9';
+    el.innerHTML = '<span style="font-size:11px;color:#777;display:block;">' + label + '</span><b style="font-size:13px;">' +
+      (e ? e.name + (e.commission_percent ? ' · ' + e.commission_percent + '%' : '') : '—') + '</b>';
+  };
+  one('empSlotKeep', 'الحساب اللي هيفضل', empMerge.keep);
+  one('empSlotDrop', 'الحساب اللي هيتدمج فيه', empMerge.drop);
+}
+
+function empSearchInput() { clearTimeout(empTimer); empTimer = setTimeout(empRunSearch, 250); }
+
+async function empRunSearch() {
+  const q = document.getElementById('empSearch').value.trim();
+  const box = document.getElementById('empResults');
+  if (!q) { box.innerHTML = ''; return; }
+  const r = await window.db.query('SELECT id, name, phone, job_title, commission_percent FROM employees WHERE COALESCE(merged_into,0)=0 AND (name LIKE ? OR phone LIKE ?) ORDER BY name LIMIT 10', ['%' + q + '%', '%' + q + '%']);
+  const rows = (r && r.success && r.data) || [];
+  box.innerHTML = rows.length ? rows.map(e =>
+    '<div style="display:flex;align-items:center;gap:8px;padding:6px 4px;border-bottom:1px solid #f1f1f3;font-size:12.5px;">' +
+    '<span style="flex:1;">' + e.name + ' <i style="font-style:normal;color:#999;font-size:11px;">' + (e.job_title || '') + '</i></span>' +
+    '<span dir="ltr">' + (e.phone || '—') + '</span><span>' + (Number(e.commission_percent) || 0) + '%</span>' +
+    '<button class="btn btn-outline btn-sm" onclick="empPick(\'keep\',' + e.id + ')">أساسي</button>' +
+    '<button class="btn btn-outline btn-sm" onclick="empPick(\'drop\',' + e.id + ')">مكرر</button></div>').join('')
+    : '<div style="font-size:12.5px;color:#888;padding:8px 4px;">مفيش صنايعي بالاسم ده</div>';
+}
+
+async function empPick(slot, id) {
+  const r = await window.db.queryOne('SELECT id, name, phone, commission_percent, monthly_salary, job_title FROM employees WHERE id = ?', [id]);
+  if (!r || !r.success || !r.data) { showToast('الحساب مش موجود', 'error'); return; }
+  const e = r.data;
+  if (slot === 'keep' && empMerge.drop && empMerge.drop.id === e.id) empMerge.drop = null;
+  if (slot === 'drop' && empMerge.keep && empMerge.keep.id === e.id) empMerge.keep = null;
+  empMerge[slot] = e;
+  renderEmpSlots();
+  if (empMerge.keep && empMerge.drop) await empLoadPreview();
+  else { document.getElementById('empPreview').innerHTML = ''; document.getElementById('empMergeBtn').disabled = true; }
+}
+
+async function empUseGroup(i) {
+  const g = empMerge.groups[i];
+  if (!g || !g.employees.length) return;
+  await empPick('keep', g.employees[0].id);
+  if (g.employees[1]) await empPick('drop', g.employees[1].id);
+}
+
+async function empLoadPreview() {
+  const box = document.getElementById('empPreview');
+  box.innerHTML = '<div style="font-size:12.5px;color:#888;padding:8px 4px;">بنجهز المعاينة…</div>';
+  const r = await window.db.hrMergePreview(empMerge.keep.id, empMerge.drop.id);
+  if (!r || !r.success || !r.data) {
+    box.innerHTML = '<div style="color:#d33;font-size:12.5px;">' + ((r && r.error) || 'تعذرت المعاينة') + '</div>';
+    document.getElementById('empMergeBtn').disabled = true;
+    return;
+  }
+  const p = r.data;
+  empMerge.preview = p;
+  empMerge.name = p.keep.name || p.drop.name;
+  empMerge.percent = Number(p.keep.commission_percent) || 0;
+  empMerge.salary = Number(p.keep.monthly_salary) || 0;
+  renderEmpPreview();
+}
+
+function renderEmpPreview() {
+  const p = empMerge.preview;
+  const box = document.getElementById('empPreview');
+  if (!p) { box.innerHTML = ''; return; }
+  const k = p.keep, d = p.drop;
+  const row = (label, a, b) => '<tr><td>' + label + '</td><td>' + a + '</td><td>' + b + '</td></tr>';
+  const money = (v) => (Number(v) || 0).toFixed(2);
+  let html = '<table class="table" style="width:100%;font-size:12.5px;border-collapse:collapse;">' +
+    '<thead><tr><th>البند</th><th>' + k.name + '</th><th>' + d.name + '</th></tr></thead><tbody>' +
+    row('الوظيفة', k.job_title || '—', d.job_title || '—') +
+    row('نوع الراتب', k.salary_type, d.salary_type) +
+    row('الراتب', money(k.monthly_salary), money(d.monthly_salary)) +
+    row('نسبة العمولة', k.commission_percent + '%', d.commission_percent + '%') +
+    row('عدد الفواتير', k.invoices, d.invoices) +
+    row('إجمالي الفواتير', money(k.invoiced), money(d.invoiced)) +
+    row('عمولة الشهر الحالي', money(k.commission_month && k.commission_month.commission), money(d.commission_month && d.commission_month.commission)) +
+    row('أيام الحضور', k.attendance_days, d.attendance_days) +
+    row('سلف مفتوحة', money(k.open_advances), money(d.open_advances)) +
+    row('مرتبات مصروفة', k.salary_payments, d.salary_payments) +
+    row('صلاحية التطبيق', k.app_access ? 'أيوه' : 'لأ', d.app_access ? 'أيوه' : 'لأ') +
+    row('يوزر دخول', k.user ? k.user.username : '—', d.user ? d.user.username : '—') +
+    '</tbody></table>';
+
+  (p.blockers || []).forEach(b => { html += '<div style="color:#a12b2b;background:#fdeeee;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12px;">' + b + '</div>'; });
+  (p.notes || []).forEach(n => { html += '<div style="color:#8a6d3b;background:#fdf8e9;border-radius:8px;padding:8px 10px;margin-top:8px;font-size:12px;">' + n + '</div>'; });
+
+  html += '<div style="display:flex;gap:10px;margin-top:12px;flex-wrap:wrap;">' +
+    '<label style="font-size:12.5px;">الاسم اللي هيفضل: <input id="empName" value="' + (empMerge.name || '').replace(/"/g, '&quot;') + '" oninput="empMerge.name=this.value" style="height:30px;border:1px solid #e6e6e9;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;" /></label>' +
+    '<label style="font-size:12.5px;">نسبة العمولة للفواتير الجديدة %: <input id="empPct" type="number" step="0.001" value="' + empMerge.percent + '" oninput="empMerge.percent=Number(this.value)" style="width:90px;height:30px;border:1px solid #e6e6e9;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;" /></label>' +
+    '<label style="font-size:12.5px;">الراتب الشهري: <input id="empSalary" type="number" step="0.01" value="' + empMerge.salary + '" oninput="empMerge.salary=Number(this.value)" style="width:100px;height:30px;border:1px solid #e6e6e9;border-radius:8px;padding:0 8px;font:inherit;font-size:12.5px;" /></label>' +
+    '</div>';
+
+  box.innerHTML = html;
+  document.getElementById('empMergeBtn').disabled = !p.canMerge;
+}
+
+async function doEmpMerge() {
+  const p = empMerge.preview;
+  if (!p) return;
+  const ok = await Swal.fire({
+    title: 'دمج «' + p.drop.name + '» في «' + p.keep.name + '»؟',
+    html: '<div style="text-align:right;font-size:13px;line-height:1.8;">فواتيره ومواعيده وسلفه ومرتباته هتنتقل على الحساب الباقي.<br>' +
+      'النسبة اللي هتفضل للفواتير الجديدة: <b>' + empMerge.percent + '%</b><br>' +
+      '<span style="color:#777;font-size:12px;">نسخة احتياطية بتتاخد لوحدها قبل التنفيذ.</span></div>',
+    icon: 'warning', showCancelButton: true, confirmButtonText: 'ادمج', cancelButtonText: 'إلغاء', confirmButtonColor: '#111111'
+  });
+  if (!ok.isConfirmed) return;
+  const btn = document.getElementById('empMergeBtn');
+  btn.disabled = true; btn.textContent = 'بيدمج…';
+  const res = await window.db.hrMerge({ keepId: p.keep.id, dropId: p.drop.id, name: empMerge.name, commission_percent: empMerge.percent, monthly_salary: empMerge.salary });
+  btn.textContent = 'ادمج الحسابين';
+  if (!res || !res.success) {
+    btn.disabled = false;
+    Swal.fire('الدمج ماحصلش', ((res && res.error) || 'خطأ') + '<br><span style="font-size:12px;color:#777;">مفيش أي حاجة اتغيرت.</span>', 'error');
+    return;
+  }
+  closeEmpMerge();
+  await loadEmployees();
+  Swal.fire({
+    title: 'تم الدمج',
+    html: '<div style="text-align:right;font-size:13px;line-height:1.8;">كل شغل «' + res.data.before.drop.name + '» بقى على «' + res.data.keep.name + '»: ' +
+      res.data.keep.invoices + ' فاتورة، نسبة ' + res.data.keep.commission_percent + '%.<br>' +
+      'الحساب التاني اتعلّم مدموج ومش هيظهر في القوايم.<br>' +
+      '<span style="font-size:12px;color:#777;">نسخة احتياطية: ' + ((res.data.backup && res.data.backup.path) || '—') + '</span></div>',
+    icon: 'success'
+  });
+}
 
 // ─── Init ─────────────────────────────────────────────────────────────────────
 checkAdmin().then((ok) => {

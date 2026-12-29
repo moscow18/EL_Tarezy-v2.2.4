@@ -1773,12 +1773,6 @@ function setupIpcHandlers(ipcMain, app) {
         // V14: every invoice must show its tailor (held invoices may wait for assignment)
         if (!invoiceData.tailor_id && !invoiceData.is_held) throw new Error('يجب اختيار الترزي للفاتورة');
         if (invoiceData.tailor_id && !db.prepare('SELECT 1 FROM employees WHERE id = ?').get(invoiceData.tailor_id)) throw new Error('الترزي غير موجود');
-        // نوع الشغل بيختاره صاحب المحل بنفسه وقت التسعير (تفصيل ٥٠٪ / تصليح ٣٣٪).
-        // مفيش استنتاج من اسم الحساب ولا من اسم البند، فمفيش حفظ من غير اختيار.
-        const workType = require('./tailor-commission').normalizeWorkType(invoiceData.work_type);
-        if (invoiceData.tailor_id && !invoiceData.is_held && !workType) {
-          throw new Error('اختار نوع الشغل: تفصيل ولا تصليح');
-        }
         // V14: a craftsman held invoice resumed directly in POS becomes the real invoice and keeps its QR
         let inheritedQr = null;
         if (invoiceData.from_craftsman_id) {
@@ -1878,10 +1872,10 @@ function setupIpcHandlers(ipcMain, app) {
           );
         }
 
-        // نسبة عمولة الخياط على الفاتورة نفسها: النوع اللي اختاره صاحب المحل
-        // وقت التسعير بيتخزن على الفاتورة مع نسبته.
+        // نسبة عمولة الخياط على الفاتورة نفسها: من تصنيف بنودها (تفصيل/تصليح)،
+        // ولو مش قاطعة بترجع لنسبة الموظف وبتتسجل الحالة.
         try {
-          require('./tailor-commission').stampInvoice(db, invoiceId, workType);
+          require('./tailor-commission').stampInvoice(db, invoiceId, items, invoiceData.tailor_id || null);
         } catch (e) { console.error('[Commission] stamp failed:', e.message); }
 
         // Update customer balance if remaining amount exists (دين على العميل)
@@ -3331,18 +3325,47 @@ function registerCrmHandlers(ipcMainRef) {
       return { success: true, data: tc.shopPercents(db) };
     } catch (e) { return { success: false, error: e.message }; }
   });
-  // ─── دمج حسابات الصنايعية: متوقف بقرار صاحب المحل ────────────────────────
-  // الحسابين بيفضلوا زي ما هما، ونوع الشغل والنسبة بيتحددوا على كل فاتورة وقت
-  // التسعير. الكود لسه موجود في database/merge-employees.js بس مفيش مسار
-  // بيوصله من الشاشة، والهاندلرز دي بترفض أي نداء.
-  const MERGE_OFF = 'خاصية دمج الحسابين متوقفة — الحسابين بيفضلوا زي ما هما، ونوع الشغل والنسبة بيتحددوا على كل فاتورة وقت التسعير';
-  ipcMain.handle('hr:commissionBackfill', () => ({
-    success: false,
-    error: 'ترحيل نسب الفواتير القديمة متوقف — نسب الفواتير القديمة بتفضل زي ما هي'
-  }));
-  ipcMain.handle('hr:mergeDuplicates', () => ({ success: false, error: MERGE_OFF }));
-  ipcMain.handle('hr:mergePreview', () => ({ success: false, error: MERGE_OFF }));
-  ipcMain.handle('hr:merge', () => ({ success: false, error: MERGE_OFF }));
+  ipcMain.handle('hr:commissionBackfill', (_, opts) => {
+    try {
+      requirePerm('hr.edit');
+      const tc = require('./tailor-commission');
+      const o = opts || {};
+      const dry = tc.backfill(db, { dryRun: true });
+      if (o.dryRun) return { success: true, data: dry };
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), '', 'backup-before-commission-backfill');
+      const res = tc.backfill(db, { dryRun: false });
+      logAudit('commission_backfill', 'invoices', null, dry, res, 'ترحيل نسبة العمولة على الفواتير القديمة');
+      return { success: true, data: Object.assign({}, res, { backup, plan: dry }) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:mergeDuplicates', () => {
+    try {
+      if (!can('hr.view')) return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بشئون الموظفين' };
+      return { success: true, data: require('./merge-employees').findDuplicates(db) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:mergePreview', (_, keepId, dropId, month) => {
+    try {
+      if (!can('hr.view')) return { success: false, error: 'ACCESS_DENIED: مش مسموح لك بشئون الموظفين' };
+      return { success: true, data: require('./merge-employees').preview(db, Number(keepId), Number(dropId), month) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
+  ipcMain.handle('hr:merge', (_, opts) => {
+    try {
+      if (!can('hr.edit')) return { success: false, error: 'ACCESS_DENIED: دمج الحسابات متاح لمالك المحل والمدير' };
+      const o = opts || {};
+      const mergeMod = require('./merge-employees');
+      const check = mergeMod.preview(db, Number(o.keepId), Number(o.dropId), o.month);
+      if (!check.canMerge) return { success: false, error: check.blockers[0] };
+      const backup = require('./maintenance').backupDatabase(db, getDbPath(), '', 'backup-before-employee-merge');
+      const res = mergeMod.merge(db, Number(o.keepId), Number(o.dropId), o);
+      logAudit('merge_employees', 'employees', res.keep.id, res.before,
+        { keep: res.keep, merged: res.merged, moved: res.moved },
+        'دمج حسابين صنايعي: «' + res.before.drop.name + '» في «' + res.before.keep.name + '»');
+      try { if (global.__cloudSync && typeof global.__cloudSync.syncNow === 'function') global.__cloudSync.syncNow().catch(() => {}); } catch (e) {}
+      return { success: true, data: Object.assign({}, res, { backup }) };
+    } catch (e) { return { success: false, error: e.message }; }
+  });
   ipcMain.handle('crm:customers', (_, opts) => {
     try { return { success: true, data: crm.searchCustomers(db, opts || {}) }; }
     catch (e) { return { success: false, error: e.message }; }

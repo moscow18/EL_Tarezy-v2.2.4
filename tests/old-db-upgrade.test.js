@@ -42,7 +42,7 @@ assert.strictEqual(db.prepare('SELECT name FROM customers WHERE id=?').get(cust)
 
 // 3. the save that used to die now works, with the appointment
 const r = h.call('db:saveInvoice', {
-  customer_id: cust, tailor_id: emp, work_type: 'detail', subtotal: 500, discount_amount: 0, net_total: 500,
+  customer_id: cust, tailor_id: emp, subtotal: 500, discount_amount: 0, net_total: 500,
   amount_paid: 200, remaining: 300, pickup_at: '2026-12-15 18:00',
   express_percent: 0, express_amount: 0
 }, [{ service_name: 'بدلة', sell_price: 500, quantity: 1, total: 500 }]);

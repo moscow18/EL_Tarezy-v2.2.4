@@ -12,7 +12,7 @@ v14.migrate(db, runSafe);
 
 const cust = db.prepare("INSERT INTO customers (name, phone) VALUES ('عميل تجريبي','01000000000')").run().lastInsertRowid;
 const emp = db.prepare("INSERT INTO employees (name, job_title, employee_type) VALUES ('خياط تجريبي','ترزي','ترزي')").run().lastInsertRowid;
-const r = h.call('db:saveInvoice', { customer_id: cust, tailor_id: emp, work_type: 'detail', subtotal: 1000, net_total: 1000, amount_paid: 0, remaining: 1000 },
+const r = h.call('db:saveInvoice', { customer_id: cust, tailor_id: emp, subtotal: 1000, net_total: 1000, amount_paid: 0, remaining: 1000 },
   [{ service_name: 'بدلة', sell_price: 1000, quantity: 1, total: 1000 }]);
 assert.ok(r.success, r.error);
 const id = r.data.invoiceId;

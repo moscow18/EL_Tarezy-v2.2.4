@@ -4,6 +4,9 @@
 
 const MIRRORED = ['customers', 'invoices', 'invoice_items', 'customer_notifications', 'app_chat'];
 const SHOP_LEVEL = ['loyalty_settings', 'loyalty_tiers'];
+// فلوس المحل: بتتزامن لصاحب المحل بس (جدول shop_money في السحابة)، والقراءة
+// بدالة owner_money المربوطة بحسابه. مفيش أي صلاحية تانية بتشوفها.
+const MONEY_TABLES = ['treasury', 'expenses', 'advances', 'salary_payments', 'returns', 'shifts'];
 
 function migrate(db, runSafe) {
   // 1. Local tables the customer app needs that did not exist before.
@@ -51,6 +54,16 @@ function migrate(db, runSafe) {
   // عشان السحابة تستقبله في جدولها الخفيف (اسم ونشاط بس).
   runSafe('ALTER TABLE employees ADD COLUMN cloud_id TEXT');
   runSafe('CREATE UNIQUE INDEX IF NOT EXISTS idx_cloud_id_employees ON employees(cloud_id)');
+
+  // 1d. جداول الفلوس: معرّف سحابي لكل صف، والطابور بيرفعهم كـ shop_money/shop_shifts.
+  const hasTable = (name) => !!db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+  ).get(name);
+  for (const t of MONEY_TABLES) {
+    if (!hasTable(t)) continue;
+    runSafe(`ALTER TABLE ${t} ADD COLUMN cloud_id TEXT`);
+    runSafe(`CREATE UNIQUE INDEX IF NOT EXISTS idx_cloud_id_${t} ON ${t}(cloud_id)`);
+  }
 
   // 2. One cloud uuid per mirrored row. Filled on first push.
   for (const t of MIRRORED) runSafe(`ALTER TABLE ${t} ADD COLUMN cloud_id TEXT`);
@@ -146,6 +159,20 @@ function migrate(db, runSafe) {
         END`);
     }
   }
+  // الفلوس: نفس الطابور، وكل جدول بيتبعت كـ shop_money في السحابة.
+  for (const t of MONEY_TABLES) {
+    if (!tableExists(t)) continue;
+    for (const ev of ['INSERT', 'UPDATE']) {
+      runSafe(`CREATE TRIGGER IF NOT EXISTS sync_q_${t}_${ev.toLowerCase()}
+        AFTER ${ev} ON ${t}
+        WHEN (SELECT suppress FROM sync_guard WHERE id = 1) = 0
+        BEGIN
+          INSERT INTO sync_queue (table_name, row_id, op)
+          VALUES ('${t}', NEW.id, '${ev.toLowerCase()}');
+        END`);
+    }
+  }
+
   // الصنايعية: نفس الطابور، بس باسم الجدول السحابي shop_tailors.
   if (tableExists('employees')) {
     for (const ev of ['INSERT', 'UPDATE']) {

@@ -24,61 +24,6 @@ function loyaltyTierRow(pts, pct) {
   return `<div class="ly-tier"><input type="number" min="1" class="form-control ly-pts" placeholder="النقاط" value="${pts||''}"><input type="number" min="1" max="100" class="form-control ly-pct" placeholder="الخصم %" value="${pct||''}"><button class="btn btn-sm btn-outline" onclick="this.parentElement.remove()">حذف</button></div>`;
 }
 function addLoyaltyTier() { document.getElementById('ly_tiers').insertAdjacentHTML('beforeend', loyaltyTierRow()); }
-// ─── تطبيق صاحب المحل ─────────────────────────────────────────────────────
-async function loadOwnerApp() {
-  const img = document.getElementById('qr_owner');
-  const line = document.getElementById('ownerPairedLine');
-  const meta = document.getElementById('ownerPairedMeta');
-  if (!img) return;
-  const when = (v) => (typeof seen === 'function' ? seen(v) : String(v || ''));
-  // الكود الأول: لو قراءة الحالة فشلت لأي سبب، الكود لازم يظهر برضه.
-  try {
-    const q = await window.db.ownerQr();
-    if (q && q.success && q.data) {
-      img.src = q.data.qrDataUrl;
-      const stateEl = document.getElementById('qr_owner_state');
-      if (stateEl) {
-        const cl = q.data.cloud || {};
-        stateEl.textContent = (q.data.viaTunnel ? 'رابط سحابي (يفتح من بره المحل)' : 'رابط شبكة المحل')
-          + (cl.configured ? (cl.pushed ? ' · النسخة السحابية شغالة' : ' · السحابة مش متاحة دلوقتي') : ' · السحابة مش متظبطة');
-      }
-    } else if (line) {
-      line.textContent = (q && q.error) || 'تعذّر توليد الكود';
-    }
-  } catch (e) {
-    if (line) line.textContent = 'تعذّر توليد الكود';
-  }
-  try {
-    const st = await window.db.ownerStatus();
-    const d = (st && st.success && st.data) || {};
-    if (line) line.textContent = d.paired ? 'مربوط: ' + (d.deviceLabel || 'موبايل صاحب المحل') : 'لسه مفيش موبايل مربوط';
-    if (meta) {
-      meta.innerHTML = d.paired
-        ? 'اتربط ' + when(d.pairedAt) + '<br>آخر فتح للتطبيق: ' + when(d.lastSeen)
-        : 'افتح الكاميرا على الكود، أو افتح الرابط من الموبايل.';
-    }
-  } catch (e) {}
-}
-async function regenOwnerQr() {
-  const img = document.getElementById('qr_owner');
-  if (!img) return;
-  const q = await window.db.ownerQr();
-  if (q && q.success && q.data) {
-    img.src = q.data.qrDataUrl;
-    showToast('كود جديد جاهز — صالح 15 دقيقة', 'success');
-    loadOwnerApp();
-  } else {
-    showToast((q && q.error) || 'تعذّر توليد الكود', 'error');
-  }
-}
-async function unpairOwner() {
-  const ok = await Swal.fire({ title: 'فك ربط تطبيق صاحب المحل؟', text: 'الموبايل هيتقفل، وتحتاج كود جديد عشان يفتح تاني.', icon: 'warning', showCancelButton: true, confirmButtonText: 'فك الربط', cancelButtonText: 'إلغاء', confirmButtonColor: '#111111' });
-  if (!ok.isConfirmed) return;
-  const r = await window.db.ownerUnpair();
-  if (r && r.success) { showToast('اتفك الربط', 'success'); loadOwnerApp(); }
-  else showToast((r && r.error) || 'تعذّر فك الربط', 'error');
-}
-
 async function loadAppConfig() {
   const r = await window.db.appConfigGet(); if (!r.success) return;
   document.getElementById('app_host').value = r.data.configured ? r.data.host : '';
@@ -199,7 +144,6 @@ async function saveLoyalty() {
 function showSection(name) {
   if (name === 'points') loadLoyalty();
   // قسم «تطبيقات وشبكة» فيه تطبيق صاحب المحل: الكود وحالة الربط بيتحملوا مع فتح القسم
-  if (name === 'apps') loadOwnerApp();
   const role = sessionStorage.getItem('elTarzy_role');
   const canManageUsers = (typeof hasPerm === 'function' && hasPerm('users.manage')) ||
     role === 'owner' || role === 'admin';

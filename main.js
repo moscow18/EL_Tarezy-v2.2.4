@@ -236,13 +236,6 @@ function createWindow() {
             broadcastDataChanged('craftsman:invoice');
           },
           onDataChanged: (scope) => broadcastDataChanged(scope || 'craftsman:scan'),
-          // تطبيق صاحب المحل بيعرض حالة السحابة والنسخة، من غير ما ياخد أي
-          // صلاحية كتابة أو يوصل لحاجة في السيستم.
-          ownerStatus: () => {
-            try {
-              return { cloud: global.__cloudSync ? global.__cloudSync.status() : null };
-            } catch (e) { return { cloud: null }; }
-          },
           port: apiPort,
           apkPath: resolveCraftsmanApk
         });

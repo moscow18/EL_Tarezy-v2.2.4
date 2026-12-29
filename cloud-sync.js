@@ -9,7 +9,14 @@ const https = require('https');
 const crypto = require('crypto');
 
 const TABLE_ORDER = ['customers', 'invoices', 'invoice_items', 'customer_notifications',
-  'app_chat', 'loyalty_settings', 'loyalty_tiers', 'shop_tailors'];
+  'app_chat', 'loyalty_settings', 'loyalty_tiers', 'shop_tailors',
+  'treasury', 'expenses', 'advances', 'salary_payments', 'returns', 'shifts'];
+// اسم الجدول المحلي → الجدول السحابي
+const TABLE_MAP = {
+  employees: 'shop_tailors',
+  treasury: 'shop_money', expenses: 'shop_money', advances: 'shop_money',
+  salary_payments: 'shop_money', returns: 'shop_money', shifts: 'shop_shifts'
+};
 const BATCH = 200;
 const BACKOFF_MS = [5000, 15000, 60000, 300000, 900000];
 // Usage guards. Every call below is one HTTP round trip to Supabase, and the
@@ -243,14 +250,16 @@ class CloudSync {
 
     if (table === 'customers') {
       const row = this.db.prepare(
-        'SELECT id, name, phone, points_balance, cloud_id FROM customers WHERE id = ?'
+        'SELECT id, name, phone, points_balance, current_balance, cloud_id FROM customers WHERE id = ?'
       ).get(rowId);
       if (!row) return null;
       const c = this.ensureCloudId('customers', row);
       return {
         id: c.cloud_id, shop_id: shopId, local_id: c.id, name: c.name || null,
         phone: c.phone || null, phone_norm: digits(c.phone),
-        points_balance: c.points_balance || 0, is_deleted: false
+        points_balance: c.points_balance || 0,
+        // رصيد العميل (الآجل) — بيتقري في السحابة لصاحب المحل بس.
+        balance: Number(c.current_balance || 0), is_deleted: false
       };
     }
 
@@ -357,6 +366,84 @@ class CloudSync {
       };
     }
 
+    // ── الفلوس: كل الحركات بتتحول لصف واحد في shop_money ──
+    if (table === 'treasury') {
+      const row = this.db.prepare('SELECT * FROM treasury WHERE id = ?').get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('treasury', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, kind: 'treasury', local_id: Number(t.id),
+        day: row.date || null, at: row.time || null, label: row.description || row.type || null,
+        amount: Number(row.amount || 0), direction: row.type || null,
+        treasury_type: row.treasury_type || 'الخزينة',
+        balance_after: row.balance_after == null ? null : Number(row.balance_after)
+      };
+    }
+
+    if (table === 'expenses') {
+      const row = this.db.prepare(`SELECT x.*, e.name AS emp_name FROM expenses x
+        LEFT JOIN employees e ON e.id = x.employee_id WHERE x.id = ?`).get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('expenses', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, kind: 'expense', local_id: Number(t.id),
+        day: row.date || null, at: row.time || null,
+        label: row.type_name || null, sub: row.description || null,
+        employee: row.emp_name || null, amount: Number(row.amount || 0),
+        direction: 'مصروف', treasury_type: row.payment_source || 'الخزينة'
+      };
+    }
+
+    if (table === 'advances') {
+      const row = this.db.prepare(`SELECT a.*, e.name AS emp_name FROM advances a
+        LEFT JOIN employees e ON e.id = a.employee_id WHERE a.id = ?`).get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('advances', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, kind: 'advance', local_id: Number(t.id),
+        day: row.date || null, label: row.notes || 'سلفة', employee: row.emp_name || null,
+        amount: Number(row.amount || 0), direction: 'مصروف'
+      };
+    }
+
+    if (table === 'salary_payments') {
+      const row = this.db.prepare(`SELECT s.*, e.name AS emp_name FROM salary_payments s
+        LEFT JOIN employees e ON e.id = s.employee_id WHERE s.id = ?`).get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('salary_payments', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, kind: 'salary', local_id: Number(t.id),
+        day: row.paid_date || null, label: row.month || null, employee: row.emp_name || null,
+        amount: Number(row.net_salary || 0), direction: 'مصروف'
+      };
+    }
+
+    if (table === 'returns') {
+      const row = this.db.prepare(`SELECT r.*, i.invoice_number FROM returns r
+        LEFT JOIN invoices i ON i.id = r.original_invoice_id WHERE r.id = ?`).get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('returns', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, kind: 'return', local_id: Number(t.id),
+        day: row.return_date || null, label: row.invoice_number || null, sub: row.notes || null,
+        amount: Number(row.total_returned || 0), direction: 'مصروف'
+      };
+    }
+
+    if (table === 'shifts') {
+      const row = this.db.prepare(`SELECT s.*, e.name AS emp_name FROM shifts s
+        LEFT JOIN employees e ON e.id = s.employee_id WHERE s.id = ?`).get(rowId);
+      if (!row) return null;
+      const t = this.ensureCloudId('shifts', row);
+      return {
+        id: t.cloud_id, shop_id: shopId, local_id: Number(t.id), employee: row.emp_name || null,
+        started_at: toIso(row.start_time), opening_cash: Number(row.opening_cash || 0),
+        status: row.status || null, total_sales: Number(row.total_sales || 0),
+        total_expenses: Number(row.total_expenses || 0), invoice_count: Number(row.invoice_count || 0),
+        is_deleted: false
+      };
+    }
+
     if (table === 'loyalty_settings') {
       const row = this.db.prepare('SELECT * FROM loyalty_settings WHERE id = 1').get();
       if (!row) return null;
@@ -413,7 +500,7 @@ class CloudSync {
         if (r.table_name !== table) continue;
         let row = null;
         this.withSuppressedGuard(() => { row = this.payload(table, r.row_id); });
-        if (row) batch.push({ table, row });
+        if (row) batch.push({ table: TABLE_MAP[table] || table, row });
       }
     }
 

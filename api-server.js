@@ -6,7 +6,6 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const v14 = require('./database/redesign-v14');
-const ownerApp = require('./database/owner-app');
 
 // The build stamp is what lets an installed app notice a new shop build. It is
 // stamped into sw.js and the pages at serve time, so every release changes it.
@@ -325,67 +324,6 @@ function createHandler(db, opts = {}) {
           return send(res, 200, db.prepare('SELECT from_shop, body, created_at FROM app_chat WHERE customer_id=? ORDER BY id DESC LIMIT 100').all(c.id).reverse());
         }
       }
-      // ── Owner (صاحب المحل) ──
-      // كود الربط بيطلع من إعدادات جهاز المحل بس، والتوكن بعد كده مربوط بموبايل
-      // واحد. مسارات صاحب المحل منفصلة تماماً عن مسارات الصنايعي والعميل: توكن
-      // صنايعي أو عميل هنا بيترفض، وتوكن صاحب المحل مابيخشش على شاشاتهم.
-      if (p === '/api/owner/pair' && req.method === 'POST') {
-        const key = 'owner-pair:' + req.socket.remoteAddress;
-        if (throttled(key)) return send(res, 429, { error: 'محاولات كثيرة، حاول بعد شوية' });
-        const devId = body.deviceId || req.headers['x-device-id'] || '';
-        const devLabel = body.deviceLabel || (req.headers['user-agent'] || '').slice(0, 80);
-        const r = ownerApp.claimPairToken(db, body.token, devId, devLabel);
-        if (r.error) { fail(key); return send(res, 401, { error: r.error }); }
-        return send(res, 200, r);
-      }
-      if (p.startsWith('/api/owner/')) {
-        const o = ownerApp.ownerFromToken(db, bearer(req), req.headers['x-device-id'] || '');
-        if (!o) return send(res, 401, { error: 'الوصول غير مسموح — اربط التطبيق من إعدادات المحل', revoked: true });
-        if (p === '/api/owner/me') {
-          const extra = (() => { try { return opts.ownerStatus ? opts.ownerStatus() : {}; } catch (e) { return {}; } })();
-          // إعدادات السحابة بتوصل للموبايل هنا مرة واحدة وقت الربط: العنوان
-          // والمفتاح العام ومعرّف المحل وتوكن صاحب المحل (قراءة بس).
-          const cloud = (() => {
-            try {
-              const cfg = Object.fromEntries(db.prepare('SELECT key, value FROM sync_config').all().map((r) => [r.key, r.value]));
-              const tok = db.prepare("SELECT value FROM app_config WHERE key = 'owner_cloud_token'").get();
-              const ready = !!(cfg.cloud_url && cfg.anon_key && cfg.shop_id && tok && tok.value);
-              return {
-                ready,
-                url: ready ? String(cfg.cloud_url).replace(/\/+$/, '') : '',
-                anonKey: ready ? String(cfg.anon_key) : '',
-                shopId: ready ? String(cfg.shop_id) : '',
-                token: ready ? String(tok.value) : ''
-              };
-            } catch (e) { return { ready: false }; }
-          })();
-          return send(res, 200, { ...o, shop: ownerApp.shopName(db), build: BUILD, cloud, ...extra });
-        }
-        if (p === '/api/owner/home') return send(res, 200, ownerApp.home(db));
-        if (p === '/api/owner/orders') return send(res, 200, ownerApp.orders(db, {
-          status: url.searchParams.get('status') || 'active',
-          tailor_id: url.searchParams.get('tailor'),
-          q: url.searchParams.get('q') || ''
-        }));
-        if (p === '/api/owner/tailors') return send(res, 200, ownerApp.tailors(db));
-        if (p === '/api/owner/invoices') return send(res, 200, ownerApp.invoices(db, {
-          from: url.searchParams.get('from'), to: url.searchParams.get('to'), q: url.searchParams.get('q') || ''
-        }));
-        if (p === '/api/owner/invoice') {
-          const d = ownerApp.invoiceDetail(db, url.searchParams.get('id'));
-          return d ? send(res, 200, d) : send(res, 404, { error: 'الفاتورة مش موجودة' });
-        }
-        if (p === '/api/owner/customers') return send(res, 200, ownerApp.customers(db, { q: url.searchParams.get('q') || '' }));
-        if (p === '/api/owner/customer') {
-          const d = ownerApp.customerDetail(db, url.searchParams.get('id'));
-          return d ? send(res, 200, d) : send(res, 404, { error: 'العميل مش موجود' });
-        }
-        if (p === '/api/owner/money') return send(res, 200, ownerApp.money(db, { date: url.searchParams.get('date') || '' }));
-        if (p === '/api/owner/activity') return send(res, 200, ownerApp.activity(db));
-        if (p === '/api/owner/unpair' && req.method === 'POST') return send(res, 200, ownerApp.unpair(db));
-        return send(res, 404, { error: 'not found' });
-      }
-
       send(res, 404, { error: 'not found' });
     } catch (e) {
       send(res, 400, { error: e.message });

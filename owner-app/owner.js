@@ -5,8 +5,9 @@
 const $ = (s) => document.querySelector(s);
 const app = $('#app');
 
+// التطبيق سحابي بالكامل؛ لو على الموبايل بقايا توكن من النسخة القديمة بتتشال.
 let T = '';
-try { T = localStorage.getItem('otoken') || ''; } catch (e) { T = ''; }
+try { localStorage.removeItem('otoken'); localStorage.removeItem('oapi'); } catch (e) {}
 const DEV_ID = (() => {
   try {
     let d = localStorage.getItem('odevice');
@@ -26,15 +27,31 @@ const DEV_LABEL = (() => {
 let API = (() => {
   const saved = (() => { try { return localStorage.getItem('oapi') || ''; } catch (e) { return ''; } })();
   if (saved) return saved.replace(/\/+$/, '');
-  if (location.protocol.startsWith('http')) return location.origin;
+  // على فيرسيل مفيش سيرفر محل: الأساسي هو السحابة.
+  if (/\/owner\.html$/.test(location.pathname) && location.protocol.startsWith('http')) return location.origin;
   return '';
 })();
 
 // ─── النسخة السحابية ───────────────────────────────────────────────────────
-// التطبيق بيجرب جهاز المحل الأول (شبكة المحل أو النفق). لو مش متاح، بيقرا من
-// السحابة بتوكن صاحب المحل (قراءة بس) اللي اتربط بيه من المحل.
+// التطبيق ده بيشتغل من أي مكان: بيقرا من السحابة بتوكن صاحب المحل (قراءة بس).
+// لو اتفتح على شبكة المحل ومعاه توكن محلي، بيقرا من جهاز المحل الأول (أسرع
+// وأكمل)، وبيرجع للسحابة لو المحل مش متاح.
 const CLOUD_KEY = 'ocloud';
-let cloudCfg = (() => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } })();
+const SESSION_KEY = 'osession';
+const CFG = window.OWNER_APP_CONFIG || {};
+// جلسة Supabase Auth: التوكن القصير + توكن التجديد بيتخزنوا على الموبايل.
+let session = (() => { try { return JSON.parse(localStorage.getItem(SESSION_KEY) || 'null'); } catch (e) { return null; } })();
+const cloudCfg = (() => {
+  const saved = (() => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } })();
+  if (saved && saved.ready) return saved;
+  if (CFG.supabaseUrl && CFG.anonKey) return { ready: true, url: CFG.supabaseUrl, anonKey: CFG.anonKey };
+  return null;
+})();
+function saveSession(s) {
+  session = s;
+  try { if (s) localStorage.setItem(SESSION_KEY, JSON.stringify(s)); else localStorage.removeItem(SESSION_KEY); } catch (e) {}
+}
+const hasLocal = () => !!(T && API);
 
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
@@ -115,6 +132,8 @@ async function localApi(path, body) {
 
 // المحل الأول، والسحابة لما المحل ما يردّش.
 async function api(path, body) {
+  // على فيرسيل مفيش توكن محلي: السحابة على طول.
+  if (!hasLocal()) { state.mode = 'cloud'; return cloudApi(path, body); }
   if (state.mode === 'cloud') return cloudApi(path, body);
   try {
     const out = await localApi(path, body);
@@ -130,19 +149,53 @@ async function api(path, body) {
   }
 }
 
-async function cloudRpc(fn, params) {
-  if (!cloudCfg || !cloudCfg.ready) throw new Error('النسخة السحابية مش متظبطة — اربط التطبيق من المحل أول.');
-  let r;
-  try {
-    r = await fetch(cloudCfg.url + '/rest/v1/rpc/' + fn, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', apikey: cloudCfg.anonKey, Authorization: 'Bearer ' + cloudCfg.anonKey },
-      body: JSON.stringify(Object.assign({ p_shop: cloudCfg.shopId, p_token: cloudCfg.token }, params || {}))
-    });
-  } catch (e) { throw netError(e); }
+const AUTH_URL = () => cloudCfg.url + '/auth/v1';
+const authHeaders = () => ({ 'Content-Type': 'application/json', apikey: cloudCfg.anonKey });
+
+async function authPost(path, body) {
+  const r = await fetch(AUTH_URL() + path, { method: 'POST', headers: authHeaders(), body: JSON.stringify(body || {}) });
   const j = await r.json().catch(() => ({}));
-  if (!r.ok) throw new Error(j.message || 'تعذّرت القراءة من السحابة');
-  if (j && j.ok === false && j.error === 'unauthorized') throw new AuthError('توكن السحابة مرفوض — اربط التطبيق من المحل من جديد');
+  if (!r.ok) throw new Error(j.msg || j.error_description || j.message || 'تعذّر تسجيل الدخول');
+  return j;
+}
+
+async function signIn(email, password) {
+  const j = await authPost('/token?grant_type=password', { email, password });
+  if (!j.access_token) throw new Error('تعذّر تسجيل الدخول');
+  saveSession({ access: j.access_token, refresh: j.refresh_token, email, at: Date.now() });
+  return j;
+}
+
+async function refreshSession() {
+  if (!session || !session.refresh) throw new AuthError('سجّل الدخول من جديد');
+  const j = await authPost('/token?grant_type=refresh_token', { refresh_token: session.refresh });
+  if (!j.access_token) throw new AuthError('سجّل الدخول من جديد');
+  saveSession({ access: j.access_token, refresh: j.refresh_token, email: session.email, at: Date.now() });
+  return j.access_token;
+}
+
+async function resetPassword(email) {
+  await authPost('/recover', { email });
+}
+
+async function cloudRpc(fn, params) {
+  if (!cloudCfg || !cloudCfg.ready) throw new Error('التطبيق مش متظبط على السحابة');
+  if (!session || !session.access) throw new AuthError('سجّل الدخول الأول');
+  const call = (token) => fetch(cloudCfg.url + '/rest/v1/rpc/' + fn, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', apikey: cloudCfg.anonKey, Authorization: 'Bearer ' + token },
+    body: JSON.stringify(params || {})
+  });
+  let r;
+  try { r = await call(session.access); } catch (e) { throw netError(e); }
+  if (r.status === 401) {
+    // التوكن خلص: بنجدد مرة واحدة ونعيد.
+    const fresh = await refreshSession();
+    r = await call(fresh);
+  }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || j.hint || 'تعذّرت القراءة من السحابة');
+  if (j && j.ok === false && j.error === 'unauthorized') throw new AuthError('الحساب مش مربوط بمحل — كلّم الدعم');
   return j;
 }
 
@@ -165,12 +218,16 @@ async function cloudApi(path) {
   if (name === 'me') {
     const me = await cloudRpc('owner_me');
     state.lastSync = me.last_sync || null;
-    return { name: 'صاحب المحل', deviceLabel: 'الموبايل ده', shop: me.shop || state.shop, build: 'cloud', cloud: { enabled: true, lastSyncAt: me.last_sync, queued: 0 } };
+    return { name: (session && session.email) || 'صاحب المحل', deviceLabel: (session && session.email) || '', shop: me.shop || state.shop, build: 'cloud', cloud: { enabled: true, lastSyncAt: me.last_sync, queued: 0 } };
   }
   if (name === 'home') {
     const h = await cloudRpc('owner_home');
     state.lastSync = h.last_sync || null;
-    return { cloud: true, shop: h.shop, date: todayStr(), orders: h.orders || {}, deliveredToday: num(h.deliveredToday), pendingPricing: num(h.pendingPricing), tailorsWorking: num(h.tailorsWorking), customers: h.customers || { total: 0 }, lastSync: h.last_sync };
+    return { cloud: true, shop: h.shop, date: todayStr(), orders: h.orders || {},
+      deliveredToday: num(h.deliveredToday), pendingPricing: num(h.pendingPricing),
+      tailorsWorking: num(h.tailorsWorking), customers: h.customers || { total: 0 },
+      treasury: h.treasury || null, expenses: num(h.expenses), advances: num(h.advances),
+      unpaid: num(h.unpaid), shift: h.shift || { open: false }, lastSync: h.last_sync };
   }
   if (name === 'orders') {
     const st = p.get('status') || 'active';
@@ -192,8 +249,8 @@ async function cloudApi(path) {
   if (name === 'customers') {
     const r = await cloudRpc('owner_customers', { p_q: p.get('q') || '' });
     return {
-      count: num(r.count), balance: null,
-      rows: (r.rows || []).map((c) => ({ id: c.id, name: c.name, phone: c.phone, points: num(c.points), orders: num(c.orders), last_order: c.last_order, balance: null }))
+      count: num(r.count), balance: num(r.balance),
+      rows: (r.rows || []).map((c) => ({ id: c.id, name: c.name, phone: c.phone, points: num(c.points), orders: num(c.orders), last_order: c.last_order, balance: num(c.balance) }))
     };
   }
   if (name === 'invoices') {
@@ -231,10 +288,13 @@ async function cloudApi(path) {
   }
   if (name === 'customer') {
     const id = p.get('id');
-    const r = await cloudRpc('owner_customers', { p_q: '' });
-    const c = (r.rows || []).find((x) => String(x.id) === String(id));
-    if (!c) throw new Error('العميل مش موجود في السحابة');
-    return { customer: { id: c.id, name: c.name, phone: c.phone, current_balance: null, points_balance: num(c.points), address: '' }, orders: [] };
+    const r = await cloudRpc('owner_customer', { p_id: id });
+    if (!r || r.ok === false) throw new Error('العميل مش موجود في السحابة');
+    const c = r.customer || {};
+    return {
+      customer: { id: c.id, name: c.name, phone: c.phone, current_balance: num(c.current_balance), points_balance: num(c.points_balance), address: '' },
+      orders: r.orders || []
+    };
   }
   if (name === 'activity') {
     const [active, overdue, express] = await Promise.all([
@@ -253,7 +313,12 @@ async function cloudApi(path) {
       express: (express || []).map((o) => ({ id: o.id, invoice_number: o.invoice_number, pickup_at: o.pickup_at, status: o.status, express_percent: num(o.express_percent), customer_name: o.customer_name, tailor_name: o.tailor_name }))
     };
   }
-  if (name === 'money') return { cloud: true, localOnly: true };
+  if (name === 'money') {
+    const date = p.get('date') || '';
+    const m = await cloudRpc('owner_money', { p_date: date || null });
+    state.lastSync = m.last_sync || state.lastSync;
+    return m;
+  }
   if (name === 'unpair') throw new Error('فك الربط محتاج جهاز المحل — افتح التطبيق على شبكة المحل أو استخدم الإعدادات.');
   throw new Error('مش متاح من السحابة');
 }
@@ -299,69 +364,59 @@ function go(view, opts = {}) {
 }
 
 function renderError(e) {
-  if (e instanceof AuthError) return pairScreen(e.message);
+  if (e instanceof AuthError) { saveSession(null); return loginScreen(e.message); }
   app.innerHTML = `${topbar('مشكلة في الاتصال')}${errorBox(e.message || 'حصل خطأ')}<button class="back" onclick="refresh()">حاول تاني</button>${tabs(state.tab)}`;
 }
 function refresh() {
-  if (!T) return pairScreen();
+  if (!(session && session.access)) return loginScreen();
   go(state.view, {});
 }
 
 // ─── الربط ────────────────────────────────────────────────────────────────
-function pairScreen(msg) {
-  const pairToken = new URLSearchParams(location.search).get('pair') || '';
-  if (pairToken) return claimPair(pairToken);
-  const defBase = API || (location.protocol.startsWith('http') ? location.origin : '');
+// ─── الدخول ────────────────────────────────────────────────────────────────
+function loginScreen(msg) {
   app.innerHTML = `<div class="pair">
     <div class="brand"><img src="el-tarzy-logo.svg" alt="الترزي"></div>
     <h1>تطبيق صاحب المحل</h1>
-    <div class="note">كل شغل المحل في موبايلك: الطلبات، الصنايعية، الفواتير، والفلوس.</div>
-    <div class="steps"><b>إزاي تربط التطبيق؟</b>
-      1. افتح برنامج الترزي على جهاز المحل<br>
-      2. الإعدادات ← التطبيقات والشبكة ← «تطبيق صاحب المحل»<br>
-      3. امسح الكود بكاميرا الموبايل
-    </div>
-    <label>عنوان جهاز المحل</label>
-    <input id="pb" dir="ltr" inputmode="url" placeholder="192.168.1.20:3737" value="${esc(defBase)}">
-    <label>أو الصق كود الربط</label>
-    <input id="pc" dir="ltr" placeholder="كود الربط">
-    <div class="err" id="pe">${esc(msg || '')}</div>
-    <button class="btn" id="pgo">ربط التطبيق</button>
+    <div class="note">كل شغل المحل في موبايلك: الطلبات، التوصيل، الصنايعية والعملاء.</div>
+    <label>البريد الإلكتروني</label>
+    <input id="em" dir="ltr" inputmode="email" autocomplete="username" spellcheck="false" placeholder="name@example.com">
+    <label>كلمة المرور</label>
+    <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
+    <div class="err" id="le">${esc(msg || '')}</div>
+    <button class="btn" id="lgo">دخول</button>
+    <button class="btn ghost" id="lforgot" style="margin-top:8px">نسيت كلمة المرور</button>
   </div>`;
-  $('#pgo').onclick = async () => {
-    const box = $('#pb');
-    let base = (box && box.value || '').trim();
-    if (!base) { $('#pe').textContent = 'اكتب عنوان جهاز المحل الأول'; return; }
-    if (!/^https?:\/\//.test(base)) base = 'http://' + base;
-    base = base.replace(/\/+$/, '');
-    API = base;
-    try { localStorage.setItem('oapi', base); } catch (e) {}
-    const code = ($('#pc').value || '').trim();
-    if (!code) { $('#pe').textContent = 'الصق كود الربط من الإعدادات'; return; }
-    claimPair(code);
+  const go2 = async () => {
+    const email = ($('#em').value || '').trim();
+    const pw = $('#pw').value || '';
+    if (!email || !pw) { $('#le').textContent = 'اكتب الإيميل وكلمة المرور'; return; }
+    $('#lgo').disabled = true; $('#lgo').textContent = 'بنفتح…';
+    try {
+      await signIn(email, pw);
+      await api('me');
+      state.meLoaded = false;
+      go('home');
+    } catch (e) {
+      if (e instanceof AuthError) {
+        $('#le').textContent = 'الحساب ده مش مربوط بمحل. كلّم الدعم عشان يتربط.';
+      } else {
+        $('#le').textContent = /Invalid login|invalid_grant/i.test(e.message || '') ? 'الإيميل أو كلمة المرور غلط' : (e.message || 'تعذّر الدخول');
+      }
+      $('#lgo').disabled = false; $('#lgo').textContent = 'دخول';
+    }
   };
-}
-
-async function claimPair(token) {
-  app.innerHTML = `<div class="pair"><div class="brand"><img src="el-tarzy-logo.svg" alt="الترزي"></div><h1>جاري الربط…</h1><div class="note">ثانية واحدة</div></div>`;
-  try {
-    const r = await fetch((API || '') + '/api/owner/pair', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'X-Device-Id': DEV_ID },
-      body: JSON.stringify({ token, deviceId: DEV_ID, deviceLabel: DEV_LABEL })
-    });
-    const j = await r.json().catch(() => ({}));
-    if (!r.ok) throw new Error(j.error || 'الكود مش صالح');
-    T = j.token;
-    try { localStorage.setItem('otoken', T); } catch (e) {}
-    // الكود بيتشال من العنوان عشان لو الصفحة اتعملها تحديث ما يتحاولش ربط تاني.
-    try { history.replaceState(null, '', location.pathname); } catch (e) {}
-    app.innerHTML = `<div class="pair"><div class="ok"><div class="tick">✓</div><h1>اتربط</h1>
-      <div class="note">التطبيق بقى مربوط بموبايلك. تقدر تقفله في أي وقت من الإعدادات في المحل.</div>
-      <button class="btn" onclick="go('home')">افتح المحل</button></div></div>`;
-  } catch (e) {
-    pairScreen(e.message || 'الربط ما تمّش');
-  }
+  $('#lgo').onclick = go2;
+  $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') go2(); });
+  $('#lforgot').onclick = async () => {
+    const email = ($('#em').value || '').trim();
+    if (!email) { $('#le').textContent = 'اكتب الإيميل الأول عشان نبعت لينك التغيير'; return; }
+    try {
+      await resetPassword(email);
+      $('#le').style.color = 'var(--ok)';
+      $('#le').textContent = 'بعتنالك لينك تغيير كلمة المرور على الإيميل.';
+    } catch (e) { $('#le').textContent = e.message || 'تعذّر إرسال اللينك'; }
+  };
 }
 
 // ─── الرئيسية ─────────────────────────────────────────────────────────────
@@ -397,6 +452,13 @@ async function home() {
       <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
     </div>
     <h2>الشغل دلوقتي <button class="more" onclick="go('orders')">الكل</button></h2>
+    ${t ? `<h2>فلوس النهاردة <button class="more" onclick="go('money')">التفاصيل</button></h2>
+    <div class="grid2">
+      <div class="stat dark"><div class="lbl">صافي الدرج</div><div class="val">${money(t.drawer.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.drawer.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">فودافون كاش</div><div class="val">${money(t.vodafone.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.vodafone.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">إنستا باي</div><div class="val">${money(t.instapay.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.instapay.balance)} ج</div></div>
+      <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
+    </div>` : ''}
     <div class="quick">
       <div class="qcell" onclick="go('orders',{filter:'received'})"><b>${int(o.received)}</b><span>استلام</span></div>
       <div class="qcell ink" onclick="go('orders',{filter:'working'})"><b>${int(o.working)}</b><span>تحت الشغل</span></div>
@@ -423,6 +485,7 @@ async function home() {
 // الفلوس مش في السحابة، فالرئيسية هنا بتركّز على الشغل والتوصيل.
 function cloudHome(h) {
   const o = h.orders || {};
+  const t = h.treasury;
   app.innerHTML = `${topbar('من السحابة')}
     <div class="hero">
       <div class="kicker">الشغل في المحل دلوقتي</div>
@@ -433,6 +496,13 @@ function cloudHome(h) {
         <span>متأخر <b>${int(o.overdue)}</b></span>
       </div>
     </div>
+    ${t ? `<h2>فلوس النهاردة <button class="more" onclick="go('money')">التفاصيل</button></h2>
+    <div class="grid2">
+      <div class="stat dark"><div class="lbl">صافي الدرج</div><div class="val">${money(t.drawer.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.drawer.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">فودافون كاش</div><div class="val">${money(t.vodafone.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.vodafone.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">إنستا باي</div><div class="val">${money(t.instapay.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.instapay.balance)} ج</div></div>
+      <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
+    </div>` : ''}
     <div class="quick">
       <div class="qcell" onclick="go('orders',{filter:'received'})"><b>${int(o.received)}</b><span>استلام</span></div>
       <div class="qcell ink" onclick="go('orders',{filter:'working'})"><b>${int(o.working)}</b><span>تحت الشغل</span></div>
@@ -444,13 +514,13 @@ function cloudHome(h) {
     <div class="list">
       <button class="row" onclick="go('activity')"><div class="main"><div class="t1">فواتير معلقة محتاجة تسعير</div><div class="t2">اللي الصنايعية عملوه من موبايلهم</div></div><div class="side"><div class="num ${h.pendingPricing ? 'red' : ''}">${int(h.pendingPricing)}</div></div><div class="chev">›</div></button>
       <button class="row" onclick="go('orders',{filter:'overdue'})"><div class="main"><div class="t1">طلبات متأخرة عن ميعادها</div><div class="t2">مستنية تتسلم</div></div><div class="side"><div class="num ${o.overdue ? 'red' : ''}">${int(o.overdue)}</div></div><div class="chev">›</div></button>
-      <button class="row" onclick="go('customers')"><div class="main"><div class="t1">العملاء</div><div class="t2">${int((h.customers || {}).total)} عميل على النظام</div></div><div class="chev">›</div></button>
+      <button class="row" onclick="go('customers')"><div class="main"><div class="t1">العملاء</div><div class="t2">${int((h.customers || {}).total)} عميل · آجل ${money(h.unpaid)} ج</div></div><div class="chev">›</div></button>
     </div>
     <h2>المحل</h2>
     <div class="list">
       <button class="row" onclick="go('tailors')"><div class="main"><div class="t1">الصنايعية</div><div class="t2">شغالين على ${int(h.tailorsWorking)} صنايعي دلوقتي</div></div><div class="chev">›</div></button>
       <div class="row"><div class="main"><div class="t1">آخر تحديث من المحل</div><div class="t2">${state.lastSync ? stamp(state.lastSync) + ' (' + rel(state.lastSync) + ')' : 'لسه مفيش مزامنة'}</div></div></div>
-      <button class="row" onclick="go('money')"><div class="main"><div class="t1">الفلوس</div><div class="t2">الدرج والمصروفات والسلف بتتفتح من المحل</div></div><div class="chev">›</div></button>
+      <button class="row" onclick="go('money')"><div class="main"><div class="t1">الفلوس</div><div class="t2">الدرج والمصروفات والسلف والورديات</div></div><div class="chev">›</div></button>
     </div>
     ${tabs('home')}`;
 }
@@ -527,17 +597,6 @@ async function moneyScreen() {
   state.tab = 'money';
   const date = state.moneyDate || '';
   const m = await api('money' + (date ? '?date=' + encodeURIComponent(date) : ''));
-  if (m && m.localOnly) {
-    app.innerHTML = `${topbar('الفلوس')}
-      <h1>الفلوس</h1>
-      <div class="card" style="text-align:center;padding:22px 16px">
-        <div style="font-size:15px;font-weight:600;margin-bottom:6px">الفلوس بتتفتح من المحل</div>
-        <div class="sub" style="margin:0">الدرج والمصروفات والسلف والخزينة مابتطلعش للسحابة. افتح التطبيق على شبكة المحل (أو وأنت في المحل) وشوف أرقام النهاردة كاملة.</div>
-        <button class="back" style="margin-top:14px" onclick="refresh()">حاول تاني</button>
-      </div>
-      ${tabs('money')}`;
-    return;
-  }
   const isToday = !date;
   app.innerHTML = `${topbar(isToday ? 'فلوس النهاردة' : 'فلوس يوم ' + dayMonth(m.date))}
     <h1>الفلوس</h1>
@@ -555,7 +614,7 @@ async function moneyScreen() {
     <div class="list">${m.expenses.rows.length ? m.expenses.rows.map((x) => `<div class="row"><div class="main"><div class="t1">${esc(x.type_name || 'مصروف')}</div><div class="t2">${esc(x.description || '')}${x.employee_name ? ' · ' + esc(x.employee_name) : ''}${x.time ? ' · ' + String(x.time).slice(0, 5) : ''}</div></div><div class="side"><div class="num red">${money(x.amount)}</div></div></div>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش مصروفات</div></div></div>`}</div>
     <h2>سلف <span class="badge">${money(m.advances.total)} ج</span></h2>
     <div class="list">${m.advances.rows.length ? m.advances.rows.map((x) => `<div class="row"><div class="main"><div class="t1">${esc(x.employee_name || '')}</div><div class="t2">${esc(x.notes || 'سلفة')}</div></div><div class="side"><div class="num">${money(x.amount)}</div></div></div>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش سلف</div></div></div>`}</div>
-    ${m.returns.length ? `<h2>مرتجعات</h2><div class="list">${m.returns.map((r) => `<div class="row"><div class="main"><div class="t1">فاتورة ${esc(r.invoice_number || '')}</div><div class="t2">${esc(r.customer_name || '')}${r.notes ? ' · ' + esc(r.notes) : ''}</div></div><div class="side"><div class="num red">${money(r.total_returned)}</div></div></div>`).join('')}</div>` : ''}
+    ${m.returns.length ? `<h2>مرتجعات</h2><div class="list">${m.returns.map((r) => `<div class="row"><div class="main"><div class="t1">فاتورة ${esc(r.invoice_number || '')}</div><div class="t2">${esc([r.customer_name, r.notes].filter(Boolean).join(' · '))}</div></div><div class="side"><div class="num red">${money(r.total_returned)}</div></div></div>`).join('')}</div>` : ''}
     <h2>حركة الخزينة</h2>
     <div class="list">${m.movements.length ? m.movements.map((x) => `<div class="row"><div class="main"><div class="t1">${esc(x.description || x.type || '')}</div><div class="t2">${esc(x.treasury_type || '')}${x.time ? ' · ' + String(x.time).slice(0, 5) : ''}</div></div><div class="side"><div class="num ${x.type === 'إيراد' ? '' : 'red'}">${x.type === 'إيراد' ? '+' : '−'}${money(x.amount)}</div></div></div>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش حركة</div></div></div>`}</div>
     <h2>الوردية</h2>
@@ -721,7 +780,7 @@ async function account() {
     <div class="detail-top"><button class="back" onclick="go('more')">‹ رجوع</button><h1 style="margin:0">الحساب</h1></div>
     <div class="card acct">
       <div class="kv"><span>المحل</span><b>${esc(me.shop || '')}</b></div>
-      <div class="kv"><span>الموبايل المربوط</span><b>${esc(me.deviceLabel || 'الموبايل ده')}</b></div>
+      <div class="kv"><span>الحساب</span><b dir="ltr">${esc((session && session.email) || me.deviceLabel || '')}</b></div>
       <div class="kv"><span>نسخة البرنامج</span><b class="ver">${esc(me.build || '')}</b></div>
       <div class="kv"><span>السحابة</span><b>${state.mode === 'cloud' ? 'بتقرا منها دلوقتي' : esc(syncLine)}</b></div>
       ${state.lastSync ? `<div class="kv"><span>آخر تحديث من المحل</span><b>${esc(rel(state.lastSync))}</b></div>` : ''}
@@ -731,23 +790,22 @@ async function account() {
     <div class="card">
       <div class="kv"><span>تثبيت التطبيق</span><b>${matchMedia('(display-mode: standalone)').matches ? 'متثبت على الشاشة' : 'من قائمة المتصفح: إضافة للشاشة الرئيسية'}</b></div>
     </div>
-    ${state.mode === 'cloud' ? '' : `<button class="danger" onclick="unpairMe()">فك ربط الموبايل</button>
-    <div class="skel-note">فك الربط بيقفل التطبيق على الموبايل ده. تقدر كمان تفكّه من الإعدادات في المحل.</div>`}
+    <button class="danger" onclick="unpairMe()">تسجيل الخروج</button>
+    <div class="skel-note">الخروج بيمسح الجلسة من الموبايل ده بس؛ الحساب بيفضل زي ما هو.</div>
     ${tabs('more')}`;
 }
 
 async function unpairMe() {
-  if (!confirm('فك ربط التطبيق من الموبايل ده؟ هتحتاج كود جديد من الإعدادات في المحل.')) return;
-  try { await api('unpair', {}); } catch (e) {}
-  T = ''; try { localStorage.removeItem('otoken'); } catch (e) {}
-  pairScreen('اتفك الربط. امسح كود جديد من الإعدادات في المحل.');
+  if (!confirm('تسجيل الخروج من التطبيق على الموبايل ده؟')) return;
+  try { if (hasLocal()) await api('unpair', {}); } catch (e) {}
+  T = ''; saveSession(null);
+  try { localStorage.removeItem('otoken'); } catch (e) {}
+  loginScreen('خرجت من الحساب.');
 }
 
 // ─── التشغيل ──────────────────────────────────────────────────────────────
 (function boot() {
-  const pairToken = new URLSearchParams(location.search).get('pair');
-  if (pairToken) return claimPair(pairToken);
-  if (!T) return pairScreen();
+  if (!(session && session.access)) return loginScreen();
   go('home');
   // تحديث هادي كل دقيقة وهو فاتح، وبيقف لما الموبايل يقفل الشاشة.
   let timer = null;
@@ -756,6 +814,11 @@ async function unpairMe() {
   document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') { refresh(); start(); } else stop(); });
   start();
 })();
+
+// تثبيت التطبيق على الشاشة الرئيسية: كاش للشل بس، والبيانات من السحابة دايماً.
+if ('serviceWorker' in navigator && location.protocol === 'https:') {
+  navigator.serviceWorker.register('owner-sw.js').catch(() => {});
+}
 
 // كل الدوال اللي الـ HTML بينادي عليها
 window.go = go; window.refresh = refresh; window.setMoneyDate = setMoneyDate; window.setRange = setRange; window.unpairMe = unpairMe;

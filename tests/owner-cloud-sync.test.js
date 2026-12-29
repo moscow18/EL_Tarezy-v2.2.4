@@ -5,7 +5,6 @@ const fs = require('fs');
 const Database = require('better-sqlite3');
 const v14 = require('../database/redesign-v14');
 const syncCloud = require('../database/sync-cloud');
-const ownerApp = require('../database/owner-app');
 const { CloudSync } = require('../cloud-sync');
 
 const db = new Database(':memory:');
@@ -13,7 +12,6 @@ db.pragma('foreign_keys = ON');
 db.exec(fs.readFileSync(__dirname + '/../database/schema.sql', 'utf8'));
 const runSafe = (s) => { try { db.exec(s); } catch (e) {} };
 v14.migrate(db, runSafe);
-ownerApp.migrate(db, runSafe);
 syncCloud.migrate(db, runSafe);
 
 const cs = new CloudSync(db, {});
@@ -57,7 +55,9 @@ ok('مفيش أي عمود فلوس جديد في الفاتورة المرفو�
 ok('جدول الصنايعية في ترتيب الرفع بعد الفواتير', () => {
   assert.ok(cs.payload('shop_tailors', tailor));
   const src = fs.readFileSync(__dirname + '/../cloud-sync.js', 'utf8');
-  assert.ok(/'shop_tailors'\]/.test(src), 'shop_tailors مش في TABLE_ORDER');
+  const line = src.slice(src.indexOf('const TABLE_ORDER'), src.indexOf('];', src.indexOf('const TABLE_ORDER')));
+  assert.ok(line.includes("'shop_tailors'"), 'shop_tailors مش في TABLE_ORDER');
+  assert.ok(line.includes("'treasury'"), 'جداول الفلوس مش في TABLE_ORDER');
 });
 
 ok('الموظف له معرّف سحابي وطابور باسم shop_tailors', () => {
@@ -67,11 +67,72 @@ ok('الموظف له معرّف سحابي وطابور باسم shop_tailors',
   assert.ok(trig.length >= 1, 'مفيش trigger للصنايعية');
 });
 
-ok('رصيد العميل مش في المزامنة', () => {
+ok('رصيد العميل بيتزامن (الآجل) من غير أي فلوس تانية', () => {
   const c = cs.payload('customers', cust);
   assert.strictEqual(c.points_balance, 0);
-  assert.ok(!('current_balance' in c), 'رصيد العميل اترفع للسحابة');
-  assert.ok(!('balance' in c));
+  assert.strictEqual(c.balance, 250);
+  assert.ok(!Object.keys(c).some((k) => /expense|advance|salary|treasury/i.test(k)));
+  assert.ok(!('current_balance' in c), 'الاسم المحلي للعمود مش بيطلع للسحابة');
 });
 
 console.log('\nALL OK (' + pass + ' checks)');
+
+// ── الفلوس: بتترفع لصاحب المحل بس، كصفوف في shop_money و shop_shifts ──
+const tId = Number(db.prepare("INSERT INTO treasury (type, description, amount, balance_after, date, time, treasury_type) VALUES ('إيراد','فاتورة 12',500,1500,'2026-12-29','10:30','الخزينة')").run().lastInsertRowid);
+const eId = Number(db.prepare("INSERT INTO expenses (type_name, amount, description, employee_id, payment_source, date, time) VALUES ('خيوط',80,'فاتورة مورد',?, 'الخزينة','2026-12-29','11:00')").run(tailor).lastInsertRowid);
+const aId = Number(db.prepare("INSERT INTO advances (employee_id, amount, date, notes) VALUES (?,150,'2026-12-29','سلفة')").run(tailor).lastInsertRowid);
+const sId = Number(db.prepare("INSERT INTO salary_payments (employee_id, month, net_salary, paid_date) VALUES (?, '2026-12', 7000, '2026-12-29')").run(tailor).lastInsertRowid);
+const rId = Number(db.prepare("INSERT INTO returns (original_invoice_id, employee_id, return_date, total_returned, notes) VALUES (?,?, '2026-12-29', 200, 'مقاس غلط')").run(inv, tailor).lastInsertRowid);
+const shId = Number(db.prepare("INSERT INTO shifts (employee_id, start_time, opening_cash, total_sales, total_expenses, invoice_count, status) VALUES (?, '2026-12-29 09:00:00', 400, 1200, 80, 3, 'مفتوح')").run(tailor).lastInsertRowid);
+
+ok('الخزينة بتطلع كـ shop_money بنوع treasury', () => {
+  const p = cs.payload('treasury', tId);
+  assert.strictEqual(p.kind, 'treasury');
+  assert.strictEqual(p.amount, 500);
+  assert.strictEqual(p.direction, 'إيراد');
+  assert.strictEqual(p.treasury_type, 'الخزينة');
+  assert.strictEqual(p.balance_after, 1500);
+  assert.strictEqual(p.local_id, tId);
+});
+
+ok('المصروف بيتطلع باسم النوع والموظف', () => {
+  const p = cs.payload('expenses', eId);
+  assert.strictEqual(p.kind, 'expense');
+  assert.strictEqual(p.label, 'خيوط');
+  assert.strictEqual(p.employee, 'محمود');
+  assert.strictEqual(p.amount, 80);
+  assert.strictEqual(p.direction, 'مصروف');
+});
+
+ok('السلفة والمرتب والمرتجع', () => {
+  const a = cs.payload('advances', aId);
+  assert.strictEqual(a.kind, 'advance'); assert.strictEqual(a.amount, 150); assert.strictEqual(a.employee, 'محمود');
+  const s = cs.payload('salary_payments', sId);
+  assert.strictEqual(s.kind, 'salary'); assert.strictEqual(s.amount, 7000); assert.strictEqual(s.label, '2026-12');
+  const r = cs.payload('returns', rId);
+  assert.strictEqual(r.kind, 'return'); assert.strictEqual(r.amount, 200); assert.strictEqual(r.label, 'INV-9');
+});
+
+ok('الوردية بتطلع كـ shop_shifts', () => {
+  const p = cs.payload('shifts', shId);
+  assert.strictEqual(p.employee, 'محمود');
+  assert.strictEqual(p.opening_cash, 400);
+  assert.strictEqual(p.total_sales, 1200);
+  assert.strictEqual(p.invoice_count, 3);
+  assert.strictEqual(p.status, 'مفتوح');
+});
+
+ok('كل جداول الفلوس ليها معرّف سحابي وطابور', () => {
+  for (const t of ['treasury', 'expenses', 'advances', 'salary_payments', 'returns', 'shifts']) {
+    const cols = db.prepare('PRAGMA table_info(' + t + ')').all().map((c) => c.name);
+    assert.ok(cols.includes('cloud_id'), t + ' ملهاش cloud_id');
+    const trig = db.prepare("SELECT name FROM sqlite_master WHERE type='trigger' AND name LIKE 'sync_q_" + t + "%'").all();
+    assert.ok(trig.length >= 1, 'مفيش trigger لـ ' + t);
+  }
+});
+
+ok('الفلوس بتروح لجدولها السحابي الصح في الدفعة', () => {
+  const src = fs.readFileSync(__dirname + '/../cloud-sync.js', 'utf8');
+  assert.ok(/treasury: 'shop_money'/.test(src), 'treasury مش متحوّل لـ shop_money');
+  assert.ok(/shifts: 'shop_shifts'/.test(src), 'shifts مش متحوّل لـ shop_shifts');
+});

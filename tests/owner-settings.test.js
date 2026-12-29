@@ -44,13 +44,13 @@ h.call('auth:logout');
 assert.ok(h.call('auth:login', 'cash', 'pass1234').success, 'cashier login failed');
 const cashQr = await h.call('v14:ownerQr');
 assert.strictEqual(cashQr.success, false, 'الكاشير ممنوع يطلع كود ربط');
-const cashUnpair = h.call('v14:ownerUnpair');
+const cashUnpair = await h.call('v14:ownerUnpair');
 assert.strictEqual(cashUnpair.success, false, 'الكاشير ممنوع يفك الربط');
 console.log('PASS  الكاشير مابيقدرش يطلع كود ولا يفك ربط صاحب المحل');
 
 h.call('auth:logout');
 assert.ok(h.call('auth:login', 'owner', 'pass1234').success);
-const unpair = h.call('v14:ownerUnpair');
+const unpair = await h.call('v14:ownerUnpair');
 assert.strictEqual(unpair.success, true, 'فك الربط فشل: ' + JSON.stringify(unpair));
 assert.strictEqual(h.call('v14:ownerStatus').data.paired, false);
 console.log('PASS  فك الربط من الإعدادات بيقفل الموبايل');

@@ -41,9 +41,9 @@ const addInv = (o) => Number(insInv.run(o.number, o.customer_id ?? c1, cashier, 
   o.express || 0, o.delivered || null, o.started || null, o.ready || null, o.source || null).lastInsertRowid);
 
 const invA = addInv({ number: 'INV-1', status: 'استلام الطلب', net: 300, paid: 100 });
-const invB = addInv({ number: 'INV-2', status: 'تحت الشغل', net: 500, paid: 500, started: '2026-12-28 08:00:00' });
-const invC = addInv({ number: 'INV-3', status: 'في انتظار الاستلام', net: 200, paid: 0, tailor_id: t2, ready: '2026-12-28 09:00:00' });
-const invD = addInv({ number: 'INV-4', status: 'تم التسليم', net: 400, paid: 400, delivered: '2026-12-28 10:00:00', customer_id: c2 });
+const invB = addInv({ number: 'INV-2', status: 'تحت الشغل', net: 500, paid: 500, started: TODAY + ' 08:00:00' });
+const invC = addInv({ number: 'INV-3', status: 'في انتظار الاستلام', net: 200, paid: 0, tailor_id: t2, ready: TODAY + ' 09:00:00' });
+const invD = addInv({ number: 'INV-4', status: 'تم التسليم', net: 400, paid: 400, delivered: TODAY + ' 10:00:00', customer_id: c2 });
 const invE = addInv({ number: 'INV-5', status: 'تحت الشغل', net: 700, paid: 700, date: YESTERDAY, tailor_id: t2 });
 const invF = addInv({ number: 'INV-6', status: 'استلام الطلب', net: 0, held: 1, pricing: 1, source: 'craftsman' });
 const invG = addInv({ number: 'INV-7', status: 'تحت الشغل', net: 150, paid: 0, pickup: OVERDUE_PICKUP });

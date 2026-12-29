@@ -47,6 +47,11 @@ function migrate(db, runSafe) {
   runSafe('ALTER TABLE customer_notifications ADD COLUMN cloud_id TEXT');
   runSafe('ALTER TABLE customer_notifications ADD COLUMN invoice_id INTEGER');
 
+  // 1c. الصنايعية: معرّف سحابي للموظف، والطابور بيسمّي الجدول shop_tailors
+  // عشان السحابة تستقبله في جدولها الخفيف (اسم ونشاط بس).
+  runSafe('ALTER TABLE employees ADD COLUMN cloud_id TEXT');
+  runSafe('CREATE UNIQUE INDEX IF NOT EXISTS idx_cloud_id_employees ON employees(cloud_id)');
+
   // 2. One cloud uuid per mirrored row. Filled on first push.
   for (const t of MIRRORED) runSafe(`ALTER TABLE ${t} ADD COLUMN cloud_id TEXT`);
   for (const t of MIRRORED) {
@@ -109,6 +114,22 @@ function migrate(db, runSafe) {
     }
   } catch (e) { /* no defaults file, or a shop that already set its own */ }
 
+  // 3b. ترحيل مرة واحدة: الفواتير القديمة لازم تترفع تاني عشان الحقول الجديدة
+  // (ميعاد الاستلام، وقت الإنشاء، المرتجع، معرّف الصانيعي) توصل للسحابة.
+  // بنحدّها بآخر 120 يوم + كل اللي لسه شغال، عشان ما نرفعش أرشيف سنين.
+  try {
+    const done = db.prepare('SELECT 1 FROM sync_guard WHERE id = 1').get();
+    if (done && !db.prepare("SELECT 1 FROM sync_config WHERE key = 'owner_backfill_done'").get()) {
+      const rows = db.prepare(`SELECT id FROM invoices
+        WHERE invoice_date >= date('now','localtime','-120 days')
+           OR status NOT IN ('تم التسليم','مستلم','مرتجع','ملغي','ملغى')`).all();
+      const q = db.prepare("INSERT INTO sync_queue (table_name, row_id, op) VALUES ('invoices', ?, 'update')");
+      db.transaction(() => { for (const r of rows) q.run(r.id); })();
+      runSafe("INSERT INTO sync_config (key, value) VALUES ('owner_backfill_done', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+      console.log('[SYNC] queued ' + rows.length + ' invoices for the owner-app fields');
+    }
+  } catch (e) { /* a copy without the queue yet */ }
+
   // 4. Triggers: every write path is captured without touching business code.
   const tableExists = (name) => !!db.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
@@ -122,6 +143,18 @@ function migrate(db, runSafe) {
         BEGIN
           INSERT INTO sync_queue (table_name, row_id, op)
           VALUES ('${t}', NEW.id, '${ev.toLowerCase()}');
+        END`);
+    }
+  }
+  // الصنايعية: نفس الطابور، بس باسم الجدول السحابي shop_tailors.
+  if (tableExists('employees')) {
+    for (const ev of ['INSERT', 'UPDATE']) {
+      runSafe(`CREATE TRIGGER IF NOT EXISTS sync_q_shop_tailors_${ev.toLowerCase()}
+        AFTER ${ev} ON employees
+        WHEN (SELECT suppress FROM sync_guard WHERE id = 1) = 0
+        BEGIN
+          INSERT INTO sync_queue (table_name, row_id, op)
+          VALUES ('shop_tailors', NEW.id, '${ev.toLowerCase()}');
         END`);
     }
   }

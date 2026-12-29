@@ -343,7 +343,23 @@ function createHandler(db, opts = {}) {
         if (!o) return send(res, 401, { error: 'الوصول غير مسموح — اربط التطبيق من إعدادات المحل', revoked: true });
         if (p === '/api/owner/me') {
           const extra = (() => { try { return opts.ownerStatus ? opts.ownerStatus() : {}; } catch (e) { return {}; } })();
-          return send(res, 200, { ...o, shop: ownerApp.shopName(db), build: BUILD, ...extra });
+          // إعدادات السحابة بتوصل للموبايل هنا مرة واحدة وقت الربط: العنوان
+          // والمفتاح العام ومعرّف المحل وتوكن صاحب المحل (قراءة بس).
+          const cloud = (() => {
+            try {
+              const cfg = Object.fromEntries(db.prepare('SELECT key, value FROM sync_config').all().map((r) => [r.key, r.value]));
+              const tok = db.prepare("SELECT value FROM app_config WHERE key = 'owner_cloud_token'").get();
+              const ready = !!(cfg.cloud_url && cfg.anon_key && cfg.shop_id && tok && tok.value);
+              return {
+                ready,
+                url: ready ? String(cfg.cloud_url).replace(/\/+$/, '') : '',
+                anonKey: ready ? String(cfg.anon_key) : '',
+                shopId: ready ? String(cfg.shop_id) : '',
+                token: ready ? String(tok.value) : ''
+              };
+            } catch (e) { return { ready: false }; }
+          })();
+          return send(res, 200, { ...o, shop: ownerApp.shopName(db), build: BUILD, cloud, ...extra });
         }
         if (p === '/api/owner/home') return send(res, 200, ownerApp.home(db));
         if (p === '/api/owner/orders') return send(res, 200, ownerApp.orders(db, {

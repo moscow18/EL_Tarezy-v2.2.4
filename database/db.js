@@ -2140,10 +2140,58 @@ function setupIpcHandlers(ipcMain, app) {
   });
   // ─── تطبيق صاحب المحل ────────────────────────────────────────────────────
   // كود الربط بيتولد هنا (على جهاز المحل) وبس، وصالح 15 دقيقة ولمرة واحدة.
+  // توكن صاحب المحل للسحابة: بيتولد هنا ويتخزن محلياً، والسحابة بتحتفظ بهاشه
+  // بس. بيسمح بقراءة الطلبات والعملاء من بره المحل، ومابيسمحش بأي كتابة.
+  const ownerCloudConfig = () => {
+    try {
+      const cfg = Object.fromEntries(db.prepare('SELECT key, value FROM sync_config').all().map(r => [r.key, r.value]));
+      const tok = db.prepare("SELECT value FROM app_config WHERE key = 'owner_cloud_token'").get();
+      return {
+        url: String(cfg.cloud_url || '').replace(/\/+$/, ''),
+        anonKey: cfg.anon_key || '',
+        shopId: cfg.shop_id || '',
+        token: tok ? String(tok.value || '') : '',
+        configured: !!(cfg.cloud_url && cfg.anon_key && cfg.shop_id && cfg.sync_token)
+      };
+    } catch (e) { return { url: '', anonKey: '', shopId: '', token: '', configured: false }; }
+  };
+  const pushOwnerTokenToCloud = async (ownerToken) => {
+    try {
+      const cfg = ownerCloudConfig();
+      if (!cfg.configured || !global.__cloudSync || typeof global.__cloudSync.call !== 'function') return { ok: false, error: 'السحابة مش متظبطة' };
+      const syncToken = db.prepare("SELECT value FROM sync_config WHERE key = 'sync_token'").get();
+      const res = await global.__cloudSync.call('shop_owner_token_set', {
+        p_shop: cfg.shopId, p_token: syncToken ? String(syncToken.value || '') : '', p_owner: ownerToken
+      });
+      return { ok: !!(res && res.ok), error: res && res.error };
+    } catch (e) { return { ok: false, error: e.message }; }
+  };
+  const ensureOwnerCloudToken = async () => {
+    let tok = db.prepare("SELECT value FROM app_config WHERE key = 'owner_cloud_token'").get();
+    let value = tok ? String(tok.value || '') : '';
+    if (!value) {
+      value = require('crypto').randomBytes(24).toString('hex');
+      db.prepare("INSERT INTO app_config (key, value) VALUES ('owner_cloud_token', ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value").run(value);
+    }
+    // كل مرة بنتأكد إن السحابة عندها الهاش الصح (لو اتولدت وهي أوفلاين).
+    const pushed = await pushOwnerTokenToCloud(value);
+    return { token: value, pushed: pushed.ok, error: pushed.error };
+  };
+  ipcMain.handle('v14:ownerCloudToken', async () => {
+    try {
+      requirePerm('settings.edit');
+      const r = await ensureOwnerCloudToken();
+      const cfg = ownerCloudConfig();
+      return { success: true, data: { configured: cfg.configured, pushed: r.pushed, error: r.error || null } };
+    } catch (err) { return { success: false, error: err.message }; }
+  });
   ipcMain.handle('v14:ownerQr', async () => {
     try {
       requirePerm('settings.view');
       const owner = require('./owner-app');
+      // كود الربط المحلي + توكن السحابة (لو السحابة متظبطة) في نفس الفتحة.
+      let cloud = { configured: false, pushed: false };
+      try { cloud = await ensureOwnerCloudToken(); } catch (e) {}
       const info = owner.createPairToken(db);
       const hostInfo = appHostInfo();
       const tunnelUrl = global.__workerTunnelUrl ? String(global.__workerTunnelUrl).replace(/\/+$/, '') : null;
@@ -2154,16 +2202,30 @@ function setupIpcHandlers(ipcMain, app) {
       const QR = require('qrcode');
       const qrDataUrl = await QR.toDataURL(url, { margin: 1, width: 260 });
       const lanQrDataUrl = lanUrl === url ? qrDataUrl : await QR.toDataURL(lanUrl, { margin: 1, width: 260 });
-      return { success: true, data: { ...info, url, lanUrl, qrDataUrl, lanQrDataUrl, base, viaTunnel: !!tunnelUrl, status: owner.ownerStatus(db) } };
+      const cfg = ownerCloudConfig();
+      return { success: true, data: { ...info, url, lanUrl, qrDataUrl, lanQrDataUrl, base, viaTunnel: !!tunnelUrl,
+        status: owner.ownerStatus(db), cloud: { configured: cfg.configured, tokenReady: !!cfg.token, pushed: !!cloud.pushed } } };
     } catch (err) { return { success: false, error: err.message }; }
   });
   ipcMain.handle('v14:ownerStatus', () => {
     try { requirePerm('settings.view'); return { success: true, data: require('./owner-app').ownerStatus(db) }; }
     catch (err) { return { success: false, error: err.message }; }
   });
-  ipcMain.handle('v14:ownerUnpair', () => {
-    try { requirePerm('settings.edit'); return { success: true, data: require('./owner-app').unpair(db) }; }
-    catch (err) { return { success: false, error: err.message }; }
+  ipcMain.handle('v14:ownerUnpair', async () => {
+    try {
+      requirePerm('settings.edit');
+      const data = require('./owner-app').unpair(db);
+      // فك الربط بيقفل النسخة السحابية كمان، مش الموبايل المحلي بس.
+      try {
+        const cfg = ownerCloudConfig();
+        const syncToken = db.prepare("SELECT value FROM sync_config WHERE key = 'sync_token'").get();
+        if (cfg.configured && global.__cloudSync && typeof global.__cloudSync.call === 'function') {
+          await global.__cloudSync.call('shop_owner_token_clear', { p_shop: cfg.shopId, p_token: syncToken ? String(syncToken.value || '') : '' });
+        }
+      } catch (e) {}
+      db.prepare("DELETE FROM app_config WHERE key = 'owner_cloud_token'").run();
+      return { success: true, data };
+    } catch (err) { return { success: false, error: err.message }; }
   });
   // Read-only: whether the local server is up, and how many phones have talked
   // to it, by kind. Counts and kinds only: the settings screen has no business

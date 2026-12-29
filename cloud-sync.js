@@ -9,7 +9,7 @@ const https = require('https');
 const crypto = require('crypto');
 
 const TABLE_ORDER = ['customers', 'invoices', 'invoice_items', 'customer_notifications',
-  'app_chat', 'loyalty_settings', 'loyalty_tiers'];
+  'app_chat', 'loyalty_settings', 'loyalty_tiers', 'shop_tailors'];
 const BATCH = 200;
 const BACKOFF_MS = [5000, 15000, 60000, 300000, 900000];
 // Usage guards. Every call below is one HTTP round trip to Supabase, and the
@@ -52,6 +52,27 @@ function toIso(value) {
   if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s + 'T00:00:00';
   if (s.includes('T')) return s;
   return s.replace(' ', 'T');
+}
+
+// ميعاد الاستلام في المحل متخزن ساعة حيطة (YYYY-MM-DDTHH:MM) من غير منطقة
+// زمنية. السحابة بتخزنه لحظة مطلقة، فلازم نلزق فيه فرق التوقيت بتاع المحل
+// في اليوم ده نفسه (مصر عندها توقيت صيفي، فالفرق مش ثابت طول السنة).
+function shopOffset(dateStr) {
+  const d = new Date(String(dateStr || '').replace(' ', 'T'));
+  if (isNaN(d.getTime())) return null;
+  const mins = -d.getTimezoneOffset();
+  const sign = mins >= 0 ? '+' : '-';
+  const abs = Math.abs(mins);
+  return sign + String(Math.floor(abs / 60)).padStart(2, '0') + ':' + String(abs % 60).padStart(2, '0');
+}
+function toInstant(value) {
+  if (!value) return null;
+  const s = String(value).trim();
+  if (!s) return null;
+  if (/[zZ]$|[+-]\d\d:?\d\d$/.test(s)) return s;
+  const off = shopOffset(s);
+  const iso = s.includes('T') ? s : s.replace(' ', 'T');
+  return off ? iso + off : iso;
 }
 
 function toDate(value) {
@@ -261,6 +282,11 @@ class CloudSync {
         points_earned: inv.points_earned || 0,
         points_redeemed: inv.points_redeemed || 0,
         express_percent: Number(inv.express_percent || 0),
+        // تطبيق صاحب المحل: التوصيل والميعاد والمرتجع ومين الصانيعي بالظبط
+        pickup_at: toInstant(inv.pickup_at),
+        created_at: toIso(inv.created_at),
+        is_returned: !!inv.is_returned,
+        tailor_local_id: inv.tailor_id || null,
         is_deleted: false
       };
     }
@@ -315,6 +341,19 @@ class CloudSync {
         created_at: toIso(m.created_at),
         kind: m.kind || 'text', media_path: m.media_path || null,
         media_mime: m.media_mime || null, media_dur: m.media_dur || null
+      };
+    }
+
+    if (table === 'shop_tailors') {
+      // الاسم والنشاط بس — من غير تليفون ولا مرتب ولا أي فلوس.
+      const row = this.db.prepare(
+        'SELECT id, name, is_active, app_access, cloud_id FROM employees WHERE id = ?'
+      ).get(rowId);
+      if (!row) return null;
+      const e = this.ensureCloudId('employees', row);
+      return {
+        id: e.cloud_id, shop_id: shopId, local_id: e.id, name: e.name || null,
+        is_active: row.is_active !== 0, has_app: !!row.app_access, is_deleted: false
       };
     }
 

@@ -30,6 +30,12 @@ let API = (() => {
   return '';
 })();
 
+// ─── النسخة السحابية ───────────────────────────────────────────────────────
+// التطبيق بيجرب جهاز المحل الأول (شبكة المحل أو النفق). لو مش متاح، بيقرا من
+// السحابة بتوكن صاحب المحل (قراءة بس) اللي اتربط بيه من المحل.
+const CLOUD_KEY = 'ocloud';
+let cloudCfg = (() => { try { return JSON.parse(localStorage.getItem(CLOUD_KEY) || 'null'); } catch (e) { return null; } })();
+
 const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 const num = (v) => { const n = Number(v); return Number.isFinite(n) ? n : 0; };
 const money = (v) => num(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
@@ -61,6 +67,12 @@ function rel(v) {
   return dayMonth(d);
 }
 function moneyAr(v) { return money(v) + ' ج'; }
+function orderWord(n) {
+  const k = Math.abs(Math.round(num(n)));
+  if (k === 1) return 'طلب';
+  if (k === 2) return 'طلبين';
+  return 'طلبات';
+}
 // عربي مصري: 1 فاتورة، 2 فاتورتين، 3 فواتير
 function invoiceWord(n) {
   const k = Math.abs(Math.round(num(n)));
@@ -83,7 +95,7 @@ function netError(e) {
   }
   return e;
 }
-async function api(path, body) {
+async function localApi(path, body) {
   let r;
   try {
     r = await fetch((API || '') + '/api/owner/' + path, {
@@ -91,7 +103,7 @@ async function api(path, body) {
       headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + T, 'X-Device-Id': DEV_ID },
       body: body ? JSON.stringify(body) : undefined
     });
-  } catch (e) { throw netError(e); }
+  } catch (e) { const n = netError(e); n.network = true; throw n; }
   const j = await r.json().catch(() => ({}));
   if (r.status === 401) {
     T = ''; try { localStorage.removeItem('otoken'); } catch (e) {}
@@ -99,6 +111,151 @@ async function api(path, body) {
   }
   if (!r.ok) throw new Error(j.error || 'حصل خطأ في القراءة');
   return j;
+}
+
+// المحل الأول، والسحابة لما المحل ما يردّش.
+async function api(path, body) {
+  if (state.mode === 'cloud') return cloudApi(path, body);
+  try {
+    const out = await localApi(path, body);
+    state.mode = 'local';
+    return out;
+  } catch (e) {
+    if (e instanceof AuthError) throw e;
+    if (e && e.network && cloudCfg && cloudCfg.ready) {
+      state.mode = 'cloud';
+      return cloudApi(path, body);
+    }
+    throw e;
+  }
+}
+
+async function cloudRpc(fn, params) {
+  if (!cloudCfg || !cloudCfg.ready) throw new Error('النسخة السحابية مش متظبطة — اربط التطبيق من المحل أول.');
+  let r;
+  try {
+    r = await fetch(cloudCfg.url + '/rest/v1/rpc/' + fn, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json', apikey: cloudCfg.anonKey, Authorization: 'Bearer ' + cloudCfg.anonKey },
+      body: JSON.stringify(Object.assign({ p_shop: cloudCfg.shopId, p_token: cloudCfg.token }, params || {}))
+    });
+  } catch (e) { throw netError(e); }
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(j.message || 'تعذّرت القراءة من السحابة');
+  if (j && j.ok === false && j.error === 'unauthorized') throw new AuthError('توكن السحابة مرفوض — اربط التطبيق من المحل من جديد');
+  return j;
+}
+
+function cloudOrder(o) {
+  return {
+    id: o.id, invoice_number: o.invoice_number, status: o.status, invoice_date: o.invoice_date,
+    pickup_at: o.pickup_at, created_at: o.created_at, work_started_at: o.work_started_at,
+    ready_at: o.ready_at, delivered_at: o.delivered_at,
+    express_percent: num(o.express_percent), net_total: num(o.net_total), remaining: num(o.remaining),
+    needs_pricing: !!o.needs_pricing, is_overdue: !!o.is_overdue,
+    tailor_id: o.tailor_local_id, tailor_name: o.tailor_name,
+    customer_name: o.customer_name, customer_phone: o.customer_phone,
+    items: o.items || [], is_express: num(o.express_percent) > 0
+  };
+}
+
+async function cloudApi(path) {
+  const [name, qs] = path.split('?');
+  const p = new URLSearchParams(qs || '');
+  if (name === 'me') {
+    const me = await cloudRpc('owner_me');
+    state.lastSync = me.last_sync || null;
+    return { name: 'صاحب المحل', deviceLabel: 'الموبايل ده', shop: me.shop || state.shop, build: 'cloud', cloud: { enabled: true, lastSyncAt: me.last_sync, queued: 0 } };
+  }
+  if (name === 'home') {
+    const h = await cloudRpc('owner_home');
+    state.lastSync = h.last_sync || null;
+    return { cloud: true, shop: h.shop, date: todayStr(), orders: h.orders || {}, deliveredToday: num(h.deliveredToday), pendingPricing: num(h.pendingPricing), tailorsWorking: num(h.tailorsWorking), customers: h.customers || { total: 0 }, lastSync: h.last_sync };
+  }
+  if (name === 'orders') {
+    const st = p.get('status') || 'active';
+    const rows = await cloudRpc('owner_orders', {
+      p_status: st, p_tailor: p.get('tailor') ? Number(p.get('tailor')) : null, p_q: p.get('q') || ''
+    });
+    return (rows || []).map(cloudOrder);
+  }
+  if (name === 'tailors') {
+    const rows = await cloudRpc('owner_tailors');
+    return (rows || []).map((t) => ({
+      id: t.id, name: t.name, job_title: '', app: !!t.has_app,
+      active: num(t.active), waiting: num(t.waiting), doneToday: num(t.done_today),
+      express: num(t.express), overdue: num(t.overdue),
+      monthCount: num(t.month_count), monthValue: num(t.month_value),
+      avgHours: t.avg_hours == null ? null : num(t.avg_hours), lastActivity: t.last_at || null
+    }));
+  }
+  if (name === 'customers') {
+    const r = await cloudRpc('owner_customers', { p_q: p.get('q') || '' });
+    return {
+      count: num(r.count), balance: null,
+      rows: (r.rows || []).map((c) => ({ id: c.id, name: c.name, phone: c.phone, points: num(c.points), orders: num(c.orders), last_order: c.last_order, balance: null }))
+    };
+  }
+  if (name === 'invoices') {
+    const all = (await cloudRpc('owner_orders', { p_status: 'all', p_q: p.get('q') || '' })).map(cloudOrder);
+    const from = p.get('from') || '', to = p.get('to') || '';
+    const rows = all.filter((o) => (!from || String(o.invoice_date) >= from) && (!to || String(o.invoice_date) <= to));
+    return {
+      from, to,
+      totals: {
+        count: rows.length,
+        net: rows.reduce((s2, o) => s2 + num(o.net_total), 0),
+        paid: rows.reduce((s2, o) => s2 + Math.max(0, num(o.net_total) - num(o.remaining)), 0),
+        remaining: rows.reduce((s2, o) => s2 + num(o.remaining), 0)
+      },
+      rows: rows.slice(0, 100)
+    };
+  }
+  if (name === 'invoice') {
+    const id = Number(p.get('id'));
+    const all = (await cloudRpc('owner_orders', { p_status: 'all' })).map(cloudOrder);
+    const o = all.find((x) => x.id === id);
+    if (!o) throw new Error('الفاتورة مش موجودة في السحابة');
+    return {
+      invoice: {
+        id: o.id, invoice_number: o.invoice_number, status: o.status, invoice_date: o.invoice_date,
+        pickup_at: o.pickup_at, net_total: o.net_total, remaining: o.remaining,
+        amount_paid: Math.max(0, num(o.net_total) - num(o.remaining)), payment_method: '',
+        customer_name: o.customer_name, customer_phone: o.customer_phone, tailor_name: o.tailor_name,
+        express_percent: o.express_percent, express_amount: 0, notes: '',
+        created_at: o.created_at, work_started_at: o.work_started_at, ready_at: o.ready_at, delivered_at: o.delivered_at
+      },
+      items: (o.items || []).map((it) => ({ service_name: it.service_name, category_name: '', quantity: it.quantity, total: 0 })),
+      payments: []
+    };
+  }
+  if (name === 'customer') {
+    const id = p.get('id');
+    const r = await cloudRpc('owner_customers', { p_q: '' });
+    const c = (r.rows || []).find((x) => String(x.id) === String(id));
+    if (!c) throw new Error('العميل مش موجود في السحابة');
+    return { customer: { id: c.id, name: c.name, phone: c.phone, current_balance: null, points_balance: num(c.points), address: '' }, orders: [] };
+  }
+  if (name === 'activity') {
+    const [active, overdue, express] = await Promise.all([
+      cloudRpc('owner_orders', { p_status: 'active' }),
+      cloudRpc('owner_orders', { p_status: 'overdue' }),
+      cloudRpc('owner_orders', { p_status: 'express' })
+    ]);
+    return {
+      pendingPricing: (active || []).filter((o) => o.needs_pricing).map((o) => ({
+        id: o.id, invoice_number: o.invoice_number, created_at: o.created_at, pickup_at: o.pickup_at,
+        express_percent: num(o.express_percent), customer_name: o.customer_name, tailor_name: o.tailor_name,
+        items_count: (o.items || []).length
+      })),
+      chats: [], chatsUnavailable: true,
+      overdue: (overdue || []).map((o) => ({ id: o.id, invoice_number: o.invoice_number, pickup_at: o.pickup_at, status: o.status, customer_name: o.customer_name, tailor_name: o.tailor_name })),
+      express: (express || []).map((o) => ({ id: o.id, invoice_number: o.invoice_number, pickup_at: o.pickup_at, status: o.status, express_percent: num(o.express_percent), customer_name: o.customer_name, tailor_name: o.tailor_name }))
+    };
+  }
+  if (name === 'money') return { cloud: true, localOnly: true };
+  if (name === 'unpair') throw new Error('فك الربط محتاج جهاز المحل — افتح التطبيق على شبكة المحل أو استخدم الإعدادات.');
+  throw new Error('مش متاح من السحابة');
 }
 
 // ─── الهيكل العام ──────────────────────────────────────────────────────────
@@ -115,10 +272,13 @@ function tabs(on) {
   return `<div class="tabs">${items.map(([k, l, ic]) => `<button class="${k === on ? 'on' : ''}" onclick="go('${k}')"><svg viewBox="0 0 24 24">${ic}</svg><span>${l}</span></button>`).join('')}</div>`;
 }
 function topbar(sub) {
+  const cloudBar = state.mode === 'cloud'
+    ? `<div class="cloudbar"><span>بتقرا من السحابة${state.lastSync ? ' — آخر تحديث من المحل ' + rel(state.lastSync) : ''}</span><button onclick="refresh()">تحديث</button></div>`
+    : '';
   return `<div class="topbar"><img src="el-tarzy-logo.svg" alt="الترزي">
     <div class="who"><b>${esc(state.shop || 'المحل')}</b><span>${esc(sub || '')}</span></div>
     <button class="icon-btn" onclick="refresh()" aria-label="تحديث"><svg viewBox="0 0 24 24">${ICONS.refresh}</svg></button>
-  </div>`;
+  </div>${cloudBar}`;
 }
 function errorBox(msg) { return `<div class="err-box">${esc(msg)}</div>`; }
 function empty(msg) { return `<div class="empty">${esc(msg)}</div>`; }
@@ -207,10 +367,19 @@ async function claimPair(token) {
 // ─── الرئيسية ─────────────────────────────────────────────────────────────
 async function home() {
   state.tab = 'home';
-  const [h, me] = await Promise.all([api('home'), state.shop ? Promise.resolve(null) : api('me').catch(() => null)]);
-  if (me && me.shop) state.shop = me.shop;
+  const [h, me] = await Promise.all([api('home'), state.meLoaded ? Promise.resolve(null) : api('me').catch(() => null)]);
+  if (me) {
+    state.meLoaded = true;
+    if (me.shop) state.shop = me.shop;
+    if (me.cloud && me.cloud.ready) {
+      cloudCfg = me.cloud;
+      try { localStorage.setItem(CLOUD_KEY, JSON.stringify(cloudCfg)); } catch (e) {}
+    }
+    if (me.cloud && me.cloud.lastSyncAt) state.lastSync = me.cloud.lastSyncAt;
+  }
   state.home = h;
   const o = h.orders;
+  if (h.cloud) return cloudHome(h);
   app.innerHTML = `${topbar('النهاردة ' + dayMonth(h.date))}
     <div class="hero">
       <div class="kicker">مبيعات النهاردة</div>
@@ -246,6 +415,42 @@ async function home() {
       <div class="row"><div class="main"><div class="t1">${h.shift && h.shift.open ? 'الوردية مفتوحة' : 'مفيش وردية مفتوحة'}</div><div class="t2">${h.shift && h.shift.open ? esc(h.shift.employee || '') + ' · من ' + clock(h.shift.start) : 'افتح وردية من جهاز المحل'}</div></div><div class="side"><span class="badge ${h.shift && h.shift.open ? 'ok' : ''}">${h.shift && h.shift.open ? 'شغالة' : 'مقفولة'}</span></div></div>
       <button class="row" onclick="go('tailors')"><div class="main"><div class="t1">الصنايعية</div><div class="t2">شغالين على ${int(h.tailorsWorking)} صنايعي دلوقتي</div></div><div class="chev">›</div></button>
       <button class="row" onclick="go('customers')"><div class="main"><div class="t1">العملاء</div><div class="t2">${int(h.customers.total)} عميل · ${int(h.customers.newToday)} جديد النهاردة</div></div><div class="chev">›</div></button>
+    </div>
+    ${tabs('home')}`;
+}
+
+// ─── الرئيسية في وضع السحابة ───────────────────────────────────────────────
+// الفلوس مش في السحابة، فالرئيسية هنا بتركّز على الشغل والتوصيل.
+function cloudHome(h) {
+  const o = h.orders || {};
+  app.innerHTML = `${topbar('من السحابة')}
+    <div class="hero">
+      <div class="kicker">الشغل في المحل دلوقتي</div>
+      <div class="big">${int(o.active)}<small>${orderWord(o.active)}</small></div>
+      <div class="meta">
+        <span>اتسلم النهاردة <b>${int(h.deliveredToday)}</b></span>
+        <span>مستعجل <b>${int(o.express)}</b></span>
+        <span>متأخر <b>${int(o.overdue)}</b></span>
+      </div>
+    </div>
+    <div class="quick">
+      <div class="qcell" onclick="go('orders',{filter:'received'})"><b>${int(o.received)}</b><span>استلام</span></div>
+      <div class="qcell ink" onclick="go('orders',{filter:'working'})"><b>${int(o.working)}</b><span>تحت الشغل</span></div>
+      <div class="qcell" onclick="go('orders',{filter:'waiting'})"><b>${int(o.waiting)}</b><span>انتظار</span></div>
+      <div class="qcell ${o.overdue ? 'alert' : ''}" onclick="go('orders',{filter:'overdue'})"><b>${int(o.overdue)}</b><span>متأخر</span></div>
+      <div class="qcell" onclick="go('orders',{filter:'express'})"><b>${int(o.express)}</b><span>مستعجل</span></div>
+    </div>
+    <h2>محتاج انتباهك</h2>
+    <div class="list">
+      <button class="row" onclick="go('activity')"><div class="main"><div class="t1">فواتير معلقة محتاجة تسعير</div><div class="t2">اللي الصنايعية عملوه من موبايلهم</div></div><div class="side"><div class="num ${h.pendingPricing ? 'red' : ''}">${int(h.pendingPricing)}</div></div><div class="chev">›</div></button>
+      <button class="row" onclick="go('orders',{filter:'overdue'})"><div class="main"><div class="t1">طلبات متأخرة عن ميعادها</div><div class="t2">مستنية تتسلم</div></div><div class="side"><div class="num ${o.overdue ? 'red' : ''}">${int(o.overdue)}</div></div><div class="chev">›</div></button>
+      <button class="row" onclick="go('customers')"><div class="main"><div class="t1">العملاء</div><div class="t2">${int((h.customers || {}).total)} عميل على النظام</div></div><div class="chev">›</div></button>
+    </div>
+    <h2>المحل</h2>
+    <div class="list">
+      <button class="row" onclick="go('tailors')"><div class="main"><div class="t1">الصنايعية</div><div class="t2">شغالين على ${int(h.tailorsWorking)} صنايعي دلوقتي</div></div><div class="chev">›</div></button>
+      <div class="row"><div class="main"><div class="t1">آخر تحديث من المحل</div><div class="t2">${state.lastSync ? stamp(state.lastSync) + ' (' + rel(state.lastSync) + ')' : 'لسه مفيش مزامنة'}</div></div></div>
+      <button class="row" onclick="go('money')"><div class="main"><div class="t1">الفلوس</div><div class="t2">الدرج والمصروفات والسلف بتتفتح من المحل</div></div><div class="chev">›</div></button>
     </div>
     ${tabs('home')}`;
 }
@@ -322,6 +527,17 @@ async function moneyScreen() {
   state.tab = 'money';
   const date = state.moneyDate || '';
   const m = await api('money' + (date ? '?date=' + encodeURIComponent(date) : ''));
+  if (m && m.localOnly) {
+    app.innerHTML = `${topbar('الفلوس')}
+      <h1>الفلوس</h1>
+      <div class="card" style="text-align:center;padding:22px 16px">
+        <div style="font-size:15px;font-weight:600;margin-bottom:6px">الفلوس بتتفتح من المحل</div>
+        <div class="sub" style="margin:0">الدرج والمصروفات والسلف والخزينة مابتطلعش للسحابة. افتح التطبيق على شبكة المحل (أو وأنت في المحل) وشوف أرقام النهاردة كاملة.</div>
+        <button class="back" style="margin-top:14px" onclick="refresh()">حاول تاني</button>
+      </div>
+      ${tabs('money')}`;
+    return;
+  }
   const isToday = !date;
   app.innerHTML = `${topbar(isToday ? 'فلوس النهاردة' : 'فلوس يوم ' + dayMonth(m.date))}
     <h1>الفلوس</h1>
@@ -406,11 +622,11 @@ async function customers() {
     <div class="search"><input id="cq" placeholder="اسم أو تليفون" value="${esc(state.custQ)}"></div>
     <div class="grid2">
       <div class="stat"><div class="lbl">عدد العملاء</div><div class="val">${int(r.count)}</div></div>
-      <div class="stat red"><div class="lbl">إجمالي الأرصدة</div><div class="val">${money(r.balance)}<small>ج</small></div></div>
+      <div class="stat red"><div class="lbl">إجمالي الأرصدة</div><div class="val">${r.balance == null ? '—' : money(r.balance)}<small>${r.balance == null ? '' : 'ج'}</small></div><div class="hint">${r.balance == null ? 'من المحل' : ''}</div></div>
     </div>
     <div class="list" style="margin-top:10px">${r.rows.length ? r.rows.map((c) => `<button class="row" onclick="go('customer',{id:${c.id}})">
       <div class="main"><div class="t1">${esc(c.name || '')}</div><div class="t2">${esc(c.phone || 'بدون تليفون')} · ${int(c.orders)} ${invoiceWord(c.orders)}${c.last_order ? ' · آخر طلب ' + dayMonth(c.last_order) : ''}</div></div>
-      <div class="side"><div class="num ${num(c.balance) > 0 ? 'red' : ''}">${money(c.balance)}</div><div class="tiny">${int(c.points)} نقطة</div></div></button>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش عملاء بالاسم ده</div></div></div>`}</div>
+      <div class="side"><div class="num ${num(c.balance) > 0 ? 'red' : ''}">${c.balance == null ? '—' : money(c.balance)}</div><div class="tiny">${int(c.points)} نقطة</div></div></button>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش عملاء بالاسم ده</div></div></div>`}</div>
     ${tabs('more')}`;
   const inp = $('#cq');
   let tmr = null;
@@ -428,6 +644,7 @@ async function activity() {
       <div class="t2">${esc(x.customer_name || 'بدون عميل')} · ${int(x.items_count)} بند${x.express_percent ? ' · ⚡ مستعجل' : ''} · ${rel(x.created_at)}</div></div>
       <div class="side"><span class="badge warn">سعّرها</span></div></button>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش حاجة معلقة</div></div></div>`}</div>
     <h2>رسايل عملاء مستنية رد <span class="badge">${int(a.chats.length)}</span></h2>
+    ${a.chatsUnavailable ? `<div class="card"><div class="sub" style="margin:0">رسايل العملاء بتتفتح من المحل.</div></div>` : ''}
     <div class="list">${a.chats.length ? a.chats.map((c) => `<div class="row"><div class="main"><div class="t1">${esc(c.name || '')} <span class="badge red">${int(c.unread)}</span></div><div class="t2">${esc(String(c.last_body || '').slice(0, 60))}</div></div><div class="side"><div class="tiny">${rel(c.last_at)}</div></div></div>`).join('') : `<div class="row"><div class="main"><div class="t2">مفيش رسايل مستنية</div></div></div>`}</div>
     <h2>طلبات متأخرة عن ميعادها <span class="badge red">${int(a.overdue.length)}</span></h2>
     <div class="list">${a.overdue.length ? a.overdue.map((x) => `<button class="row" onclick="go('invoice',{id:${x.id}})">
@@ -506,15 +723,16 @@ async function account() {
       <div class="kv"><span>المحل</span><b>${esc(me.shop || '')}</b></div>
       <div class="kv"><span>الموبايل المربوط</span><b>${esc(me.deviceLabel || 'الموبايل ده')}</b></div>
       <div class="kv"><span>نسخة البرنامج</span><b class="ver">${esc(me.build || '')}</b></div>
-      <div class="kv"><span>السحابة</span><b>${esc(syncLine)}</b></div>
+      <div class="kv"><span>السحابة</span><b>${state.mode === 'cloud' ? 'بتقرا منها دلوقتي' : esc(syncLine)}</b></div>
+      ${state.lastSync ? `<div class="kv"><span>آخر تحديث من المحل</span><b>${esc(rel(state.lastSync))}</b></div>` : ''}
       ${cloud && cloud.queued ? `<div class="kv"><span>في انتظار الرفع</span><b class="num">${int(cloud.queued)}</b></div>` : ''}
       ${cloud && cloud.lastError ? `<div class="kv"><span>آخر خطأ</span><b style="color:var(--red)">${esc(String(cloud.lastError).slice(0, 80))}</b></div>` : ''}
     </div>
     <div class="card">
       <div class="kv"><span>تثبيت التطبيق</span><b>${matchMedia('(display-mode: standalone)').matches ? 'متثبت على الشاشة' : 'من قائمة المتصفح: إضافة للشاشة الرئيسية'}</b></div>
     </div>
-    <button class="danger" onclick="unpairMe()">فك ربط الموبايل</button>
-    <div class="skel-note">فك الربط بيقفل التطبيق على الموبايل ده. تقدر كمان تفكّه من الإعدادات في المحل.</div>
+    ${state.mode === 'cloud' ? '' : `<button class="danger" onclick="unpairMe()">فك ربط الموبايل</button>
+    <div class="skel-note">فك الربط بيقفل التطبيق على الموبايل ده. تقدر كمان تفكّه من الإعدادات في المحل.</div>`}
     ${tabs('more')}`;
 }
 

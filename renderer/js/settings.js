@@ -37,7 +37,11 @@ async function loadOwnerApp() {
     if (q && q.success && q.data) {
       img.src = q.data.qrDataUrl;
       const stateEl = document.getElementById('qr_owner_state');
-      if (stateEl) stateEl.textContent = q.data.viaTunnel ? 'رابط سحابي (يفتح من بره المحل)' : 'رابط شبكة المحل';
+      if (stateEl) {
+        const cl = q.data.cloud || {};
+        stateEl.textContent = (q.data.viaTunnel ? 'رابط سحابي (يفتح من بره المحل)' : 'رابط شبكة المحل')
+          + (cl.configured ? (cl.pushed ? ' · النسخة السحابية شغالة' : ' · السحابة مش متاحة دلوقتي') : ' · السحابة مش متظبطة');
+      }
     } else if (line) {
       line.textContent = (q && q.error) || 'تعذّر توليد الكود';
     }

@@ -78,6 +78,28 @@ function migrate(db, runSafe) {
             WHERE phone_norm IS NULL`);
   runSafe('CREATE INDEX IF NOT EXISTS idx_customers_phone_norm ON customers(phone_norm)');
 
+  // 2c. اللي بيتمسح من المحل: بنحفظ معرّفه السحابي قبل ما الصف يختفي، عشان
+  // السحابة تعرف تعلّمه ممسوح بدل ما يفضل ظاهر لصاحب المحل.
+  runSafe(`CREATE TABLE IF NOT EXISTS sync_deleted (
+    id         INTEGER PRIMARY KEY AUTOINCREMENT,
+    table_name TEXT NOT NULL,
+    local_id   INTEGER NOT NULL,
+    cloud_id   TEXT,
+    created_at TEXT DEFAULT (datetime('now'))
+  )`);
+  const hasTableNow = (name) => !!db.prepare(
+    "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"
+  ).get(name);
+  for (const t of ['customers', 'invoices']) {
+    if (!hasTableNow(t)) continue;
+    runSafe(`CREATE TRIGGER IF NOT EXISTS sync_d_${t}
+      AFTER DELETE ON ${t}
+      BEGIN
+        INSERT INTO sync_deleted (table_name, local_id, cloud_id)
+        VALUES ('${t}', OLD.id, OLD.cloud_id);
+      END`);
+  }
+
   // 3. Queue, state, config, and the guard that stops the pull from re-queueing itself.
   runSafe(`CREATE TABLE IF NOT EXISTS sync_queue (
     seq        INTEGER PRIMARY KEY AUTOINCREMENT,

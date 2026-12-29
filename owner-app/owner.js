@@ -233,7 +233,11 @@ async function cloudApi(path) {
   if (name === 'me') {
     const me = await cloudRpc('owner_me');
     state.lastSync = me.last_sync || null;
-    return { name: (session && session.email) || 'صاحب المحل', deviceLabel: (session && session.email) || '', shop: me.shop || state.shop, build: 'cloud', cloud: { enabled: true, lastSyncAt: me.last_sync, queued: 0 } };
+    state.profile = me.profile || {};
+    return { name: (state.profile && state.profile.name) || (session && session.email) || 'صاحب المحل',
+      deviceLabel: (session && session.email) || '', email: me.email || (session && session.email) || '',
+      profile: state.profile, shop: me.shop || state.shop, build: 'cloud',
+      cloud: { enabled: true, lastSyncAt: me.last_sync, queued: 0 } };
   }
   if (name === 'home') {
     const h = await cloudRpc('owner_home');
@@ -466,13 +470,6 @@ async function home() {
       <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
     </div>
     <h2>الشغل دلوقتي <button class="more" onclick="go('orders')">الكل</button></h2>
-    ${t ? `<h2>فلوس النهاردة <button class="more" onclick="go('money')">التفاصيل</button></h2>
-    <div class="grid2">
-      <div class="stat dark"><div class="lbl">صافي الدرج</div><div class="val">${money(t.drawer.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.drawer.balance)} ج</div></div>
-      <div class="stat"><div class="lbl">فودافون كاش</div><div class="val">${money(t.vodafone.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.vodafone.balance)} ج</div></div>
-      <div class="stat"><div class="lbl">إنستا باي</div><div class="val">${money(t.instapay.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.instapay.balance)} ج</div></div>
-      <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
-    </div>` : ''}
     <div class="quick">
       <div class="qcell" onclick="go('orders',{filter:'received'})"><b>${int(o.received)}</b><span>استلام</span></div>
       <div class="qcell ink" onclick="go('orders',{filter:'working'})"><b>${int(o.working)}</b><span>تحت الشغل</span></div>
@@ -501,6 +498,11 @@ function cloudHome(h) {
   const o = h.orders || {};
   const t = h.treasury;
   app.innerHTML = `${topbar('من السحابة')}
+    ${(!isStandalone() && (installEvt || isIOS()) && !installHidden()) ? `<div class="installbar">
+      <div class="txt"><b>ثبّت التطبيق على موبايلك</b><span>يفتح لوحده من غير شريط المتصفح</span></div>
+      <button onclick="installApp()">تثبيت</button>
+      <button class="x" onclick="hideInstall();go('home')" aria-label="إخفاء">✕</button>
+    </div>` : ''}
     <div class="hero">
       <div class="kicker">الشغل في المحل دلوقتي</div>
       <div class="big">${int(o.active)}<small>${orderWord(o.active)}</small></div>
@@ -510,13 +512,6 @@ function cloudHome(h) {
         <span>متأخر <b>${int(o.overdue)}</b></span>
       </div>
     </div>
-    ${t ? `<h2>فلوس النهاردة <button class="more" onclick="go('money')">التفاصيل</button></h2>
-    <div class="grid2">
-      <div class="stat dark"><div class="lbl">صافي الدرج</div><div class="val">${money(t.drawer.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.drawer.balance)} ج</div></div>
-      <div class="stat"><div class="lbl">فودافون كاش</div><div class="val">${money(t.vodafone.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.vodafone.balance)} ج</div></div>
-      <div class="stat"><div class="lbl">إنستا باي</div><div class="val">${money(t.instapay.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.instapay.balance)} ج</div></div>
-      <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
-    </div>` : ''}
     <div class="quick">
       <div class="qcell" onclick="go('orders',{filter:'received'})"><b>${int(o.received)}</b><span>استلام</span></div>
       <div class="qcell ink" onclick="go('orders',{filter:'working'})"><b>${int(o.working)}</b><span>تحت الشغل</span></div>
@@ -524,6 +519,13 @@ function cloudHome(h) {
       <div class="qcell ${o.overdue ? 'alert' : ''}" onclick="go('orders',{filter:'overdue'})"><b>${int(o.overdue)}</b><span>متأخر</span></div>
       <div class="qcell" onclick="go('orders',{filter:'express'})"><b>${int(o.express)}</b><span>مستعجل</span></div>
     </div>
+    ${t ? `<h2>فلوس النهاردة <button class="more" onclick="go('money')">التفاصيل</button></h2>
+    <div class="grid2">
+      <div class="stat dark"><div class="lbl">صافي الدرج</div><div class="val">${money(t.drawer.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.drawer.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">فودافون كاش</div><div class="val">${money(t.vodafone.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.vodafone.balance)} ج</div></div>
+      <div class="stat"><div class="lbl">إنستا باي</div><div class="val">${money(t.instapay.today)}<small>ج</small></div><div class="hint">الرصيد ${money(t.instapay.balance)} ج</div></div>
+      <div class="stat red"><div class="lbl">مصروفات النهاردة</div><div class="val">${money(h.expenses)}<small>ج</small></div><div class="hint">سلف ${money(h.advances)} ج</div></div>
+    </div>` : ''}
     <h2>محتاج انتباهك</h2>
     <div class="list">
       <button class="row" onclick="go('activity')"><div class="main"><div class="t1">فواتير معلقة محتاجة تسعير</div><div class="t2">اللي الصنايعية عملوه من موبايلهم</div></div><div class="side"><div class="num ${h.pendingPricing ? 'red' : ''}">${int(h.pendingPricing)}</div></div><div class="chev">›</div></button>
@@ -652,7 +654,7 @@ async function more() {
       <button class="row" onclick="go('invoices')"><div class="main"><div class="t1">الفواتير</div><div class="t2">كل الفواتير بإجماليها ومدفوعها وباقيها</div></div><div class="chev">›</div></button>
       <button class="row" onclick="go('customers')"><div class="main"><div class="t1">العملاء</div><div class="t2">الأرصدة والنقاط وآخر طلب لكل عميل</div></div><div class="chev">›</div></button>
       <button class="row" onclick="go('activity')"><div class="main"><div class="t1">محتاج انتباهك</div><div class="t2">معلقة، رسايل، متأخرات، ومستعجل</div></div><div class="chev">›</div></button>
-      <button class="row" onclick="go('account')"><div class="main"><div class="t1">الحساب والمزامنة</div><div class="t2">التطبيق، النسخة، وحالة السحابة</div></div><div class="chev">›</div></button>
+      <button class="row" onclick="go('account')"><div class="main"><div class="t1">البروفايل والحساب</div><div class="t2">اسمك وصورتك وكلمة المرور والمزامنة</div></div><div class="chev">›</div></button>
     </div>
     ${tabs('more')}`;
 }
@@ -786,37 +788,92 @@ async function customerDetail(opts) {
 
 // ─── الحساب ───────────────────────────────────────────────────────────────
 async function account() {
+  state.tab = 'more';
   const me = await api('me');
   state.shop = me.shop || state.shop;
+  const pr = me.profile || {};
+  const name = pr.name || '';
+  const phone = pr.phone || '';
+  const avatar = pr.avatar || '';
+  const initial = (name || me.email || '?').trim().charAt(0);
   const cloud = me.cloud || null;
   const syncLine = cloud ? (cloud.enabled ? (cloud.lastSyncAt ? 'آخر مزامنة ' + rel(cloud.lastSyncAt) : 'المزامنة متظبطة') : 'المزامنة مقفولة') : 'مش معروف';
-  app.innerHTML = `${topbar('الحساب')}
-    <div class="detail-top"><button class="back" onclick="go('more')">‹ رجوع</button><h1 style="margin:0">الحساب</h1></div>
-    <div class="card acct">
-      <div class="kv"><span>المحل</span><b>${esc(me.shop || '')}</b></div>
-      <div class="kv"><span>الحساب</span><b dir="ltr">${esc((session && session.email) || me.deviceLabel || '')}</b></div>
-      ${me.build && me.build !== 'cloud' ? `<div class="kv"><span>نسخة البرنامج</span><b class="ver">${esc(me.build)}</b></div>` : ''}
-      <div class="kv"><span>السحابة</span><b>${state.mode === 'cloud' ? 'بتقرا منها دلوقتي' : esc(syncLine)}</b></div>
-      ${state.lastSync ? `<div class="kv"><span>آخر تحديث من المحل</span><b>${esc(rel(state.lastSync))}</b></div>` : ''}
-      ${cloud && cloud.queued ? `<div class="kv"><span>في انتظار الرفع</span><b class="num">${int(cloud.queued)}</b></div>` : ''}
-      ${cloud && cloud.lastError ? `<div class="kv"><span>آخر خطأ</span><b style="color:var(--red)">${esc(String(cloud.lastError).slice(0, 80))}</b></div>` : ''}
+  app.innerHTML = `${topbar('البروفايل')}
+    <div class="detail-top"><button class="back" onclick="go('more')">‹ رجوع</button><h1 style="margin:0">البروفايل</h1></div>
+    <div class="card prof">
+      <div class="avatar" id="av">${avatar ? `<img src="${esc(avatar)}" alt="">` : `<span>${esc(initial)}</span>`}</div>
+      <div class="prof-main">
+        <div class="pname">${esc(name || 'صاحب المحل')}</div>
+        <div class="pshop">${esc(me.shop || '')}</div>
+      </div>
+      <label class="cam" for="avf">تغيير الصورة</label>
+      <input id="avf" type="file" accept="image/*" style="display:none">
     </div>
+    <h2>بياناتي</h2>
     <div class="card">
-      <div class="kv"><span>تثبيت التطبيق</span><b>${matchMedia('(display-mode: standalone)').matches ? 'متثبت على الشاشة' : 'من قائمة المتصفح: إضافة للشاشة الرئيسية'}</b></div>
+      <label class="flabel">الاسم</label>
+      <input id="pfname" value="${esc(name)}" placeholder="اسمك زي ما يظهر في التطبيق">
+      <label class="flabel">التليفون</label>
+      <input id="pfphone" dir="ltr" inputmode="tel" value="${esc(phone)}" placeholder="01xxxxxxxxx">
+      <label class="flabel">الإيميل (للدخول)</label>
+      <input id="pfemail" dir="ltr" value="${esc(me.email || (session && session.email) || '')}" disabled>
+      <div class="err" id="pfe"></div>
+      <button class="btn" id="pfsave">حفظ البيانات</button>
     </div>
     <h2>كلمة المرور</h2>
     <div class="card">
-      <label style="font-size:12.5px;color:var(--ink-3)">كلمة المرور الحالية</label>
+      <label class="flabel">كلمة المرور الحالية</label>
       <input id="pw0" type="password" autocomplete="current-password" placeholder="••••••••">
-      <label style="font-size:12.5px;color:var(--ink-3);margin-top:8px;display:block">كلمة المرور الجديدة (٦ حروف على الأقل)</label>
+      <label class="flabel">كلمة المرور الجديدة (٦ حروف على الأقل)</label>
       <input id="pw1" type="password" autocomplete="new-password" placeholder="••••••••">
       <input id="pw2" type="password" autocomplete="new-password" placeholder="اكتبها تاني">
       <div class="err" id="pwe"></div>
-      <button class="btn" id="pwgo" style="margin-top:8px">تغيير كلمة المرور</button>
+      <button class="btn" id="pwgo">تغيير كلمة المرور</button>
+    </div>
+    <h2>التطبيق</h2>
+    <div class="card">
+      <div class="kv"><span>المحل</span><b>${esc(me.shop || '')}</b></div>
+      <div class="kv"><span>السحابة</span><b>${state.mode === 'cloud' ? 'بتقرا منها دلوقتي' : esc(syncLine)}</b></div>
+      ${state.lastSync ? `<div class="kv"><span>آخر تحديث من المحل</span><b>${esc(rel(state.lastSync))}</b></div>` : ''}
+      <div class="kv"><span>تثبيت التطبيق</span><b>${isStandalone() ? 'متثبت على الشاشة' : 'لسه مش متثبت'}</b></div>
+      ${isStandalone() ? '' : '<button class="btn ghost2" id="pinst" style="margin-top:10px">تثبيت على الشاشة الرئيسية</button>'}
     </div>
     <button class="danger" onclick="unpairMe()">تسجيل الخروج</button>
     <div class="skel-note">الخروج بيمسح الجلسة من الموبايل ده بس؛ الحساب بيفضل زي ما هو.</div>
     ${tabs('more')}`;
+
+  // ── الصورة
+  let newAvatar = null;
+  $('#avf').onchange = async (ev) => {
+    const f = ev.target.files && ev.target.files[0];
+    if (!f) return;
+    try {
+      newAvatar = await pickAvatar(f);
+      $('#av').innerHTML = `<img src="${esc(newAvatar)}" alt="">`;
+      $('#av').classList.add('dirty');
+    } catch (e) { $('#pfe').textContent = e.message || 'الصورة مش مقروءة'; }
+  };
+  // ── البيانات
+  $('#pfsave').onclick = async () => {
+    const nm = ($('#pfname').value || '').trim();
+    const ph = ($('#pfphone').value || '').trim();
+    const err = $('#pfe');
+    err.style.color = 'var(--red)';
+    if (ph && !/^[0-9+\s-]{7,15}$/.test(ph)) { err.textContent = 'رقم التليفون مش مظبوط'; return; }
+    $('#pfsave').disabled = true; $('#pfsave').textContent = 'بنحفظ…';
+    try {
+      const r = await cloudRpc('owner_profile_save', { p_name: nm, p_phone: ph, p_avatar: newAvatar });
+      if (r && r.ok === false) throw new Error(r.error || 'تعذّر الحفظ');
+      state.profile = (r && r.profile) || { name: nm, phone: ph, avatar: newAvatar || avatar };
+      state.meLoaded = false;
+      newAvatar = null;
+      err.style.color = 'var(--ok)';
+      err.textContent = 'اتحفظت.';
+      $('#av').classList.remove('dirty');
+    } catch (e) { err.textContent = e.message || 'تعذّر الحفظ'; }
+    $('#pfsave').disabled = false; $('#pfsave').textContent = 'حفظ البيانات';
+  };
+  // ── كلمة المرور
   $('#pwgo').onclick = async () => {
     const cur = $('#pw0').value || '', a = $('#pw1').value || '', b = $('#pw2').value || '';
     const err = $('#pwe');
@@ -830,11 +887,11 @@ async function account() {
       err.style.color = 'var(--ok)';
       err.textContent = 'اتغيرت. استخدم الجديدة من المرة الجاية.';
       $('#pw0').value = ''; $('#pw1').value = ''; $('#pw2').value = '';
-    } catch (e) {
-      err.textContent = e.message || 'تعذّر التغيير';
-    }
+    } catch (e) { err.textContent = e.message || 'تعذّر التغيير'; }
     $('#pwgo').disabled = false; $('#pwgo').textContent = 'تغيير كلمة المرور';
   };
+  const inst = $('#pinst');
+  if (inst) inst.onclick = () => installApp();
 }
 
 async function unpairMe() {
@@ -845,7 +902,77 @@ async function unpairMe() {
   loginScreen('خرجت من الحساب.');
 }
 
+// ─── التثبيت على الشاشة الرئيسية ─────────────────────────────────────────
+// أندرويد/كروم بيدينا حدث قبل التثبيت فنقدر نطلبه بزرار. آيفون مابيديش،
+// فبنوري الخطوات (مشاركة ← إضافة إلى الشاشة الرئيسية).
+const HIDE_INSTALL = 'oinstallhide';
+let installEvt = null;
+const isStandalone = () => {
+  try { return matchMedia('(display-mode: standalone)').matches || navigator.standalone === true; } catch (e) { return false; }
+};
+const isIOS = () => /iPad|iPhone|iPod/.test(navigator.userAgent || '') && !window.MSStream;
+function installHidden() {
+  try {
+    const at = Number(localStorage.getItem(HIDE_INSTALL) || 0);
+    return at && Date.now() - at < 3 * 24 * 3600 * 1000;
+  } catch (e) { return false; }
+}
+function hideInstall() { try { localStorage.setItem(HIDE_INSTALL, String(Date.now())); } catch (e) {} }
+async function installApp() {
+  if (isStandalone()) return;
+  if (installEvt && installEvt.prompt) {
+    try {
+      installEvt.prompt();
+      const r = await installEvt.userChoice;
+      if (r && r.outcome === 'accepted') hideInstall();
+    } catch (e) {}
+    installEvt = null;
+    return;
+  }
+  const steps = isIOS()
+    ? 'من سفاري: زرار المشاركة ⬆️ ← «إضافة إلى الشاشة الرئيسية» ← إضافة.'
+    : 'من قائمة المتصفح (⋮) ← «تثبيت التطبيق» أو «إضافة إلى الشاشة الرئيسية».';
+  app.innerHTML = `${topbar('تثبيت التطبيق')}
+    <div class="detail-top"><button class="back" onclick="go('home')">‹ رجوع</button><h1 style="margin:0">تثبيت التطبيق</h1></div>
+    <div class="card">
+      <div class="kv"><span>الخطوات</span><b>${isIOS() ? 'سفاري على الآيفون' : 'كروم على أندرويد'}</b></div>
+      <p style="font-size:14.5px;line-height:2;color:var(--ink-2);margin:10px 0 0">${esc(steps)}</p>
+    </div>
+    <div class="card"><p style="font-size:14.5px;line-height:2;color:var(--ink-2);margin:0">بعد التثبيت التطبيق بيفتح لوحده من غير شريط المتصفح، وبيبان على شاشة الموبايل زي أي تطبيق تاني.</p></div>
+    <button class="btn" onclick="go('home')" style="margin-top:10px">تمام</button>
+    ${tabs('home')}`;
+}
+
+// ─── صورة البروفايل: بتصغّر على الموبايل قبل الرفع ─────────────────────────
+function pickAvatar(file) {
+  return new Promise((resolve, reject) => {
+    const fr = new FileReader();
+    fr.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const size = 320;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const side = Math.min(img.width, img.height);
+        c.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+        resolve(c.toDataURL('image/jpeg', 0.82));
+      };
+      img.onerror = () => reject(new Error('الصورة مش مقروءة'));
+      img.src = fr.result;
+    };
+    fr.onerror = () => reject(new Error('الصورة مش مقروءة'));
+    fr.readAsDataURL(file);
+  });
+}
+
 // ─── التشغيل ──────────────────────────────────────────────────────────────
+window.addEventListener('beforeinstallprompt', (e) => {
+  e.preventDefault();
+  installEvt = e;
+  if (state.view === 'home') home().catch(() => {});
+});
+window.addEventListener('appinstalled', () => { installEvt = null; hideInstall(); });
+
 (function boot() {
   if (!(session && session.access)) return loginScreen();
   go('home');
@@ -864,3 +991,4 @@ if ('serviceWorker' in navigator && location.protocol === 'https:') {
 
 // كل الدوال اللي الـ HTML بينادي عليها
 window.go = go; window.refresh = refresh; window.setMoneyDate = setMoneyDate; window.setRange = setRange; window.unpairMe = unpairMe;
+window.installApp = installApp; window.hideInstall = hideInstall;

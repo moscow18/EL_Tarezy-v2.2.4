@@ -23,7 +23,13 @@ const inv = Number(db.prepare(`INSERT INTO invoices (invoice_number, customer_id
   VALUES ('INV-9', ?, ?, '2026-12-28', 'تحت الشغل', 800, 300, 500, '2026-12-26T14:30', 50, 0, '2026-12-28 09:15:00')`).run(cust, tailor).lastInsertRowid);
 
 let pass = 0;
-const ok = (label, fn) => { fn(); pass += 1; console.log('PASS  ' + label); };
+const pending = [];
+const ok = (label, fn) => {
+  const r = fn();
+  const done = () => { pass += 1; console.log('PASS  ' + label); };
+  if (r && typeof r.then === 'function') { pending.push(r.then(done)); return; }
+  done();
+};
 
 const invPayload = cs.payload('invoices', inv);
 ok('الفاتورة بترفع ميعاد الاستلام والإنشاء والمرتجع ومعرّف الصانيعي', () => {
@@ -75,7 +81,13 @@ ok('رصيد العميل بيتزامن (الآجل) من غير أي فلوس 
   assert.ok(!('current_balance' in c), 'الاسم المحلي للعمود مش بيطلع للسحابة');
 });
 
-console.log('\nALL OK (' + pass + ' checks)');
+// الفحوصات اللي بتحتاج await بتتنفذ هنا، وبعدها بنعلن النتيجة.
+Promise.all(pending).then(() => {
+  console.log('\nALL OK (' + pass + ' checks)');
+}).catch((e) => {
+  console.error('FAIL', e && e.message);
+  process.exit(1);
+});
 
 // ── الفلوس: بتترفع لصاحب المحل بس، كصفوف في shop_money و shop_shifts ──
 const tId = Number(db.prepare("INSERT INTO treasury (type, description, amount, balance_after, date, time, treasury_type) VALUES ('إيراد','فاتورة 12',500,1500,'2026-12-29','10:30','الخزينة')").run().lastInsertRowid);
@@ -135,4 +147,27 @@ ok('الفلوس بتروح لجدولها السحابي الصح في الدف
   const src = fs.readFileSync(__dirname + '/../cloud-sync.js', 'utf8');
   assert.ok(/treasury: 'shop_money'/.test(src), 'treasury مش متحوّل لـ shop_money');
   assert.ok(/shifts: 'shop_shifts'/.test(src), 'shifts مش متحوّل لـ shop_shifts');
+});
+
+// ── المسح من المحل بيوصل للسحابة ──
+ok('العميل الممسوح بيتحفظ معرّفه السحابي للرفع', () => {
+  const id = Number(db.prepare("INSERT INTO customers (name, phone) VALUES ('مستخدم 7','01090001777')").run().lastInsertRowid);
+  db.prepare('UPDATE customers SET cloud_id = ? WHERE id = ?').run('22222222-2222-2222-2222-222222222222', id);
+  db.prepare('DELETE FROM customers WHERE id = ?').run(id);
+  const row = db.prepare("SELECT table_name, cloud_id FROM sync_deleted WHERE local_id = ?").get(id);
+  assert.ok(row, 'مفيش صف في sync_deleted');
+  assert.strictEqual(row.table_name, 'customers');
+  assert.strictEqual(row.cloud_id, '22222222-2222-2222-2222-222222222222');
+});
+
+ok('الرفع بيبعت المسح لدالة السحابة وبيفضي الطابور', async () => {
+  const sent = [];
+  cs.call = async (fn, body) => { sent.push({ fn, body }); return { ok: true, applied: (body.p_items || []).length }; };
+  const before = db.prepare('SELECT COUNT(*) AS n FROM sync_deleted').get().n;
+  await cs.pushDeletes();
+  const del = sent.find((x) => x.fn === 'shop_delete_rows');
+  assert.ok(del, 'مفيش نداء shop_delete_rows');
+  assert.strictEqual(del.body.p_items[0].table, 'customers');
+  assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM sync_deleted').get().n, 0, 'الطابور مافضاش');
+  assert.ok(before >= 1);
 });

@@ -464,7 +464,30 @@ class CloudSync {
 
   // ── push ──────────────────────────────────────────────────────────────────
 
+  // المسح من المحل (عميل أو فاتورة) بيتبعت لوحده: مفيش صف نقراه بعد المسح،
+  // فالمعرّف السحابي اتحفظ وقت المسح في sync_deleted.
+  async pushDeletes() {
+    let rows = [];
+    try {
+      rows = this.db.prepare('SELECT id, table_name, local_id, cloud_id FROM sync_deleted ORDER BY id LIMIT 200').all();
+    } catch (e) { return { deleted: 0 }; }
+    const items = rows.filter((r) => r.cloud_id).map((r) => ({ table: r.table_name, id: r.cloud_id }));
+    if (items.length) {
+      const cfg = this.config();
+      const res = await this.call('shop_delete_rows', {
+        p_shop: cfg.shop_id, p_token: cfg.sync_token, p_items: items
+      });
+      if (res && res.error) throw new Error(res.error);
+    }
+    if (rows.length) {
+      const ids = rows.map((r) => r.id);
+      this.db.prepare(`DELETE FROM sync_deleted WHERE id IN (${ids.map(() => '?').join(',')})`).run(...ids);
+    }
+    return { deleted: items.length };
+  }
+
   async push() {
+    await this.pushDeletes();
     const rows = this.db.prepare(
       'SELECT seq, table_name, row_id FROM sync_queue ORDER BY seq LIMIT ?'
     ).all(BATCH);

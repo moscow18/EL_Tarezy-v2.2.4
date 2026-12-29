@@ -94,6 +94,21 @@ function workTypeBadge(r) {
   return '<span style="color:var(--ink-3);">—</span>';
 }
 
+// ساعة الفاتورة: created_at بيتخزن بالتوقيت العالمي، والمحل بيقرأ بتوقيت القاهرة.
+// فاتورة جاية من السحابة وقتها مش مسجل (12:00 ثابتة) فبنتعامل معاها كتاريخ من غير ساعة.
+function invoiceClock(r) {
+  try {
+    const raw = String((r && r.created_at) || '').trim();
+    if (!raw) return '';
+    if (Number(r.is_imported) === 1 && / 12:00:00$/.test(raw)) return '';
+    const iso = /[Zz]|[+-]\d{2}:?\d{2}$/.test(raw) ? raw : raw.replace(' ', 'T') + 'Z';
+    const d = new Date(iso);
+    if (isNaN(d.getTime())) return '';
+    const t = new Intl.DateTimeFormat('en-GB', { timeZone: 'Africa/Cairo', hour: '2-digit', minute: '2-digit', hour12: false }).format(d);
+    return t === '24:00' ? '00:00' : t;
+  } catch (e) { return ''; }
+}
+
 // ─── Sales Report ─────────────────────────────────────────────────────────────
 async function loadSalesReport() {
   const from = document.getElementById('salesFrom').value;
@@ -149,7 +164,7 @@ async function loadSalesReport() {
   const tbody = document.getElementById('salesTableBody');
   
   if(!res.success || !res.data.length) {
-    tbody.innerHTML = '<tr><td colspan="15" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
+    tbody.innerHTML = '<tr><td colspan="13" class="table-empty">لا توجد مبيعات تطابق البحث</td></tr>';
     document.getElementById('salesTotal').textContent = '0.00';
     document.getElementById('salesPaid').textContent = '0.00';
     document.getElementById('salesDelivered').textContent = '0';
@@ -186,8 +201,7 @@ async function loadSalesReport() {
     return `
       <tr class="${r.is_returned?'is-returned':''}">
         <td class="num" style="font-weight:600;">${r.invoice_number} ${r.is_returned?'<span style="color:var(--ink-3);font-size:11px;">مرتجع</span>':''}</td>
-        <td>${dmy(r.invoice_date)}</td>
-        <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
+        <td style="white-space:nowrap;direction:ltr;text-align:right;">${dmy(r.invoice_date)}${invoiceClock(r) ? ` - ${invoiceClock(r)}` : ''}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
         <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'}</button></td>
         <td style="white-space:nowrap;">${workTypeBadge(r)}</td>
@@ -638,52 +652,6 @@ async function loadIncomeStatement() {
   netEl.style.fontFamily = 'var(--f-fig)';
 }
 
-// ─── Cleanup Functions ────────────────────────────────────────────────────────
-async function truncateInvoices() {
-  const { value: text } = await Swal.fire({
-    title: 'حذف الفواتير نهائياً',
-    text: 'اكتب كلمة "تأكيد" في المربع أدناه للمتابعة:',
-    input: 'text',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#111111',
-    confirmButtonText: 'تأكيد الحذف',
-    cancelButtonText: 'إلغاء'
-  });
-  if (text !== 'تأكيد') {
-    showToast('تم إلغاء العملية','info'); return;
-  }
-  await window.db.run('DELETE FROM invoice_items',[]);
-  await window.db.run('DELETE FROM return_items',[]);
-  await window.db.run('DELETE FROM returns',[]);
-  await window.db.run('DELETE FROM invoices',[]);
-  await window.db.run('UPDATE invoice_sequence SET last_number=0',[]);
-  showToast('تم حذف الفواتير وتصفير العداد','success');
-}
-
-async function truncateFinance() {
-  const { value: text } = await Swal.fire({
-    title: 'حذف المالية نهائياً',
-    text: 'اكتب كلمة "تأكيد" في المربع أدناه للمتابعة:',
-    input: 'text',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#111111',
-    confirmButtonText: 'تأكيد الحذف',
-    cancelButtonText: 'إلغاء'
-  });
-  if (text !== 'تأكيد') {
-    showToast('تم إلغاء العملية','info'); return;
-  }
-  await window.db.run('DELETE FROM expenses',[]);
-  await window.db.run('DELETE FROM revenues',[]);
-  await window.db.run('DELETE FROM treasury',[]);
-  await window.db.run('DELETE FROM salary_payments',[]);
-  // add default treasury back
-  await window.db.run(`INSERT INTO treasury (type, description, amount, balance_after, treasury_type) VALUES ('إيراد', 'رصيد افتتاحي', 0, 0, 'الخزينة')`,[]);
-  showToast('تم مسح سجلات الخزينة والمصروفات','success');
-}
-
 async function reprintPastInvoice(inv) {
   try {
     const itemsRes = await window.db.query('SELECT * FROM invoice_items WHERE invoice_id = ?', [inv.id]);
@@ -854,44 +822,7 @@ async function reprintPastInvoice(inv) {
   }
 }
 
-async function factoryReset() {
-  const { value: text } = await Swal.fire({
-    title: 'تحذير شديد!',
-    text: 'هذا سيمسح النظام بالكامل. اكتب "مسح النظام بالكامل" للتأكيد:',
-    input: 'text',
-    icon: 'warning',
-    showCancelButton: true,
-    confirmButtonColor: '#d33',
-    cancelButtonColor: '#111111',
-    confirmButtonText: 'حذف كل شيء',
-    cancelButtonText: 'إلغاء'
-  });
-  if (text !== 'مسح النظام بالكامل') {
-    showToast('تم إلغاء العملية','info'); return;
-  }
-  
-  const tables = ['invoice_items','invoices','return_items','returns','attendance','leaves','advances',
-    'deductions','incentives','salary_payments','custody','shifts','expenses','revenues','treasury',
-    'purchase_items','purchases','customers','suppliers','partners','employees','services'];
-    
-  for(let t of tables) await window.db.run(`DELETE FROM ${t}`,[]);
-  
-  await window.db.run('UPDATE invoice_sequence SET last_number=0',[]);
-  await window.db.run(`INSERT INTO treasury (type, description, amount, balance_after, treasury_type) VALUES ('إيراد', 'رصيد افتتاحي', 0, 0, 'الخزينة')`,[]);
-  
-  showToast('تم ضبط المصنع بنجاح','success');
-  setTimeout(()=>goBack(), 2000);
-}
-
 // ─── Role Check & Quit ────────────────────────────────────────────────────────
-async function applyRoleVisibility() {
-  const role = sessionStorage.getItem('elTarzy_role');
-  const canReset = (typeof hasPerm === 'function' && hasPerm('reset.factory')) || role === 'owner' || role === 'admin';
-  if (!canReset) {
-    const cleanupTab = document.getElementById('cleanupTab');
-    if(cleanupTab) cleanupTab.style.display = 'none';
-  }
-}
 
 window.electron.onConfirmBackupBeforeQuit(() => {
   Swal.fire({
@@ -1007,7 +938,6 @@ async function promptChangeInvoiceTailor(invoiceId, currentTailorId, currentTail
 }
 
 // Init first tab
-applyRoleVisibility();
 loadTailorsDropdown().then(() => {
   loadSalesReport();
 });

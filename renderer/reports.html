@@ -107,21 +107,22 @@
       table tbody tr:nth-child(even) { background: #f6f6f6 !important; }
       table tfoot td, table tfoot th { background: #fff !important; color: #000 !important; border-top: 2px solid #000 !important; font-weight: 800 !important; }
       .table-container, .table-wrapper { overflow: visible !important; max-height: none !important; }
+      #sec-sales table thead th:nth-child(5), #sec-sales table tbody td:nth-child(5),
+      #sec-sales table tfoot td:nth-child(5),
       #sec-sales table thead th:nth-child(6), #sec-sales table tbody td:nth-child(6),
       #sec-sales table tfoot td:nth-child(6),
-      #sec-sales table thead th:nth-child(7), #sec-sales table tbody td:nth-child(7),
-      #sec-sales table tfoot td:nth-child(7),
-      #sec-sales table thead th:nth-child(9), #sec-sales table tbody td:nth-child(9),
-      #sec-sales table tfoot td:nth-child(9),
-      #sec-sales table thead th:nth-child(11), #sec-sales table tbody td:nth-child(11),
-      #sec-sales table tfoot td:nth-child(11),
-      #sec-sales table thead th:nth-child(15), #sec-sales table tbody td:nth-child(15),
-      #sec-sales table tfoot td:nth-child(15),
+      #sec-sales table thead th:nth-child(8), #sec-sales table tbody td:nth-child(8),
+      #sec-sales table tfoot td:nth-child(8),
+      #sec-sales table thead th:nth-child(10), #sec-sales table tbody td:nth-child(10),
+      #sec-sales table tfoot td:nth-child(10),
+      #sec-sales table thead th:nth-child(13), #sec-sales table tbody td:nth-child(13),
+      #sec-sales table tfoot td:nth-child(13),
       table thead th:last-child, table tbody td:last-child { display: none !important; }
       table { table-layout: auto !important; }
       table thead th { font-size: 9.5px !important; padding: 5px 5px !important; white-space: normal !important; }
       table tbody td { font-size: 10.5px !important; padding: 5px 5px !important; white-space: normal !important; }
       table tfoot td { font-size: 10.5px !important; padding: 6px 5px !important; }
+      #sec-sales table td:nth-child(2), #sec-sales table th:nth-child(2) { white-space: nowrap !important; }
     }
   /* ── buttons on this page: one shape, one height, the app's flat look ── */
   .btn{height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:700!important;padding:0 16px!important;border:1px solid transparent!important;box-shadow:none!important}
@@ -254,12 +255,12 @@
   /* منع السكرول الأفقي على 1366: نخفي الأعمدة الأقل أهمية ونكبر الخط */
   @media (max-width:1440px){
     /* الأعمدة دي بتتخفي في جدول المبيعات بس (٧ أعمدة في الشيفتات وجدول المشتريات لازم يفضلوا) */
-    #sec-sales table thead th:nth-child(6), #sec-sales table thead th:nth-child(7),
-    #sec-sales table thead th:nth-child(9), #sec-sales table thead th:nth-child(11),
-    #salesTableBody td:nth-child(6), #salesTableBody td:nth-child(7),
-    #salesTableBody td:nth-child(9), #salesTableBody td:nth-child(11),
-    #salesTotalsFoot td:nth-child(6), #salesTotalsFoot td:nth-child(7),
-    #salesTotalsFoot td:nth-child(9), #salesTotalsFoot td:nth-child(11){ display:none; }
+    #sec-sales table thead th:nth-child(5), #sec-sales table thead th:nth-child(6),
+    #sec-sales table thead th:nth-child(8), #sec-sales table thead th:nth-child(10),
+    #salesTableBody td:nth-child(5), #salesTableBody td:nth-child(6),
+    #salesTableBody td:nth-child(8), #salesTableBody td:nth-child(10),
+    #salesTotalsFoot td:nth-child(5), #salesTotalsFoot td:nth-child(6),
+    #salesTotalsFoot td:nth-child(8), #salesTotalsFoot td:nth-child(10){ display:none; }
     table tbody td{ padding:10px 9px; font-size:13.5px; }
     table thead th{ padding:11px 9px !important; font-size:12px !important; }
     table tfoot td{ padding:12px 9px; font-size:13.5px; }
@@ -273,6 +274,39 @@
     table thead th{ background:#fff !important; color:#000 !important; border-bottom:1.5px solid #000 !important; }
     table tbody tr:nth-child(even){ background:#f6f6f6 !important; }
     .filter-bar, .rpt-tabs, .header-actions{ display:none !important; }
+  }
+  /* ── شريط التابات: تاب مفصول لكل تقرير، والنشط واضح ── */
+  .rpt-tabs{
+    display:flex; align-items:center; gap:10px;
+    padding:12px 22px; background:var(--surface);
+    border-bottom:1px solid var(--line);
+    overflow-x:auto; overflow-y:hidden;
+    flex-shrink:0;
+    scrollbar-width:thin;
+    -webkit-overflow-scrolling:touch;
+  }
+  .rpt-tabs::-webkit-scrollbar{ height:6px; }
+  .rpt-tabs::-webkit-scrollbar-thumb{ background:var(--line); border-radius:999px; }
+  .rpt-tab{
+    flex:0 0 auto;
+    padding:10px 20px;
+    border:1px solid var(--line);
+    border-radius:999px;
+    background:var(--surface);
+    color:var(--ink-2);
+    font-size:13.5px; font-weight:800;
+    white-space:nowrap; cursor:pointer;
+    transition:background .15s ease, color .15s ease, border-color .15s ease;
+  }
+  .rpt-tab:hover{ color:var(--ink); border-color:var(--ink-3); }
+  .rpt-tab.active{
+    background:var(--ink-fill); color:var(--ink-fill-text);
+    border-color:var(--ink-fill);
+    box-shadow:none;
+  }
+  @media (max-width:760px){
+    .rpt-tabs{ padding:10px 14px; gap:8px; }
+    .rpt-tab{ padding:9px 16px; font-size:13px; }
   }
 </style>
   <script src="js/skeleton-v14.js"></script>
@@ -300,7 +334,6 @@
     <div class="rpt-tab" onclick="switchTab('purchases', this)">المشتريات</div>
     <div class="rpt-tab" onclick="switchTab('shifts', this)">تقارير الشيفتات</div>
     <div class="rpt-tab" onclick="switchTab('income', this)">قائمة الدخل</div>
-    <div class="rpt-tab" id="cleanupTab" onclick="switchTab('cleanup', this)" style="color:var(--ink-3);">حذف البيانات</div>
   </div>
 
   <div class="rpt-content">
@@ -383,7 +416,6 @@
               <tr>
                 <th>رقم الفاتورة</th>
                 <th>التاريخ</th>
-                <th>موعد الاستلام</th>
                 <th>العميل</th>
                 <th>الخياط</th>
                 <th>نوع الشغل</th>
@@ -398,12 +430,12 @@
               </tr>
             </thead>
             <tbody id="salesTableBody">
-              <tr><td colspan="15" class="table-empty">جاري التحميل...</td></tr>
+              <tr><td colspan="13" class="table-empty">جاري التحميل...</td></tr>
             </tbody>
             <tfoot id="salesTotalsFoot" style="display:none;">
               <tr>
                 <td>المجموع</td>
-                <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                <td></td><td></td><td></td><td></td><td></td><td></td><td></td>
                 <td class="num" id="footSubtotal">0.00</td>
                 <td class="num" id="footDiscount">0.00</td>
                 <td class="num" id="footNet">0.00</td>
@@ -541,45 +573,6 @@
         <div class="flex justify-between padding-x" style="padding:8px 12px;font-size:20px;font-weight:900;">
           <span>صافي الدخل (A - B)</span>
           <span id="inc_net_income">0.00</span>
-        </div>
-      </div>
-    </div>
-
-    <!-- ── Cleanup ──────────────────────────────────────────────────────── -->
-    <div class="rpt-section" id="sec-cleanup">
-      <div class="card" style="border-color:var(--line);max-width:600px;margin:0 auto;width:100%;">
-        <div class="card-header">
-          <div class="card-title">منطقة الخطر - حذف البيانات</div>
-        </div>
-        <p style="font-size:13px;color:var(--text-muted);margin-bottom:20px;line-height:1.6;">
-          استخدم هذه الخيارات بحذر شديد. سيتم حذف البيانات نهائياً ولا يمكن التراجع عن هذه الخطوة. 
-          يُنصح بعمل نسخة احتياطية (Backup) من الإعدادات قبل الحذف.
-        </p>
-
-        <div class="flex flex-col gap-4">
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);">
-            <div>
-              <div style="font-weight:700;font-size:14px;">حذف جميع الفواتير والمرتجعات</div>
-              <div style="font-size:11px;color:var(--text-muted);">حذف سجل المبيعات بالكامل وتصفير عداد الفواتير.</div>
-            </div>
-            <button class="btn btn-danger" onclick="truncateInvoices()">حذف الفواتير</button>
-          </div>
-
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--border);border-radius:var(--radius-sm);">
-            <div>
-              <div style="font-weight:700;font-size:14px;">حذف المصروفات والإيرادات</div>
-              <div style="font-size:11px;color:var(--text-muted);">مسح سجل الخزينة، المصروفات، والرواتب.</div>
-            </div>
-            <button class="btn btn-danger" onclick="truncateFinance()">حذف المالية</button>
-          </div>
-          
-          <div style="display:flex;justify-content:space-between;align-items:center;padding:12px;border:1px solid var(--line);background:var(--surface-2);border-radius:var(--radius-sm);">
-            <div>
-              <div style="font-weight:600;font-size:14px;color:var(--ink);">ضبط مصنع (حذف كل شيء)</div>
-              <div style="font-size:11px;color:var(--ink-3);">حذف العملاء، الخدمات، الفواتير، وكل شيء ماعدا الإعدادات.</div>
-            </div>
-            <button class="btn btn-danger" onclick="factoryReset()">ضبط مصنع</button>
-          </div>
         </div>
       </div>
     </div>

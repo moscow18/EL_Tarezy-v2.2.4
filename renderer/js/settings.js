@@ -906,41 +906,82 @@ async function restoreBackup(filePath) {
   }
 }
 
-async function factoryReset() {
-  const r1 = await Swal.fire({
-    title: 'تحذير: إعادة الضبط',
-    text: 'هل أنت متأكد من مسح كل بيانات النظام بالكامل؟ لا يمكن التراجع عن هذا الإجراء.',
+// ─── منطقة الخطر: تأكيد مكتوب + نسخة احتياطية إجبارية قبل أي مسح ─────────────
+// نسخة احتياطية الأول؛ لو فشلت مفيش حاجة بتتمسح.
+async function dangerBackupFirst(what) {
+  showToast('بنعمل نسخة احتياطية قبل ' + what + '...', 'info');
+  let res = null;
+  try { res = await window.backup.create('قبل ' + what); } catch (e) { res = { success: false, error: e.message }; }
+  if (!res || !res.success) {
+    await Swal.fire({
+      title: 'النسخة الاحتياطية فشلت',
+      html: '<div style="font-size:13px;line-height:1.9;text-align:right;">مفيش أي حاجة اتغيّرت. لازم النسخة الاحتياطية تنجح الأول قبل أي مسح.<br><br><span style="color:#E05252;">' + ((res && res.error) || 'سبب غير معروف') + '</span></div>',
+      icon: 'error', confirmButtonText: 'تمام', confirmButtonColor: '#111'
+    });
+    return false;
+  }
+  const fileName = (res.data && res.data.fileName) || '';
+  showToast(fileName ? ('نسخة احتياطية اتعملت: ' + fileName) : 'نسخة احتياطية اتعملت', 'success');
+  return true;
+}
+
+async function dangerConfirm(title, detail) {
+  const r = await Swal.fire({
+    title: title,
+    html: '<div style="font-size:13px;line-height:1.9;text-align:right;">' + detail + '<br><br>اكتب كلمة <b>مسح</b> في المربع للمتابعة.</div>',
+    input: 'text',
+    inputPlaceholder: 'مسح',
     icon: 'warning',
     showCancelButton: true,
     confirmButtonColor: '#E05252',
-    cancelButtonColor: '#94A3B8',
-    confirmButtonText: 'نعم، أريد المسح',
-    cancelButtonText: 'إلغاء'
-  });
-  if (!r1.isConfirmed) return;
-  
-  // Second confirmation — type word to confirm
-  const r2 = await Swal.fire({
-    title: 'تأكيد نهائي',
-    input: 'text',
-    inputLabel: 'اكتب "مسح" للتأكيد',
-    inputPlaceholder: 'مسح',
-    icon: 'error',
-    showCancelButton: true,
-    confirmButtonColor: '#E05252',
-    cancelButtonColor: '#94A3B8',
-    confirmButtonText: 'مسح نهائي',
+    cancelButtonColor: '#111111',
+    confirmButtonText: 'تأكيد المسح',
     cancelButtonText: 'إلغاء',
-    inputValidator: (value) => {
-      if (value !== 'مسح') return 'يجب كتابة كلمة "مسح" للتأكيد';
-    }
+    inputValidator: (v) => (String(v || '').trim() === 'مسح' ? undefined : 'اكتب كلمة «مسح» بالظبط')
   });
-  if (!r2.isConfirmed) return;
-  
+  return !!r.isConfirmed;
+}
+
+// حذف كل الفواتير والمرتجعات وتصفير عداد الفواتير
+async function dangerTruncateInvoices() {
+  if (!await dangerConfirm('حذف جميع الفواتير والمرتجعات', 'هيتم مسح كل الفواتير والمرتجعات وتصفير عداد أرقام الفواتير. العملاء والخدمات والموظفين بيفضلوا زي ما هما.')) return;
+  if (!await dangerBackupFirst('حذف الفواتير')) return;
+  try {
+    await window.db.run('DELETE FROM invoice_items', []);
+    await window.db.run('DELETE FROM return_items', []);
+    await window.db.run('DELETE FROM returns', []);
+    await window.db.run('DELETE FROM invoices', []);
+    await window.db.run('UPDATE invoice_sequence SET last_number=0', []);
+    showToast('تم حذف الفواتير وتصفير العداد', 'success');
+  } catch (e) {
+    showToast('خطأ: ' + e.message, 'error');
+  }
+}
+
+// حذف الخزينة والمصروفات والإيرادات والرواتب
+async function dangerTruncateFinance() {
+  if (!await dangerConfirm('حذف المصروفات والإيرادات', 'هيتم مسح الخزينة والمصروفات والإيرادات والرواتب، وبيرجع رصيد افتتاحي صفر.')) return;
+  if (!await dangerBackupFirst('حذف المالية')) return;
+  try {
+    await window.db.run('DELETE FROM expenses', []);
+    await window.db.run('DELETE FROM revenues', []);
+    await window.db.run('DELETE FROM treasury', []);
+    await window.db.run('DELETE FROM salary_payments', []);
+    await window.db.run("INSERT INTO treasury (type, description, amount, balance_after, treasury_type) VALUES ('إيراد', 'رصيد افتتاحي', 0, 0, 'الخزينة')", []);
+    showToast('تم مسح سجلات الخزينة والمصروفات', 'success');
+  } catch (e) {
+    showToast('خطأ: ' + e.message, 'error');
+  }
+}
+
+async function factoryReset() {
+  if (!await dangerConfirm('ضبط مصنع — حذف كل شيء', 'هيتم مسح العملاء والخدمات والفواتير والموظفين وكل الحركات، ماعدا إعدادات البرنامج. البرنامج هيعيد التشغيل لوحده بعد المسح.')) return;
+  if (!await dangerBackupFirst('ضبط المصنع')) return;
+
   showToast('جارٍ مسح البيانات وإعادة تشغيل البرنامج...', 'info');
   const res = await window.electron.factoryReset();
-  if (!res.success) {
-    showToast('خطأ: ' + res.error, 'error');
+  if (!res || !res.success) {
+    showToast('خطأ: ' + ((res && res.error) || 'المسح متمّ'), 'error');
   }
 }
 
@@ -1821,6 +1862,8 @@ async function executeSelectiveReset() {
     keepEmployees: document.getElementById('keepEmployees').checked,
     keepSettings: document.getElementById('keepSettings').checked
   };
+
+  if (!await dangerBackupFirst('المسح الجزئي')) return;
 
   const res = await window.db.selectiveReset(options);
   if (res.success) {

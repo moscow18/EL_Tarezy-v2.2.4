@@ -174,8 +174,23 @@ async function refreshSession() {
   return j.access_token;
 }
 
-async function resetPassword(email) {
-  await authPost('/recover', { email });
+// تغيير كلمة المرور من غير إيميل: بنتأكد من القديمة الأول، وبعدين بنحط الجديدة
+// على الحساب نفسه بالجلسة الحالية.
+async function changePassword(currentPw, newPw) {
+  if (!session || !session.email) throw new AuthError('سجّل الدخول من جديد');
+  let j;
+  try { j = await authPost('/token?grant_type=password', { email: session.email, password: currentPw }); }
+  catch (e) { throw new Error('كلمة المرور الحالية غلط'); }
+  if (!j.access_token) throw new Error('كلمة المرور الحالية غلط');
+  const r = await fetch(cloudCfg.url + '/auth/v1/user', {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', apikey: cloudCfg.anonKey, Authorization: 'Bearer ' + (j.access_token || session.access) },
+    body: JSON.stringify({ password: newPw })
+  });
+  const out = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(out.msg || out.message || 'تعذّر تغيير كلمة المرور');
+  saveSession({ access: j.access_token, refresh: j.refresh_token, email: session.email, at: Date.now() });
+  return true;
 }
 
 async function cloudRpc(fn, params) {
@@ -385,7 +400,7 @@ function loginScreen(msg) {
     <input id="pw" type="password" autocomplete="current-password" placeholder="••••••••">
     <div class="err" id="le">${esc(msg || '')}</div>
     <button class="btn" id="lgo">دخول</button>
-    <button class="btn ghost" id="lforgot" style="margin-top:8px">نسيت كلمة المرور</button>
+    <button class="btn ghost" id="lforgot" style="margin-top:8px">نسيت كلمة المرور؟</button>
   </div>`;
   const go2 = async () => {
     const email = ($('#em').value || '').trim();
@@ -408,14 +423,13 @@ function loginScreen(msg) {
   };
   $('#lgo').onclick = go2;
   $('#pw').addEventListener('keydown', (e) => { if (e.key === 'Enter') go2(); });
-  $('#lforgot').onclick = async () => {
-    const email = ($('#em').value || '').trim();
-    if (!email) { $('#le').textContent = 'اكتب الإيميل الأول عشان نبعت لينك التغيير'; return; }
-    try {
-      await resetPassword(email);
-      $('#le').style.color = 'var(--ok)';
-      $('#le').textContent = 'بعتنالك لينك تغيير كلمة المرور على الإيميل.';
-    } catch (e) { $('#le').textContent = e.message || 'تعذّر إرسال اللينك'; }
+  // مفيش إيميل بيتقرأ على الحساب ده، فمفيش لينك بيتغير بكلمة المرور من الإيميل.
+  // التغيير بيتم من جوه التطبيق (الحساب ← كلمة المرور)، ولو اتنسيت خالص بنحطها
+  // من لوحة الإدارة.
+  $('#lforgot').onclick = () => {
+    const e = $('#le');
+    e.style.color = '';
+    e.textContent = 'غيّرها من «الحساب ← كلمة المرور» بعد الدخول. لو نسيتها خالص، كلّم اللي بيدير التطبيق يحطلك واحدة جديدة.';
   };
 }
 
@@ -790,9 +804,37 @@ async function account() {
     <div class="card">
       <div class="kv"><span>تثبيت التطبيق</span><b>${matchMedia('(display-mode: standalone)').matches ? 'متثبت على الشاشة' : 'من قائمة المتصفح: إضافة للشاشة الرئيسية'}</b></div>
     </div>
+    <h2>كلمة المرور</h2>
+    <div class="card">
+      <label style="font-size:12.5px;color:var(--ink-3)">كلمة المرور الحالية</label>
+      <input id="pw0" type="password" autocomplete="current-password" placeholder="••••••••">
+      <label style="font-size:12.5px;color:var(--ink-3);margin-top:8px;display:block">كلمة المرور الجديدة (٦ حروف على الأقل)</label>
+      <input id="pw1" type="password" autocomplete="new-password" placeholder="••••••••">
+      <input id="pw2" type="password" autocomplete="new-password" placeholder="اكتبها تاني">
+      <div class="err" id="pwe"></div>
+      <button class="btn" id="pwgo" style="margin-top:8px">تغيير كلمة المرور</button>
+    </div>
     <button class="danger" onclick="unpairMe()">تسجيل الخروج</button>
     <div class="skel-note">الخروج بيمسح الجلسة من الموبايل ده بس؛ الحساب بيفضل زي ما هو.</div>
     ${tabs('more')}`;
+  $('#pwgo').onclick = async () => {
+    const cur = $('#pw0').value || '', a = $('#pw1').value || '', b = $('#pw2').value || '';
+    const err = $('#pwe');
+    err.style.color = 'var(--red)';
+    if (!cur || !a) { err.textContent = 'اكتب الحالية والجديدة'; return; }
+    if (a.length < 6) { err.textContent = 'الجديدة ٦ حروف على الأقل'; return; }
+    if (a !== b) { err.textContent = 'الجديدة مش زي تأكيدها'; return; }
+    $('#pwgo').disabled = true; $('#pwgo').textContent = 'بنغيّر…';
+    try {
+      await changePassword(cur, a);
+      err.style.color = 'var(--ok)';
+      err.textContent = 'اتغيرت. استخدم الجديدة من المرة الجاية.';
+      $('#pw0').value = ''; $('#pw1').value = ''; $('#pw2').value = '';
+    } catch (e) {
+      err.textContent = e.message || 'تعذّر التغيير';
+    }
+    $('#pwgo').disabled = false; $('#pwgo').textContent = 'تغيير كلمة المرور';
+  };
 }
 
 async function unpairMe() {

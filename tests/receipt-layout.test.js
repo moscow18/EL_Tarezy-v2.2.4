@@ -18,7 +18,7 @@ const PNG = require('qrcode').toDataURL('http://192.168.1.9:3737/worker.html?sca
 
 function sh(cmd) { try { return execSync(cmd, { encoding: 'utf8' }); } catch (e) { return ''; } }
 
-(async () => {
+app.whenReady().then(async () => {
   const QR = await PNG;
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'elt-layout-'));
   let failed = null;
@@ -100,4 +100,4 @@ function sh(cmd) { try { return execSync(cmd, { encoding: 'utf8' }); } catch (e)
   } catch (e) { failed = e; }
   if (failed) { console.error('FAIL receipt-layout: ' + failed.message); process.exitCode = 1; }
   app.quit();
-})();
+});

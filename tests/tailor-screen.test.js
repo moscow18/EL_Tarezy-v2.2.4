@@ -17,7 +17,7 @@ const SERVICES = [
   { id: 3, name: 'تفصيل قميص', category_name: 'قميص' }
 ];
 
-(async () => {
+app.whenReady().then(async () => {
   let failed = null;
   try {
     const win = new BrowserWindow({ show: false, width: 420, height: 900 });
@@ -65,4 +65,4 @@ const SERVICES = [
   } catch (e) { failed = e; }
   if (failed) { console.error('FAIL tailor-screen: ' + failed.message); process.exitCode = 1; }
   app.quit();
-})();
+});

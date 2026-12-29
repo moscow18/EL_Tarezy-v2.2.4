@@ -18,7 +18,7 @@ const CFG = JSON.parse(fs.readFileSync(path.join(ROOT, 'cloud-defaults.json'), '
 
 setTimeout(() => { console.error('FAIL cloud-live: timed out at ' + (global.__step || 'start')); process.exit(1); }, 25000);
 
-(async () => {
+app.whenReady().then(async () => {
   let failed = null;
   let sync = null;
   let client = null;
@@ -103,4 +103,4 @@ setTimeout(() => { console.error('FAIL cloud-live: timed out at ' + (global.__st
   if (sync) { try { sync.stopLive(); } catch (e) {} }
   if (failed) { console.error('FAIL cloud-live: ' + failed.message); process.exitCode = 1; }
   app.quit();
-})();
+});

@@ -36,7 +36,7 @@ function broadcast(payload) {
   });
 }
 
-(async () => {
+app.whenReady().then(async () => {
   let failed = null;
   try {
     assert.ok(CFG.url && CFG.key && CFG.shopId, 'config.js is missing the cloud settings');
@@ -89,4 +89,4 @@ function broadcast(payload) {
   } catch (e) { failed = e; }
   if (failed) { console.error('FAIL realtime: ' + failed.message); process.exitCode = 1; }
   app.quit();
-})();
+});

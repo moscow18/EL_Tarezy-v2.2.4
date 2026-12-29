@@ -171,3 +171,26 @@ ok('الرفع بيبعت المسح لدالة السحابة وبيفضي ال
   assert.strictEqual(db.prepare('SELECT COUNT(*) AS n FROM sync_deleted').get().n, 0, 'الطابور مافضاش');
   assert.ok(before >= 1);
 });
+
+// ── أول تشغيل للنسخة الجديدة: فلوس آخر أسبوع بتترفع مرة واحدة ──
+ok('ترحيل الفلوس مرة واحدة: آخر ٧ أيام بس، ومش بيتكرر', () => {
+  const d2 = new Database(':memory:');
+  d2.pragma('foreign_keys = ON');
+  d2.exec(fs.readFileSync(__dirname + '/../database/schema.sql', 'utf8'));
+  const safe2 = (s) => { try { d2.exec(s); } catch (e) {} };
+  v14.migrate(d2, safe2);
+  const emp2 = Number(d2.prepare("INSERT INTO employees (name, job_title) VALUES ('محمد','ترزي')").run().lastInsertRowid);
+  d2.prepare("INSERT INTO treasury (type,description,amount,balance_after,date,time,treasury_type) VALUES ('إيراد','امبارح',300,1300,date('now','localtime','-1 day'),'09:00','الخزينة')").run();
+  d2.prepare("INSERT INTO treasury (type,description,amount,balance_after,date,time,treasury_type) VALUES ('إيراد','قديمة',100,100,date('now','localtime','-40 days'),'09:00','الخزينة')").run();
+  d2.prepare("INSERT INTO expenses (type_name,amount,description,date) VALUES ('خيوط',80,'مورد',date('now','localtime','-2 days'))").run();
+  d2.prepare("INSERT INTO shifts (employee_id,start_time,status) VALUES (?,datetime('now'),'مفتوح')").run(emp2);
+  syncCloud.migrate(d2, safe2);
+  const queued = d2.prepare('SELECT table_name, COUNT(*) n FROM sync_queue GROUP BY table_name').all();
+  const by = Object.fromEntries(queued.map((r) => [r.table_name, r.n]));
+  assert.strictEqual(by.treasury, 1, 'المفروض حركة امبارح بس تترفع');
+  assert.strictEqual(by.expenses, 1);
+  assert.strictEqual(by.shifts, 1);
+  syncCloud.migrate(d2, safe2);
+  const again = d2.prepare("SELECT COUNT(*) n FROM sync_queue WHERE table_name='treasury'").get().n;
+  assert.strictEqual(again, 1, 'الترحيل اتكرر');
+});

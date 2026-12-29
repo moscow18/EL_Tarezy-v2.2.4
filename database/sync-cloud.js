@@ -165,6 +165,28 @@ function migrate(db, runSafe) {
     }
   } catch (e) { /* a copy without the queue yet */ }
 
+  // 3c. ترحيل مرة واحدة للفلوس: أول ما الجهاز يشتغل بالنسخة الجديدة، حركات
+  // آخر ٧ أيام والوردية المفتوحة بيترفعوا مرة واحدة، عشان شاشة الفلوس في
+  // تطبيق صاحب المحل ما تبدأش أصفار. بعد كده الطابور العادي هو اللي بيمشي.
+  try {
+    if (!db.prepare("SELECT 1 FROM sync_config WHERE key = 'owner_money_backfill_done'").get()) {
+      const q = db.prepare("INSERT INTO sync_queue (table_name, row_id, op) VALUES (?, ?, 'update')");
+      let n = 0;
+      const each = (table, sql) => {
+        if (!hasTableNow(table)) return;
+        for (const r of db.prepare(sql).all()) { q.run(table, r.id); n += 1; }
+      };
+      each('treasury', "SELECT id FROM treasury WHERE date >= date('now','localtime','-7 days')");
+      each('expenses', "SELECT id FROM expenses WHERE date >= date('now','localtime','-7 days')");
+      each('advances', "SELECT id FROM advances WHERE date >= date('now','localtime','-7 days')");
+      each('returns', "SELECT id FROM returns WHERE return_date >= date('now','localtime','-7 days')");
+      each('salary_payments', "SELECT id FROM salary_payments WHERE paid_date >= date('now','localtime','-60 days')");
+      each('shifts', "SELECT id FROM shifts ORDER BY id DESC LIMIT 5");
+      runSafe("INSERT INTO sync_config (key, value) VALUES ('owner_money_backfill_done', '1') ON CONFLICT(key) DO UPDATE SET value = excluded.value");
+      console.log('[SYNC] queued ' + n + ' money rows for the owner app');
+    }
+  } catch (e) { /* قاعدة قديمة من غير جداول الفلوس */ }
+
   // 4. Triggers: every write path is captured without touching business code.
   const tableExists = (name) => !!db.prepare(
     "SELECT name FROM sqlite_master WHERE type = 'table' AND name = ?"

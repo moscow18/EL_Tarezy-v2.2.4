@@ -157,6 +157,8 @@ async function loadSalesReport() {
     document.getElementById('salesAwaiting').textContent = '0';
     if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = '0';
     document.getElementById('salesUnpaidAmount').textContent = '0.00';
+    const footEmpty = document.getElementById('salesTotalsFoot');
+    if (footEmpty) footEmpty.style.display = 'none';
     try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
     return;
   }
@@ -212,6 +214,20 @@ async function loadSalesReport() {
   document.getElementById('salesAwaiting').textContent = totals.awaiting;
   if (document.getElementById('salesReceived')) document.getElementById('salesReceived').textContent = totals.received;
   document.getElementById('salesUnpaidAmount').textContent = fmt(totals.unpaidAmt);
+  // صف المجموع تحت الجدول (ثابت، مش بيتوه وسط الصفوف)
+  try {
+    const foot = document.getElementById('salesTotalsFoot');
+    if (foot) {
+      const sub = res.data.reduce((a, r) => a + (r.subtotal || 0), 0);
+      const disc = res.data.reduce((a, r) => a + (r.discount_amount || 0) + ((r.subtotal || 0) * (r.discount_percent || 0) / 100), 0);
+      const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+      set('footSubtotal', fmt(sub));
+      set('footDiscount', fmt(disc));
+      set('footNet', fmt(totals.t));
+      set('footPaidRemaining', fmt(totals.p) + ' / ' + fmt(totals.rem));
+      foot.style.display = '';
+    }
+  } catch (e) {}
   try { window.__sk14Ready && window.__sk14Ready(); } catch (e) {}
 }
 

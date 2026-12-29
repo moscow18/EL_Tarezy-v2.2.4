@@ -85,44 +85,43 @@
     
     /* Receipt Print */
     .receipt-print { display: none; }
+    /* ── الطباعة: تقرير على ورق A4، من غير السايدبار والتابات والفلاتر ── */
     @media print {
-      html {
-        width: var(--print-w, 70mm) !important;
-        min-height: 0 !important;
-        height: auto !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        background: transparent !important;
-      }
-      body {
-        width: var(--print-w, 70mm) !important;
-        min-height: 0 !important;
-        height: auto !important;
-        background: transparent !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        overflow: visible !important;
-      }
-      body > *:not(.receipt-print) { display: none !important; }
-      .receipt-print {
-        display: block !important;
-        position: static !important;
-        width: var(--print-w, 70mm) !important;
-        max-width: var(--print-w, 70mm) !important;
-        margin: 0 !important;
-        padding: 0 !important;
-        box-sizing: border-box !important;
-        direction: rtl !important;
-        overflow: visible !important;
-      }
-      .receipt-print .receipt {
-        width: 100% !important;
-        max-width: var(--print-w, 70mm) !important;
-        margin: 0 !important;
-        padding: 0 1mm !important;
-        box-sizing: border-box !important;
-      }
-      @page { margin: 0; size: auto; }
+      @page { size: A4; margin: 12mm 10mm; }
+      html, body { width: auto !important; height: auto !important; min-height: 0 !important; margin: 0 !important; padding: 0 !important; background: #fff !important; overflow: visible !important; }
+      .rpt-layout { display: block !important; height: auto !important; overflow: visible !important; }
+      aside, .rail, .app-rail, .sidebar { display: none !important; }
+      .app-header, .rpt-tabs, .filter-bar, .header-actions { display: none !important; }
+      .rpt-content { overflow: visible !important; height: auto !important; padding: 0 !important; display: block !important; }
+      .rpt-section { display: none !important; }
+      .rpt-section.active { display: block !important; }
+      .rpt-sec-head { border-bottom: 2px solid #000 !important; margin-bottom: 10px !important; }
+      .rpt-sec-sub { display: none !important; }
+      .summary-row { display: flex !important; flex-wrap: wrap !important; gap: 8px !important; margin-bottom: 12px !important; }
+      .summary-card, .rpt-section .card, table { box-shadow: none !important; border-color: #ccc !important; break-inside: avoid; }
+      table { width: 100% !important; }
+      thead { display: table-header-group; }
+      tfoot { display: table-row-group; }
+      tr { break-inside: avoid; }
+      table thead th { background: #fff !important; color: #000 !important; border-bottom: 1.5px solid #000 !important; }
+      table tbody tr:nth-child(even) { background: #f6f6f6 !important; }
+      table tfoot td, table tfoot th { background: #fff !important; color: #000 !important; border-top: 2px solid #000 !important; font-weight: 800 !important; }
+      .table-container, .table-wrapper { overflow: visible !important; max-height: none !important; }
+      #sec-sales table thead th:nth-child(6), #sec-sales table tbody td:nth-child(6),
+      #sec-sales table tfoot td:nth-child(6),
+      #sec-sales table thead th:nth-child(7), #sec-sales table tbody td:nth-child(7),
+      #sec-sales table tfoot td:nth-child(7),
+      #sec-sales table thead th:nth-child(9), #sec-sales table tbody td:nth-child(9),
+      #sec-sales table tfoot td:nth-child(9),
+      #sec-sales table thead th:nth-child(11), #sec-sales table tbody td:nth-child(11),
+      #sec-sales table tfoot td:nth-child(11),
+      #sec-sales table thead th:nth-child(15), #sec-sales table tbody td:nth-child(15),
+      #sec-sales table tfoot td:nth-child(15),
+      table thead th:last-child, table tbody td:last-child { display: none !important; }
+      table { table-layout: auto !important; }
+      table thead th { font-size: 9.5px !important; padding: 5px 5px !important; white-space: normal !important; }
+      table tbody td { font-size: 10.5px !important; padding: 5px 5px !important; white-space: normal !important; }
+      table tfoot td { font-size: 10.5px !important; padding: 6px 5px !important; }
     }
   /* ── buttons on this page: one shape, one height, the app's flat look ── */
   .btn{height:38px!important;border-radius:12px!important;font-size:13px!important;font-weight:700!important;padding:0 16px!important;border:1px solid transparent!important;box-shadow:none!important}
@@ -211,7 +210,71 @@
     table tbody tr:hover { background: var(--surface-2); }
     .form-control { font-family: var(--f-body); border-radius: var(--r-inner); border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
     .btn { font-family: var(--f-body); font-weight: 500; border-radius: var(--r-inner); }
-  </style>
+  
+  /* ─── إعادة تصميم التقارير: خط أكبر، تباين أعلى، جداول مفصولة ─── */
+  .rpt-content{ padding:22px 26px 40px; }
+  .rpt-section{ display:none; flex-direction:column; gap:18px; }
+  .rpt-section.active{ display:flex; }
+  .rpt-sec-head{ display:flex; align-items:flex-end; justify-content:space-between; gap:14px; border-bottom:2px solid var(--ink); padding-bottom:10px; }
+  .rpt-sec-title{ font-family:var(--f-display); font-size:23px; font-weight:800; color:var(--ink); line-height:1.2; }
+  .rpt-sec-sub{ font-size:12.5px; color:var(--ink-2); font-weight:600; }
+  .rpt-sec-count{ font-size:12.5px; color:var(--ink-2); font-weight:700; }
+
+  /* الفلاتر: كارت واضح */
+  .filter-bar{ background:var(--surface); border:1px solid var(--line); border-radius:16px; padding:14px 16px 6px; gap:12px; align-items:flex-end; }
+  .filter-bar .form-label{ font-size:12.5px; font-weight:800; color:var(--ink-2); margin-bottom:6px; }
+  .filter-bar .form-control{ height:42px; font-size:14px; font-weight:700; }
+
+  /* بطاقات الأرقام المهمة */
+  .summary-row{ display:flex; flex-wrap:wrap; gap:12px; }
+  .summary-card{ flex:1 1 148px; min-width:0; }
+  .summary-row .summary-card:first-child{ flex:1.5 1 230px; }
+  .summary-card{ padding:16px 16px 14px; border-radius:16px; border:1px solid var(--line); background:var(--surface); }
+  .summary-card .summary-val, .summary-card .value{ font-family:var(--f-fig); font-size:31px; font-weight:800; line-height:1.1; letter-spacing:-.5px; color:var(--ink); }
+  .summary-card .summary-lbl, .summary-card .label{ margin-top:6px; font-size:12.5px; font-weight:700; color:var(--ink-2); line-height:1.35; }
+  .summary-card.danger .summary-val{ color:#B42318; }
+  .summary-card.accent .summary-val{ color:#B42318; }
+
+  /* الجداول: رؤوس واضحة، صفوف متبادلة، مجموع ثابت */
+  .table-container{ border-radius:16px; overflow:hidden; border:1px solid var(--line); background:var(--surface); }
+  .table-wrapper{ overflow-x:auto; }
+  table{ width:100%; border-collapse:separate; border-spacing:0; }
+  table thead th{ position:sticky; top:0; z-index:2; background:var(--ink) !important; color:#fff !important; font-size:12.5px !important; font-weight:800 !important; letter-spacing:.2px; padding:12px 10px !important; border:0 !important; text-align:right; white-space:nowrap; }
+  table tbody td{ font-size:14px; padding:12px 10px; border-bottom:1px solid var(--line-2); color:var(--ink); }
+  table tbody tr:nth-child(even){ background:rgba(17,17,17,.028); }
+  table tbody tr:hover{ background:rgba(180,35,24,.06); }
+  table tbody td.num{ font-weight:700; }
+  table tfoot td{ background:var(--surface-2); font-weight:900; font-size:14.5px; padding:13px 10px; border-top:2px solid var(--ink); color:var(--ink); }
+  table tfoot td.num{ font-family:var(--f-fig); }
+
+  /* شارة الحالة */
+  .rpt-status{ display:inline-block; padding:3px 10px; border-radius:999px; border:1px solid var(--line); background:var(--surface-2); font-size:12.5px; font-weight:800; color:var(--ink); text-decoration:none; }
+  .rpt-status.static{ opacity:.75; }
+
+  /* منع السكرول الأفقي على 1366: نخفي الأعمدة الأقل أهمية ونكبر الخط */
+  @media (max-width:1440px){
+    /* الأعمدة دي بتتخفي في جدول المبيعات بس (٧ أعمدة في الشيفتات وجدول المشتريات لازم يفضلوا) */
+    #sec-sales table thead th:nth-child(6), #sec-sales table thead th:nth-child(7),
+    #sec-sales table thead th:nth-child(9), #sec-sales table thead th:nth-child(11),
+    #salesTableBody td:nth-child(6), #salesTableBody td:nth-child(7),
+    #salesTableBody td:nth-child(9), #salesTableBody td:nth-child(11),
+    #salesTotalsFoot td:nth-child(6), #salesTotalsFoot td:nth-child(7),
+    #salesTotalsFoot td:nth-child(9), #salesTotalsFoot td:nth-child(11){ display:none; }
+    table tbody td{ padding:10px 9px; font-size:13.5px; }
+    table thead th{ padding:11px 9px !important; font-size:12px !important; }
+    table tfoot td{ padding:12px 9px; font-size:13.5px; }
+    .summary-card{ flex:1 1 140px; }
+    .summary-card .summary-val{ font-size:26px; }
+    .summary-card .summary-lbl{ font-size:11.5px; }
+    .rpt-content{ padding:18px 18px 34px; }
+  }
+  table tbody td{ white-space:nowrap; }
+  @media print{
+    table thead th{ background:#fff !important; color:#000 !important; border-bottom:1.5px solid #000 !important; }
+    table tbody tr:nth-child(even){ background:#f6f6f6 !important; }
+    .filter-bar, .rpt-tabs, .header-actions{ display:none !important; }
+  }
+</style>
   <script src="js/skeleton-v14.js"></script>
 </head>
 <body>
@@ -244,6 +307,8 @@
     
     <!-- ── Sales & Profits ──────────────────────────────────────────────── -->
     <div class="rpt-section active" id="sec-sales">
+      <div class="rpt-sec-head"><div><div class="rpt-sec-title">المبيعات والأرباح</div><div class="rpt-sec-sub">كل فاتورة في الفترة، بحالتها وخياطها ومدفوعها</div></div></div>
+
       
       <div class="filter-bar">
         <div class="form-group">
@@ -335,6 +400,17 @@
             <tbody id="salesTableBody">
               <tr><td colspan="15" class="table-empty">جاري التحميل...</td></tr>
             </tbody>
+            <tfoot id="salesTotalsFoot" style="display:none;">
+              <tr>
+                <td>المجموع</td>
+                <td></td><td></td><td></td><td></td><td></td><td></td><td></td><td></td>
+                <td class="num" id="footSubtotal">0.00</td>
+                <td class="num" id="footDiscount">0.00</td>
+                <td class="num" id="footNet">0.00</td>
+                <td class="num" id="footPaidRemaining">0.00</td>
+                <td></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       </div>
@@ -342,6 +418,8 @@
 
     <!-- ── Purchases ────────────────────────────────────────────────────── -->
     <div class="rpt-section" id="sec-purchases">
+      <div class="rpt-sec-head"><div><div class="rpt-sec-title">المشتريات</div><div class="rpt-sec-sub">فواتير الموردين والمدفوع والباقي</div></div></div>
+
       <div class="filter-bar">
         <div class="form-group">
           <label class="form-label">من تاريخ</label>
@@ -393,6 +471,8 @@
 
     <!-- ── Shifts ───────────────────────────────────────────────────────── -->
     <div class="rpt-section" id="sec-shifts">
+      <div class="rpt-sec-head"><div><div class="rpt-sec-title">تقارير الشيفتات</div><div class="rpt-sec-sub">كل وردية: بدايتها ونهايتها ومبيعاتها ومصروفاتها</div></div></div>
+
       <div class="filter-bar">
         <div class="form-group">
           <label class="form-label">من تاريخ</label>
@@ -429,6 +509,8 @@
 
     <!-- ── Income Statement ─────────────────────────────────────────────── -->
     <div class="rpt-section" id="sec-income">
+      <div class="rpt-sec-head"><div><div class="rpt-sec-title">قائمة الدخل</div><div class="rpt-sec-sub">الإيراد والمصروف وصافي الشهر</div></div></div>
+
       <div class="filter-bar">
         <div class="form-group">
           <label class="form-label">الشهر</label>

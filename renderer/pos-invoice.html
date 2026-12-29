@@ -1309,6 +1309,23 @@
         </select>
       </div>
 
+      <div class="form-group mb-3">
+        <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">
+          نوع الشغل — نسبة عمولة الخياط *
+        </label>
+        <div style="display:flex;gap:8px;">
+          <button type="button" id="wtCardDetail" onclick="selectWorkType('detail')"
+                  style="flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;border:1px solid var(--border);background:#fff;cursor:pointer;font-family:inherit;">
+            تفصيل <span id="wtPctDetail" style="font-size:12px;font-weight:400;opacity:.7;">50%</span>
+          </button>
+          <button type="button" id="wtCardRepair" onclick="selectWorkType('repair')"
+                  style="flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;border:1px solid var(--border);background:#fff;cursor:pointer;font-family:inherit;">
+            تصليح <span id="wtPctRepair" style="font-size:12px;font-weight:400;opacity:.7;">33%</span>
+          </button>
+        </div>
+        <input type="hidden" id="checkoutWorkType" value="" />
+      </div>
+
       <div class="form-group mb-3" id="checkoutPointsBox" style="display:none;">
         <label class="form-label" style="font-size:13px;font-weight:700;color:var(--primary);">نقاط الولاء <span id="checkoutPointsBal" style="font-weight:400;color:var(--text-muted);"></span></label>
         <select id="checkoutRedeemSelect" class="form-control" style="height:42px;font-size:14px;" onchange="onRedeemChange()"></select>

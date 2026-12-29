@@ -751,6 +751,7 @@ async function openCraftsmanInPos(id) {
   }
   window._fromCraftsman = inv.id;
   window._craftsmanTailor = inv.tailor_id;
+  resetWorkType();
   if (document.getElementById('invoiceNotes')) document.getElementById('invoiceNotes').value = inv.notes || '';
   if (inv.pickup_at) {
     const m = String(inv.pickup_at).match(/^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})/);
@@ -1344,6 +1345,47 @@ function showCheckoutError(msg) {
 
 let _checkoutSaving = false;
 
+async // ─── نوع الشغل (نسبة عمولة الخياط) ─────────────────────────────────────────
+// صاحب المحل هو اللي بيختار النوع وقت التسعير: تفصيل ٥٠٪ ولا تصليح ٣٣٪.
+// الاختيار بيتخزن على الفاتورة، والعمولة بتتحسب منه — مفيش استنتاج من الحساب.
+function paintWorkType() {
+  const el = document.getElementById('checkoutWorkType');
+  const v = el ? el.value : '';
+  const base = 'flex:1;height:44px;font-size:14px;font-weight:700;border-radius:12px;cursor:pointer;font-family:inherit;border:1px solid var(--border);';
+  const on = 'background:#111;color:#fff;border-color:#111;';
+  const off = 'background:#fff;';
+  const d = document.getElementById('wtCardDetail');
+  const r = document.getElementById('wtCardRepair');
+  if (d) d.style.cssText = base + (v === 'detail' ? on : off);
+  if (r) r.style.cssText = base + (v === 'repair' ? on : off);
+}
+
+function selectWorkType(t) {
+  const el = document.getElementById('checkoutWorkType');
+  if (el) el.value = t;
+  paintWorkType();
+  showCheckoutError('');
+}
+
+function resetWorkType() {
+  const el = document.getElementById('checkoutWorkType');
+  if (el) el.value = '';
+  paintWorkType();
+}
+
+async function loadWorkTypePercents() {
+  let pct = { detail: 50, repair: 33.334 };
+  try {
+    const r = await window.db.hrPercentSettings();
+    if (r && r.success && r.data) pct = r.data;
+  } catch (e) {}
+  const d = document.getElementById('wtPctDetail');
+  const r2 = document.getElementById('wtPctRepair');
+  const short = (n) => String(Math.round(Number(n) * 100) / 100) + '%';
+  if (d) d.textContent = short(pct.detail);
+  if (r2) r2.textContent = short(pct.repair);
+}
+
 async function openCheckoutModal(action) {
   if (!invoiceItems.length) {
     showToast('لا توجد أصناف في الفاتورة', 'error');
@@ -1387,6 +1429,10 @@ async function openCheckoutModal(action) {
   // Default payment method: Cash
   selectPaymentMethodCard('نقدي');
 
+  // نوع الشغل: بيبدأ فاضي — لازم صاحب المحل يختار (تفصيل/تصليح)
+  resetWorkType();
+  loadWorkTypePercents();
+
   openModal('checkoutModal');
   await renderCheckoutPoints();
 }
@@ -1400,6 +1446,13 @@ async function executeConfirmedCheckout() {
   if (!tailorId) {
     showCheckoutError('يرجى اختيار الخياط / الصنايعي المنفذ أولاً لإتمام الفاتورة');
     if (tailorSel) tailorSel.focus();
+    return;
+  }
+
+  const workTypeEl = document.getElementById('checkoutWorkType');
+  const workType = workTypeEl ? workTypeEl.value : '';
+  if (!workType) {
+    showCheckoutError('اختار نوع الشغل الأول: تفصيل ولا تصليح');
     return;
   }
 
@@ -1430,6 +1483,7 @@ async function executeConfirmedCheckout() {
   try {
     const success = await doSaveInvoice({
       tailor_id: parseInt(tailorId, 10),
+      work_type: workType,
       payment_method: method,
       treasury_type: treasuryType,
       amount_paid: paid
@@ -1545,6 +1599,7 @@ async function doSaveInvoice(checkoutData, isPrint = false) {
     customer_id: custId,
     employee_id: parseInt(document.getElementById('employeeSelect')?.value)||null,
     tailor_id: checkoutData.tailor_id || null,
+    work_type: checkoutData.work_type || null,
     invoice_date: document.getElementById('invoiceDate').value,
     invoiceNumber: window._resumedInvoiceNumber || null,
     payment_method: checkoutData.payment_method || 'نقدي',

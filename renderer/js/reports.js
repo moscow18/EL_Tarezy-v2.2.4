@@ -86,6 +86,14 @@ async function loadTailorsDropdown() {
   }
 }
 
+// نوع الشغل المخزّن على الفاتورة وقت التسعير (تفصيل ٥٠٪ / تصليح ٣٣٪)
+function workTypeBadge(r) {
+  const wt = String((r && r.commission_work_type) || '');
+  if (wt === 'detail') return '<span class="rpt-status static" title="نسبة العمولة ٥٠٪">تفصيل</span>';
+  if (wt === 'repair') return '<span class="rpt-status static" title="نسبة العمولة ٣٣٪">تصليح</span>';
+  return '<span style="color:var(--ink-3);">—</span>';
+}
+
 // ─── Sales Report ─────────────────────────────────────────────────────────────
 async function loadSalesReport() {
   const from = document.getElementById('salesFrom').value;
@@ -180,6 +188,7 @@ async function loadSalesReport() {
         <td style="white-space:nowrap;">${r.pickup_at ? fmtPickup(r.pickup_at) : '—'}</td>
         <td>${r.customer_name || 'عميل نقدي'}</td>
         <td><button type="button" class="tailor-chip${r.tailor_name ? '' : ' empty'}" onclick="promptChangeInvoiceTailor(${r.id}, ${r.tailor_id || 'null'}, '${escapeHtml(r.tailor_name || '')}', '${escapeHtml(r.invoice_number)}', ${r.dynamic_net_total || 0})" title="تغيير الخياط المسندة إليه هذه الفاتورة">${r.tailor_name || 'غير محدد'}</button></td>
+        <td style="white-space:nowrap;">${workTypeBadge(r)}</td>
         <td>${r.emp_name || '—'}</td>
         <td style="white-space:nowrap;">${statusBadge}</td>
         <td style="color:var(--ink-2);">${r.payment_method}</td>

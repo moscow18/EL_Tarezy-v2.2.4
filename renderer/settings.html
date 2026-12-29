@@ -388,6 +388,23 @@ html[data-theme='dark'] .now-logo .now-lockup-light{ display:block; }
   <div class="logo-preview-area"> <div class="logo-preview" id="logoPreview"><img class="now-lockup-ink" src="assets/el-tarzy-logo.svg" alt="الترزي"><img class="now-lockup-light" src="assets/el-tarzy-logo-light.svg" alt=""></div> <div> <button class="btn btn-accent btn-sm" onclick="chooseLogo()">اختر شعار المحل</button> <input type="file" id="logoInput" accept="image/*" style="display:none" onchange="handleLogoUpload(event)" />  </div> </div>
   <div class="set-grid-2"><div class="form-group mb-3"> <label class="form-label">اسم المحل</label> <input type="text" id="companyName" class="form-control" value="EL-Tarzy" /> </div>
   <div class="form-group mb-3"> <label class="form-label">ساعة تقليب اليوم الجديد</label> <select id="dayCutoffHour" class="form-control"> <option value="0">12:00 منتصف الليل (00:00 - افتراضي)</option> <option value="1">01:00 صباحاً</option> <option value="2">02:00 صباحاً</option> <option value="3">03:00 صباحاً</option> <option value="4">04:00 صباحاً</option> <option value="5">05:00 صباحاً</option> <option value="6">06:00 صباحاً</option> </select> </div></div>
+</div>
+<div class="set-section">
+  <div class="set-section-title">نسب عمولة الخياط</div>
+  <div class="set-grid-2">
+    <div class="form-group mb-3">
+      <label class="form-label">نسبة التفصيل %</label>
+      <input type="number" id="commPctDetail" class="form-control" step="0.001" min="0" value="50" />
+    </div>
+    <div class="form-group mb-3">
+      <label class="form-label">نسبة التصليح %</label>
+      <input type="number" id="commPctRepair" class="form-control" step="0.001" min="0" value="33" />
+    </div>
+  </div>
+  <div style="font-size:12px;color:var(--ink-3);line-height:1.7;">
+    العمولة بتتحسب بنسبة نوع الشغل اللي بيتختار على كل فاتورة وقت التسعير. تغيير النسب هنا بيأثر على الفواتير الجديدة بس — الفواتير القديمة محتفظة بنسبتها.
+  </div>
+  <div style="margin-top:12px;"><button class="btn btn-outline btn-sm" onclick="saveCommissionPercents()">حفظ النسب</button></div>
 </div></div>
  <div class="set-bar"><div class="set-bar-in"><button class="btn btn-primary" onclick="saveSettings()">حفظ التعديلات</button></div></div>
 </div>

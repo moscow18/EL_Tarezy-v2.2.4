@@ -73,7 +73,7 @@ const COLUMNS = {
     ['receipt_notes', "TEXT"],
     ['show_tailor_name', "INTEGER DEFAULT 1"],
     ['commission_percent_detail', "REAL DEFAULT 50"],
-    ['commission_percent_repair', "REAL DEFAULT 33.334"],
+    ['commission_percent_repair', "REAL DEFAULT 33"],
     ['show_customer_phone', "INTEGER DEFAULT 1"],
     ['currency', "TEXT DEFAULT '\u062c\u0646\u064a\u0647'"],
     ['prevent_cashier_price_edit', "INTEGER DEFAULT 0"],

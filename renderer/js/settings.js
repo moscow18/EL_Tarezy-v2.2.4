@@ -1031,11 +1031,42 @@ window.electron.onConfirmBackupBeforeQuit(() => {
   document.getElementById('quitModal').classList.add('open');
 });
 
+// ─── نسب عمولة الخياط (تفصيل/تصليح) ──────────────────────────────────────────
+// صاحب المحل بيغيّرهم من هنا في أي وقت، والعمولة بتتحسب منهم على كل فاتورة
+// حسب نوع الشغل اللي بيتختار وقت التسعير.
+async function loadCommissionPercents() {
+  try {
+    const r = await window.db.hrPercentSettings();
+    if (r && r.success && r.data) {
+      const d = document.getElementById('commPctDetail');
+      const p = document.getElementById('commPctRepair');
+      if (d) d.value = r.data.detail;
+      if (p) p.value = r.data.repair;
+    }
+  } catch (e) {}
+}
+
+async function saveCommissionPercents() {
+  const dEl = document.getElementById('commPctDetail');
+  const pEl = document.getElementById('commPctRepair');
+  const detail = parseFloat(dEl && dEl.value);
+  const repair = parseFloat(pEl && pEl.value);
+  if (!(detail >= 0) || !(repair >= 0)) { showToast('اكتب نسبة صحيحة', 'error'); return; }
+  const r = await window.db.hrPercentSettings({ detail, repair });
+  if (r && r.success) {
+    window._shopPct = r.data;
+    showToast('تم حفظ نسب العمولة: تفصيل ' + r.data.detail + '% وتصليح ' + r.data.repair + '%', 'success');
+  } else {
+    showToast((r && r.error) || 'تعذر حفظ النسب', 'error');
+  }
+}
+
 // ─── Init ─────────────────────────────────────────────────────────────────────
 (async () => {
   if (await checkAdmin()) {
     applySettingsRoleVisibility();
     await loadSettings();
+    loadCommissionPercents();
     const targetSection = sessionStorage.getItem('settings_target_section');
     if (targetSection) {
       sessionStorage.removeItem('settings_target_section');

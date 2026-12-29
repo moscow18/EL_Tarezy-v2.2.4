@@ -16,7 +16,7 @@ const tailor = db.prepare("INSERT INTO employees (name, job_title, employee_type
 
 // 2. an express invoice with an appointment: 200 - 20 discount + 90 (50% of 180) = 270
 let r = h.call('db:saveInvoice', {
-  customer_id: cust, tailor_id: tailor, subtotal: 200, discount_amount: 20, net_total: 270,
+  customer_id: cust, tailor_id: tailor, work_type: 'detail', subtotal: 200, discount_amount: 20, net_total: 270,
   amount_paid: 270, remaining: 0, pickup_at: '2026-12-08 17:30', express_percent: 50, express_amount: 90
 }, [{ service_name: 'بدلة', sell_price: 200, quantity: 1, total: 200 }]);
 assert.ok(r.success, r.error);
@@ -28,7 +28,7 @@ assert.strictEqual(inv.net_total, 270);
 
 // 3. a normal invoice: no appointment, zero surcharge
 r = h.call('db:saveInvoice', {
-  customer_id: cust, tailor_id: tailor, subtotal: 100, net_total: 100, amount_paid: 100, remaining: 0
+  customer_id: cust, tailor_id: tailor, work_type: 'detail', subtotal: 100, net_total: 100, amount_paid: 100, remaining: 0
 }, [{ service_name: 'قميص', sell_price: 100, quantity: 1, total: 100 }]);
 assert.ok(r.success, r.error);
 const plain = db.prepare('SELECT pickup_at, express_percent, express_amount FROM invoices WHERE id=?').get(r.data.invoiceId);

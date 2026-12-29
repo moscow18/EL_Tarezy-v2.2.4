@@ -437,7 +437,10 @@ class CloudSync {
       const t = this.ensureCloudId('shifts', row);
       return {
         id: t.cloud_id, shop_id: shopId, local_id: Number(t.id), employee: row.emp_name || null,
-        started_at: toIso(row.start_time), opening_cash: Number(row.opening_cash || 0),
+        // وقت بداية الوردية متخزن محلي في المحل (getLocalISOString)، فلازم
+        // يتبعت لحظة بفرق توقيت المحل زي ميعاد الاستلام — من غير الفرق ده
+        // التطبيق بيعرضه متأخر بساعتين (UTC مقابل القاهرة).
+        started_at: toInstant(row.start_time), opening_cash: Number(row.opening_cash || 0),
         status: row.status || null, total_sales: Number(row.total_sales || 0),
         total_expenses: Number(row.total_expenses || 0), invoice_count: Number(row.invoice_count || 0),
         is_deleted: false

@@ -132,6 +132,9 @@ ok('الوردية بتطلع كـ shop_shifts', () => {
   assert.strictEqual(p.total_sales, 1200);
   assert.strictEqual(p.invoice_count, 3);
   assert.strictEqual(p.status, 'مفتوح');
+  // وقت البداية محلي في المحل، فلازم يطلع بفرق توقيت المحل عشان التطبيق
+  // يعرضه صح (من غير الفرق كان بيتعرض متأخر بساعتين).
+  assert.ok(/^2026-12-29T09:00:00[+-]\d\d:\d\d$/.test(p.started_at), 'وقت بداية الوردية لازم يكون لحظة بفرق توقيت المحل: ' + p.started_at);
 });
 
 ok('كل جداول الفلوس ليها معرّف سحابي وطابور', () => {

@@ -404,6 +404,14 @@ async function init() {
       custHtml += `<option value="${c.name} - ${c.phone||""}" data-id="${c.id}" data-phone="${c.phone||""}"></option>`;
     });
     cList.innerHTML = custHtml;
+    // جاي من صفحة العملاء بزر «فاتورة جديدة»: العميل بيتحدد لوحده
+    try {
+      const pre = Number(sessionStorage.getItem('elTarzy_posPrefillCustomer') || 0);
+      if (pre) {
+        sessionStorage.removeItem('elTarzy_posPrefillCustomer');
+        setTimeout(() => { try { pickCustomer(pre); } catch (e) {} }, 250);
+      }
+    } catch (e) {}
   }
 
   // Employees

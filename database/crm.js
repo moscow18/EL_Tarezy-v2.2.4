@@ -280,7 +280,8 @@ const BASE = (hasNorm, hasPoints, hasCode, cutoff, hasImported) => `
          (SELECT COUNT(*) FROM invoices i WHERE i.customer_id = c.id AND ${countedInvoice(cutoff, hasImported)}) AS invoices_after_cutoff,
          (SELECT COALESCE(SUM(i.net_total), 0) FROM invoices i WHERE i.customer_id = c.id AND ${countedInvoice(cutoff, hasImported)}) AS spend_after_cutoff,
          ${hasPoints ? '(SELECT COALESCE(SUM(l.points), 0) FROM loyalty_ledger l WHERE l.customer_id = c.id)' : '0'} AS points,
-         (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date
+         (SELECT MAX(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id) AS last_invoice_date,
+         (SELECT MIN(i.invoice_date) FROM invoices i WHERE i.customer_id = c.id AND COALESCE(i.remaining, 0) > 0) AS oldest_debt_date
     FROM customers c`;
 
 const tierCase = (basis) => basis === 'spend_after_cutoff'
@@ -322,6 +323,8 @@ function searchCustomers(db, opts = {}) {
   else if (opts.balance === 'credit') outer.push('COALESCE(current_balance, 0) < 0');
   if (opts.tier) outer.push('tier = ?');
   const outerParams = opts.tier ? [String(opts.tier)] : [];
+  // عميل قديم = عنده تاريخ مع المحل (مش «جديد») — العكس المباشر لتاب «جديد»
+  if (opts.notNew) outer.push("tier <> 'new'");
   const outerWhere = outer.length ? 'WHERE ' + outer.join(' AND ') : '';
 
   const hasPoints = hasTable(db, 'loyalty_ledger');
@@ -330,9 +333,9 @@ function searchCustomers(db, opts = {}) {
   const cte = `WITH base AS (${BASE(hasNorm, hasPoints, hasCode, cfg.cutoff, hasImported)} ${where}), tagged AS (SELECT *, ${tierCase(cfg.basis)} AS tier FROM base)`;
   const rows = db.prepare(`${cte}
     SELECT id, code, name, phone, address, opening_balance, current_balance,
-           invoices_count, lifetime_spend, invoices_after_cutoff, spend_after_cutoff, points, last_invoice_date, tier
+           invoices_count, lifetime_spend, invoices_after_cutoff, spend_after_cutoff, points, last_invoice_date, oldest_debt_date, tier
       FROM tagged ${outerWhere}
-     ORDER BY ${hasNorm ? 'name_norm' : 'name'} ASC, id ASC
+     ORDER BY ${opts.sort === 'recent' ? "COALESCE(last_invoice_date, '') DESC, id DESC" : (hasNorm ? 'name_norm' : 'name') + ' ASC, id ASC'}
      LIMIT ? OFFSET ?`).all(...params, ...outerParams, limit, offset);
   const total = Number(db.prepare(`${cte} SELECT COUNT(*) AS n FROM tagged ${outerWhere}`).get(...params, ...outerParams).n) || 0;
   const st = db.prepare(`SELECT COUNT(*) AS n,
@@ -342,8 +345,17 @@ function searchCustomers(db, opts = {}) {
   const byTier = db.prepare(`${cte} SELECT tier, COUNT(*) AS n FROM tagged GROUP BY tier`).all(...params);
   const tierCounts = {};
   byTier.forEach((r) => { tierCounts[r.tier] = Number(r.n) || 0; });
+  // أعداد الشرايط: عليهم فلوس / ليهم / منقطعين
+  const counts = { debt: 0, credit: 0, old: 0 };
+  try {
+    const c1 = db.prepare('SELECT COUNT(*) AS n FROM customers WHERE COALESCE(current_balance,0) > 0').get();
+    const c2 = db.prepare('SELECT COUNT(*) AS n FROM customers WHERE COALESCE(current_balance,0) < 0').get();
+    counts.debt = Number(c1 && c1.n) || 0;
+    counts.credit = Number(c2 && c2.n) || 0;
+    counts.old = Math.max(0, (Number(st.n) || 0) - (Number(tierCounts.new) || 0));
+  } catch (e) {}
   return {
-    rows, total, limit, offset, q: String(opts.q || '').trim(),
+    rows, total, limit, offset, q: String(opts.q || '').trim(), counts,
     tierCounts, tierBasis: cfg.basis, cutoff: cfg.cutoff,
     stats: { customers: Number(st.n) || 0, debts: Math.round((Number(st.debts) || 0) * 100) / 100, credits: Math.round((Number(st.credits) || 0) * 100) / 100 }
   };

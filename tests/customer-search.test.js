@@ -69,7 +69,7 @@ ok('الإحصائيات: عدد العملاء والمديونيات والأ�
 
 ok('الاستعلام بيرجع أعمدة الشاشة بس (مفيش created_at ولا notes)', () => {
   const row = crm.searchCustomers(db, { limit: 1 }).rows[0];
-  assert.deepStrictEqual(Object.keys(row).sort(), ['address', 'code', 'current_balance', 'id', 'invoices_after_cutoff', 'invoices_count', 'last_invoice_date', 'lifetime_spend', 'name', 'opening_balance', 'phone', 'points', 'spend_after_cutoff', 'tier']);
+  assert.deepStrictEqual(Object.keys(row).sort(), ['address', 'code', 'current_balance', 'id', 'invoices_after_cutoff', 'invoices_count', 'last_invoice_date', 'lifetime_spend', 'name', 'oldest_debt_date', 'opening_balance', 'phone', 'points', 'spend_after_cutoff', 'tier']);
 });
 
 ok('بحث مفيش نتيجته: صفر ورسالة واضحة', () => {

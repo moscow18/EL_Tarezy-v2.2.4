@@ -24,7 +24,29 @@ const ACTION_LABELS = {
   'db:run': 'تعديل مباشر',
   selective_reset: 'تصفير بيانات',
   create_invoice: 'إنشاء فاتورة',
-  delete_invoice: 'حذف فاتورة'
+  delete_invoice: 'حذف فاتورة',
+  add_expense: 'تسجيل مصروف',
+  delete_expense: 'حذف مصروف',
+  add_revenue: 'تسجيل إيراد',
+  add_advance: 'تسجيل سلفة',
+  import_customers: 'استيراد عملاء',
+  auto_backup: 'نسخة احتياطية تلقائية',
+  restore_backup: 'استرجاع نسخة احتياطية',
+  commission_percents: 'تعديل نسب العمولة',
+  scan_invoice: 'مسح كود طلب',
+  update_invoice_status: 'تغيير حالة فاتورة',
+  change_invoice_tailor: 'تغيير خياط فاتورة',
+  delete_customer: 'حذف عميل',
+  edit_customer: 'تعديل عميل',
+  create_customer: 'إضافة عميل',
+  price_invoice: 'تسعير فاتورة',
+  hold_invoice: 'تعليق فاتورة',
+  recall_invoice: 'استرجاع فاتورة معلقة',
+  collect_debt: 'تحصيل آجل',
+  reverse_collection: 'إلغاء تحصيل',
+  close_day: 'إقفال اليوم',
+  pay_advance: 'خصم سلفة',
+  delete_return: 'حذف مرتجع'
 };
 
 const MONEY_ACTIONS = { apply_discount: 1, reverse_payment: 1, pay_salary: 1, reverse_salary: 1, save_return: 1, change_price: 1 };
@@ -32,7 +54,11 @@ const MONEY_ACTIONS = { apply_discount: 1, reverse_payment: 1, pay_salary: 1, re
 const ROLE_AR = { owner: 'مالك', admin: 'مالك', manager: 'مدير', cashier: 'كاشير', craftsman: 'خياط' };
 
 function actionLabel(a) {
-  return ACTION_LABELS[a] || a || '—';
+  if (!a) return '—';
+  if (ACTION_LABELS[a]) return ACTION_LABELS[a];
+  // مفتاح مش معروف: بنشيل الشرطات ونكبّر أول حرف بدل ما يطلع زي ما هو في الكود
+  const t = String(a).replace(/[_:]+/g, ' ').trim();
+  return t ? t.charAt(0).toUpperCase() + t.slice(1) : '—';
 }
 
 function fmtWhen(v) {
@@ -65,7 +91,11 @@ function detailText(oldV, newV) {
         expected_vodafone: 'المتوقع فودافون', actual_vodafone: 'الفعلي فودافون',
         expected_instapay: 'المتوقع إنستا باي', actual_instapay: 'الفعلي إنستا باي',
         cash_difference: 'الفرق', role: 'الدور', username: 'المستخدم', is_active: 'مفعّل',
-        sql: 'الأمر', amount: 'المبلغ', month: 'الشهر'
+        sql: 'الأمر', amount: 'المبلغ', month: 'الشهر',
+        status: 'الحالة', description: 'البيان', category: 'النوع', expense_type: 'نوع المصروف',
+        employee_id: 'الموظف', customer_id: 'العميل', invoice_id: 'الفاتورة', phone: 'التليفون',
+        name: 'الاسم', notes: 'ملاحظات', treasury_type: 'الخزنة', file_name: 'الملف',
+        returned: 'المرتجع', reason: 'السبب', count: 'العدد', total: 'الإجمالي'
       }[k] || k;
       parts.push((tag ? tag + ' ' : '') + label + ': ' + String(v).slice(0, 120));
     });
@@ -111,6 +141,10 @@ async function loadAudit() {
   document.getElementById('auditCount').textContent = rows.length
     ? `بيظهر ${rows.length} من ${res.data.total} حركة`
     : '';
+  const setFoot = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+  setFoot('footShown', rows.length);
+  setFoot('footTotal', res.data.total || 0);
+  setFoot('footAt', new Date().toLocaleTimeString('ar-EG-u-nu-latn', { hour: '2-digit', minute: '2-digit' }));
   if (!rows.length) {
     tbody.innerHTML = '<tr><td colspan="6" class="empty">مفيش حركات في الفترة دي</td></tr>';
     return;

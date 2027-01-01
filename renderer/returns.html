@@ -65,9 +65,14 @@
     .tbl-scroll { flex: 1; overflow: auto; min-height: 0; }
 
     table.items { width: 100%; border-collapse: collapse; }
-    table.items thead th { position: sticky; top: 0; background: var(--surface) !important; text-align: right; font-size: var(--fs-micro); font-weight: 500; color: var(--ink-3); padding: 8px 12px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 1; }
-    table.items tbody td { padding: 10px 12px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); vertical-align: middle; }
-    table.items tbody tr:hover td { background: var(--surface-2); }
+    table.items thead th { position: sticky; top: 0; background: var(--ink-fill) !important; text-align: right; font-size: var(--fs-sm); font-weight: 600; color: var(--ink-fill-text); padding: 11px 12px; border-bottom: 0; white-space: nowrap; z-index: 1; }
+    table.items thead th input[type=checkbox] { accent-color: var(--ink-fill-text); }
+    table.items tbody td { padding: 11px 12px; border-bottom: 1px solid var(--line-2); font-size: var(--fs-sm); vertical-align: middle; color: var(--ink); }
+    table.items tbody tr:nth-child(even) td { background: var(--surface-2); }
+    table.items tbody tr:hover td { background: var(--line-2); }
+    table.items tfoot td { padding: 12px; font-size: var(--fs-sm); font-weight: 600; border-top: 2px solid var(--ink); background: var(--surface); color: var(--ink); }
+    table.items tfoot .sum { font-family: var(--f-fig); font-weight: 600; direction: ltr; text-align: center; font-variant-numeric: tabular-nums; }
+    table.items .empty { text-align: center; color: var(--ink-3); padding: 40px 0; font-size: var(--fs-sm); background: var(--surface) !important; }
     table.items .c-num { text-align: center; font-family: var(--f-fig); font-variant-numeric: tabular-nums; direction: ltr; }
     table.items .c-chk { width: 40px; text-align: center; }
     table.items .empty { text-align: center; color: var(--ink-3); padding: 40px 0; font-size: var(--fs-sm); }
@@ -205,6 +210,15 @@
           <tbody id="returnsHistoryBody">
             <tr><td colspan="5" class="empty">لا توجد مرتجعات</td></tr>
           </tbody>
+          <tfoot id="returnsFoot" style="display:none;">
+            <tr>
+              <td></td>
+              <td id="retFootCount">—</td>
+              <td>الإجمالي</td>
+              <td class="sum" id="retFootTotal">0.00</td>
+              <td></td>
+            </tr>
+          </tfoot>
         </table>
       </div>
     </section>
@@ -485,9 +499,19 @@ async function loadReturnsHistory() {
      ORDER BY r.id DESC LIMIT 50`,[]
   );
   const tbody = document.getElementById('returnsHistoryBody');
+  const foot = document.getElementById('returnsFoot');
   if(!res.success||!res.data.length){
-    tbody.innerHTML='<tr><td colspan="5" class="table-empty">لا توجد مرتجعات</td></tr>';
+    tbody.innerHTML='<tr><td colspan="5" class="empty">لا توجد مرتجعات</td></tr>';
+    if (foot) foot.style.display = 'none';
     return;
+  }
+  const grand = res.data.reduce((s, r) => s + (Number(r.total_returned) || 0), 0);
+  if (foot) {
+    foot.style.display = '';
+    const c = document.getElementById('retFootCount');
+    const t = document.getElementById('retFootTotal');
+    if (c) c.textContent = res.data.length + ' مرتجع';
+    if (t) t.textContent = fmt(grand);
   }
   tbody.innerHTML = res.data.map((r,i)=>`
     <tr>

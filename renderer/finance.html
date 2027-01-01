@@ -94,6 +94,16 @@
     .fin-num { font-family: var(--f-fig); font-variant-numeric: tabular-nums; direction: ltr; text-align: right; white-space: nowrap; font-weight: 500; }
     .fin-link { background: none; border: 0; padding: 2px 6px; color: var(--ink); font-family: var(--f-body); font-size: var(--fs-sm); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; text-decoration-color: var(--line); }
     .fin-link:hover { text-decoration-color: var(--ink); }
+    /* جداول المالية: هيدر غامق وصفوف متبادلة زي باقي الشاشات */
+    .table-wrapper table thead th {
+      background: var(--ink-fill) !important; color: var(--ink-fill-text) !important;
+      font-weight: 600 !important; font-size: 12.5px !important; padding: 11px 12px !important;
+      border-bottom: 0 !important; position: sticky; top: 0; z-index: 2;
+    }
+    .table-wrapper table tbody td { border-bottom: 1px solid var(--line-2) !important; padding: 10px 12px !important; }
+    .table-wrapper table tbody tr:nth-child(even) td { background: var(--surface-2); }
+    .table-wrapper table tbody tr:hover td { background: var(--line-2); }
+
 </style>
   <script src="js/skeleton-v14.js"></script>
 </head>

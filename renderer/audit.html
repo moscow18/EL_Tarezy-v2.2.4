@@ -26,10 +26,11 @@
     .table-container { flex: 1; min-height: 0; display: flex; flex-direction: column; background: var(--surface); border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
     .table-wrapper { flex: 1; min-height: 0; overflow: auto; }
     table { width: 100%; border-collapse: collapse; font-size: 12.5px; }
-    thead th { position: sticky; top: 0; background: var(--surface); color: var(--ink-3); text-align: right; font-weight: 500; font-size: 11.5px; padding: 12px 14px; border-bottom: 1px solid var(--line); white-space: nowrap; z-index: 2; }
-    tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line); color: var(--ink); vertical-align: top; }
+    table thead th { position: sticky; top: 0; background: var(--ink-fill) !important; color: var(--ink-fill-text) !important; text-align: right; font-weight: 600; font-size: 12.5px; padding: 12px 14px; border-bottom: 0 !important; white-space: nowrap; z-index: 2; }
+    tbody td { padding: 11px 14px; border-bottom: 1px solid var(--line-2); color: var(--ink); vertical-align: top; }
+    tbody tr:nth-child(even) td { background: var(--surface-2); }
     tbody tr:last-child td { border-bottom: 0; }
-    tbody tr:hover td { background: var(--surface-2); }
+    tbody tr:hover td { background: var(--line-2); }
     .who { font-weight: 600; }
     .role-tag { display: inline-block; font-size: 10.5px; font-weight: 500; color: var(--ink-3); background: none; border: 1px solid var(--line); border-radius: 6px; padding: 2px 7px; }
     .act { font-weight: 600; }
@@ -38,6 +39,9 @@
     .note { color: var(--ink-3); font-size: 11.5px; }
     .when { color: var(--ink-2); font-family: var(--f-fig); font-variant-numeric: tabular-nums; white-space: nowrap; }
     .empty { text-align: center; color: var(--ink-3); font-weight: 500; padding: 40px 0; }
+    .audit-foot { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 11px 16px; border-top: 2px solid var(--ink); background: var(--surface); font-size: 12.5px; font-weight: 600; color: var(--ink); flex-shrink: 0; }
+    .audit-foot .k { color: var(--ink-3); font-weight: 500; margin-inline-end: 6px; }
+    .audit-foot b { font-family: var(--f-fig); font-variant-numeric: tabular-nums; }
     .lock-note { font-size: 11.5px; font-weight: 500; color: var(--ink-3); }
   </style>
   <script src="js/skeleton-v14.js"></script>
@@ -83,6 +87,11 @@
           <tr><td colspan="6" class="empty">جاري التحميل...</td></tr>
         </tbody>
       </table>
+    </div>
+    <div class="audit-foot">
+      <span><span class="k">الحركات المعروضة</span><b id="footShown">0</b></span>
+      <span><span class="k">من إجمالي</span><b id="footTotal">0</b></span>
+      <span><span class="k">آخر تحديث</span><b id="footAt">—</b></span>
     </div>
   </div>
 </div>
